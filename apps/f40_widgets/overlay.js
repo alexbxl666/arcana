@@ -52,13 +52,13 @@ var MASK_FS = [
     'void main() {',
     '  vec2 p = v_uv * vec2(1920.0, 646.0);',
     '  vec3 col = vec3(0.008, 0.016, 0.039);',
-    '  float win = step(352.0, p.x) * step(p.x, 1568.0) * step(86.0, p.y) * step(p.y, 586.0);',
+    '  float win = step(600.0, p.x) * step(p.x, 1320.0) * step(86.0, p.y) * step(p.y, 586.0);',
     '  vec3 mapCol = mix(vec3(0.035, 0.055, 0.085), vec3(0.012, 0.025, 0.05), v_uv.y);',
     '  float road = 0.0;',
-    '  road = max(road, smoothstep(9.0, 3.0, lineDist(p, vec2(352.0, 430.0), vec2(1568.0, 300.0))));',
+    '  road = max(road, smoothstep(9.0, 3.0, lineDist(p, vec2(600.0, 430.0), vec2(1320.0, 300.0))));',
     '  road = max(road, smoothstep(7.0, 2.0, lineDist(p, vec2(620.0, 586.0), vec2(980.0, 86.0))));',
     '  road = max(road, smoothstep(7.0, 2.0, lineDist(p, vec2(1250.0, 586.0), vec2(1080.0, 86.0))));',
-    '  road = max(road, smoothstep(5.0, 1.5, lineDist(p, vec2(352.0, 220.0), vec2(1568.0, 470.0))));',
+    '  road = max(road, smoothstep(5.0, 1.5, lineDist(p, vec2(600.0, 220.0), vec2(1320.0, 470.0))));',
     '  mapCol += vec3(0.10, 0.16, 0.24) * road;',
     '  float route = smoothstep(6.0, 2.0, lineDist(p, vec2(960.0, 586.0), vec2(960.0, 180.0)));',
     '  mapCol += vec3(0.0, 0.25, 0.32) * route;',
@@ -66,20 +66,16 @@ var MASK_FS = [
     '  gl_FragColor = vec4(col, 1.0);',
     '}'
 ].join('\n');
-/* Tuiles pleine resolution couvrant toutes les ops ID8 jusqu'a 646 :
- * instruments, digitaux jusqu'aux pointes des wedges (464), haut
- * centre (panneaux/feu/demo/contour), bas centre (shift/distance).
- * Somme iw*ih*8 ~6,8 Mo, plafond partage 16 Mo. */
+/* Tuiles pleine resolution 0.3.7 couvrant toutes les ops ID8
+ * jusqu'a 646 : zones laterales entieres (libelles y=62, digitaux,
+ * jauges, icones), haut centre (panneaux/feu/demo/contour), bas
+ * centre (shift/distance/contour). Somme iw*ih*8 ~7,4 Mo, plafond
+ * partage 16 Mo. Aucune tuile sur la strip native 646-720. */
 var TILES = [
-    { x: 0,    y: 48,  w: 448,  h: 598 },
-    { x: 1472, y: 48,  w: 448,  h: 598 },
-    { x: 448,  y: 208, w: 176,  h: 256 },
-    { x: 1296, y: 208, w: 176,  h: 256 },
-    { x: 448,  y: 48,  w: 1024, h: 128 },
-    /* 0.3.5 : tuile basse elargie 448..1472, jointive aux tuiles
-     * laterales : le contour bleu bas (y=616, x 378..1542) est couvert
-     * sans trou (photo 0.3.4 : barre bleue interrompue aux jonctions). */
-    { x: 448,  y: 544, w: 1024, h: 102 }
+    { x: 0,    y: 40,  w: 608, h: 606 },
+    { x: 1312, y: 40,  w: 608, h: 606 },
+    { x: 608,  y: 40,  w: 704, h: 160 },
+    { x: 608,  y: 536, w: 704, h: 110 }
 ];
 var TILE_SCALE = 1;
 var TICK_MS = 160;          // ~6/s max, seulement si la signature change
@@ -249,6 +245,8 @@ function startOverlay(opts) {
                 model.street || '',
                 model.fuel == null ? '' : Math.round(model.fuel * 5),
                 model.oil == null ? '' : Math.round(model.oil * 5),
+                model.fuelLitres == null ? '' : Math.round(model.fuelLitres),
+                model.oilC == null ? '' : Math.round(model.oilC),
                 JSON.stringify((model.signs || []).map(function (sg) {
                     return [sg.kind, sg.value, sg.distM == null ? '' : Math.round(sg.distM)];
                 })),

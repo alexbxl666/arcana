@@ -55,7 +55,7 @@ assert.strictEqual(fc.layers[0].h, 646, 'backdrop arrete a 646, strip native lib
 assert.ok(fc.layers[0].fs.indexOf('discard') < 0, 'backdrop opaque sans discard/encoche');
 assert.strictEqual(fc.layers[0].exclusive, 1, 'backdrop exclusive');
 assert.strictEqual(fc.layers[0].contend, 1, 'backdrop contend');
-assert.ok(fc.layers.length >= 7, 'masque + tuiles ciblees ID8');
+assert.ok(fc.layers.length === 5, 'masque + tuiles ciblees ID8');
 assert.strictEqual(fc.layers[1].x, 0, 'tuile gauche au bord');
 assert.ok(fc.layers.slice(1).every(function (t) {
     return t.w < 1920 && t.iw === t.w && t.ih === t.h && t.sampling === 'nearest';
@@ -63,8 +63,8 @@ assert.ok(fc.layers.slice(1).every(function (t) {
 assert.strictEqual(fc.layer.klass, 'content');
 assert.ok(fc.frames >= 1 && fc.vis.indexOf(true) >= 0, 'frame envoyee, layer affiche');
 assert.ok(fc.hosted && fc.hosted[1] === 'f40_widgets/road', 'carte hebergee layout road');
-assert.deepStrictEqual(fc.hosted[0], { x: 352, y: 86, w: 1216, h: 500 },
-    'carte contenue 1216x500 a (352,86) entre chevrons (0.3.6)');
+assert.deepStrictEqual(fc.hosted[0], { x: 600, y: 86, w: 720, h: 500 },
+    'fenetre carte 720x500 a (600,86) entre zones instruments (0.3.7)');
 model = { demo: false, now: 0, speedKmh: 0, rpm: null, signs: [], light: null,
           lane: null, gap: null, shift: null };
 ov._tick();

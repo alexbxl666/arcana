@@ -42,12 +42,12 @@ var SPEED_SCALE = [0, 30, 60, 90, 130, 160, 190, 260, 320];
 var SPEED_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5];
 var RPM_SCALE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 var RPM_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5]; /* = SPEED_Y */
-/* Carte contenue entre les chevrons (0.3.6, photo 0.3.5) :
- * rectangle 1216x500 a (352,86), meme geometrie que le layout
- * f40_widgets/road, 1:1 sans deformation. Elle ne court plus sous
- * les instruments : les panneaux digitaux opaques en losange la
- * bordent sans les enormes rectangles noirs de la 0.3.5. */
-var MAP_RECT = { x: 352, y: 86, w: 1216, h: 500 };
+/* Audit complet 0.3.7 (photos 0.3.4-0.3.6 + apercu pixel) :
+ * fenetre carte UNIQUE entre les zones instruments laterales opaques,
+ * 720x500 a (600,86), layout assorti 1:1. Aucun panneau digital ne
+ * recouvre la carte : vitesse/regime/jauges vivent dans les zones
+ * laterales integrees a l'hexagone, la carte commence apres elles. */
+var MAP_RECT = { x: 600, y: 86, w: 720, h: 500 };
 var MAP_LAYOUT = 'f40_widgets/road';
 
 /* Ancres des etiquettes d'echelle v10 : vitesse alignee a droite,
@@ -353,8 +353,8 @@ function gaugeLabels(o, side) {
         pumpIcon(o, 411, 511, '#ffffff');
     } else {
         strokeSeg(o, [1641, 385], [1515, 583], 1.6, '#dfe4ec');
-        tempIcon(o, 1418, 528, '#ffffff');
-        o.text('MOTEUR', 1450, 552, 19, '#8f9db2', { spacing: 1 });
+        tempIcon(o, 1352, 520, '#ffffff');
+        o.text('MOTEUR', 1388, 544, 19, '#8f9db2', { spacing: 1 });
     }
 }
 
@@ -425,14 +425,15 @@ function id8Ops(model, preset) {
      * a x 576/1344 de la 0.3.0 qui rendait Waze rectangulaire. La carte
      * reste visible dans l'hexagone autour des digitaux, comme l'original,
      * mais jamais a travers les instruments ni les slots natifs lateraux. */
-    o.poly([[297, 70], [384, 70], [384, 616], [354, 616], [178.5, 280]], '#02040a');
-    o.poly([[1623, 70], [1536, 70], [1536, 616], [1566, 616], [1741.5, 280]], '#02040a');
-    /* dosserets digitaux en losange integres a l'hexagone (0.3.6) */
-    o.poly([[384, 238], [612, 276], [612, 410], [384, 448]], '#02040a');
-    o.poly([[1536, 238], [1308, 276], [1308, 410], [1536, 448]], '#02040a');
-    /* fonds diagonaux des jauges : lisibles sur la carte, pas rectangles */
-    o.poly([[268, 358], [332, 358], [462, 592], [392, 592]], '#02040a');
-    o.poly([[1652, 358], [1588, 358], [1458, 592], [1528, 592]], '#02040a');
+    /* Zones instruments laterales opaques integrees (0.3.7) : bord
+     * interieur vertical x=600/1320 = bord exact de la fenetre carte.
+     * Digitaux, jauges, icones et libelles sont dedans ; rien ne
+     * depasse sur Waze, aucun rectangle/losange rapporte. */
+    o.poly([[297, 70], [556, 70], [600, 154], [600, 502], [556, 616], [354, 616], [178.5, 280]], '#02040a');
+    o.poly([[1623, 70], [1364, 70], [1320, 154], [1320, 502], [1364, 616], [1566, 616], [1741.5, 280]], '#02040a');
+    /* liseres verticaux de separation carte/instruments */
+    strokePath(o, [[556, 70], [600, 154], [600, 502], [556, 616]], 3, '#64b2f4', false);
+    strokePath(o, [[1364, 70], [1320, 154], [1320, 502], [1364, 616]], 3, '#64b2f4', false);
 
     /* bandes : degrade fonce au-dessus, clair/vif en dessous de la valeur */
     bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);
@@ -491,17 +492,17 @@ function id8Ops(model, preset) {
         glyphText(o, String(RPM_SCALE[i]), RPM_LABEL_X[i], RPM_Y[i] - 10.875, 21.75,
                   i === nearR ? '#ffffff' : '#b08e96', scaleGlyph);
     }
-    o.text('km/h', 252, 120, 20, '#8aa3c4');
-    o.text('1/min x 1000', 1592, 120, 20, '#c7a1a8', { align: 'right' });
+    o.text('km/h', 252, 62, 18, '#8aa3c4');
+    o.text('1/min x 1000', 1668, 62, 18, '#c7a1a8', { align: 'right' });
 
     /* digitaux manuelle : aucun rapport D invente, jamais */
-    glyphText(o, String(Math.round(speed)), 552, 286, 60, '#ffffff',
+    glyphText(o, String(Math.round(speed)), 556, 272, 76, '#ffffff',
               { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
-    o.text('km/h', 552, 386, 17, '#8f9db2', { align: 'right' });
-    glyphText(o, rpmK.toFixed(1).replace('.', ','), 1496, 286, 60, '#ffffff',
+    o.text('km/h', 556, 386, 17, '#8f9db2', { align: 'right' });
+    glyphText(o, rpmK.toFixed(1).replace('.', ','), 1556, 272, 76, '#ffffff',
               { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
-    o.text('MANUELLE', 1492, 382, 26, '#8f9db2', { align: 'right', spacing: 1 });
-    o.text(model.mode || 'COMFORT', 1496, 132, 26, '#8f9db2', { align: 'right', spacing: 2 });
+    o.text('MANUELLE', 1552, 386, 26, '#8f9db2', { align: 'right', spacing: 1 });
+    o.text(model.mode || 'COMFORT', 1560, 132, 26, '#8f9db2', { align: 'right', spacing: 2 });
 
     /* jauges essence / huile exactes v10 */
     gauge(o, GAUGE_L, GAUGE_TIP_L, model.fuel);
@@ -512,20 +513,26 @@ function id8Ops(model, preset) {
      * dans la strip native, pas de doublon), temperature moteur a
      * droite. Absentes = rien d'invente, Diagnostic explique pourquoi. */
     if (model.fuelLitres !== null && model.fuelLitres !== undefined) {
-        o.text(Math.round(model.fuelLitres) + ' L', 468, 594, 20, '#c8d2e0',
+        o.text(Math.round(model.fuelLitres) + ' L', 478, 588, 20, '#c8d2e0',
                { align: 'right' });
     }
     if (model.oilC !== null && model.oilC !== undefined) {
-        o.text(Math.round(model.oilC) + '°C', 1450, 584, 21, '#c8d2e0');
+        o.text(Math.round(model.oilC) + '°C', 1388, 580, 21, '#c8d2e0');
     }
 
-    /* panneaux / feu / shift discrets, seulement si donnee reelle (ou demo).
-     * La limitation va dans la barre basse, comme la v10. */
-    var signs = (model.signs || []).filter(function (s) { return s.kind !== 'limit'; }).slice(0, 3);
+    /* panneaux / feu / shift discrets, seulement si donnee reelle (ou demo). */
+    /* Panneaux TOUJOURS au-dessus de la carte quand le signal est
+     * present, limitation comprise (0.3.6 la filtrait : invisible).
+     * Limitation en premier, rangee centree en haut de la fenetre. */
+    var signs = (model.signs || []).slice().sort(function (a, b) {
+        var rank = { limit: 0, limit_end: 1, next_limit: 2 };
+        return (rank[a.kind] === undefined ? 3 : rank[a.kind]) -
+               (rank[b.kind] === undefined ? 3 : rank[b.kind]);
+    }).slice(0, 3);
     for (i = 0; i < signs.length; i++) {
-        draw.sign(o, signs[i], 850 + i * 110, 128, 84, preset);
+        draw.sign(o, signs[i], 960 + (i - (signs.length - 1) / 2) * 104, 142, 88, preset);
     }
-    if (model.light) draw.trafficLight(o, model.light, 1240, 140, 120, preset);
+    if (model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
     if (model.shift && model.shift.flash) {
         o.text('SHIFT', 960, 596, 40, '#e22739', { align: 'center', font: 'bold' });
     }

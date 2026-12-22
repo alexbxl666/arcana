@@ -36,9 +36,9 @@ function mapOps(r) {
     });
     /* itineraire Waze vers le haut, fleche au centre (safe area) */
     var cx = 960, cy = r.y + r.h * 0.72;
-    var route = [[cx - 260, r.y + r.h + 10], [cx - 120, cy + 90], [cx, cy],
-                 [cx + 30, r.y + r.h * 0.38], [cx + 190, r.y + r.h * 0.16],
-                 [cx + 420, r.y - 10]];
+    var route = [[cx - 180, r.y + r.h + 10], [cx - 90, cy + 90], [cx, cy],
+                 [cx + 30, r.y + r.h * 0.38], [cx + 140, r.y + r.h * 0.16],
+                 [cx + 260, r.y - 10]];
     for (var i = 0; i + 1 < route.length; i++) {
         o.line(route[i][0], route[i][1], route[i + 1][0], route[i + 1][1], 26, '#7b61ff');
         o.line(route[i][0], route[i][1], route[i + 1][0], route[i + 1][1], 16, '#33ccff');
@@ -57,7 +57,7 @@ function scene() {
         mode: 'COMFORT', fuel: 0.55, fuelLitres: 23, oil: 0.0, oilC: 28,
         coolantC: 41, rangeKm: 295, tempC: 41,
         neutral: true, street: 'Allée Christian de Duve',
-        signs: [{ kind: 'limit_end', value: 50, distM: null }],
+        signs: [{ kind: 'limit', value: 50, distM: null }],
         light: null, lane: null, gap: null, shift: null, ages: {}
     };
 }
@@ -69,11 +69,11 @@ var rects = {
 function fallbackOps() {
     var o = draw.ops();
     o.rect(0, 0, 1920, 720, '#02040a');
-    o.rect(352, 86, 1216, 500, '#0d1626');
-    o.line(352, 430, 1568, 300, 14, '#24344d');
+    o.rect(600, 86, 720, 500, '#0d1626');
+    o.line(600, 430, 1320, 300, 14, '#24344d');
     o.line(620, 586, 980, 86, 11, '#24344d');
     o.line(1250, 586, 1080, 86, 11, '#24344d');
-    o.line(352, 220, 1568, 470, 8, '#1c2a42');
+    o.line(600, 220, 1320, 470, 8, '#1c2a42');
     o.line(960, 586, 960, 180, 9, '#0e5a6e');
     return o.list;
 }
