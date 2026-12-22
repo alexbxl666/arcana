@@ -404,7 +404,37 @@ function parisHHMM(ms) {
     return ('0' + local.getUTCHours()).slice(-2) + ':' +
            ('0' + local.getUTCMinutes()).slice(-2);
 }
-function id8Ops(model, preset) {
+function drawMedia(o, model) {
+    /* Media texte epure 0.4.1 : visible aussi Waze allume, titre +
+     * chanteur centres sur voile fume degrade (bords fondus, aucune
+     * barre noire dure, photo 0.4.0 rejetee), fine ligne bleue. */
+    if (model.media && (model.media.title || model.media.artist)) {
+        var mTitle = String(model.media.title || model.media.artist);
+        var mArtist = model.media.title ? String(model.media.artist || '') : '';
+        if (mTitle.length > 40) mTitle = mTitle.slice(0, 39) + '…';
+        if (mArtist.length > 46) mArtist = mArtist.slice(0, 45) + '…';
+        var mW = Math.max(380, Math.min(780,
+            Math.max(mTitle.length * 16.5, mArtist.length * 12.5) + 110));
+        var mX = 960 - mW / 2, mY = mArtist ? 540 : 552, mH = mArtist ? 76 : 54;
+        var veil = [[30, '08'], [22, '14'], [14, '22'], [7, '32'], [0, '44']];
+        for (var vi = 0; vi < veil.length; vi++) {
+            o.rrect(mX - veil[vi][0], mY - veil[vi][0] * 0.45,
+                    mW + veil[vi][0] * 2, mH + veil[vi][0] * 0.9,
+                    24 + veil[vi][0], '#02040a' + veil[vi][1]);
+        }
+        /* premium epure 0.4.3 : aucune icone melodie, titre centre,
+         * chanteur en petites capitales espacees, aucun tiret (Alex 0.4.4). */
+        o.text(mTitle, 960, mArtist ? mY + 34 : mY + 37, 28, '#ffffff',
+               { align: 'center', font: 'bold' });
+        if (mArtist) {
+            var mUp = mArtist.toUpperCase();
+            o.text(mUp, 960, mY + 63, 19, '#c3d2e6',
+                   { align: 'center', spacing: 3 });
+        }
+    }
+}
+function id8Ops(model, preset, part) {
+    var dyn = part === 'dynamic', stat = part === 'static';
     if (!model || model.speedKmh === null || model.speedKmh === undefined ||
         model.rpm === null || model.rpm === undefined) return null;
     var o = draw.ops();
@@ -415,11 +445,13 @@ function id8Ops(model, preset) {
     var i;
 
     /* noir hors cadre hexagonal, centre transparent pour la carte hebergee */
-    o.rect(0, 0, 1920, 70, '#02040a');
-    o.poly([[0, 70], [297, 70], [178.5, 280], [0, 280]], '#02040a');
-    o.poly([[0, 280], [178.5, 280], [354, 616], [0, 616]], '#02040a');
-    o.poly([[1623, 70], [1920, 70], [1920, 280], [1741.5, 280]], '#02040a');
-    o.poly([[1741.5, 280], [1920, 280], [1920, 616], [1566, 616]], '#02040a');
+    if (!dyn) {
+        o.rect(0, 0, 1920, 70, '#02040a');
+        o.poly([[0, 70], [297, 70], [178.5, 280], [0, 280]], '#02040a');
+        o.poly([[0, 280], [178.5, 280], [354, 616], [0, 616]], '#02040a');
+        o.poly([[1623, 70], [1920, 70], [1920, 280], [1741.5, 280]], '#02040a');
+        o.poly([[1741.5, 280], [1920, 280], [1920, 616], [1566, 616]], '#02040a');
+    }
     /* Panneaux instruments opaques (0.3.1) : fond suivant le contour
      * interieur + dosseret digital incline, plus le bord vertical droit
      * a x 576/1344 de la 0.3.0 qui rendait Waze rectangulaire. La carte
@@ -433,14 +465,14 @@ function id8Ops(model, preset) {
      * tranches verticales alpha decroissante, carte visible derriere
      * les digitaux comme la reference, aucun bord rectangle dur.
      * Voile local plus dense derriere digitaux/jauges pour lisibilite. */
-    for (var gx = 0; gx < 78; gx++) {
+    for (var gx = 0; !dyn && gx < 78; gx++) {
         var gt = gx / 77;
         var ga = 0.94 - 0.82 * gt * gt * (3 - 2 * gt);
         var ghex = '#02040a' + ('0' + Math.round(ga * 255).toString(16)).slice(-2);
         o.rect(288 + gx * 4, 70, 4, 546, ghex);
         o.rect(1628 - gx * 4, 70, 4, 546, ghex);
     }
-    for (var vx = 0; vx < 60; vx++) {
+    for (var vx = 0; !dyn && vx < 60; vx++) {
         var va = 0.38 * Math.sin(Math.PI * (vx + 0.5) / 60);
         var vhex = '#02040a' + ('0' + Math.round(va * 255).toString(16)).slice(-2);
         o.rect(360 + vx * 4, 220, 4, 300, vhex);
@@ -448,12 +480,15 @@ function id8Ops(model, preset) {
     }
 
     /* bandes : degrade fonce au-dessus, clair/vif en dessous de la valeur */
-    bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);
-    bandFill(o, OUT_RT, IN_R, ry, ['#360a13', '#480d19'], ['#f12a40', '#e01530'], OUT_R);
+    if (!stat) {
+        bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);
+        bandFill(o, OUT_RT, IN_R, ry, ['#360a13', '#480d19'], ['#f12a40', '#e01530'], OUT_R);
+    }
 
     /* cadre + petit tour interieur bleu lumineux sur tout le tour
      * (v14 : meme bleu et meme epaisseur a droite et en bas, liseré
      * sombre bleu aussi ; avant degrade bleu -> rouge a droite) */
+    if (!stat) {
     strokeSeg(o, [238.5, 70], [1681.5, 70], 3, '#4aa6ee');
     strokeSeg(o, [378, 616], [1542, 616], 3, '#4aa6ee');
     strokePath(o, CONTOUR_A, 6, '#02040a', true);
@@ -480,44 +515,52 @@ function id8Ops(model, preset) {
     o.poly(RPM_SEG_YELLOW, '#e8d64c');
     o.poly(RPM_SEG_RED, '#ff2b40');
 
+    }
     /* graduations + trait blanc a la hauteur exacte de la valeur */
     for (i = 0; i < SPEED_SCALE.length; i++) {
+        if (dyn && SPEED_Y[i] < sy) continue;
         strokeSeg(o, [SPEED_TICKS[i][0], SPEED_Y[i]], [SPEED_TICKS[i][1], SPEED_Y[i]], 3,
-                  SPEED_Y[i] >= sy ? '#0d4f8c' : '#4aa6ee');
+                  stat ? '#4aa6ee' : SPEED_Y[i] >= sy ? '#0d4f8c' : '#4aa6ee');
     }
     for (i = 0; i < RPM_SCALE.length; i++) {
+        if (dyn && RPM_Y[i] < ry) continue;
         strokeSeg(o, [RPM_TICKS[i][0], RPM_Y[i]], [RPM_TICKS[i][1], RPM_Y[i]], 3,
-                  RPM_Y[i] >= ry ? '#ffd5da' : '#e0475a');
+                  stat ? '#e0475a' : RPM_Y[i] >= ry ? '#ffd5da' : '#e0475a');
     }
-    strokeSeg(o, [chainX(OUT_L, sy), sy], [chainX(IN_L, sy), sy], 4, '#ffffff');
-    strokeSeg(o, [chainX(OUT_R, ry), ry], [chainX(IN_R, ry), ry], 4, '#ffffff');
+    if (!stat) {
+        strokeSeg(o, [chainX(OUT_L, sy), sy], [chainX(IN_L, sy), sy], 4, '#ffffff');
+        strokeSeg(o, [chainX(OUT_R, ry), ry], [chainX(IN_R, ry), ry], 4, '#ffffff');
+    }
 
     /* echelles en chiffres vectoriels, valeur proche en blanc vif */
     var nearS = nearestIndex(speed, SPEED_SCALE), nearR = nearestIndex(rpmK, RPM_SCALE);
     var scaleGlyph = { ratio: 1.05, sw: 0.2, gap: 0.14 };
     for (i = 0; i < SPEED_SCALE.length; i++) {
+        if (dyn && i !== nearS) continue;
         glyphText(o, String(SPEED_SCALE[i]), SPEED_LABEL_X[i], SPEED_Y[i] - 10.875, 21.75,
-                  i === nearS ? '#ffffff' : '#8e9db3',
+                  !stat && i === nearS ? '#ffffff' : '#8e9db3',
                   { align: 'right', ratio: 1.05, sw: 0.2, gap: 0.14 });
     }
     for (i = 0; i < RPM_SCALE.length; i++) {
+        if (dyn && i !== nearR) continue;
         glyphText(o, String(RPM_SCALE[i]), RPM_LABEL_X[i], RPM_Y[i] - 10.875, 21.75,
-                  i === nearR ? '#ffffff' : '#b08e96', scaleGlyph);
+                  !stat && i === nearR ? '#ffffff' : '#b08e96', scaleGlyph);
     }
-    o.text('km/h', 252, 62, 18, '#8aa3c4');
-    o.text('1/min x 1000', 1668, 62, 18, '#c7a1a8', { align: 'right' });
+    if (!dyn) o.text('km/h', 252, 62, 18, '#8aa3c4');
+    if (!dyn) o.text('1/min x 1000', 1668, 62, 18, '#c7a1a8', { align: 'right' });
 
     /* digitaux manuelle : aucun rapport D invente, jamais */
-    glyphText(o, String(Math.round(speed)), 556, 272, 76, '#ffffff',
+    if (!stat) glyphText(o, String(Math.round(speed)), 556, 272, 76, '#ffffff',
               { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
-    o.text('km/h', 556, 386, 17, '#8f9db2', { align: 'right' });
-    glyphText(o, rpmK.toFixed(1).replace('.', ','), 1556, 272, 76, '#ffffff',
+    if (!dyn) o.text('km/h', 556, 386, 17, '#8f9db2', { align: 'right' });
+    if (!stat) glyphText(o, rpmK.toFixed(1).replace('.', ','), 1556, 272, 76, '#ffffff',
               { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
-    o.text('MANUELLE', 1552, 386, 26, '#8f9db2', { align: 'right', spacing: 1 });
-    o.text(model.mode || 'COMFORT', 1560, 132, 26,
+    if (!dyn) o.text('MANUELLE', 1552, 386, 26, '#8f9db2', { align: 'right', spacing: 1 });
+    if (!dyn) o.text(model.mode || 'COMFORT', 1560, 132, 26,
            model.mode === 'SPORT' ? '#ff5a6a' : model.mode === 'ECO PRO' ? '#4ac8ee' : '#8f9db2',
            { align: 'right', spacing: 2 });
 
+    if (dyn) { drawMedia(o, model); return o.list; } /* 0.4.4 dynamique minimal */
     /* jauges essence / huile exactes v10 */
     gauge(o, GAUGE_L, GAUGE_TIP_L, model.fuel);
     gaugeLabels(o, 'L');
@@ -554,36 +597,7 @@ function id8Ops(model, preset) {
         o.circle(458, 421, 7, aCol);
         o.text(aTxt, 474, 430, 22, aCol, { font: 'bold' });
     }
-    /* Media texte epure 0.4.1 : visible aussi Waze allume, titre +
-     * chanteur centres sur voile fume degrade (bords fondus, aucune
-     * barre noire dure, photo 0.4.0 rejetee), fine ligne bleue. */
-    if (model.media && (model.media.title || model.media.artist)) {
-        var mTitle = String(model.media.title || model.media.artist);
-        var mArtist = model.media.title ? String(model.media.artist || '') : '';
-        if (mTitle.length > 40) mTitle = mTitle.slice(0, 39) + '…';
-        if (mArtist.length > 46) mArtist = mArtist.slice(0, 45) + '…';
-        var mW = Math.max(380, Math.min(780,
-            Math.max(mTitle.length * 16.5, mArtist.length * 12.5) + 110));
-        var mX = 960 - mW / 2, mY = mArtist ? 540 : 552, mH = mArtist ? 76 : 54;
-        var veil = [[30, '08'], [22, '14'], [14, '22'], [7, '32'], [0, '44']];
-        for (var vi = 0; vi < veil.length; vi++) {
-            o.rrect(mX - veil[vi][0], mY - veil[vi][0] * 0.45,
-                    mW + veil[vi][0] * 2, mH + veil[vi][0] * 0.9,
-                    24 + veil[vi][0], '#02040a' + veil[vi][1]);
-        }
-        /* premium epure 0.4.3 : aucune icone melodie, titre centre,
-         * chanteur en petites capitales espacees entre deux filets. */
-        o.text(mTitle, 960, mArtist ? mY + 34 : mY + 37, 28, '#ffffff',
-               { align: 'center', font: 'bold' });
-        if (mArtist) {
-            var mUp = mArtist.toUpperCase();
-            var mHalf = Math.min(150, 30 + mUp.length * 7);
-            o.line(960 - mHalf - 54, mY + 56, 960 - mHalf - 14, mY + 56, 1.5, '#4aa6ee99');
-            o.line(960 + mHalf + 14, mY + 56, 960 + mHalf + 54, mY + 56, 1.5, '#4aa6ee99');
-            o.text(mUp, 960, mY + 63, 19, '#c3d2e6',
-                   { align: 'center', spacing: 3 });
-        }
-    }
+    if (!stat) drawMedia(o, model);
     if (model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
     if (model.shift && model.shift.flash) {
         o.text('SHIFT', 960, 596, 40, '#e22739', { align: 'center', font: 'bold' });

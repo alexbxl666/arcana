@@ -86,7 +86,7 @@ var STRIP_MASK_FS = [
     '  float band = step(p.y, 666.0);',
     '  float sign = step(505.0, p.x) * step(p.x, 645.0) * step(p.y, 690.0);',
     '  float right = step(1780.0, p.x) * step(p.y, 690.0);',
-    '  float centre = step(820.0, p.x) * step(p.x, 1120.0) * step(p.y, 674.0);',
+    '  float centre = step(850.0, p.x) * step(p.x, 1070.0) * step(p.y, 668.0);',
     '  if (max(band, max(sign, max(right, centre))) < 0.5) discard;',
     '  gl_FragColor = vec4(vec3(0.004, 0.006, 0.012), 1.0);',
     '}'
@@ -145,6 +145,8 @@ function extractRect(buf, w, r) {
 function tileDiffRects(a, b, w, t) {
     if (!a) return [{ x: 0, y: 0, w: t.w, h: t.h }];
     var rects = [], BW = 32, BH = 8; // diff minimal vertical (regime)
+    var a32 = new Uint32Array(a.buffer, a.byteOffset, a.length / 4);
+    var b32 = new Uint32Array(b.buffer, b.byteOffset, b.length / 4);
     for (var by = 0; by < t.h; by += BH) {
         var bh = Math.min(BH, t.h - by), run = -1;
         for (var bx = 0; bx <= t.w; bx += BW) {
@@ -152,9 +154,9 @@ function tileDiffRects(a, b, w, t) {
             if (bx < t.w) {
                 var bw = Math.min(BW, t.w - bx);
                 outer: for (var y = 0; y < bh; y++) {
-                    var row = ((t.y + by + y) * w + t.x + bx) * 4;
-                    for (var x = 0; x < bw * 4; x++) {
-                        if (a[row + x] !== b[row + x]) { changed = true; break outer; }
+                    var row = (t.y + by + y) * w + t.x + bx;
+                    for (var x = 0; x < bw; x++) {
+                        if (a32[row + x] !== b32[row + x]) { changed = true; break outer; }
                     }
                 }
             }
@@ -205,6 +207,7 @@ function startOverlay(opts) {
     var layerState = '';
     var lastSignature = null, framesSent = 0, lastTickAt = 0, watchdogTimer = null;
     var dispSpeed = null, dispRpm = null, dispAt = 0; // lissage prudent 0.4.1
+    var staticBuf = null, staticSig = null; // cache fond 0.4.4 anti-latence
 
     client.on('ready', function (hello) {
         log.info('cluster-render pret : ' + (hello && hello.targets || 'cibles inconnues'));
@@ -313,13 +316,41 @@ function startOverlay(opts) {
             var qmodel = Object.assign({}, model, {
                 speedKmh: speedInt, rpm: rpmBand === null ? null : rpmBand * 50
             });
-            var list = draw.overlayOps(qmodel, preset);
-            if (!list) { hide('rien a montrer'); return; }
-            canvas.clear([0, 0, 0, 0]);
-            draw.replayKit(canvas, list, -zone.x, -zone.y);
+            /* 0.4.4 cause latence prouvee hors voiture : redessin complet
+             * 1292 ops (995 polygones, degrades fumes) = 60-150 ms sur VM
+             * rapide a chaque changement de regime, donc bien plus sur
+             * l'unite voiture ; les signaux etaient frais (27 ms) mais le
+             * rendu bloquait le thread. Fond statique mis en cache (tout
+             * sauf vitesse/regime), par frame : copie du fond + ops
+             * dynamiques minimales (bandes, contour, digitaux). */
+            var staticHit = false;
+            if (preset.kind === 'id8') {
+                var sigParts = signature.split('|');
+                var sSig = sigParts[0] + '|' + sigParts.slice(3).join('|');
+                if (sSig !== staticSig || !staticBuf) {
+                    var sList = draw.overlayOps(qmodel, preset, 'static');
+                    if (!sList) { hide('rien a montrer'); return; }
+                    canvas.clear([0, 0, 0, 0]);
+                    draw.replayKit(canvas, sList, -zone.x, -zone.y);
+                    staticBuf = Buffer.from(canvas.d);
+                    staticSig = sSig;
+                } else {
+                    staticHit = true;
+                    canvas.d.set(staticBuf);
+                }
+                var dList = draw.overlayOps(qmodel, preset, 'dynamic');
+                if (!dList) { hide('rien a montrer'); return; }
+                draw.replayKit(canvas, dList, -zone.x, -zone.y);
+            } else {
+                var list = draw.overlayOps(qmodel, preset);
+                if (!list) { hide('rien a montrer'); return; }
+                canvas.clear([0, 0, 0, 0]);
+                draw.replayKit(canvas, list, -zone.x, -zone.y);
+            }
             var buf = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
             var sent = true, anyRect = false;
             for (var i = 0; i < TILES.length; i++) {
+                if (staticHit && lastSent && i >= 2) continue; // centre inchange, seul lateral bouge
                 var tile = TILES[i];
                 var rects = tileDiffRects(lastSent, buf, zone.w, tile);
                 if (!rects.length) continue;
