@@ -57,14 +57,17 @@ var MASK_FS = [
     /* 0.5.3 montee centrale d'avant 0.5.1 restauree (Alex : bas
      * remis droit a tort en 0.5.2) : droite y616, diagonale
      * x760->830 jusqu'a y592, plateau 830-1090, x1090->1160.
-     * Sous la montee, discard : le natif dessous passe (total km,
-     * rue), pas de bloc noir. Reste du bas inchange, opaque y640. */
+     * 0.5.4 : sous la montee, fond noir opaque jusqu'a y640 (plus
+     * de discard) : les deux courtes lignes natives horizontales
+     * sous les diagonales (photo Alex 0.5.3) sont couvertes. Le
+     * total km et la rue, sous y640, passent toujours. Rien
+     * d'autre ne bouge. */
     '  float riseY = 616.0;',
     '  if (p.x > 760.0 && p.x < 830.0) riseY = 616.0 - (p.x - 760.0) * 24.0 / 70.0;',
     '  else if (p.x >= 830.0 && p.x <= 1090.0) riseY = 592.0;',
     '  else if (p.x > 1090.0 && p.x < 1160.0) riseY = 592.0 + (p.x - 1090.0) * 24.0 / 70.0;',
     '  if (p.y > 640.0) discard;',
-    '  if (p.x > 760.0 && p.x < 1160.0 && p.y > riseY) discard;',
+    '  float underRise = step(760.0, p.x) * step(p.x, 1160.0) * step(riseY, p.y);',
     '  vec3 col = vec3(0.008, 0.016, 0.039);',
     '  float win = step(288.0, p.x) * step(p.x, 1632.0) * step(86.0, p.y) * step(p.y, 586.0);',
     '  vec3 mapCol = mix(vec3(0.055, 0.085, 0.13), vec3(0.02, 0.04, 0.075), v_uv.y);',
@@ -77,6 +80,7 @@ var MASK_FS = [
     '  float route = smoothstep(6.0, 2.0, lineDist(p, vec2(960.0, 586.0), vec2(960.0, 180.0)));',
     '  mapCol += vec3(0.0, 0.38, 0.48) * route;',
     '  col = mix(col, mapCol, win);',
+    '  col = mix(col, vec3(0.004, 0.006, 0.012), underRise);',
     '  gl_FragColor = vec4(col, 1.0);',
     '}'
 ].join('\n');
