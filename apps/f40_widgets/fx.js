@@ -29,11 +29,17 @@ var BAND_FS = [
     '    gl_FragColor = vec4(1.0); return;',
     '  }',
     '  bool below = y >= u_cut;',
-    '  float xo = below ? outL : lt;',          /* meme aspect que le rendu actuel */
-    '  float a = clamp(x - xo + 0.5, 0.0, 1.0) * clamp(inL - x + 0.5, 0.0, 1.0);',
+    /* 0.5.1 fade lisse (Alex : pixels manquants montee/descente,
+     * pas smooth) : fondu doux sur 22 px autour du cut, bord externe
+     * interpole lt->outL dans la meme zone, aucun saut dur. Le cut
+     * lui-meme suit la valeur sans retard ajoute (lissage 55 ms
+     * cote overlay, tick 33 ms). */
+    '  float f = smoothstep(u_cut - 11.0, u_cut + 11.0, y);',
+    '  float xo = mix(lt, outL, f);',
+    '  float a = clamp((x - xo + 1.5) / 3.0, 0.0, 1.0) * clamp((inL - x + 1.5) / 3.0, 0.0, 1.0);',
     '  if (a <= 0.0 || y < 70.0 || y > 616.0) discard;',
     '  float t = (y - 70.0) / 546.0;',
-    '  vec3 c = below ? mix(u_b0, u_b1, t) : mix(u_a0, u_a1, t);',
+    '  vec3 c = mix(mix(u_a0, u_a1, t), mix(u_b0, u_b1, t), f);',
     /* graduations sous la valeur (y = SPEED_Y / RPM_Y) */
     '  if (below && x >= lt - 9.7 && x <= lt + 1.5) {',
     '    float d = min(min(min(abs(y - 605.5), abs(y - 538.0)), min(abs(y - 475.0), abs(y - 412.0))),',
@@ -63,7 +69,7 @@ var DIGIT_FS = [
     '    vec2 q = p - s.xy;',
     '    float along = dot(q, u);',
     '    float across = abs(q.x * u.y - q.y * u.x);',
-    '    float c = clamp(u_hw - across + 0.5, 0.0, 1.0)',
+    '    float c = clamp((u_hw - across + 1.0) / 2.0, 0.0, 1.0)',
     '            * clamp(along + 0.5, 0.0, 1.0) * clamp(l - along + 0.5, 0.0, 1.0);',
     '    a = max(a, c);',
     '  }',
@@ -79,8 +85,13 @@ var SPD = { x: 312, y: 264, w: 256, h: 100 };
 var RPM = { x: 1312, y: 264, w: 256, h: 100 };
 var H = 76, W = H * 0.9, SW = 0.21 * H, GAP = 0.12 * H;
 
-/* Meme geometrie que id8.glyphText (align right), en segments. */
+/* Meme geometrie que id8.glyphText (align right), en segments.
+ * 0.5.1 cache : tick 33 ms, ne pas recalculer segments/pack/hex a
+ * chaque tick (RSS 123 Mo, tick max 1111 ms en voiture 0.5.0). */
+var segCache = {}, hexCache = {};
 function digitSegments(str, right, top, box) {
+    var cacheKey = str + '|' + right + '|' + top + '|' + box.x + ',' + box.y;
+    if (segCache[cacheKey]) return segCache[cacheKey];
     var i, total = 0;
     function adv(ch) { return ch === '1' ? W * 0.62 : ch === ',' ? H * 0.2 : W; }
     for (i = 0; i < str.length; i++) total += adv(str[i]) + (i ? GAP : 0);
@@ -122,18 +133,22 @@ function digitSegments(str, right, top, box) {
         cx += a + GAP;
     }
     if (comma && out.length) out[0].push(comma);
+    segCache[cacheKey] = out;
     return out;
 }
 function pack(segs) {
+    if (segs._pack) return segs._pack;
     var v = [];
     for (var i = 0; i < 10; i++) {
         var s = segs[i] || [0, 0, 0, 0];
         for (var j = 0; j < 4; j++) v.push(Math.round(s[j] * 10) / 10);
     }
+    segs._pack = v;
     return v;
 }
 function hex(h) {
-    return [1, 3, 5].map(function (i) { return Math.round(parseInt(h.substr(i, 2), 16) / 255 * 1000) / 1000; });
+    if (!hexCache[h]) hexCache[h] = [1, 3, 5].map(function (i) { return Math.round(parseInt(h.substr(i, 2), 16) / 255 * 1000) / 1000; });
+    return hexCache[h];
 }
 function layer(r, z, fs) {
     return { target: 'panel', kind: 'effect', x: r.x, y: r.y, w: r.w, h: r.h,

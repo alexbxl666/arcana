@@ -419,7 +419,12 @@ function drawMedia(o, model) {
         if (mArtist.length > 46) mArtist = mArtist.slice(0, 45) + '…';
         var mW = Math.max(380, Math.min(780,
             Math.max(mTitle.length * 16.5, mArtist.length * 12.5) + 110));
-        var mX = 960 - mW / 2, mY = mArtist ? 498 : 510, mH = mArtist ? 76 : 54;
+        /* 0.5.1 titre cache en 0.5.0 : le titre (y~504-532) tombait
+         * dans le trou entre tuiles centre (200-536), seul le chanteur
+         * dans la tuile basse passait. Musique remontee + tuile basse
+         * centre etendue vers le haut (overlay TILES y440) : titre +
+         * chanteur entiers dans une tuile, au-dessus de la montee. */
+        var mX = 960 - mW / 2, mY = mArtist ? 452 : 464, mH = mArtist ? 76 : 54;
         var veil = [[30, '08'], [22, '14'], [14, '22'], [7, '32'], [0, '44']];
         for (var vi = 0; vi < veil.length; vi++) {
             o.rrect(mX - veil[vi][0], mY - veil[vi][0] * 0.45,
@@ -496,10 +501,16 @@ function id8Ops(model, preset, part, fxStage) {
     if (!dyn) { /* 0.4.5 contour/halos statiques, jamais par frame */
     strokeSeg(o, [238.5, 70], [1681.5, 70], 3, '#4aa6ee');
     strokePath(o, [[378,616],[760,616],[830,592],[1090,592],[1160,616],[1542,616]], 3, '#4aa6ee', false); /* 0.4.7 bas droit + petite montee centrale deux barres */
-    strokePath(o, CONTOUR_A, 6, '#02040a', true);
-    strokePath(o, CONTOUR_B, 15, '#093254', true);
-    strokePath(o, CONTOUR_C, 10, '#64b2f438', true);
-    strokePath(o, CONTOUR_C, 4, '#64b2f4', true);
+    /* 0.5.1 deux barres bleues pas jolies (zoom Alex au-dessus
+     * d'Epagny Metz-Tessy) : les contours A/B/C fermes tracaient
+     * 3 rails paralleles le long du bas et de la montee. Contours
+     * ouverts hors segment bas (indices 7->8->9->0->1->2) : le bas
+     * ne garde qu'UN trait cyan fin, integre proprement. */
+    [ [CONTOUR_A, 6, '#02040a'], [CONTOUR_B, 15, '#093254'],
+      [CONTOUR_C, 10, '#64b2f438'], [CONTOUR_C, 4, '#64b2f4'] ].forEach(function (c) {
+        var p = c[0];
+        strokePath(o, [p[7], p[8], p[9], p[0], p[1], p[2]], c[1], c[2], false);
+    });
 
     /* barres lumineuses exterieures v13, entre chiffres d'echelle et
      * bande : polygones pleins exacts (~13,7 px perpendiculaires),

@@ -100,6 +100,11 @@ var STRIP_MASK_FS = [
     '  float band = step(p.y, 666.0) * (1.0 - centreWin);',
     '  float sign = step(505.0, p.x) * step(p.x, 645.0) * step(p.y, 690.0);',
     '  float right = step(1780.0, p.x) * step(p.y, 690.0);',
+    /* 0.5.1 bas natif grise pas top (voiture native grise en pleine
+     * fenetre transparente, photo Alex) : voile fume alpha 0.45 sur
+     * la fenetre centrale seulement, le natif dessous reste lisible
+     * (total km, rue) mais integre, plus de gris brut ni bloc noir. */
+    '  if (centreWin > 0.5) { gl_FragColor = vec4(vec3(0.004, 0.008, 0.02), 0.45); return; }',
     '  if (max(band, max(sign, right)) < 0.5) discard;',
     '  gl_FragColor = vec4(vec3(0.004, 0.006, 0.012), 1.0);',
     '}'
@@ -113,13 +118,13 @@ var TILES = [
     { x: 0,    y: 40,  w: 608, h: 600 },
     { x: 1312, y: 40,  w: 608, h: 600 },
     { x: 608,  y: 40,  w: 704, h: 160 },
-    { x: 608,  y: 536, w: 704, h: 104 }
+    { x: 608,  y: 440, w: 704, h: 200 } /* 0.5.1 etendue haut : titre musique y452 dans une tuile (trou centre 200-536 = titre cache 0.5.0) */
 ];
 var TILE_SCALE = 1;
 /* 0.4.5 zones dynamiques seulement (bandes+digitaux), en coords panel */
 var DYN_RECTS = [{x:140,y:60,w:250,h:570},{x:340,y:240,w:268,h:160},{x:1530,y:60,w:250,h:570},{x:1312,y:240,w:268,h:160}];
 function copyRect(dst, src, W, r){ for(var y=0;y<r.h;y++){ var i=((r.y+y)*W+r.x)*4; dst.set(src.subarray(i,i+r.w*4), i); } }
-var TICK_MS = 50; // 0.5.0 fx uniforms: tick 50 ms, ~centaines d'octets/maj, coalescence derniere valeur           // 0.4.1 : 20/s max, seulement si la signature change
+var TICK_MS = 33; // 0.5.1 fx uniforms tick 33 ms : fade regime lisse, ~centaines d'octets/maj
 var WATCHDOG_MS = 4000;     // pas de tick frais depuis 2 s -> cache
 
 function loadCanvas() {
@@ -314,14 +319,22 @@ function startOverlay(opts) {
              * durable) ; grand saut = snap immediat. */
             var dtMs = dispAt ? Math.min(250, Math.max(1, t - dispAt)) : 50;
             dispAt = t;
-            var alpha = 1 - Math.exp(-dtMs / 20);
+            var alpha = 1 - Math.exp(-dtMs / 55); /* 0.5.1 fade 55 ms : lisse sans latence perceptible */
             function smooth(cur, target, snap) {
                 if (target === null || target === undefined) return null;
                 if (cur === null || Math.abs(target - cur) > snap) return target;
                 var v = cur + (target - cur) * alpha;
                 return Math.abs(target - v) < snap * 0.004 ? target : v;
             }
-            dispSpeed = model.speedKmh; dispRpm = model.rpm; /* 0.4.5 aucun lissage = aucune latence ajoutee */
+            /* 0.5.1 fade lisse seulement en chemin fx (uniforms quasi
+             * gratuits, tick 33 ms) : montee/descente sans marches ni
+             * pixels manquants, retard ~55 ms max, jamais d'extrapolation.
+             * Repli image : valeur directe, aucune latence ajoutee. */
+            var fxPossible = fxStage > 0 && preset.kind === 'id8' && typeof client.uniform === 'function';
+            if (fxPossible) {
+                dispSpeed = smooth(dispSpeed, model.speedKmh, 40);
+                dispRpm = smooth(dispRpm, model.rpm, 3000);
+            } else { dispSpeed = model.speedKmh; dispRpm = model.rpm; }
             var speedInt = dispSpeed === null ? null : Math.round(dispSpeed);
             var rpmBand = dispRpm === null ? null : Math.round(dispRpm / 100);
             var rpmTenth = rpmBand;

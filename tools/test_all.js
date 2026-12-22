@@ -247,13 +247,13 @@ cc._event({ ev: 'error', op: 'frame', ref: 1, reason: 'no such layer' });
 ok(/pixel memory/.test(cc.lastError), 'no such layer secondaire necrase pas la cause');
 eq(cc.status().layersFailed, 1, 'tuile refusee marquee');
 var tileBytes = overlay.TILES.reduce(function (a, t) { return a + t.w * t.h * 8; }, 0);
-ok(tileBytes > 5 * 1024 * 1024 && tileBytes < 7.25 * 1024 * 1024,
+ok(tileBytes > 5 * 1024 * 1024 && tileBytes < 7.75 * 1024 * 1024,
    'tuiles ciblees pleine resolution memoire pixel ~6,6 Mo (' +
    Math.round(tileBytes / 104857.6) / 10 + ' Mo, plafond partage 16 Mo)');
 ok(overlay.TILES.length >= 4, 'tuiles ciblees instruments/digitaux/barres');
 ok(overlay.TILE_SCALE === 1, 'aucune demi-resolution (qualite 0.3.3 effondree)');
 ok(overlay.MASK_FS.indexOf('bot = 640.0') >= 0 && overlay.MASK_FS.indexOf('585') < 0 && overlay.MASK_FS.indexOf('rise') >= 0 && overlay.STRIP_MASK_FS.indexOf('centreWin') >= 0, 'bas redescendu y640 + montee centrale transparente natif dessous (0.5.0)');
-var bottomTile = overlay.TILES.filter(function (t) { return t.y === 536; })[0];
+var bottomTile = overlay.TILES.filter(function (t) { return t.y === 440; })[0]; /* 0.5.1 tuile basse etendue, titre musique dedans */
 ok(bottomTile && bottomTile.x === 608 && bottomTile.x + bottomTile.w === 1312,
    'tuile basse centre jointive aux zones laterales, contour continu (0.3.7)');
 ok(overlay.TILES[0].x + overlay.TILES[0].w >= 600 && overlay.TILES[1].x <= 1320 &&
@@ -445,9 +445,9 @@ eq(id8.OUT_RT[0][0], 1656, 'bande sombre droite decalee v13');
 var id8Src = fs.readFileSync(path.join(app, 'id8.js'), 'utf8');
 ok(id8Src.indexOf('#b4323f') < 0 && id8Src.indexOf('#2c0b13') < 0,
    'tour interieur sans rouge a droite (v14)');
-ok(id8Src.indexOf("strokePath(o, CONTOUR_C, 4, '#64b2f4', true)") >= 0 &&
-   id8Src.indexOf("strokePath(o, CONTOUR_B, 15, '#093254', true)") >= 0,
-   'tour interieur bleu constant clair + sombre (v14)');
+ok(id8Src.indexOf('[p[7], p[8], p[9], p[0], p[1], p[2]]') >= 0 &&
+   id8Src.indexOf('CONTOUR_B, 15') >= 0,
+   'tour interieur bleu, bas un seul trait sans rails paralleles (0.5.1)');
 ok(road.some(function (op) { return op.k === 'poly' && op.c === '#e8d64c'; }),
    'segment jaune regime dessine (v14)');
 ok(id8.RPM_SEG_YELLOW[0][1] > id8.RPM_Y[7] && id8.RPM_SEG_YELLOW[1][1] < id8.RPM_Y[6],
@@ -492,7 +492,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.5.0', 'version app.json 0.5.0');
+eq(appJson.version, '0.5.1', 'version app.json 0.5.1');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -509,7 +509,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.5.0'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.5.1'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -576,5 +576,11 @@ var fx = require(path.join(app, 'fx'));
 ok(fx.FX_STAGE === 2 && fx.layers(2).length === 7 && fx.layers(0).length === 0, 'fx 7 layers effect stage2, repli stage0');
 ok(fx.uniforms(0, 4000, 2).length <= 31 && JSON.stringify(fx.uniforms(0, 4000, 2)).length < 2000, 'fx uniforms centaines octets, pas image');
 ok(fx.digitSegments('888', 556, 272, {x:312,y:264}).every(function(a){return a.length<=10;}), 'fx segments chiffres <=10');
-ok(overlay.TICK_MS === 50, 'tick fx 50 ms');
+ok(overlay.TICK_MS === 33, 'tick fx 33 ms fade lisse (0.5.1)');
+ok(fx.BAND_FS.indexOf('smoothstep(u_cut - 11.0, u_cut + 11.0, y)') >= 0, 'fade bande regime 22 px, pas de marche (0.5.1)');
+ok(overlay.STRIP_MASK_FS.indexOf('0.45') >= 0, 'fenetre centrale fumee, natif grise integre (0.5.1)');
+var mediaTitleOp = mediaOps.filter(function (op) { return op.k === 'text' && op.s === 'Titre'; })[0];
+var mediaArtistOp = mediaOps.filter(function (op) { return op.k === 'text' && op.s === 'CHANTEUR'; })[0];
+ok(mediaTitleOp && mediaArtistOp && mediaTitleOp.y < mediaArtistOp.y && mediaTitleOp.y > 440 && mediaArtistOp.y < 592,
+   'musique titre+chanteur visibles dans tuile basse, au-dessus montee (0.5.1)');
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');
