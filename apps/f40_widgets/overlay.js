@@ -53,7 +53,14 @@ var MASK_FS = [
     '}',
     'void main() {',
     '  vec2 p = v_uv * vec2(1920.0, 640.0);',
-    '  float bot = 640.0;', /* 0.4.8 hexagone redescendu position 0.4.3 : opaque jusqu'a 640, montee centrale gardee, restes natifs masques gauche/droite/milieu */
+    /* 0.4.9 montee centrale TRANSPARENTE (photo Alex 0.4.8 : bloc noir
+     * sous la montee, total km natif coupe) : sous le contour de la
+     * petite montee (x760-830 diag. vers y592, plateau 830-1090,
+     * diag. 1090-1160), discard = l'image native dessous passe
+     * (total km, rue, voiture native). Hors montee, opaque y640. */
+    '  float bot = 640.0;',
+    '  float rise = 616.0 - 24.0 * clamp((p.x - 760.0) / 70.0, 0.0, 1.0) * clamp((1160.0 - p.x) / 70.0, 0.0, 1.0);',
+    '  if (p.x > 760.0 && p.x < 1160.0) bot = rise;',
     '  if (p.y > bot) discard;',
     '  vec3 col = vec3(0.008, 0.016, 0.039);',
     '  float win = step(288.0, p.x) * step(p.x, 1632.0) * step(86.0, p.y) * step(p.y, 586.0);',
@@ -85,11 +92,14 @@ var STRIP_MASK_FS = [
     'varying vec2 v_uv;',
     'void main() {',
     '  vec2 p = v_uv * vec2(1920.0, 84.0) + vec2(0.0, 636.0);',
-    '  float band = step(p.y, 666.0);',
+    /* 0.4.9 : fenetre centrale transparente x760-1160 (montee) : ni
+     * bande ni masque voiture au centre, le natif dessous passe entier
+     * (total km/rue). Ligne/panneau/extreme droite masques hors centre. */
+    '  float centreWin = step(760.0, p.x) * step(p.x, 1160.0);',
+    '  float band = step(p.y, 666.0) * (1.0 - centreWin);',
     '  float sign = step(505.0, p.x) * step(p.x, 645.0) * step(p.y, 690.0);',
     '  float right = step(1780.0, p.x) * step(p.y, 690.0);',
-    '  float centre = step(860.0, p.x) * step(p.x, 1060.0) * step(p.y, 684.0);',
-    '  if (max(band, max(sign, max(right, centre))) < 0.5) discard;',
+    '  if (max(band, max(sign, right)) < 0.5) discard;',
     '  gl_FragColor = vec4(vec3(0.004, 0.006, 0.012), 1.0);',
     '}'
 ].join('\n');
@@ -108,7 +118,7 @@ var TILE_SCALE = 1;
 /* 0.4.5 zones dynamiques seulement (bandes+digitaux), en coords panel */
 var DYN_RECTS = [{x:140,y:60,w:250,h:570},{x:340,y:240,w:268,h:160},{x:1530,y:60,w:250,h:570},{x:1312,y:240,w:268,h:160}];
 function copyRect(dst, src, W, r){ for(var y=0;y<r.h;y++){ var i=((r.y+y)*W+r.x)*4; dst.set(src.subarray(i,i+r.w*4), i); } }
-var TICK_MS = 80; // 0.4.6 stabilite: max 12,5 frames/s, coalescence derniere valeur           // 0.4.1 : 20/s max, seulement si la signature change
+var TICK_MS = 60; // 0.4.9 latence: 16,6 frames/s max, debit total ~egal 0.4.8 grace blocs 4x2, coalescence derniere valeur           // 0.4.1 : 20/s max, seulement si la signature change
 var WATCHDOG_MS = 4000;     // pas de tick frais depuis 2 s -> cache
 
 function loadCanvas() {
@@ -149,7 +159,7 @@ function extractRect(buf, w, r) {
  * les blocs reellement differents partent, fusionnes par ligne. */
 function tileDiffRects(a, b, w, t) {
     if (!a) return [{ x: 0, y: 0, w: t.w, h: t.h }];
-    var rects = [], BW = 8, BH = 4; // 0.4.8 blocs etroits : moins d'octets upload par frame regime
+    var rects = [], BW = 4, BH = 2; // 0.4.9 blocs 4x2 : simulation coup de gaz 30,3 -> 23,9 Ko/frame (-21% upload)
     var a32 = new Uint32Array(a.buffer, a.byteOffset, a.length / 4);
     var b32 = new Uint32Array(b.buffer, b.byteOffset, b.length / 4);
     for (var by = 0; by < t.h; by += BH) {
@@ -250,7 +260,7 @@ function startOverlay(opts) {
         .concat(TILES.map(function (t, ti) {
             return { target: 'panel', x: t.x, y: t.y, w: t.w, h: t.h,
                      iw: t.w, ih: t.h, klass: 'content', z: 10 + ti,
-                     opacity: 1, fps: 15, sampling: 'nearest' };
+                     opacity: 1, fps: 20, sampling: 'nearest' /* 0.4.9 fps tuiles >= tick, pas de goulot 15fps */ };
         }))
         .concat([{ target: 'panel', kind: 'effect', x: 0, y: 636,
                    w: 1920, h: 84, klass: 'content', z: 20,

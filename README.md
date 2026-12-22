@@ -15,7 +15,9 @@ Lecture seule, aucun VIN, aucune télémétrie, aucun réseau, aucun codage
 de calculateur. Voir `COMPATIBILITY.md` pour l'audit complet et
 `docs/SIGNAUX.md` pour le détail des signaux.
 
-## État : version 0.4.7 ID8 Road, bas droit + petite montée centrale, à tester garé
+## État : version 0.4.9 ID8 Road, montée centrale transparente + latence, à tester garé
+
+0.4.9 : petite montée centrale transparente (backdrop discard sous le contour x760–1160, fenêtre strip centrale sans masque) : l'image native dessous passe entière (total km, rue), plus de bloc noir ; bas redescendu 0.4.8 conservé, pas de crash en 0.4.8. Latence encore réduite : poll vitesse/régime 100 ms (garde une lecture en vol), tick 60 ms, tuiles fps 20, blocs diff 4×2 (simulation coup de gaz 30,3 → 23,9 Ko/frame, −21 % d'upload, débit total ~égal).
 
 0.4.7 : retour au bas d’avant 0.4.6 (côtés droits jusqu’à y616, pas de pente dès les côtés), seule petite montée centrale en deux barres courtes comme le compteur natif (x760→830, plateau 830–1090 relevé de 24 px, x1090→1160), masque strip 0.4.5 restauré (ligne/panneau/voiture natifs masqués ; autonomie, heure, ceinture, rue, N, température seuls visibles, infos du dessous pas toutes réexposées). Anti-crash/latence 0.4.6 conservés intégralement (tick 80 ms, tuiles fps 15, régime quantifié 100 tr/min, backpressure 16 Ko, others_fps 15).
 
