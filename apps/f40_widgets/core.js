@@ -422,6 +422,9 @@ function mediaRole(v) {
     if (t === '7' || /(^|_)ALBUM$/.test(t)) return 'album';
     return null;
 }
+function mediaJunk(t) {
+    return /^(screen mirroring|aucune information disponible\.?|no information available\.?|unknown( artist| title)?|inconnu|sans titre|not available|--|n\/a)$/i.test(String(t || '').trim());
+}
 function decodeMedia(v, source) {
     var out = { title: '', artist: '', source: source || 'hmi' };
     if (source === 'carplay') {
@@ -441,6 +444,8 @@ function decodeMedia(v, source) {
             if (txt && (role === 'title' || role === 'artist') && !out[role]) out[role] = txt;
         });
     }
+    if (mediaJunk(out.title)) out.title = '';
+    if (mediaJunk(out.artist)) out.artist = '';
     return out.title || out.artist ? out : null;
 }
 

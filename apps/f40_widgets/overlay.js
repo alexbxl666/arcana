@@ -86,7 +86,8 @@ var STRIP_MASK_FS = [
     '  float band = step(p.y, 666.0);',
     '  float sign = step(505.0, p.x) * step(p.x, 645.0) * step(p.y, 690.0);',
     '  float right = step(1780.0, p.x) * step(p.y, 690.0);',
-    '  if (max(band, max(sign, right)) < 0.5) discard;',
+    '  float centre = step(700.0, p.x) * step(p.x, 1180.0);',
+    '  if (max(band, max(sign, max(right, centre))) < 0.5) discard;',
     '  gl_FragColor = vec4(vec3(0.004, 0.006, 0.012), 1.0);',
     '}'
 ].join('\n');
@@ -268,7 +269,7 @@ function startOverlay(opts) {
              * durable) ; grand saut = snap immediat. */
             var dtMs = dispAt ? Math.min(250, Math.max(1, t - dispAt)) : 50;
             dispAt = t;
-            var alpha = 1 - Math.exp(-dtMs / 70);
+            var alpha = 1 - Math.exp(-dtMs / 35);
             function smooth(cur, target, snap) {
                 if (target === null || target === undefined) return null;
                 if (cur === null || Math.abs(target - cur) > snap) return target;
@@ -305,7 +306,7 @@ function startOverlay(opts) {
              * n'est pas videe, sinon diffs perimes empiles. La signature
              * reste sale, prochain tick avec valeurs fraiches. */
             var cst0 = client.status ? client.status() : {};
-            if (cst0.pendingBytes > 512 * 1024) return; // pipeline borne, pas d'attente file vide
+            if (cst0.pendingBytes > 96 * 1024) return; // anti-latence: jamais de frames perimees empilees
             var qmodel = Object.assign({}, model, {
                 speedKmh: speedInt, rpm: rpmBand === null ? null : rpmBand * 25
             });

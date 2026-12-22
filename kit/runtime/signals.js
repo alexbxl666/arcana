@@ -60,9 +60,12 @@ async function watch(iface, instance, handlers, log, opts) {
         res.proxy = p;
         res.shutdown = () => Promise.resolve().then(() => p.shutdown && p.shutdown()).catch(() => {});
         const fields = Object.keys(handlers || {});
+        const inFlight = {};
         const fetchAll = () => fields.forEach((f) => {
-            if (cfg.fields && cfg.fields[f] && cfg.fields[f].getter) {
-                p.getValue(f, 3000).then((v) => handlers[f](v)).catch(() => {});
+            if (cfg.fields && cfg.fields[f] && cfg.fields[f].getter && !inFlight[f]) {
+                inFlight[f] = true;
+                p.getValue(f, 1000).then((v) => handlers[f](v)).catch(() => {})
+                    .then(() => { inFlight[f] = false; });
             }
         });
         await nativeTick(() => {

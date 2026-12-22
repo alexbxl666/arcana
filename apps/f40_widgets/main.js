@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.4.1';
+var VERSION = '0.4.2';
 
 mgu.run({
     async start(ctx) {
@@ -77,10 +77,10 @@ mgu.run({
          * a 5 s pour ne pas charger le meme watch rapide. */
         watch('de.bmw.infotainment.vehicle.Vehicle2', {
             statusCarSpeed2: function (v) { state.feed('speed', v, Date.now()); }
-        }, 'vitesse', { pollMs: 80 });
+        }, 'vitesse', { pollMs: 100 });
         watch('de.bmw.infotainment.vehicle.CDS', {
             statusEngineSpeed2: function (v) { state.feed('rpm', v, Date.now()); }
-        }, 'regime', { pollMs: 80 });
+        }, 'regime', { pollMs: 100 });
         watch('de.bmw.infotainment.vehicle.CDS', {
             statusEngineTemperature: function (v) { state.feed('temps', v, Date.now()); }
         }, 'temperatures', { pollMs: 5000 });
