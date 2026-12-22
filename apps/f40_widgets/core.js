@@ -397,7 +397,7 @@ function decodeAssist(v, source) {
     return out;
 }
 
-/* Media texte reel (0.4.0) : HmiMediaState/HMI_CID playerMetadata
+/* Media texte reel (0.4.0, fusion sources 0.4.1) : HmiMediaState/HMI_CID playerMetadata
  * (toutes sources) et MediaPlayer/CarPlayMedia currentItemMetadata
  * (CarPlay), manifestes communautaires exacts, interfaces optionnelles.
  * Titre + chanteur seulement, aucune pochette demandee. */
@@ -498,8 +498,23 @@ function createState(opts) {
                 }
                 else if (key === 'mediaHmi' || key === 'mediaCarplay') {
                     var vm2 = decodeMedia(value, key === 'mediaCarplay' ? 'carplay' : 'hmi');
-                    if (vm2) { s.media = vm2; s.mediaAt = now; }
-                    else if (key === 'mediaHmi') { s.media = null; s.mediaAt = 0; }
+                    if (vm2) {
+                        /* 0.4.1 photo voiture : seulement "Eva" affiche,
+                         * une source partielle ecrasait l'autre. Fusion :
+                         * titre different = nouveau morceau (pas d'ancien
+                         * chanteur), sinon titre/chanteur se completent. */
+                        var prev = s.media;
+                        if (prev && vm2.title && prev.title && vm2.title !== prev.title) {
+                            s.media = vm2;
+                        } else if (prev) {
+                            s.media = { title: vm2.title || prev.title || '',
+                                        artist: vm2.artist || prev.artist || '',
+                                        source: vm2.source };
+                        } else s.media = vm2;
+                        s.mediaAt = now;
+                    }
+                    /* HMI vide transitoire : ne pas effacer un titre
+                     * CarPlay frais, le timeout media s'en charge. */
                 }
                 else if (key === 'gapCoarse') gap.coarse(holder(value, 'gapVehicleDrivingAhead') || value, now);
                 else if (key === 'gapFine') gap.fine(holder(value, 'frontVehicleGapX') || value, now);

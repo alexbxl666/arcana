@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.4.0';
+var VERSION = '0.4.1';
 
 mgu.run({
     async start(ctx) {
@@ -72,13 +72,18 @@ mgu.run({
             });
         }
 
+        /* 0.4.1 latence regime ~2 s constatee gare : c'etait pollMs.
+         * Vitesse/regime prioritaires relus a 80 ms, temperatures a part
+         * a 5 s pour ne pas charger le meme watch rapide. */
         watch('de.bmw.infotainment.vehicle.Vehicle2', {
             statusCarSpeed2: function (v) { state.feed('speed', v, Date.now()); }
-        }, 'vitesse', { pollMs: 2000 });
+        }, 'vitesse', { pollMs: 80 });
         watch('de.bmw.infotainment.vehicle.CDS', {
-            statusEngineSpeed2: function (v) { state.feed('rpm', v, Date.now()); },
+            statusEngineSpeed2: function (v) { state.feed('rpm', v, Date.now()); }
+        }, 'regime', { pollMs: 80 });
+        watch('de.bmw.infotainment.vehicle.CDS', {
             statusEngineTemperature: function (v) { state.feed('temps', v, Date.now()); }
-        }, 'regime+temperatures', { pollMs: 2000 });
+        }, 'temperatures', { pollMs: 5000 });
         watch('de.bmw.infotainment.KombiIF', {
             statusRangeTankStatus: function (v) { state.feed('tank', v, Date.now()); }
         }, 'carburant+autonomie', { pollMs: 15000 });
@@ -107,7 +112,7 @@ mgu.run({
         watch('de.bmw.infotainment.drivingexcitement.FES', {
             statusFESVehicleDynamicSwitchHMI: function (v) { state.feed('mode', v, Date.now()); }
         }, 'mode conduite', { pollMs: 2000 });
-        /* Media texte titre/chanteur (0.4.0), manifeste exact
+        /* Media texte titre/chanteur (0.4.1), manifeste exact
          * communautaire, optionnel, sans pochette/progression. */
         watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', {
             playerMetadata: function (v) { state.feed('mediaHmi', v, Date.now()); }

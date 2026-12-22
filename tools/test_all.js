@@ -252,9 +252,13 @@ ok(tileBytes > 5 * 1024 * 1024 && tileBytes < 7.25 * 1024 * 1024,
    Math.round(tileBytes / 104857.6) / 10 + ' Mo, plafond partage 16 Mo)');
 ok(overlay.TILES.length >= 4, 'tuiles ciblees instruments/digitaux/barres');
 ok(overlay.TILE_SCALE === 1, 'aucune demi-resolution (qualite 0.3.3 effondree)');
-ok(overlay.MASK_FS.indexOf('662') < 0 && overlay.MASK_FS.indexOf('distance(p, vec2(583.5, 670.0)) < 49.0') >= 0 &&
+ok(overlay.MASK_FS.indexOf('discard') < 0 &&
+   overlay.STRIP_MASK_FS.indexOf('step(p.y, 666.0)') >= 0 &&
+   overlay.STRIP_MASK_FS.indexOf('step(505.0, p.x)') >= 0 &&
+   overlay.STRIP_MASK_FS.indexOf('step(p.x, 645.0)') >= 0 &&
+   overlay.STRIP_MASK_FS.indexOf('step(1780.0, p.x)') >= 0 &&
    fs.readFileSync(path.join(app, 'overlay.js'), 'utf8').indexOf('w: 1920, h: 640') >= 0,
-   'backdrop 640 + encoche panneau natif bas entier (0.4.0)');
+   'backdrop 640 + masque strip ligne/panneau/trait/element droite, aucune encoche (0.4.1)');
 var bottomTile = overlay.TILES.filter(function (t) { return t.y === 536; })[0];
 ok(bottomTile && bottomTile.x === 608 && bottomTile.x + bottomTile.w === 1312,
    'tuile basse centre jointive aux zones laterales, contour continu (0.3.7)');
@@ -267,8 +271,8 @@ var diffA = Buffer.alloc(1920 * 720 * 4), diffB = Buffer.from(diffA);
 diffB[((300 * 1920) + 1500) * 4] = 255;
 var blockRects = overlay.tileDiffRects(diffA, diffB, 1920, overlay.TILES[1]);
 eq(blockRects.length, 1, 'diff par blocs : un seul bloc modifie');
-ok(blockRects[0].w <= 32 && blockRects[0].h <= 16,
-   'diff par blocs borne 32x16 (pas renvoi complet)');
+ok(blockRects[0].w <= 32 && blockRects[0].h <= 8,
+   'diff par blocs borne 32x8 minimal (0.4.1)');
 var ds = overlay.downsample2(Buffer.from([0,0,0,255, 40,40,40,255, 80,80,80,255, 120,120,120,255]), 2, 2);
 eq(ds[0], 60, 'downsample2 moyenne 2x2');
 cc.layers[0].failed = false;
@@ -494,7 +498,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.4.0', 'version app.json 0.4.0');
+eq(appJson.version, '0.4.1', 'version app.json 0.4.1');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -511,8 +515,8 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.4.0'") >= 0,
-   'version main.js 0.4.0');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.4.1'") >= 0,
+   'version main.js 0.4.1');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
 eq(appJson.signals['de.bmw.infotainment.KombiIF'].statusRangeTankStatus, 'rs',
@@ -579,8 +583,28 @@ ok(!!appJson.signals['de.bmw.infotainment.hmi.hmimediastate.HmiMediaState']._opt
    'media optionnel, pas de pochette/progression demandes (0.4.0)');
 var mediaOps = draw.overlayOps(Object.assign({}, photoModel, { media: mediaHmi }),
     presets.byId('id8_road'));
-ok(mediaOps.some(function (op) { return op.k === 'text' && op.s === 'Titre' && op.y === 574; }) &&
-   mediaOps.some(function (op) { return op.k === 'text' && op.s === 'Chanteur' && op.y === 600; }),
-   'media petit encadre bas centre, visible avec Waze (0.4.0)');
+ok(mediaOps.some(function (op) { return op.k === 'text' && op.s === 'Titre' && op.align === 'center'; }) &&
+   mediaOps.some(function (op) { return op.k === 'text' && op.s === 'Chanteur' && op.align === 'center'; }) &&
+   !mediaOps.some(function (op) { return op.k === 'rrect' && op.c === '#02040ab8' && op.w === 520; }),
+   'media titre/chanteur centres voile fume, aucune barre noire (0.4.1)');
+var mediaState = core.createState();
+mediaState.feed('mediaCarplay', [{ key: 3, value: 'Titre' }, { key: 5, value: 'Chanteur' }], 1000);
+mediaState.feed('mediaHmi', { firstLineText: 'Chanteur', firstLineType: 'ARTIST',
+    secondLineText: 'Album', secondLineType: 'ALBUM' }, 2000);
+var mediaMerged = mediaState.model(2500, {}).media;
+ok(mediaMerged && mediaMerged.title === 'Titre' && mediaMerged.artist === 'Chanteur',
+   'media sources fusionnees, pas seulement un champ (0.4.1)');
+mediaState.feed('mediaHmi', { firstLineText: 'Autre', firstLineType: 'TITLE' }, 3000);
+var mediaNew = mediaState.model(3500, {}).media;
+ok(mediaNew && mediaNew.title === 'Autre' && !mediaNew.artist,
+   'media nouveau titre sans ancien chanteur (0.4.1)');
 ok(overlay.MASK_FS.indexOf('0.38') >= 0, 'fond carte sans Waze plus lisible (0.4.0)');
+var mainSrc = fs.readFileSync(path.join(app, 'main.js'), 'utf8');
+ok(mainSrc.indexOf("}, 'vitesse', { pollMs: 80 });") >= 0 &&
+   mainSrc.indexOf("}, 'regime', { pollMs: 80 });") >= 0 &&
+   mainSrc.indexOf("}, 'temperatures', { pollMs: 5000 });") >= 0,
+   'vitesse/regime prioritaires 80 ms, temperatures 5 s (0.4.1 latence)');
+ok(overlay.TICK_MS === 50, 'overlay 20/s max signature quantifiee (0.4.1)');
+ok(fs.readFileSync(path.join(app, 'overlay.js'), 'utf8').indexOf('fps: 20') >= 0,
+   'tuiles fps 20 (0.4.1)');
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

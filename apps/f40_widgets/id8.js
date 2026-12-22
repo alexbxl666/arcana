@@ -554,19 +554,30 @@ function id8Ops(model, preset) {
         o.circle(458, 421, 7, aCol);
         o.text(aTxt, 474, 430, 22, aCol, { font: 'bold' });
     }
-    /* Media texte discret (0.4.0) : visible aussi Waze allume,
-     * petit encadre bas centre dans la tuile basse, sans cacher
-     * carte ni instruments. Titre + chanteur reels seulement. */
+    /* Media texte epure 0.4.1 : visible aussi Waze allume, titre +
+     * chanteur centres sur voile fume degrade (bords fondus, aucune
+     * barre noire dure, photo 0.4.0 rejetee), fine ligne bleue. */
     if (model.media && (model.media.title || model.media.artist)) {
         var mTitle = String(model.media.title || model.media.artist);
         var mArtist = model.media.title ? String(model.media.artist || '') : '';
-        if (mTitle.length > 42) mTitle = mTitle.slice(0, 41) + '…';
-        if (mArtist.length > 48) mArtist = mArtist.slice(0, 47) + '…';
-        o.rrect(700, 542, 520, 68, 18, '#02040ab8');
-        o.circle(738, 576, 17, '#123a5c');
-        o.circle(733, 584, 6, '#8fd0ff'); o.line(739, 584, 739, 562, 4, '#8fd0ff'); o.line(739, 562, 750, 568, 4, '#8fd0ff');
-        o.text(mTitle, 768, mArtist ? 574 : 586, 27, '#ffffff', { font: 'bold' });
-        if (mArtist) o.text(mArtist, 768, 600, 22, '#aebdd2');
+        if (mTitle.length > 40) mTitle = mTitle.slice(0, 39) + '…';
+        if (mArtist.length > 46) mArtist = mArtist.slice(0, 45) + '…';
+        var mW = Math.max(380, Math.min(780,
+            Math.max(mTitle.length * 16.5, mArtist.length * 12.5) + 110));
+        var mX = 960 - mW / 2, mY = mArtist ? 540 : 552, mH = mArtist ? 76 : 54;
+        var veil = [[30, '08'], [22, '14'], [14, '22'], [7, '32'], [0, '44']];
+        for (var vi = 0; vi < veil.length; vi++) {
+            o.rrect(mX - veil[vi][0], mY - veil[vi][0] * 0.45,
+                    mW + veil[vi][0] * 2, mH + veil[vi][0] * 0.9,
+                    24 + veil[vi][0], '#02040a' + veil[vi][1]);
+        }
+        o.line(960 - 34, mY + 7, 960 + 34, mY + 7, 3, '#4aa6ee');
+        o.circle(mX + 34, mY + mH / 2 + 5, 6, '#8fd0ff');
+        o.line(mX + 40, mY + mH / 2 + 5, mX + 40, mY + mH / 2 - 14, 4, '#8fd0ff');
+        o.line(mX + 40, mY + mH / 2 - 14, mX + 52, mY + mH / 2 - 9, 4, '#8fd0ff');
+        o.text(mTitle, 972, mArtist ? mY + 36 : mY + 37, 28, '#ffffff',
+               { align: 'center', font: 'bold' });
+        if (mArtist) o.text(mArtist, 972, mY + 63, 21, '#c3d2e6', { align: 'center' });
     }
     if (model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
     if (model.shift && model.shift.flash) {

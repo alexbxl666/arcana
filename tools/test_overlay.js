@@ -52,12 +52,14 @@ var ov = startOverlay({
 assert.strictEqual(fc.layer.target, 'panel');
 assert.strictEqual(fc.layers[0].kind, 'effect', 'masque effect plein panel');
 assert.strictEqual(fc.layers[0].h, 640, 'backdrop arrete a 640, strip/voyants natifs libres');
-assert.ok(fc.layers[0].fs.indexOf('distance(p, vec2(583.5, 670.0)) < 49.0') >= 0, 'encoche panneau natif bas (0.4.0)');
+assert.ok(fc.layers[0].fs.indexOf('discard') < 0, 'aucune encoche panneau natif (0.4.1)');
+assert.strictEqual(fc.layers[5].kind, 'effect', 'masque strip effect separe (0.4.1)');
+assert.deepStrictEqual([fc.layers[5].x, fc.layers[5].y, fc.layers[5].w, fc.layers[5].h], [0, 636, 1920, 84], 'masque strip y636-720 ligne/panneau/droite (0.4.1)');
 assert.strictEqual(fc.layers[0].exclusive, 1, 'backdrop exclusive');
 assert.strictEqual(fc.layers[0].contend, 1, 'backdrop contend');
-assert.ok(fc.layers.length === 5, 'masque + tuiles ciblees ID8');
+assert.ok(fc.layers.length === 6, 'backdrop + tuiles ciblees ID8 + masque strip');
 assert.strictEqual(fc.layers[1].x, 0, 'tuile gauche au bord');
-assert.ok(fc.layers.slice(1).every(function (t) {
+assert.ok(fc.layers.slice(1, 5).every(function (t) {
     return t.w < 1920 && t.iw === t.w && t.ih === t.h && t.sampling === 'nearest';
 }), 'tuiles ciblees pleine resolution, aucune demi-resolution');
 assert.strictEqual(fc.layer.klass, 'content');
@@ -81,6 +83,7 @@ ov._tick();
 assert.ok(fc.lastRef >= 2, 'tuile image renvoyee apres 897 tr/min');
 assert.ok(fc.lastBytes < 200000,
     'diff par blocs, pas de renvoi complet (upload non sature)');
+for (var settle = 0; settle < 12; settle++) ov._tick(); // lissage regime converge
 var framesBefore = fc.frames;
 ov._tick();
 assert.strictEqual(fc.frames, framesBefore,

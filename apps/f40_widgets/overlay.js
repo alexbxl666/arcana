@@ -3,8 +3,10 @@
  * overlay.js - boucle d'affichage compteur, fail-safe.
  *
  * - Voie concurrents (0.3.4, transition 0.3.5) : backdrop effect
- *   content exclusive+contend opaque jusqu'a y=640, encoche circulaire 0.4.0 autour du panneau
- *   natif bas (photo 0.3.9 : demi-cercle coupe sous la ligne), strip native KOMBI 640-720 entierement libre (supprime les boites noires
+ *   content exclusive+contend opaque jusqu'a y=640, masque strip 0.4.1
+ *   (photo 0.4.0 : ligne native complete, demi-panneau rouge/blanc,
+ *   trait rouge sous M, element bleu extreme droite a masquer entierement,
+ *   pas d'encoche), strip KOMBI 640-720 libre hors ces zones (supprime les boites noires
  *   rapport/mode et ne coupe plus ceinture/assistance,
  *   prouve Cluster Layouts/My-Cluster/Cluster-3D), tuiles image content
  *   pleine resolution opaques au-dessus de la carte hebergee.
@@ -63,8 +65,29 @@ var MASK_FS = [
     '  float route = smoothstep(6.0, 2.0, lineDist(p, vec2(960.0, 586.0), vec2(960.0, 180.0)));',
     '  mapCol += vec3(0.0, 0.38, 0.48) * route;',
     '  col = mix(col, mapCol, win);',
-    '  if (distance(p, vec2(583.5, 670.0)) < 49.0) discard;',
     '  gl_FragColor = vec4(col, 1.0);',
+    '}'
+].join('\n');
+
+/* Masque strip native 0.4.1 (photos Alex 0.4.0, zooms gauche/droite) :
+ * layer effect separe y=636..720, zero memoire pixel, opaque noir
+ * seulement sur les restes de l'ancien compteur : ligne horizontale
+ * native complete gauche->droite (bande y<=666, au-dessus des textes
+ * strip), demi-panneau rouge/blanc centre-gauche (x 505..645,
+ * y<=690, ceinture a x~653 preservee), trait rouge sous le M et
+ * element bleu/blanc extreme droite (bande + x>=1780). Tout le reste
+ * discard : autonomie, heure, ceinture, rue, N et temperature natifs
+ * restent visibles. Aucune encoche : le panneau est masque, pas revele. */
+var STRIP_MASK_FS = [
+    'precision mediump float;',
+    'varying vec2 v_uv;',
+    'void main() {',
+    '  vec2 p = v_uv * vec2(1920.0, 84.0) + vec2(0.0, 636.0);',
+    '  float band = step(p.y, 666.0);',
+    '  float sign = step(505.0, p.x) * step(p.x, 645.0) * step(p.y, 690.0);',
+    '  float right = step(1780.0, p.x) * step(p.y, 690.0);',
+    '  if (max(band, max(sign, right)) < 0.5) discard;',
+    '  gl_FragColor = vec4(vec3(0.004, 0.006, 0.012), 1.0);',
     '}'
 ].join('\n');
 /* Tuiles pleine resolution 0.3.7 couvrant toutes les ops ID8
@@ -79,7 +102,7 @@ var TILES = [
     { x: 608,  y: 536, w: 704, h: 104 }
 ];
 var TILE_SCALE = 1;
-var TICK_MS = 160;          // ~6/s max, seulement si la signature change
+var TICK_MS = 50;           // 0.4.1 : 20/s max, seulement si la signature change
 var WATCHDOG_MS = 2000;     // pas de tick frais depuis 2 s -> cache
 
 function loadCanvas() {
@@ -120,7 +143,7 @@ function extractRect(buf, w, r) {
  * les blocs reellement differents partent, fusionnes par ligne. */
 function tileDiffRects(a, b, w, t) {
     if (!a) return [{ x: 0, y: 0, w: t.w, h: t.h }];
-    var rects = [], BW = 32, BH = 16;
+    var rects = [], BW = 32, BH = 8; // diff minimal vertical (regime)
     for (var by = 0; by < t.h; by += BH) {
         var bh = Math.min(BH, t.h - by), run = -1;
         for (var bx = 0; bx <= t.w; bx += BW) {
@@ -180,6 +203,7 @@ function startOverlay(opts) {
     var stopped = false;
     var layerState = '';
     var lastSignature = null, framesSent = 0, lastTickAt = 0, watchdogTimer = null;
+    var dispSpeed = null, dispRpm = null, dispAt = 0; // lissage prudent 0.4.1
 
     client.on('ready', function (hello) {
         log.info('cluster-render pret : ' + (hello && hello.targets || 'cibles inconnues'));
@@ -207,8 +231,12 @@ function startOverlay(opts) {
         .concat(TILES.map(function (t, ti) {
             return { target: 'panel', x: t.x, y: t.y, w: t.w, h: t.h,
                      iw: t.w, ih: t.h, klass: 'content', z: 10 + ti,
-                     opacity: 1, fps: 8, sampling: 'nearest' };
-        }));
+                     opacity: 1, fps: 20, sampling: 'nearest' };
+        }))
+        /* ref 6, apres les tuiles : refs pixels tuiles inchanges (i+2) */
+        .concat([{ target: 'panel', kind: 'effect', x: 0, y: 636,
+                    w: 1920, h: 84, klass: 'content', z: 20,
+                    fs: STRIP_MASK_FS }]);
     if (client.setLayers) client.setLayers(layerOpts);
     else client.setLayer(layerOpts[1]);
     client.connect();
@@ -234,10 +262,24 @@ function startOverlay(opts) {
              * visible ne change. Le renvoi complet force a chaque
              * dixieme de regime (0.3.1) saturait l'upload partage
              * (5500 Ko/s) : image figee, 0,0 au ralenti (photo 0.3.2). */
-            var speedInt = model.speedKmh === null || model.speedKmh === undefined
-                ? null : Math.round(model.speedKmh);
-            var rpmTenth = model.rpm === null || model.rpm === undefined
-                ? null : Math.round(model.rpm / 100);
+            /* Lissage prudent : approche exponentielle vers la valeur
+             * reelle recue, jamais d'extrapolation au-dela, convergence
+             * puis arret si le signal se tait (aucune fausse valeur
+             * durable) ; grand saut = snap immediat. */
+            var dtMs = dispAt ? Math.min(250, Math.max(1, t - dispAt)) : 50;
+            dispAt = t;
+            var alpha = 1 - Math.exp(-dtMs / 70);
+            function smooth(cur, target, snap) {
+                if (target === null || target === undefined) return null;
+                if (cur === null || Math.abs(target - cur) > snap) return target;
+                var v = cur + (target - cur) * alpha;
+                return Math.abs(target - v) < snap * 0.004 ? target : v;
+            }
+            dispSpeed = smooth(dispSpeed, model.speedKmh, 25);
+            dispRpm = smooth(dispRpm, model.rpm, 1500);
+            var speedInt = dispSpeed === null ? null : Math.round(dispSpeed);
+            var rpmBand = dispRpm === null ? null : Math.round(dispRpm / 25);
+            var rpmTenth = rpmBand;
             var signature = [preset.id, speedInt, rpmTenth,
                 Math.floor((model.now || t) / 60000), model.mode || '',
                 model.demo ? 1 : 0, model.neutral ? 1 : 0,
@@ -263,9 +305,9 @@ function startOverlay(opts) {
              * n'est pas videe, sinon diffs perimes empiles. La signature
              * reste sale, prochain tick avec valeurs fraiches. */
             var cst0 = client.status ? client.status() : {};
-            if (cst0.pendingBytes > 0) return;
+            if (cst0.pendingBytes > 512 * 1024) return; // pipeline borne, pas d'attente file vide
             var qmodel = Object.assign({}, model, {
-                speedKmh: speedInt, rpm: rpmTenth === null ? null : rpmTenth * 100
+                speedKmh: speedInt, rpm: rpmBand === null ? null : rpmBand * 25
             });
             var list = draw.overlayOps(qmodel, preset);
             if (!list) { hide('rien a montrer'); return; }
@@ -346,7 +388,8 @@ function startOverlay(opts) {
                 hostEvent: cs.hostEvent || null,
                 hostSent: !!cs.hostSent,
                 hostLayers: !!cs.hostLayers, hostLayout: !!cs.hostLayout,
-                budget: cs.budget || null,
+                budget: cs.budget || null, tickMs: TICK_MS,
+                dispSpeed: dispSpeed, dispRpm: dispRpm,
                 lastFrameAgeMs: lastFrameAt && isFinite(now() - lastFrameAt) ? Math.max(0, now() - lastFrameAt) : null
             };
         },
@@ -355,6 +398,7 @@ function startOverlay(opts) {
 }
 
 module.exports = { startOverlay: startOverlay, diffRect: diffRect, TILES: TILES,
-                   TILE_SCALE: TILE_SCALE, MASK_FS: MASK_FS, tileDiffRects: tileDiffRects,
+                   TILE_SCALE: TILE_SCALE, MASK_FS: MASK_FS, STRIP_MASK_FS: STRIP_MASK_FS,
+                   tileDiffRects: tileDiffRects,
                    downsample2: downsample2,
                    extractRect: extractRect, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS };

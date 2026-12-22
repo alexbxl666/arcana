@@ -31,4 +31,4 @@ Toutes les interfaces sauf la vitesse sont `_optional`. Aucun champ en
 écriture (`w`), aucun VIN, aucune position, aucun réseau. Les valeurs
 brutes et âges sont visibles sur l'écran Diagnostic.
 
-Média texte depuis 0.4.0 : `HmiMediaState/HMI_CID playerMetadata` et `MediaPlayer/CarPlayMedia currentItemMetadata`, déclarés `rs`, optionnels, titre/chanteur seulement, aucune pochette ni progression demandée.
+Média texte depuis 0.4.0, sources fusionnées en 0.4.1 : `HmiMediaState/HMI_CID playerMetadata` et `MediaPlayer/CarPlayMedia currentItemMetadata`, déclarés `rs`, optionnels, titre/chanteur seulement, aucune pochette ni progression demandée.
