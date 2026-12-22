@@ -18,7 +18,7 @@ var ClusterClient = require('./cluster_client').ClusterClient;
 
 /* Tuiles image couvrant tout le panel en 4 bandes, pour masquer la
  * carte hors hexagone et les elements natifs bas (N photo 0.3.0), mais
- * en demi-resolution interne (iw/ih = w/2,h/2, sampling linear) :
+ * en demi-resolution interne (iw/ih = w/2,h/2, sampling bilinear) :
  * memoire pixel service somme iw*ih*8 = ~2,8 Mo, contre ~8,1 Mo en
  * 0.3.0 qui declenchait encore "pixel memory is full" (plafond 16 Mo
  * partage avec Maps/HUD). Rendu affiche plein panel, leger lissage. */
@@ -120,7 +120,7 @@ function startOverlay(opts) {
         return { target: 'panel', x: t.x, y: t.y, w: t.w, h: t.h,
                  iw: t.w / TILE_SCALE, ih: t.h / TILE_SCALE,
                  klass: 'overlay', z: 80 + ti, opacity: 1, fps: 8,
-                 sampling: 'linear' };
+                 sampling: 'bilinear' };
     });
     if (client.setLayers) client.setLayers(tileOpts);
     else client.setLayer(tileOpts[0]);

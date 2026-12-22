@@ -15,8 +15,9 @@ Lecture seule, aucun VIN, aucune télémétrie, aucun réseau, aucun codage
 de calculateur. Voir `COMPATIBILITY.md` pour l'audit complet et
 `docs/SIGNAUX.md` pour le détail des signaux.
 
-## État : version 0.3.1 ID8 Road, tuiles demi-résolution, à tester garé
+## État : version 0.3.2 ID8 Road, tuiles demi-résolution, à tester garé
 
+0.3.2 : photo voiture 0.3.1 (ancien compteur revenu, tuiles 0/4, erreur `sampling must be nearest or bilinear`) — valeur `sampling: 'linear'` remplacée par `bilinear`, seule valeur lissée acceptée par le protocole cluster-render pour un layer image ; normalisation défensive dans le client (`linear` → `bilinear`, toute autre valeur inconnue → `nearest`). Demi-résolution et mémoire pixel ~2,8 Mo inchangées. Audit des autres champs layer contre PROTOCOL.md : target/kind/class/z/rect/iw/ih/visible/opacity/fps/exclusive/contend/guide_hold/yield tous valides.
 0.3.1 : photo voiture 0.3.0 (instruments affichés, heure correcte, mais régime digital resté à 0,0 pour 897 tr/min au diagnostic, Waze rectangulaire, erreur mémoire pixel périmée) — tuiles 4 bandes pleine hauteur en demi-résolution interne (~2,8 Mo de mémoire pixel, masque hexagonal complet, z relevé pour le N natif), renvoi complet des tuiles à chaque changement du dixième de régime, carte hébergée 1632×546 entre les barres haute/basse, diagnostic sans erreur périmée quand toutes les tuiles vivent. Reconnecter l’iPhone après mise à jour pour appliquer le nouveau layout carte.
 0.3.0 : layer plein panel 1920x720 refusé en voiture (11 Mo de mémoire pixel service, plafond 16 Mo partagé) découpé en 5 tuiles instruments (~8,1 Mo, centre libre), première erreur service préservée au lieu du « no such layer » secondaire, tuile refusée recréée après 5 s ; 0.2.8 : correctif hello cluster-render (champ ev, pas op) constaté en voiture sur 0.2.7 ; 0.2.7 : galerie noire 0.2.6
 installée — `draw.replayKit` appelait `cv.convex()`, présent sur le

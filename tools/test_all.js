@@ -231,6 +231,40 @@ var ds = overlay.downsample2(Buffer.from([0,0,0,255, 40,40,40,255, 80,80,80,255,
 eq(ds[0], 60, 'downsample2 moyenne 2x2');
 cc.layers[0].failed = false;
 eq(cc.status().lastError, '', 'erreur layer resolue absente du diagnostic (0.3.1)');
+/* 0.3.2 : PROTOCOL.md layer image, sampling = nearest|bilinear only.
+ * 'linear' refuse en voiture (tuiles 0/4) : normalise en bilinear,
+ * valeur inconnue en nearest, jamais envoye tel quel. */
+var ccS = new client.ClusterClient('f40_widgets');
+var sentLayers = [];
+ccS._send = function (buf) {
+    sentLayers.push(JSON.parse(buf.slice(5).toString('utf8'))); return true;
+};
+ccS.setLayers([
+    { target: 'panel', x: 0, y: 0, w: 480, h: 720, iw: 240, ih: 360,
+      klass: 'overlay', z: 80, opacity: 1, fps: 8, sampling: 'linear' },
+    { target: 'panel', x: 480, y: 0, w: 480, h: 720, iw: 240, ih: 360,
+      klass: 'overlay', z: 81, opacity: 1, fps: 8, sampling: 'bilinear' },
+    { target: 'panel', x: 960, y: 0, w: 480, h: 720, iw: 240, ih: 360,
+      klass: 'overlay', z: 82, opacity: 1, fps: 8, sampling: 'trilinear' },
+    { target: 'panel', x: 1440, y: 0, w: 480, h: 720, iw: 240, ih: 360,
+      klass: 'overlay', z: 83, opacity: 1, fps: 8 }
+]);
+ccS.layers.forEach(function (l) { ccS._makeLayer(l); });
+eq(sentLayers.map(function (m) { return m.sampling; }).join(','),
+   'bilinear,bilinear,nearest,nearest',
+   'sampling normalise nearest|bilinear (0.3.2)');
+ok(sentLayers.every(function (m) {
+    return m.op === 'layer' && m.target === 'panel' && m.kind === 'image' &&
+        m['class'] === 'overlay' && m.z >= -1000 && m.z <= 1000 &&
+        m.x >= 0 && m.y >= 0 && m.x + m.w <= 1920 && m.y + m.h <= 720 &&
+        m.iw === 240 && m.ih === 360 && m.visible === 0 &&
+        m.opacity >= 0 && m.opacity <= 1 && m.fps === 8 &&
+        m.exclusive === 0 && m.contend === 0 && m.guide_hold === 0 &&
+        m.yield === 1;
+}), 'autres champs layer valides PROTOCOL.md (0.3.2)');
+ok(fs.readFileSync(path.join(app, 'overlay.js'), 'utf8')
+    .indexOf("sampling: 'bilinear'") >= 0,
+   'tuiles overlay sampling bilinear (0.3.2)');
 /* 0.3.0 : socket bloque, chaque tuile garde sa frame (photo 0.2.9 :
  * tuile droite perdue, Waze sur le compte-tours) */
 var cc2 = new client.ClusterClient('f40_widgets');
@@ -389,7 +423,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.3.1', 'version app.json 0.3.1');
+eq(appJson.version, '0.3.2', 'version app.json 0.3.2');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 ok(!appJson.signals['de.bmw.infotainment.drivingexcitement.FES'],
@@ -405,7 +439,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.1'") >= 0,
-   'version main.js 0.3.1');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.2'") >= 0,
+   'version main.js 0.3.2');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

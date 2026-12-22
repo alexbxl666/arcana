@@ -210,13 +210,20 @@ ClusterClient.prototype._makeLayer = function (l) {
     l = l || this.layer;
     if (!l) return;
     var o = l.opts;
+    /* PROTOCOL.md, layer image : sampling vaut 'nearest' ou 'bilinear'
+     * uniquement. 'linear' a fait refuser les 4 tuiles en voiture
+     * (0.3.1, "sampling must be nearest or bilinear", ancien compteur
+     * revenu) : normaliser ici pour qu'aucun appelant ne puisse
+     * reintroduire une valeur refusee. */
+    var sampling = o.sampling === 'bilinear' || o.sampling === 'linear'
+        ? 'bilinear' : 'nearest';
     l.visible = false; l.failed = false;
     this._send(jsonMessage({
         op: 'layer', ref: l.ref, target: o.target || 'panel', kind: 'image',
         'class': o.klass || 'overlay', z: o.z || 10,
         x: o.x, y: o.y, w: o.w, h: o.h, iw: o.iw || o.w, ih: o.ih || o.h,
         visible: 0, opacity: o.opacity === undefined ? 1 : o.opacity,
-        fps: o.fps || 10, sampling: o.sampling || 'nearest',
+        fps: o.fps || 10, sampling: sampling,
         exclusive: 0, contend: 0, guide_hold: 0, yield: 1
     }));
     this.emit('layerMade', l.ref);
