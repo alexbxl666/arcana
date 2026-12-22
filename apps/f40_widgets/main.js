@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.5.2';
+var VERSION = '0.5.3';
 
 mgu.run({
     async start(ctx) {
@@ -83,7 +83,7 @@ mgu.run({
         }, 'regime', { pollMs: 100 });
         watch('de.bmw.infotainment.vehicle.CDS', {
             statusEngineTemperature: function (v) { state.feed('temps', v, Date.now()); }
-        }, 'temperatures', { pollMs: 5000 });
+        }, 'temperatures', { pollMs: 30000 }); /* 0.5.3 jauge lente, moins de polls synchrones */
         watch('de.bmw.infotainment.KombiIF', {
             statusRangeTankStatus: function (v) { state.feed('tank', v, Date.now()); }
         }, 'carburant+autonomie', { pollMs: 15000 });

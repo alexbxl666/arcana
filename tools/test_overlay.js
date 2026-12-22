@@ -54,7 +54,7 @@ var ov = startOverlay({
 assert.strictEqual(fc.layer.target, 'panel');
 assert.strictEqual(fc.layers[0].kind, 'effect', 'masque effect plein panel');
 assert.strictEqual(fc.layers[0].h, 640, 'backdrop arrete a 640, strip/voyants natifs libres');
-assert.ok(fc.layers[0].fs.indexOf('p.y > 640.0') >= 0 && fc.layers[0].fs.indexOf('rise') < 0, 'hexagone redescendu y640 ligne droite sans fleches (0.5.2)');
+assert.ok(fc.layers[0].fs.indexOf('p.y > 640.0') >= 0 && fc.layers[0].fs.indexOf('riseY') >= 0 && fc.layers[0].fs.indexOf('592.0') >= 0, 'montee centrale restauree y592 plateau 830-1090 (0.5.3)');
 assert.ok(fc.layers.some(function(l){return l.y===636 && l.kind==='effect';}), 'masque strip restaure y636 (0.4.7)');
 assert.strictEqual(fc.layers[0].exclusive, 1, 'backdrop exclusive');
 assert.strictEqual(fc.layers[0].contend, 1, 'backdrop contend');
@@ -92,6 +92,16 @@ assert.strictEqual(fc.frames, framesBefore,
     'signature inchangee = aucun redessin/envoi (pas image figee forcee)');
 assert.ok(ov.status().framesSent >= 1 && ov.status().lastFrameAgeMs !== null,
     'diagnostic frames envoyees + age reel');
+/* 0.5.3 volatile seul : panneau qui expire/revient ne refait pas le fond */
+var fondsBefore = ov.status().staticRedraws;
+model = { demo: false, now: 9000, speedKmh: 0, rpm: 897, signs: [{kind:'limit',value:50,distM:null}], light: null,
+          lane: null, gap: null, shift: null, mode: 'COMFORT' };
+ov._tick();
+model = { demo: false, now: 9100, speedKmh: 0, rpm: 897, signs: [], light: null,
+          lane: null, gap: null, shift: null, mode: 'COMFORT' };
+ov._tick();
+assert.strictEqual(ov.status().staticRedraws, fondsBefore,
+    'panneau volatile expire/revient sans redessin fond complet (0.5.3 coupure 3-4 s)');
 off = true; ov._tick();
 assert.strictEqual(fc.vis[fc.vis.length - 1], false, 'off = cache immediat');
 assert.strictEqual(fc.hosted, null, 'off = unhost carte');

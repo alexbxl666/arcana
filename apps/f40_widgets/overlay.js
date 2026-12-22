@@ -54,10 +54,17 @@ var MASK_FS = [
     '}',
     'void main() {',
     '  vec2 p = v_uv * vec2(1920.0, 640.0);',
-    /* 0.5.2 ligne basse droite sans fleches (photo Alex 0.5.1) :
-     * plus de montee centrale ni de fenetre trapeze, backdrop opaque
-     * uniforme jusqu'a y640, strip native dessous (total km, rue). */
+    /* 0.5.3 montee centrale d'avant 0.5.1 restauree (Alex : bas
+     * remis droit a tort en 0.5.2) : droite y616, diagonale
+     * x760->830 jusqu'a y592, plateau 830-1090, x1090->1160.
+     * Sous la montee, discard : le natif dessous passe (total km,
+     * rue), pas de bloc noir. Reste du bas inchange, opaque y640. */
+    '  float riseY = 616.0;',
+    '  if (p.x > 760.0 && p.x < 830.0) riseY = 616.0 - (p.x - 760.0) * 24.0 / 70.0;',
+    '  else if (p.x >= 830.0 && p.x <= 1090.0) riseY = 592.0;',
+    '  else if (p.x > 1090.0 && p.x < 1160.0) riseY = 592.0 + (p.x - 1090.0) * 24.0 / 70.0;',
     '  if (p.y > 640.0) discard;',
+    '  if (p.x > 760.0 && p.x < 1160.0 && p.y > riseY) discard;',
     '  vec3 col = vec3(0.008, 0.016, 0.039);',
     '  float win = step(288.0, p.x) * step(p.x, 1632.0) * step(86.0, p.y) * step(p.y, 586.0);',
     '  vec3 mapCol = mix(vec3(0.055, 0.085, 0.13), vec3(0.02, 0.04, 0.075), v_uv.y);',
@@ -95,8 +102,7 @@ var STRIP_MASK_FS = [
     '  float band = step(p.y, 666.0) * (1.0 - centreWin);',
     '  float sign = step(505.0, p.x) * step(p.x, 645.0) * step(p.y, 690.0);',
     '  float right = step(1780.0, p.x) * step(p.y, 690.0);',
-    /* 0.5.2 plus de voile fume central (natif grise pas top, photo
-     * Alex 0.5.1) : centre discard, total km/rue natifs nets dessous. */
+    /* 0.5.3 centre discard sous la montee restauree, total km/rue natifs nets dessous, pas de voile grise. */
     '  if (centreWin > 0.5) discard;',
     '  if (max(band, max(sign, right)) < 0.5) discard;',
     '  gl_FragColor = vec4(vec3(0.004, 0.006, 0.012), 1.0);',
@@ -117,6 +123,7 @@ var TILE_SCALE = 1;
 /* 0.4.5 zones dynamiques seulement (bandes+digitaux), en coords panel */
 var DYN_RECTS = [{x:140,y:60,w:250,h:570},{x:340,y:240,w:268,h:160},{x:1530,y:60,w:250,h:570},{x:1312,y:240,w:268,h:160}];
 function copyRect(dst, src, W, r){ for(var y=0;y<r.h;y++){ var i=((r.y+y)*W+r.x)*4; dst.set(src.subarray(i,i+r.w*4), i); } }
+var VOL_RECTS = [{x:430,y:396,w:140,h:52},{x:620,y:70,w:700,h:190},{x:840,y:496,w:240,h:84}]; /* 0.5.3 zones volatile seules */
 var TICK_MS = 33; // 0.5.1 fx uniforms tick 33 ms : fade regime lisse, ~centaines d'octets/maj
 var WATCHDOG_MS = 4000;     // pas de tick frais depuis 2 s -> cache
 
@@ -227,7 +234,7 @@ function startOverlay(opts) {
     var layerState = '';
     var lastSignature = null, framesSent = 0, lastTickAt = 0, watchdogTimer = null;
     var dispSpeed = null, dispRpm = null, dispAt = 0; // lissage prudent 0.4.1
-    var staticBuf = null, staticSig = null; // cache fond 0.4.4 anti-latence
+    var staticBuf = null, staticSig = null, volatileSig = null; // cache fond 0.4.4, volatile separe 0.5.3
     var lastSpeedInt = null, lastRpmBand = null; // 0.4.8 dynamique par cote (repli image)
     var fxStage = opts.fxStage === undefined ? fx.FX_STAGE : opts.fxStage;
     var fxLast = {}, fxSent = 0, lastFxAt = 0;
@@ -235,16 +242,16 @@ function startOverlay(opts) {
 
     client.on('ready', function (hello) {
         log.info('cluster-render pret : ' + (hello && hello.targets || 'cibles inconnues'));
-        lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null; fxLast = {}; // renvoi complet apres reconnexion
+        lastSent = null; lastSignature = null; volatileSig = null; lastSpeedInt = null; lastRpmBand = null; fxLast = {}; // renvoi complet apres reconnexion
     });
-    client.on('down', function () { shown = false; lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null; });
+    client.on('down', function () { shown = false; lastSent = null; lastSignature = null; volatileSig = null; lastSpeedInt = null; lastRpmBand = null; });
     client.on('serviceError', function (msg, ev) {
         log.warn('cluster-render : ' + msg);
         /* 0.5.0 effet fx refuse : repli ancien chemin image, compteur garde */
         if (fxStage && ev && ev.ref >= 7 && (ev.op === 'layer' || ev.op === 'uniform')) {
             log.warn('fx desactive : ' + msg);
             fxStage = 0; if (client.removeFrom) client.removeFrom(7);
-            staticBuf = null; lastSent = null; lastSignature = null;
+            staticBuf = null; lastSent = null; lastSignature = null; volatileSig = null;
             lastSpeedInt = null; lastRpmBand = null;
         }
         var st = client.status ? client.status() : {};
@@ -252,13 +259,13 @@ function startOverlay(opts) {
          * complet au prochain tick, compteur garde affiche ; seul un
          * layer refuse cache (fail-safe). */
         if (st.layersFailed) {
-            shown = false; lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null;
-        } else { lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null; }
+            shown = false; lastSent = null; lastSignature = null; volatileSig = null; lastSpeedInt = null; lastRpmBand = null;
+        } else { lastSent = null; lastSignature = null; volatileSig = null; lastSpeedInt = null; lastRpmBand = null; }
     });
     client.on('hosting', function (ev) {
         log.info('hosting carte : ' + ev.state + (ev.reason ? ' ' + ev.reason : ''));
     });
-    client.on('layerRetry', function () { lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null; });
+    client.on('layerRetry', function () { lastSent = null; lastSignature = null; volatileSig = null; lastSpeedInt = null; lastRpmBand = null; });
     client.on('layer', function (ev) { layerState = String(ev.state || ev.reason || ''); });
 
     /* Backdrop content exclusive+contend d'abord (ancre : carte juste
@@ -345,25 +352,34 @@ function startOverlay(opts) {
                     }
                 });
             }
-            var signature = [preset.id, useFx && fxStage >= 2 ? '' : speedInt, useFx && fxStage >= 2 ? '' : rpmTenth,
-                Math.floor((model.now || t) / 60000), model.mode || '',
+            /* 0.5.3 signature scindee : base (mode/musique/jauges,
+             * rare) vs volatile (panneaux/feu/SET/gap/shift, expire
+             * toutes les 2,5-3,5 s). Avant, chaque expiration
+             * refaisait tout le fond statique et bloquait le regime
+             * ~950 ms toutes les 3-4 s (Diagnostic 0.5.2 : fonds 21,
+             * tick max 952, retard 978, RSS 140). Chaines manuelles
+             * quantifiees, aucun JSON.stringify par tick, minute
+             * retiree (aucune horloge dessinee, strip native). */
+            var volSig = (model.signs || []).map(function (sg) {
+                    return sg.kind + ':' + (sg.value == null ? '' : sg.value) + ':' +
+                        (sg.distM == null ? '' : Math.round(sg.distM / 50));
+                }).join(',') + '|' +
+                (model.light ? model.light.colour + ':' + (model.light.code == null ? '' : model.light.code) +
+                    ':' + (model.light.distM == null ? '' : Math.round(model.light.distM / 50)) : '') + '|' +
+                (model.assist ? (model.assist.cruise || '') + (model.assist.limiter || '') +
+                    (model.assist.active ? '1' : '0') + ':' +
+                    (model.assist.setSpeed == null ? '' : Math.round(model.assist.setSpeed)) : '') + '|' +
+                (model.gap ? Math.round(model.gap.gapM) : '') + '|' +
+                (model.shift && model.shift.flash ? 1 : 0);
+            var baseSig = [preset.id, model.mode || '',
                 model.demo ? 1 : 0, model.neutral ? 1 : 0,
-                model.fuel == null ? '' : Math.round(model.fuel * 5),
-                model.oil == null ? '' : Math.round(model.oil * 5),
-                JSON.stringify((model.signs || []).map(function (sg) {
-                    return [sg.kind, sg.value, sg.distM == null ? '' : Math.round(sg.distM / 10)];
-                })),
-                JSON.stringify(model.light || null),
-                model.gap ? Math.round(model.gap.gapM) : '',
-                model.shift && model.shift.flash ? 1 : 0,
-                JSON.stringify(model.assist || null),
-                /* 0.5.2 coupure ~2 s en grosse acceleration : la source
-                 * media alternait hmi/carplay a chaque poll 2 s, la
-                 * signature changeait et le fond statique etait
-                 * redessine (~1,15 s de tick, Diagnostic 0.5.1).
-                 * Signature = titre+chanteur seulement, sans source. */
-                model.media ? (model.media.title || '') + '\n' + (model.media.artist || '') : ''
+                model.fuel == null ? '' : Math.round(model.fuel * 20),
+                model.oil == null ? '' : Math.round(model.oil * 20),
+                model.media ? (model.media.title || '') + '\n' + (model.media.artist || '') : '',
+                useFx ? 'fx' + fxStage : ''
             ].join('|');
+            var signature = [useFx && fxStage >= 2 ? '' : speedInt,
+                useFx && fxStage >= 2 ? '' : rpmTenth, baseSig, volSig].join('|');
             lastTickAt = t;
             if (signature === lastSignature && shown && lastSent) return;
             /* Backpressure : ne pas produire de diff tant que la FIFO
@@ -381,28 +397,37 @@ function startOverlay(opts) {
              * rendu bloquait le thread. Fond statique mis en cache (tout
              * sauf vitesse/regime), par frame : copie du fond + ops
              * dynamiques minimales (bandes, contour, digitaux). */
-            var staticHit = false, dynSide = null;
+            var staticHit = false, dynSide = null, volOnly = false;
             if (preset.kind === 'id8') {
-                var sigParts = signature.split('|');
-                var sSig = sigParts[0] + '|' + sigParts.slice(3).join('|') + (useFx ? '|fx' + fxStage : '');
                 if (!lastSent) fullResends++;
-                if (sSig !== staticSig || !staticBuf) {
-                    var sList = draw.overlayOps(qmodel, preset, 'static', useFx ? fxStage : 0); staticRedraws++;
+                if (baseSig !== staticSig || !staticBuf) {
+                    var sList = draw.overlayOps(qmodel, preset, 'static-base', useFx ? fxStage : 0); staticRedraws++;
                     if (!sList) { hide('rien a montrer'); return; }
                     canvas.clear([0, 0, 0, 0]);
                     draw.replayKit(canvas, sList, -zone.x, -zone.y);
-                    staticBuf = Buffer.from(canvas.d);
-                    staticSig = sSig;
+                    if (!staticBuf || staticBuf.length !== canvas.d.length) staticBuf = Buffer.alloc(canvas.d.length);
+                    staticBuf.set(canvas.d); /* 0.5.3 buffer reutilise, RSS */
+                    staticSig = baseSig;
+                    draw.replayKit(canvas, draw.overlayOps(qmodel, preset, 'volatile', useFx ? fxStage : 0) || [], -zone.x, -zone.y);
+                    volatileSig = volSig;
                 } else {
                     staticHit = true;
-                    /* 0.4.8 : seul le cote qui bouge est restaure/redessine/
-                     * diffe. Au coup de gaz gare, la bande vitesse (moitie
-                     * de la rasterisation dynamique) n'est plus touchee. */
                     var onlyRpm = lastSent && speedInt === lastSpeedInt && rpmBand !== lastRpmBand;
                     var onlySpeed = lastSent && rpmBand === lastRpmBand && speedInt !== lastSpeedInt;
                     dynSide = onlyRpm ? 'rpm' : onlySpeed ? 'speed' : null;
                     (dynSide === 'rpm' ? DYN_RECTS.slice(2) : dynSide === 'speed' ? DYN_RECTS.slice(0, 2) : DYN_RECTS)
                         .forEach(function(r){ copyRect(canvas.d, staticBuf, zone.w, r); });
+                    /* 0.5.3 volatile seul : restaurer ses zones depuis
+                     * le fond en cache, redessiner panneaux/feu/SET/
+                     * gap/shift, differ seulement ces zones. Le fond
+                     * complet n'est plus refait a chaque expiration
+                     * 2,5-3,5 s, le regime fx n'est plus bloque. */
+                    if (volSig !== volatileSig) {
+                        volOnly = true;
+                        VOL_RECTS.forEach(function(r){ copyRect(canvas.d, staticBuf, zone.w, r); });
+                        draw.replayKit(canvas, draw.overlayOps(qmodel, preset, 'volatile', useFx ? fxStage : 0) || [], -zone.x, -zone.y);
+                        volatileSig = volSig;
+                    }
                 }
                 if (!useFx || fxStage < 2) {
                     var dList = draw.overlayOps(qmodel, preset, dynSide ? 'dynamic-' + dynSide : 'dynamic', useFx ? fxStage : 0);
@@ -418,7 +443,24 @@ function startOverlay(opts) {
             var buf = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
             var sent = true, anyRect = false;
             for (var i = 0; i < TILES.length; i++) {
-                if (staticHit && lastSent && i >= 2) continue;
+                if (volOnly && staticHit && lastSent && ((useFx && fxStage >= 2) || !dynSide)) {
+                    var vt = TILES[i], vrects = [];
+                    VOL_RECTS.forEach(function (vr) {
+                        var x0 = Math.max(vr.x, vt.x), y0 = Math.max(vr.y, vt.y);
+                        var x1 = Math.min(vr.x + vr.w, vt.x + vt.w), y1 = Math.min(vr.y + vr.h, vt.y + vt.h);
+                        if (x1 <= x0 || y1 <= y0) return;
+                        tileDiffRects(lastSent, buf, zone.w, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 })
+                            .forEach(function (r) { vrects.push({ x: x0 - vt.x + r.x, y: y0 - vt.y + r.y, w: r.w, h: r.h }); });
+                    });
+                    if (!vrects.length) continue;
+                    var vparts = vrects.map(function (r) {
+                        return extractRect(buf, zone.w, { x: vt.x + r.x, y: vt.y + r.y, w: r.w, h: r.h });
+                    });
+                    anyRect = true;
+                    if (!client.pixels(vrects, Buffer.concat(vparts), i + 2)) sent = false;
+                    continue;
+                }
+                if (staticHit && lastSent && i >= 2 && !volOnly) continue;
                 if (dynSide === 'rpm' && i === 0) continue;
                 if (dynSide === 'speed' && i === 1) continue;
                 var tile = TILES[i];
@@ -442,12 +484,16 @@ function startOverlay(opts) {
             if (!sent) {
                 /* transitoire : garder la derniere frame affichee,
                  * renvoi complet au prochain tick (pas de flicker) */
-                lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null; return;
+                lastSent = null; lastSignature = null; volatileSig = null; lastSpeedInt = null; lastRpmBand = null; return;
             }
             if (staticHit && lastSent) { var lb=lastSent;
                 (dynSide === 'rpm' ? DYN_RECTS.slice(2) : dynSide === 'speed' ? DYN_RECTS.slice(0, 2) : DYN_RECTS)
                     .forEach(function(r){ copyRect(lb, buf, zone.w, r); });
-            } else lastSent = Buffer.from(buf);
+                if (volOnly) VOL_RECTS.forEach(function(r){ copyRect(lb, buf, zone.w, r); });
+            } else {
+                if (!lastSent || lastSent.length !== buf.length) lastSent = Buffer.alloc(buf.length);
+                lastSent.set(buf); /* 0.5.3 buffer reutilise, RSS 140 Mo en 0.5.2 */
+            }
             lastSpeedInt = speedInt; lastRpmBand = rpmBand;
             lastSignature = signature;
             if (anyRect) { lastFrameAt = now(); framesSent++; }
@@ -527,6 +573,6 @@ function startOverlay(opts) {
 
 module.exports = { startOverlay: startOverlay, diffRect: diffRect, TILES: TILES,
                    TILE_SCALE: TILE_SCALE, MASK_FS: MASK_FS, STRIP_MASK_FS: STRIP_MASK_FS,
-                   tileDiffRects: tileDiffRects, DYN_RECTS: DYN_RECTS,
+                   tileDiffRects: tileDiffRects, DYN_RECTS: DYN_RECTS, VOL_RECTS: VOL_RECTS,
                    downsample2: downsample2,
                    extractRect: extractRect, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS };

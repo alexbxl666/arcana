@@ -497,7 +497,8 @@ function drawMedia(o, model) {
     }
 }
 function id8Ops(model, preset, part, fxStage) {
-    var dyn = !!part && part.indexOf('dynamic') === 0, stat = part === 'static';
+    var dyn = !!part && part.indexOf('dynamic') === 0, stat = part === 'static' || part === 'static-base';
+    var baseOnly = part === 'static-base', volatileOnly = part === 'volatile';
     var dynL = part === 'dynamic' || part === 'dynamic-speed';
     var dynR = part === 'dynamic' || part === 'dynamic-rpm';
     if (!model || model.speedKmh === null || model.speedKmh === undefined ||
@@ -509,6 +510,33 @@ function id8Ops(model, preset, part, fxStage) {
     var ry = scaleY(rpmK, RPM_SCALE, RPM_Y);
     var i;
 
+    /* 0.5.3 volatile seul (panneaux/feu/SET/gap/shift) : ces donnees
+     * expirent toutes les 2,5-3,5 s et refaisaient tout le fond
+     * statique (~950 ms de tick, coupure regime toutes les 3-4 s,
+     * Diagnostic 0.5.2 fonds 21). Redessinees seules sur le fond en
+     * cache, jamais de blocage du thread regime. */
+    if (volatileOnly) {
+        var vsigns = (model.signs || []).slice().sort(function (a, b) {
+            var rank = { limit: 0, limit_end: 1, next_limit: 2 };
+            return (rank[a.kind] === undefined ? 3 : rank[a.kind]) -
+                   (rank[b.kind] === undefined ? 3 : rank[b.kind]);
+        }).slice(0, 3);
+        for (i = 0; i < vsigns.length; i++) draw.sign(o, vsigns[i], 664 + i * 78, 142, 64, preset);
+        if (!baseOnly && model.assist && (model.assist.cruise || model.assist.limiter)) {
+            var vOn = model.assist.active || model.assist.limiter === 'active';
+            var vCol = vOn ? '#2fd27a' : '#8f9db2';
+            var vTxt = (model.assist.limiter ? 'LIM' : 'SET') +
+                (model.assist.setSpeed !== null && model.assist.setSpeed !== undefined
+                    ? ' ' + Math.round(model.assist.setSpeed) : '');
+            o.rrect(438, 404, 118, 34, 17, '#02040ab8');
+            o.circle(458, 421, 7, vCol);
+            o.text(vTxt, 474, 430, 22, vCol, { font: 'bold' });
+        }
+        if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
+        if (model.shift && model.shift.flash) o.text('SHIFT', 960, 562, 40, '#e22739', { align: 'center', font: 'bold' });
+        if (model.gap) o.text(Math.round(model.gap.gapM) + ' m', 960, 530, 30, '#e6e9ef', { align: 'center', font: 'bold' });
+        return o.list;
+    }
     /* noir hors cadre hexagonal, centre transparent pour la carte hebergee */
     if (!dyn) {
         o.rect(0, 0, 1920, 70, '#02040a');
@@ -554,7 +582,7 @@ function id8Ops(model, preset, part, fxStage) {
      * sombre bleu aussi ; avant degrade bleu -> rouge a droite) */
     if (!dyn) { /* 0.4.5 contour/halos statiques, jamais par frame */
     strokeSeg(o, [238.5, 70], [1681.5, 70], 3, '#4aa6ee');
-    strokePath(o, [[378,616],[1542,616]], 3, '#4aa6ee', false); /* 0.5.2 ligne basse droite, deux fleches de la montee supprimees (photo Alex 0.5.1) */
+    strokePath(o, [[378,616],[760,616],[830,592],[1090,592],[1160,616],[1542,616]], 3, '#4aa6ee', false); /* 0.5.3 montee centrale d'avant 0.5.1 restauree, UN seul trait cyan : pas de fleches/rails paralleles */
     /* 0.5.1 deux barres bleues pas jolies (zoom Alex au-dessus
      * d'Epagny Metz-Tessy) : les contours A/B/C fermes tracaient
      * 3 rails paralleles le long du bas et de la montee. Contours
@@ -644,7 +672,7 @@ function id8Ops(model, preset, part, fxStage) {
     /* Panneaux TOUJOURS au-dessus de la carte quand le signal est
      * present, limitation comprise (0.3.6 la filtrait : invisible).
      * Limitation en premier, rangee centree en haut de la fenetre. */
-    var signs = (model.signs || []).slice().sort(function (a, b) {
+    var signs = baseOnly ? [] : (model.signs || []).slice().sort(function (a, b) {
         var rank = { limit: 0, limit_end: 1, next_limit: 2 };
         return (rank[a.kind] === undefined ? 3 : rank[a.kind]) -
                (rank[b.kind] === undefined ? 3 : rank[b.kind]);
@@ -657,7 +685,7 @@ function id8Ops(model, preset, part, fxStage) {
     /* Regulateur / limiteur SET (signaux reels, core.decodeAssist) :
      * pastille discrete sous le digital vitesse, verte si actif,
      * grise en standby/override, consigne seulement si recue. */
-    if (model.assist && (model.assist.cruise || model.assist.limiter)) {
+    if (!baseOnly && model.assist && (model.assist.cruise || model.assist.limiter)) {
         var aOn = model.assist.active || model.assist.limiter === 'active';
         var aCol = aOn ? '#2fd27a' : '#8f9db2';
         var aTxt = (model.assist.limiter ? 'LIM' : 'SET') +
@@ -668,11 +696,11 @@ function id8Ops(model, preset, part, fxStage) {
         o.text(aTxt, 474, 430, 22, aCol, { font: 'bold' });
     }
     if (stat || (!dyn && !stat)) drawMedia(o, model);
-    if (model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
-    if (model.shift && model.shift.flash) {
+    if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
+    if (!baseOnly && model.shift && model.shift.flash) {
         o.text('SHIFT', 960, 562, 40, '#e22739', { align: 'center', font: 'bold' });
     }
-    if (model.gap) {
+    if (!baseOnly && model.gap) {
         o.text(Math.round(model.gap.gapM) + ' m', 960, 530, 30, '#e6e9ef',
                { align: 'center', font: 'bold' });
     }
