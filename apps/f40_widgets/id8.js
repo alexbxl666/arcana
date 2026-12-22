@@ -485,11 +485,12 @@ function drawMedia(o, model) {
         if (mArtist.length > 46) mArtist = mArtist.slice(0, 45) + '…';
         var mW = Math.max(380, Math.min(780,
             Math.max(mTitle.length * 16.5, mArtist.length * 12.5) + 110));
-        /* 0.5.2 musique redescendue juste au-dessus de la ligne du
-         * bas (y616) : en 0.5.1 a y452 elle etait au niveau du
-         * bonhomme GPS (photo Alex). La tuile basse centre etendue
-         * (overlay TILES y440-640) couvre titre + chanteur entiers. */
-        var mX = 960 - mW / 2, mY = mArtist ? 498 : 516, mH = mArtist ? 76 : 54;
+        /* 0.6.1 musique tout en haut au milieu, juste sous le cadre
+         * bleu (y70) : en bas elle etait pile sur le bonhomme Waze
+         * centre (photo Alex 0.6.0). Voile des y~74, titre+chanteur
+         * entiers dans la tuile haute centre (overlay TILES y40-260).
+         * Rien d'autre ne bouge. */
+        var mX = 960 - mW / 2, mY = mArtist ? 88 : 100, mH = mArtist ? 76 : 54;
         var veil = [[30, '08'], [22, '14'], [14, '22'], [7, '32'], [0, '44']];
         for (var vi = 0; vi < veil.length; vi++) {
             o.rrect(mX - veil[vi][0], mY - veil[vi][0] * 0.45,

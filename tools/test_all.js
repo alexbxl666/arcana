@@ -493,7 +493,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.6.0', 'version app.json 0.6.0');
+eq(appJson.version, '0.6.1', 'version app.json 0.6.1');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -510,7 +510,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.6.0'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.6.1'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -582,8 +582,9 @@ ok(fx.BAND_FS.indexOf('smoothstep(u_cut - 11.0, u_cut + 11.0, y)') >= 0, 'fade b
 ok(overlay.STRIP_MASK_FS.indexOf('0.45') < 0 && overlay.MASK_FS.indexOf('riseY') >= 0, 'plus de voile grise, montee centrale restauree (0.5.3)');
 var mediaTitleOp = mediaOps.filter(function (op) { return op.k === 'text' && op.s === 'Titre'; })[0];
 var mediaArtistOp = mediaOps.filter(function (op) { return op.k === 'text' && op.s === 'CHANTEUR'; })[0];
-ok(mediaTitleOp && mediaArtistOp && mediaTitleOp.y < mediaArtistOp.y && mediaTitleOp.y > 500 && mediaArtistOp.y > 540 && mediaArtistOp.y < 592,
-   'musique redescendue juste au-dessus ligne basse, pas au bonhomme GPS (0.5.2)');
+ok(mediaTitleOp && mediaArtistOp && mediaTitleOp.x === 960 && mediaArtistOp.x === 960 &&
+   mediaTitleOp.y === 122 && mediaArtistOp.y === 151,
+   'musique tout en haut milieu juste sous cadre bleu, plus sur bonhomme Waze (0.6.1)');
 /* 0.5.2 accents + coupure 2 s */
 var accentOps = draw.overlayOps(Object.assign({}, photoModel,
     { media: { title: 'Encore une fois', artist: 'Orelsan et Yam\u00e9', source: 'carplay' } }),
