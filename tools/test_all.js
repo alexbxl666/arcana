@@ -492,7 +492,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.5.4', 'version app.json 0.5.4');
+eq(appJson.version, '0.5.5', 'version app.json 0.5.5');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -509,7 +509,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.5.4'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.5.5'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -611,4 +611,14 @@ ok(!baseOps.some(function(op){return op.k==='text' && op.s==='50' && op.x===664;
 ok(overlaySrc.indexOf('volSig') >= 0 && overlaySrc.indexOf('VOL_RECTS') >= 0 &&
    overlaySrc.indexOf('JSON.stringify(model.signs') < 0,
    'signature volatile separee, aucun JSON par tick (0.5.3)');
+/* 0.5.5 transparent sous lignes bleues + apostrophe typographique */
+ok(overlay.MASK_FS.indexOf('p.y > riseY && linePatch < 0.5) discard') >= 0 &&
+   overlay.MASK_FS.indexOf('705.0') >= 0 && overlay.MASK_FS.indexOf('1215.0') >= 0,
+   'transparent sous lignes bleues, deux lignes masquees localement (0.5.5)');
+var aposOps = draw.overlayOps(Object.assign({}, photoModel,
+    { media: { title: 'J\u2019aimerais lui dire', artist: 'VACRA', source: 'carplay' } }),
+    presets.byId('id8_road'));
+ok(aposOps.some(function (op) { return op.k === 'text' && op.s === "J'aimerais lui dire"; }) &&
+   !aposOps.some(function (op) { return op.k === 'text' && op.s.indexOf('?') >= 0; }),
+   'apostrophe typographique normalisee, pas J?aimerais (0.5.5)');
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

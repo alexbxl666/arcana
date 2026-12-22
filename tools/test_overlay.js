@@ -55,7 +55,7 @@ assert.strictEqual(fc.layer.target, 'panel');
 assert.strictEqual(fc.layers[0].kind, 'effect', 'masque effect plein panel');
 assert.strictEqual(fc.layers[0].h, 640, 'backdrop arrete a 640, strip/voyants natifs libres');
 assert.ok(fc.layers[0].fs.indexOf('p.y > 640.0') >= 0 && fc.layers[0].fs.indexOf('riseY') >= 0 && fc.layers[0].fs.indexOf('592.0') >= 0, 'montee centrale restauree y592 plateau 830-1090 (0.5.3)');
-assert.ok(fc.layers[0].fs.indexOf('underRise') >= 0 && fc.layers[0].fs.indexOf('p.y > riseY) discard') < 0, 'deux lignes natives sous montee couvertes noir y640, total km dessous preserve (0.5.4)');
+assert.ok(fc.layers[0].fs.indexOf('linePatch') >= 0 && fc.layers[0].fs.indexOf('p.y > riseY && linePatch < 0.5) discard') >= 0, 'transparent sous lignes bleues, natif entier, deux lignes masquees localement (0.5.5)');
 assert.ok(fc.layers.some(function(l){return l.y===636 && l.kind==='effect';}), 'masque strip restaure y636 (0.4.7)');
 assert.strictEqual(fc.layers[0].exclusive, 1, 'backdrop exclusive');
 assert.strictEqual(fc.layers[0].contend, 1, 'backdrop contend');

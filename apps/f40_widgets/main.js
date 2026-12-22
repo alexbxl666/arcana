@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.5.4';
+var VERSION = '0.5.5';
 
 mgu.run({
     async start(ctx) {

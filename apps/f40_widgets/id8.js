@@ -436,6 +436,9 @@ function charW(ch, size, spacing) {
 }
 function textAccents(o, str, cx, baseline, size, c, opts) {
     opts = opts || {};
+    /* 0.5.5 apostrophe typographique (photo Alex : J?aimerais) :
+     * l'atlas n'a que l'apostrophe ASCII, normaliser avant dessin. */
+    str = String(str).replace(/[\u2018\u2019\u02bc\u2032`]/g, "'");
     var plain = '', marks = [], i, ch, rep;
     for (i = 0; i < str.length; i++) {
         ch = str[i]; rep = ACCENTS[ch];
