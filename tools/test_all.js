@@ -498,7 +498,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.4.5', 'version app.json 0.4.4');
+eq(appJson.version, '0.4.6', 'version app.json 0.4.4');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -515,7 +515,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.4.5'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.4.6'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -615,11 +615,11 @@ ok(mainSrc.indexOf("}, 'vitesse', { pollMs: 250 });") >= 0 &&
    mainSrc.indexOf("}, 'regime', { pollMs: 250 });") >= 0 &&
    mainSrc.indexOf("}, 'temperatures', { pollMs: 5000 });") >= 0,
    'vitesse/regime subscribe + poll 250 ms anti-valeur perimee, temperatures 5 s (0.4.4 latence)');
-ok(overlay.TICK_MS === 40, 'overlay 25/s max signature quantifiee (0.4.4)');
+ok(overlay.TICK_MS === 80, 'overlay 25/s max signature quantifiee (0.4.4)');
 ok(overlay.WATCHDOG_MS === 4000, 'watchdog 4 s anti-flicker (0.4.4)');
 ok(overlay.TILE_SCALE === 1, 'pleine resolution conservee, qualite non baissee (0.4.4)');
-ok(fs.readFileSync(path.join(app, 'overlay.js'), 'utf8').indexOf('fps: 30') >= 0,
+ok(fs.readFileSync(path.join(app, 'overlay.js'), 'utf8').indexOf('fps: 15') >= 0,
    'tuiles fps 20 (0.4.2)');
-ok(overlay.DYN_RECTS.length===4 && overlay.DYN_RECTS.every(function(r){return r.w<=268;}), 'zones dynamiques petites seulement (0.4.5)');
-ok(fs.readFileSync(path.join(app,'cluster_client.js'),'utf8').indexOf('others_fps')>=0, 'others_fps budget Waze si hello le connait (0.4.5)');
+ok(overlay.DYN_RECTS.length===4 && overlay.DYN_RECTS.every(function(r){return r.w<=268;}), 'zones dynamiques petites seulement (0.4.6)');
+ok(fs.readFileSync(path.join(app,'cluster_client.js'),'utf8').indexOf('others_fps')>=0, 'others_fps budget Waze si hello le connait (0.4.6)');
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

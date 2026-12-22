@@ -106,7 +106,7 @@ var TILE_SCALE = 1;
 /* 0.4.5 zones dynamiques seulement (bandes+digitaux), en coords panel */
 var DYN_RECTS = [{x:140,y:60,w:250,h:570},{x:340,y:240,w:268,h:160},{x:1530,y:60,w:250,h:570},{x:1312,y:240,w:268,h:160}];
 function copyRect(dst, src, W, r){ for(var y=0;y<r.h;y++){ var i=((r.y+y)*W+r.x)*4; dst.set(src.subarray(i,i+r.w*4), i); } }
-var TICK_MS = 40;           // 0.4.1 : 20/s max, seulement si la signature change
+var TICK_MS = 80; // 0.4.6 stabilite: max 12,5 frames/s, coalescence derniere valeur           // 0.4.1 : 20/s max, seulement si la signature change
 var WATCHDOG_MS = 4000;     // pas de tick frais depuis 2 s -> cache
 
 function loadCanvas() {
@@ -170,7 +170,13 @@ function tileDiffRects(a, b, w, t) {
             }
         }
     }
-    return rects;
+    /* 0.4.6 fusion verticale : moins de rects/messages service a haut regime */
+    var merged=[];
+    rects.sort(function(a,b){return a.x-b.x||a.w-b.w||a.y-b.y;}).forEach(function(r){
+      var last=merged[merged.length-1];
+      if(last&&last.x===r.x&&last.w===r.w&&last.y+last.h===r.y) last.h+=r.h; else merged.push({x:r.x,y:r.y,w:r.w,h:r.h});
+    });
+    return merged;
 }
 
 /* Demi-resolution : conserve pour compatibilite tests, plus utilise. */
@@ -241,7 +247,7 @@ function startOverlay(opts) {
         .concat(TILES.map(function (t, ti) {
             return { target: 'panel', x: t.x, y: t.y, w: t.w, h: t.h,
                      iw: t.w, ih: t.h, klass: 'content', z: 10 + ti,
-                     opacity: 1, fps: 30, sampling: 'nearest' };
+                     opacity: 1, fps: 15, sampling: 'nearest' };
         }))
         /* ref 6, apres les tuiles : refs pixels tuiles inchanges (i+2) */
         .concat([{ target: 'panel', kind: 'effect', x: 0, y: 636,
@@ -287,7 +293,7 @@ function startOverlay(opts) {
             }
             dispSpeed = model.speedKmh; dispRpm = model.rpm; /* 0.4.5 aucun lissage = aucune latence ajoutee */
             var speedInt = dispSpeed === null ? null : Math.round(dispSpeed);
-            var rpmBand = dispRpm === null ? null : Math.round(dispRpm / 50);
+            var rpmBand = dispRpm === null ? null : Math.round(dispRpm / 100);
             var rpmTenth = rpmBand;
             var signature = [preset.id, speedInt, rpmTenth,
                 Math.floor((model.now || t) / 60000), model.mode || '',
@@ -314,9 +320,9 @@ function startOverlay(opts) {
              * n'est pas videe, sinon diffs perimes empiles. La signature
              * reste sale, prochain tick avec valeurs fraiches. */
             var cst0 = client.status ? client.status() : {};
-            if (cst0.pendingBytes > 32 * 1024) return; // anti-latence: jamais de frames perimees empilees
+            if (cst0.pendingBytes > 16 * 1024) return; // anti-latence: jamais de frames perimees empilees
             var qmodel = Object.assign({}, model, {
-                speedKmh: speedInt, rpm: rpmBand === null ? null : rpmBand * 50
+                speedKmh: speedInt, rpm: rpmBand === null ? null : rpmBand * 100
             });
             /* 0.4.4 cause latence prouvee hors voiture : redessin complet
              * 1292 ops (995 polygones, degrades fumes) = 60-150 ms sur VM
