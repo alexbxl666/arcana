@@ -162,7 +162,7 @@ function layers(stage) {
     return l;
 }
 /* Liste des uniforms pour une valeur : [indexLayer, nom, valeurs, type]. */
-function uniforms(speedKmh, rpm, stage) {
+function uniforms(speedKmh, rpm, stage, digSpeed, digRpm) { /* 0.6.0 bandes interpolees, chiffres reels */
     var speed = Math.max(0, Math.min(320, speedKmh));
     var k = Math.max(0, Math.min(8, rpm / 1000));
     var out = [];
@@ -177,8 +177,8 @@ function uniforms(speedKmh, rpm, stage) {
     band(1, BAND_R, id8.scaleY(k, id8.RPM_SCALE, id8.RPM_Y), 1, '#360a13', '#480d19', '#f12a40', '#e01530');
     if (stage >= 2) {
         var groups = [
-            [2, 3, digitSegments(String(Math.round(speed)), 556, 272, SPD), SPD],
-            [5, 2, digitSegments(k.toFixed(1).replace('.', ','), 1556, 272, RPM), RPM]
+            [2, 3, digitSegments(String(Math.round(digSpeed === null || digSpeed === undefined ? speed : digSpeed)), 556, 272, SPD), SPD],
+            [5, 2, digitSegments(((digRpm === null || digRpm === undefined ? rpm : digRpm) / 1000).toFixed(1).replace('.', ','), 1556, 272, RPM), RPM]
         ];
         groups.forEach(function (g) {
             for (var n = 0; n < g[1]; n++) {

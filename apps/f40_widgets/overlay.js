@@ -141,9 +141,46 @@ var CUTOUT_RECTS = [
 /* 0.4.5 zones dynamiques seulement (bandes+digitaux), en coords panel */
 var DYN_RECTS = [{x:140,y:60,w:250,h:570},{x:340,y:240,w:268,h:160},{x:1530,y:60,w:250,h:570},{x:1312,y:240,w:268,h:160}];
 function copyRect(dst, src, W, r){ for(var y=0;y<r.h;y++){ var i=((r.y+y)*W+r.x)*4; dst.set(src.subarray(i,i+r.w*4), i); } }
-var VOL_RECTS = [{x:430,y:396,w:140,h:52},{x:620,y:70,w:700,h:190},{x:840,y:496,w:240,h:84},{x:200,y:80,w:220,h:540}]; /* 0.5.3 volatile; 0.5.8 + fleche SET echelle */
+var VOL_RECTS = [{x:430,y:396,w:140,h:52},{x:620,y:70,w:700,h:190},{x:820,y:496,w:280,h:92},{x:200,y:80,w:220,h:540}]; /* 0.5.3 volatile; 0.5.8 + fleche SET echelle */
 var TICK_MS = 16; // 0.5.9 interpolation regime tick 16 ms (Perplexity audite) : fade exponentiel 55 ms inchange, uniforms dedupes
 var WATCHDOG_MS = 4000;     // pas de tick frais depuis 2 s -> cache
+
+/* 0.6.0 fusion Perplexity 0.5.2 utile : interpolation lineaire entre
+ * echantillons reels, jamais extrapolation, saut si trou/ecart. */
+var INTERP_K = 1.3;
+function makeInterp(snap, dead) {
+    return { v0: null, v1: null, t0: 0, D: 100, at: 0, ema: null, disp: null, snap: snap, dead: dead };
+}
+function interpStep(st, target, at, t, dtMs) {
+    if (target === null || target === undefined) { st.disp = null; st.v1 = null; return null; }
+    var stamp = at || 0;
+    if (st.disp === null || st.v1 === null) {
+        st.disp = st.v0 = st.v1 = target; st.t0 = t; st.at = stamp || t; return target;
+    }
+    var fresh = stamp ? stamp !== st.at : target !== st.v1;
+    if (fresh) {
+        var when = stamp || t, gap = when - st.at;
+        st.at = when;
+        if (gap > 0 && gap < 400) st.ema = st.ema === null ? gap : st.ema + (gap - st.ema) * 0.25;
+        if (gap >= 400 || gap < 0 || Math.abs(target - st.disp) > st.snap) {
+            st.disp = st.v0 = st.v1 = target; st.t0 = t; return target;
+        }
+        if (Math.abs(target - st.v1) >= st.dead) {
+            st.v0 = st.disp; st.v1 = target;
+            st.t0 = t - Math.min(20, Math.max(0, dtMs || 0));
+            st.D = Math.max(16, Math.min(150, INTERP_K * (st.ema === null ? 100 : st.ema)));
+        }
+    }
+    var k = Math.min(1, Math.max(0, (t - st.t0) / st.D));
+    st.disp = st.v0 + (st.v1 - st.v0) * k;
+    return st.disp;
+}
+function hyst(shownVal, raw, step, margin) {
+    if (raw === null || raw === undefined) return null;
+    var cand = Math.round(raw / step) * step;
+    if (shownVal === null || shownVal === undefined) return cand;
+    return cand !== shownVal && Math.abs(raw - shownVal) >= step / 2 + margin ? cand : shownVal;
+}
 
 function loadCanvas() {
     try { return require('./kit/canvas').Canvas; } catch (e) { return null; }
@@ -267,7 +304,9 @@ function startOverlay(opts) {
     var stopped = false;
     var layerState = '';
     var lastSignature = null, framesSent = 0, lastTickAt = 0, watchdogTimer = null;
-    var dispSpeed = null, dispRpm = null, dispAt = 0; // lissage prudent 0.4.1
+    var dispSpeed = null, dispRpm = null, dispAt = 0; // interpolation 0.6.0
+    var ipSpeed = makeInterp(40, 0.1), ipRpm = makeInterp(3000, 6);
+    var digSpeed = null, digRpm = null, rssAt = 0;
     var staticBuf = null, staticSig = null, volatileSig = null; // cache fond 0.4.4, volatile separe 0.5.3
     var lastSpeedInt = null, lastRpmBand = null; // 0.4.8 dynamique par cote (repli image)
     var fxStage = opts.fxStage === undefined ? fx.FX_STAGE : opts.fxStage;
@@ -354,24 +393,19 @@ function startOverlay(opts) {
              * durable) ; grand saut = snap immediat. */
             var dtMs = dispAt ? Math.min(250, Math.max(1, t - dispAt)) : 50;
             dispAt = t;
-            var alpha = 1 - Math.exp(-dtMs / 55); /* 0.5.1 fade 55 ms : lisse sans latence perceptible */
-            function smooth(cur, target, snap) {
-                if (target === null || target === undefined) return null;
-                if (cur === null || Math.abs(target - cur) > snap) return target;
-                var v = cur + (target - cur) * alpha;
-                return Math.abs(target - v) < snap * 0.004 ? target : v;
-            }
-            /* 0.5.1 fade lisse seulement en chemin fx (uniforms quasi
-             * gratuits, tick 33 ms) : montee/descente sans marches ni
-             * pixels manquants, retard ~55 ms max, jamais d'extrapolation.
-             * Repli image : valeur directe, aucune latence ajoutee. */
             var fxPossible = fxStage > 0 && preset.kind === 'id8' && typeof client.uniform === 'function';
             if (fxPossible) {
-                dispSpeed = smooth(dispSpeed, model.speedKmh, 40);
-                dispRpm = smooth(dispRpm, model.rpm, 3000);
-            } else { dispSpeed = model.speedKmh; dispRpm = model.rpm; }
-            var speedInt = dispSpeed === null ? null : Math.round(dispSpeed);
-            var rpmBand = dispRpm === null ? null : Math.round(dispRpm / 100);
+                dispSpeed = interpStep(ipSpeed, model.speedKmh, model.speedAt, t, dtMs);
+                dispRpm = interpStep(ipRpm, model.rpm, model.rpmAt, t, dtMs);
+                digSpeed = hyst(digSpeed, model.speedKmh, 1, 0.15);
+                digRpm = hyst(digRpm, model.rpm, 100, 12);
+            } else {
+                dispSpeed = model.speedKmh; dispRpm = model.rpm;
+                digSpeed = model.speedKmh; digRpm = model.rpm;
+                ipSpeed.disp = null; ipRpm.disp = null;
+            }
+            var speedInt = digSpeed === null || digSpeed === undefined ? null : Math.round(digSpeed);
+            var rpmBand = digRpm === null || digRpm === undefined ? null : Math.round(digRpm / 100);
             var rpmTenth = rpmBand;
             /* 0.5.0 fx : regime/vitesse en uniforms chaque tick, hors
              * signature image ; champs non dessines retires de la
@@ -379,7 +413,7 @@ function startOverlay(opts) {
             var useFx = fxStage > 0 && preset.kind === 'id8' &&
                 typeof client.uniform === 'function' && speedInt !== null && rpmBand !== null;
             if (useFx) {
-                fx.uniforms(dispSpeed, Math.round(dispRpm / 10) * 10, fxStage) /* 0.5.9 quantif 10 tr/min, tick 16 */.forEach(function (u) {
+                fx.uniforms(dispSpeed, dispRpm, fxStage, digSpeed, digRpm) /* 0.6.0 bandes interpolees tick16, chiffres reels */.forEach(function (u) {
                     var key = u[0] + u[1], val = u[2].join(' ');
                     if (fxLast[key] === val) return;
                     if (client.uniform(7 + u[0], u[1], u[2], u[3])) {
@@ -540,8 +574,11 @@ function startOverlay(opts) {
             errors = 0;
             var spent = Date.now() - started;
             if (spent > tickMaxMs) tickMaxMs = spent;
-            var rss = Math.round(process.memoryUsage().rss / 1048576);
-            if (rss > rssMaxMB) rssMaxMB = rss;
+            if (t - rssAt >= 1000) { /* 0.6.0 RSS 1/s, pas chaque tick 16 */
+                rssAt = t;
+                var rss = Math.round(process.memoryUsage().rss / 1048576);
+                if (rss > rssMaxMB) rssMaxMB = rss;
+            }
         } catch (e) {
             errors++;
             /* garder la derniere frame si erreur isolee ; cacher
@@ -588,6 +625,8 @@ function startOverlay(opts) {
                 lastFxAgeMs: lastFxAt ? Math.max(0, now() - lastFxAt) : null,
                 tickMaxMs: tickMaxMs, lagMaxMs: lagMaxMs, staticRedraws: staticRedraws,
                 fullResends: fullResends, rssMaxMB: rssMaxMB,
+                sampleMsRpm: ipRpm.ema === null ? null : Math.round(ipRpm.ema),
+                sampleMsSpeed: ipSpeed.ema === null ? null : Math.round(ipSpeed.ema),
                 pendingBytes: cs.pendingBytes || 0,
                 pendingMessages: cs.pendingMessages || 0,
                 blocked: !!cs.blocked,
@@ -608,4 +647,4 @@ module.exports = { startOverlay: startOverlay, diffRect: diffRect, TILES: TILES,
                    TILE_SCALE: TILE_SCALE, MASK_FS: MASK_FS, STRIP_MASK_FS: STRIP_MASK_FS,
                    tileDiffRects: tileDiffRects, DYN_RECTS: DYN_RECTS, VOL_RECTS: VOL_RECTS, CUTOUT_RECTS: CUTOUT_RECTS,
                    downsample2: downsample2,
-                   extractRect: extractRect, packRects: packRects, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS };
+                   extractRect: extractRect, packRects: packRects, makeInterp: makeInterp, interpStep: interpStep, hyst: hyst, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS };

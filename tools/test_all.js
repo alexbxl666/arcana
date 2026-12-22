@@ -493,7 +493,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.5.9', 'version app.json 0.5.9');
+eq(appJson.version, '0.6.0', 'version app.json 0.6.0');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -510,7 +510,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.5.9'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.6.0'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -692,5 +692,36 @@ packBuf[((100 * 1920) + 700) * 4] = 77; packBuf[((500 * 1920) + 960) * 4] = 99;
 var packed = overlay.packRects(packBuf, 1920, [{x:700,y:100,w:2,h:1},{x:960,y:500,w:1,h:1}]);
 ok(packed.length === 12 && packed[0] === 77 && packed[8] === 99,
    'packRects un seul buffer memes octets (0.5.9 RSS/GC)');
+
+/* 0.6.0 fusion Perplexity utile + feu reel seulement */
+var lightOps = draw.overlayOps(Object.assign({}, photoModel,
+    { light: { colour: 'red', source: 'bmw', distM: 80 } }), presets.byId('id8_road'), 'volatile');
+ok(lightOps.some(function (op) { return op.k === 'circle' && op.x === 1248 && op.y < 131; }),
+   'feu Perplexity petit 1248,131,h56 garde (0.6.0)');
+var lightState = core.createState({});
+lightState.feed('foresight', { dispForesightEvent: 12 }, 1000);
+ok(lightState.model(1100, {}).light && lightState.model(1100, {}).light.colour === 'red',
+   'feu rouge reel foresight BMW (0.6.0)');
+lightState.feed('foresight', { dispForesightEvent: 0 }, 1200);
+eq(lightState.model(1250, {}).light, null, 'plus de feu = disparition immediate (0.6.0)');
+lightState.feed('signs', { trafficSignRecognition: { numberSigns: 1 },
+    trafficSign: [{ type: 'TRAFFIC_LIGHT', value: 0, location: { x: 50, y: 0 } }] }, 1300);
+eq(lightState.model(1400, {}).light, null, 'panneau feu a venir ne dessine aucun feu (0.6.0)');
+lightState.feed('lightCam', { trafficLightID: 3, trafficLightColor: 7,
+    trafficLightPositionX: 40, trafficLightPositionY: 0 }, 1500);
+eq(lightState.model(1600, {}).light, null, 'camera couleur inconnue = aucun feu affirme (0.6.0)');
+var mediaShift = draw.overlayOps(Object.assign({}, photoModel,
+    { media: { title: 'Titre', artist: 'Chanteur' }, gap: { gapM: 42 },
+      shift: { flash: true } }), presets.byId('id8_road'), 'volatile');
+ok(mediaShift.some(function (op) { return op.k === 'text' && op.s === 'SHIFT' && op.x === 1030 && op.y === 580; }) &&
+   mediaShift.some(function (op) { return op.k === 'text' && op.s === '42 m' && op.x === 880 && op.y === 578; }),
+   'SHIFT/distance sous musique, jamais superposes (0.6.0)');
+var ip = overlay.makeInterp(3000, 6);
+overlay.interpStep(ip, 900, 1000, 1000, 16);
+overlay.interpStep(ip, 1900, 1100, 1100, 16);
+var ipMid = overlay.interpStep(ip, 1900, 1100, 1165, 16);
+ok(ipMid > 900 && ipMid < 1900, 'interpolation lineaire sans extrapolation (0.6.0)');
+eq(overlay.hyst(900, 949, 100, 12), 900, 'chiffre regime hysteresis anti-clignotement (0.6.0)');
+eq(overlay.hyst(900, 970, 100, 12), 1000, 'chiffre regime reel des seuil franchi (0.6.0)');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

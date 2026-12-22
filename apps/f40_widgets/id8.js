@@ -559,9 +559,10 @@ function id8Ops(model, preset, part, fxStage) {
         }).slice(0, 3);
         for (i = 0; i < vsigns.length; i++) draw.sign(o, vsigns[i], 664 + i * 78, 142, 64, preset);
         if (!baseOnly) assistOps(o, model);
-        if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
-        if (model.shift && model.shift.flash) o.text('SHIFT', 960, 562, 40, '#e22739', { align: 'center', font: 'bold' });
-        if (model.gap) o.text(Math.round(model.gap.gapM) + ' m', 960, 530, 30, '#e6e9ef', { align: 'center', font: 'bold' });
+        if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 131, 56, preset) /* 0.6.0 feu Perplexity aime par Alex, petit propre */;
+        var vMedia = !!(model.media && (model.media.title || model.media.artist));
+        if (model.shift && model.shift.flash) o.text('SHIFT', vMedia && model.gap ? 1030 : 960, vMedia ? 580 : 562, vMedia ? 34 : 40, '#e22739', { align: 'center', font: 'bold' });
+        if (model.gap) o.text(Math.round(model.gap.gapM) + ' m', vMedia && model.shift && model.shift.flash ? 880 : 960, vMedia ? 578 : 530, 30, '#e6e9ef', { align: 'center', font: 'bold' });
         return o.list;
     }
     /* noir hors cadre hexagonal, centre transparent pour la carte hebergee */
@@ -734,13 +735,16 @@ function id8Ops(model, preset, part, fxStage) {
      * grise en standby/override, consigne seulement si recue. */
     if (!baseOnly) assistOps(o, model);
     if (stat || (!dyn && !stat)) drawMedia(o, model);
-    if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
+    if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 131, 56, preset) /* 0.6.0 feu Perplexity aime par Alex, petit propre */;
+    var hasMedia = !!(model.media && (model.media.title || model.media.artist));
     if (!baseOnly && model.shift && model.shift.flash) {
-        o.text('SHIFT', 960, 562, 40, '#e22739', { align: 'center', font: 'bold' });
+        o.text('SHIFT', hasMedia && model.gap ? 1030 : 960, hasMedia ? 580 : 562,
+               hasMedia ? 34 : 40, '#e22739', { align: 'center', font: 'bold' });
     }
     if (!baseOnly && model.gap) {
-        o.text(Math.round(model.gap.gapM) + ' m', 960, 530, 30, '#e6e9ef',
-               { align: 'center', font: 'bold' });
+        o.text(Math.round(model.gap.gapM) + ' m',
+               hasMedia && model.shift && model.shift.flash ? 880 : 960,
+               hasMedia ? 578 : 530, 30, '#e6e9ef', { align: 'center', font: 'bold' });
     }
 
     /* 0.3.4 voie concurrents : strip native KOMBI 646-720 laissee

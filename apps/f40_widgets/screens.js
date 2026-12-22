@@ -196,7 +196,9 @@ function diagOps(d) {
         'reconnexions : ' + (ov.connects || 0) +
             ' · frames ' + (ov.framesSent || 0) + ' · derniere ' + ageText(ov.lastFrameAgeMs),
         'fx ' + (ov.fxStage || 0) + ' · maj ' + (ov.fxSent || 0) + ' · ' + ageText(ov.lastFxAgeMs) +
-            ' · tick max ' + (ov.tickMaxMs || 0) + ' ms · retard ' + (ov.lagMaxMs || 0) + ' ms',
+            ' · tick max ' + (ov.tickMaxMs || 0) + ' ms · retard ' + (ov.lagMaxMs || 0) +
+            ' · ech. regime ' + (ov.sampleMsRpm == null ? '?' : ov.sampleMsRpm) +
+            ' · vitesse ' + (ov.sampleMsSpeed == null ? '?' : ov.sampleMsSpeed) + ' ms',
         'complets ' + (ov.fullResends || 0) + ' · fonds ' + (ov.staticRedraws || 0) +
             ' · RSS max ' + (ov.rssMaxMB || 0) + ' Mo · plafond ' +
             (ov.budget && (ov.budget.cap_kb_per_s) || '?'),

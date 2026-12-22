@@ -581,16 +581,15 @@ function createState(opts) {
                 } else if (fresh(s.lightCamAt, 'lightCam') && s.lightCam && s.lightCam.present) {
                     var colour = cameraLightColour(s.lightCam.code,
                         settings.lightCodes || 'auto', learner.learned());
-                    if (colour) {
+                    /* 0.6.0 feu seulement reel (Alex) : couleur connue
+                     * seulement, jamais unknown/? dessine. */
+                    if (colour === 'red' || colour === 'yellow' || colour === 'green' ||
+                            colour === 'redyellow') {
                         light = { colour: colour, source: 'camera', code: s.lightCam.code,
                                   distM: s.lightCam.distM };
                     }
                 }
-                /* Panneau "feu a venir" sans couleur connue : feu eteint. */
-                if (!light && signs.some(function (x) { return x.kind === 'light_ahead'; })) {
-                    var ahead = signs.filter(function (x) { return x.kind === 'light_ahead'; })[0];
-                    light = { colour: 'unknown', source: 'sign', distM: ahead.distM };
-                }
+                /* 0.6.0 aucun feu de panneau/inconnu : seulement foresight BMW ou camera apprise, disparition immediate des que la source dit plus de feu. */
             }
             var shiftAt = isNum(settings.shiftRpm) ? settings.shiftRpm : 5800;
             var tank = fresh(s.tankAt, 'tank') ? s.tank : null;
@@ -609,6 +608,7 @@ function createState(opts) {
             var coolantC = temps ? temps.coolantC : null;
             return {
                 demo: false, now: now, speedKmh: speed, rpm: rpm,
+                speedAt: s.speedAt, rpmAt: s.rpmAt, /* 0.6.0 interpolation echantillons reels */
                 mode: fresh(s.modeAt, 'mode') && s.mode ? s.mode
                     : (settings.driveMode === 'SPORT' || settings.driveMode === 'ECO PRO')
                         ? settings.driveMode : 'COMFORT',
