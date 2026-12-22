@@ -13,6 +13,7 @@
  *   envoi par rectangle modifie uniquement (budget upload partage).
  */
 var draw = require('./draw');
+var id8 = require('./id8');
 var ClusterClient = require('./cluster_client').ClusterClient;
 
 var TICK_MS = 125;          // 8/s max
@@ -79,11 +80,12 @@ function startOverlay(opts) {
 
     client.setLayer({
         target: 'panel', x: zone.x, y: zone.y, w: zone.w, h: zone.h,
-        klass: 'overlay', z: 10, opacity: 1, fps: 10
+        klass: 'overlay', z: 10, opacity: 1, fps: 8
     });
     client.connect();
 
     function hide(why) {
+        if (client.unhostMap) client.unhostMap();
         if (shown) {
             client.setVisible(false);
             shown = false;
@@ -113,7 +115,12 @@ function startOverlay(opts) {
                 lastSent = Buffer.from(buf);
             }
             lastFrameAt = t;
-            if (!shown) { client.setVisible(true); shown = true; }
+            if (!shown) {
+                client.setVisible(true); shown = true;
+                if (preset.kind === 'id8' && client.hostMap) {
+                    client.hostMap(id8.MAP_RECT, id8.MAP_LAYOUT);
+                }
+            }
             errors = 0;
         } catch (e) {
             errors++;
@@ -138,7 +145,7 @@ function startOverlay(opts) {
         stop: function () {
             stopped = true;
             if (timer) clearInterval(timer);
-            try { client.setVisible(false); client.dropLayer(); client.close(); } catch (e) {}
+            try { if (client.unhostMap) client.unhostMap(); client.setVisible(false); client.dropLayer(); client.close(); } catch (e) {}
             shown = false;
         },
         hideNow: function () { hide('demande'); },

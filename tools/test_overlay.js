@@ -32,6 +32,8 @@ FakeClient.prototype.setVisible = function (v) { this.vis.push(v); };
 FakeClient.prototype.dropLayer = function () {};
 FakeClient.prototype.close = function () {};
 FakeClient.prototype.pixels = function () { this.frames++; return true; };
+FakeClient.prototype.hostMap = function (r, l) { this.hosted = [r, l]; };
+FakeClient.prototype.unhostMap = function () { this.hosted = null; };
 FakeClient.prototype.status = function () {
     return { ready: true, connects: 1, lastError: '',
              hello: { targets: 'panel:1920x720', backend: 'id7' } };
@@ -42,14 +44,16 @@ var fc = new FakeClient();
 var ov = startOverlay({
     log: { info: function () {}, warn: function () {} },
     getModel: function () { return model; },
-    getPreset: function () { return presets.byId('b_complet'); },
+    getPreset: function () { return presets.byId('id8_road'); },
     isOff: function () { return off; },
     Canvas: FakeCanvas, client: fc
 });
 assert.strictEqual(fc.layer.target, 'panel');
-assert.strictEqual(fc.layer.x, 560, 'zone centrale uniquement');
+assert.strictEqual(fc.layer.x, 0, 'plein panel ID8');
+assert.strictEqual(fc.layer.w, 1920, 'largeur panel');
 assert.strictEqual(fc.layer.klass, 'overlay');
 assert.ok(fc.frames >= 1 && fc.vis.indexOf(true) >= 0, 'frame envoyee, layer affiche');
+assert.ok(fc.hosted && fc.hosted[1] === 'f40_widgets/road', 'carte hebergee layout road');
 model = { demo: false, now: 0, speedKmh: 0, rpm: null, signs: [], light: null,
           lane: null, gap: null, shift: null };
 ov._tick();
@@ -58,5 +62,6 @@ model = core.demoModel(7000); ov._tick();
 assert.strictEqual(fc.vis[fc.vis.length - 1], true, 'reaffiche quand donnees reviennent');
 off = true; ov._tick();
 assert.strictEqual(fc.vis[fc.vis.length - 1], false, 'off = cache immediat');
+assert.strictEqual(fc.hosted, null, 'off = unhost carte');
 ov.stop();
 console.log('OK - overlay integration, frames=' + fc.frames);

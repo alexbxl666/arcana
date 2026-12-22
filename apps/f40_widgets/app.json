@@ -1,6 +1,6 @@
 {
  "cpuLimit": 40,
- "description": "Designs de compteur sur mesure pour F40 manuelle : galerie de 35 designs sur l'ecran central, panneaux reconnus avec distance, feu, voie, voiture devant et shift lights en surimpression du compteur M d'origine. Lecture seule, aucun VIN, aucune telemetrie.",
+ "description": "ID8 Road gratuit pour F40 manuelle : hexagone bleu/rouge, carte Waze au centre, remplissage montant, galerie ecran central avec retour BMW d'origine. Lecture seule, aucun VIN, aucune telemetrie.",
  "iconGlyph": "gauge",
  "id": "f40_widgets",
  "loggingId": "F40W",
@@ -53,149 +53,13 @@
    "type": "choice"
   },
   {
-   "default": "b_complet",
+   "default": "id8_road",
    "key": "preset",
    "label": "Design actif (change aussi depuis la galerie, a l'arret)",
    "options": [
     [
-     "b_complet",
-     "B complet — M + Waze grand"
-    ],
-    [
-     "m_waze_geant",
-     "M + Waze geant"
-    ],
-    [
-     "m_waze_moyen",
-     "M + Waze moyen"
-    ],
-    [
-     "m_waze_petit",
-     "M + Waze petit"
-    ],
-    [
-     "oem_discret",
-     "OEM discret"
-    ],
-    [
-     "oem_plus",
-     "OEM plus"
-    ],
-    [
-     "origine_voiture",
-     "Origine voiture"
-    ],
-    [
-     "origine_radio",
-     "Origine radio"
-    ],
-    [
-     "waze_grand",
-     "Waze grand format"
-    ],
-    [
-     "waze_grand_mini",
-     "Waze grand mini"
-    ],
-    [
-     "waze_panneaux",
-     "Waze + panneaux XL"
-    ],
-    [
-     "m_sport",
-     "M sport"
-    ],
-    [
-     "m_sport_rouge",
-     "M sport rouge"
-    ],
-    [
-     "m_nuit",
-     "M nuit"
-    ],
-    [
-     "minimal",
-     "Minimal"
-    ],
-    [
-     "minimal_voie",
-     "Minimal voie"
-    ],
-    [
-     "nuit_ambre",
-     "Nuit ambre"
-    ],
-    [
-     "neon_cyan",
-     "Neon cyan"
-    ],
-    [
-     "neon_violet",
-     "Neon violet"
-    ],
-    [
-     "retro",
-     "Retro"
-    ],
-    [
-     "retro_vert",
-     "Retro vert"
-    ],
-    [
-     "rallye",
-     "Rallye"
-    ],
-    [
-     "rallye_nuit",
-     "Rallye nuit"
-    ],
-    [
-     "shift_only",
-     "Shift lights seuls"
-    ],
-    [
-     "data",
-     "Data"
-    ],
-    [
-     "data_compact",
-     "Data compact"
-    ],
-    [
-     "panneaux_xl",
-     "Panneaux XL"
-    ],
-    [
-     "panneaux_bas",
-     "Panneaux en bas"
-    ],
-    [
-     "voie_adas",
-     "Voie ADAS"
-    ],
-    [
-     "voie_large",
-     "Voie large"
-    ],
-    [
-     "distance",
-     "Distance"
-    ],
-    [
-     "feu_ville",
-     "Feu de ville"
-    ],
-    [
-     "jour_contraste",
-     "Jour contraste"
-    ],
-    [
-     "glace",
-     "Glace"
-    ],
-    [
-     "carbone",
-     "Carbone"
+     "id8_road",
+     "ID8 Road"
     ]
    ],
    "type": "choice"
@@ -438,10 +302,17 @@
   "de.bmw.infrastructure.VehicleCondition": {
    "VehicleCondition": "s",
    "_optional": "etat voiture pour laisser dormir la voiture verrouillee"
+  },
+  "de.bmw.infotainment.drivingexcitement.FES": {
+   "_broadcasts": [
+    "statusFESVehicleDynamicSwitchHMI"
+   ],
+   "_instances": "1",
+   "_optional": "mode de conduite COMFORT/SPORT/ECO PRO"
   }
  },
  "startType": "autostart",
  "title": "F40 Widgets",
  "vendor": "Alex",
- "version": "0.1.0"
+ "version": "0.2.0"
 }

@@ -1,22 +1,25 @@
 # F40 Widgets — designs de compteur sur mesure (BMW F40, iDrive 7)
 
 Application MGU Store pour la BMW 118i F40 2021 boîte manuelle d'Alex.
-Elle garde son compteur M codé BimmerCode et ajoute par-dessus, dans la
-zone centrale uniquement : panneaux reconnus avec distance (STOP,
-cédez-le-passage, limitation, interdiction de dépasser/fin, prochaine
-limitation), petit feu, lignes de voie, voiture devant + distance et
-shift lights adaptés à la boîte manuelle. **35 designs** dans une galerie
-sur l'écran central, appliqués immédiatement, sans réinstallation.
+**ID8 Road gratuit, sans VIN** (maquette v10 validée par Alex le
+2026-12-22) : hexagone bleu/rouge plein compteur, contour bleu intérieur,
+remplissage montant calculé depuis la valeur, trait blanc, graduations,
+échelle 0–320 km/h, régime 0–8 en version manuelle (4,0 MANUELLE, aucun
+rapport D inventé), jauges essence/huile, logo M contour, mode de
+conduite, barre basse, carte Waze hébergée au centre (host + layout
+`f40_widgets/road`). Galerie propre sur l'écran central : BMW d'origine
+(off) + ID8 Road, structure prête pour l'ID8 M sur la même base. Les 35
+designs de la 0.1.0, rejetés, sont retirés.
 
 Lecture seule, aucun VIN, aucune télémétrie, aucun réseau, aucun codage
 de calculateur. Voir `COMPATIBILITY.md` pour l'audit complet et
 `docs/SIGNAUX.md` pour le détail des signaux.
 
-## État : version 0.1.0 testée hors voiture, pas encore testée en voiture
+## État : version 0.2.0 ID8 Road testée hors voiture, pas encore testée en voiture
 
 Le kit MGU App Kit (MIT, commit épinglé dans `tools/vendor_kit.sh`) est
 intégré dans `kit/` avec sa licence. Tests hors voiture verts le
-2026-12-22 : `node tools/test_all.js` (3211 assertions, 35 presets),
+2026-12-22 : `node tools/test_all.js` (ID8 Road, remplissage, fail-safe),
 `node tools/test_overlay.js`, aperçus régénérés, manifestes JSON valides,
 pipeline de build du kit exercé de bout en bout avec un SDK factice local
 (le vrai SDK BMW, non redistribuable, est fourni par l'unité au moment du
@@ -52,8 +55,9 @@ l'unité si le Store le demande.
   montrer = layer caché immédiatement. Jamais d'`exclusive`, jamais de
   contestation de slot : pop-ups BMW et Check Control gardent la main,
   voyants au-dessus du panel.
-- Le layer ne couvre que x 560..1360 du panel 1920×720 : arcs M,
-  limitation bas gauche, N/température bas droite physiquement intacts.
+- Sans vitesse ET régime frais, le layer entier est caché : le compteur
+  BMW d'origine réapparaît. Le centre reste transparent pour la carte
+  hébergée ; off = unhost + layer caché.
 - Aucune fausse donnée : timeout par source, voie/distance absentes =
   rien d'inventé, couleur de feu affirmée seulement si source sûre
   (prévision BMW, code appris sur cette voiture, ou forçage explicite).
@@ -67,7 +71,8 @@ mgu-repo.json                 source repo-tree lue par le Store
 apps/f40_widgets/
   app.json                    manifeste, signaux (_optional), réglages
   main.js                     galerie/diagnostic, abonnements, verrous
-  presets.js                  35 designs = paramètres, un seul noyau
+  presets.js                  galerie : ID8 Road (ID8 M ensuite)
+  id8.js                      géométrie/instruments ID8 Road v10
   core.js                     décodage signaux, timeouts, apprentissage feu
   draw.js                     dessin en opérations (voiture + aperçus SVG)
   screens.js                  galerie + diagnostic écran central

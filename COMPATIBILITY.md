@@ -181,3 +181,22 @@ Conséquences appliquées dans notre `app.json` :
   amont) ; aucun fichier amont copié. Attribution dans `NOTICE.md`.
 - Polices : celles du kit (leurs licences voyagent avec `kit/`).
 - Aucun SDK BMW, aucun catalogue SOME/IP, aucun VIN dans le dépôt.
+
+
+## ID8 Road 0.2.0 (2026-12-22)
+
+- Plein panel 1920x720 en classe overlay, yield, jamais exclusive :
+  pop-ups BMW/Check Control et voyants gardent la main (à confirmer garé).
+- Carte : host into=panel target=map seulement si le hello cluster-render
+  annonce host_layers=1 ; layout f40_widgets/road seulement si
+  host_layout=1, sinon image carte par défaut dans le rectangle central.
+  Le fichier cluster-map-layouts.json est déclaré à côté de app.json ;
+  le kit de build actuel ne le copie pas dans le package, donc le layout
+  personnalisé peut ne pas être catalogué : repli carte par défaut,
+  à vérifier au premier test garé. Reconnecter le téléphone après
+  installation si un layout attend.
+- Carburant/autonomie/température extérieure/rue/point mort : aucun
+  signal vérifié branché en 0.2.0, donc non affichés en réel (jamais
+  inventés) ; visibles en démo étiquetée. Mode de conduite FES optionnel.
+- Non prouvé en voiture : installation, host carte, position Waze,
+  voyants/pop-ups par-dessus, signaux KAFAS. Premier test garé obligatoire.

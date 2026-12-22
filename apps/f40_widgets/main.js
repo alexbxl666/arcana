@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.1.0';
+var VERSION = '0.2.0';
 
 mgu.run({
     async start(ctx) {
@@ -91,6 +91,8 @@ mgu.run({
             [{ name: 'TrafficSignRecognition', key: 'fused' }], 'fusion limitation');
         broadcast('de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy',
             [{ name: 'RecognitionTrafficLightCamera', key: 'lightCam' }], 'feu camera');
+        broadcast('de.bmw.infotainment.drivingexcitement.FES',
+            [{ name: 'statusFESVehicleDynamicSwitchHMI', key: 'mode' }], 'mode de conduite');
         broadcast('de.bmw.environmentalmodel.LaneBoundaries',
             [{ name: 'LaneBoundaries', key: 'lane' }], 'voie');
         /* etat voiture : laisser dormir la voiture verrouillee (kit awake) */

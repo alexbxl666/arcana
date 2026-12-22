@@ -54,6 +54,7 @@ function ClusterClient(app, socketPath) {
     this.timer = null;
     this.inbuf = Buffer.alloc(0);
     this.hello = null;          // dernier hello du service
+    this.hostLayers = false; this.hostLayout = false; this.hostReq = null;
     this.layer = null;          // { ref, opts } layer image unique
     this.frameId = 1;
     this.pendingFrame = null;   // une seule frame en attente
@@ -141,7 +142,10 @@ ClusterClient.prototype._event = function (ev) {
     if (!ev || !ev.op) return;
     if (ev.op === 'hello') {
         this.hello = ev;
+        this.hostLayers = ev.host_layers === 1;
+        this.hostLayout = ev.host_layout === 1;
         this.ready = true;
+        if (this.hostReq && this.hostLayers) this._sendHost();
         this.backoffIdx = 0;
         if (this.layer) this._makeLayer();   // recreer le layer apres reconnexion
         this.emit('ready', ev);
@@ -177,6 +181,27 @@ ClusterClient.prototype._makeLayer = function () {
         exclusive: 0, contend: 0, guide_hold: 0, yield: 1
     }));
     this.emit('layerMade');
+};
+/* Heberge la carte (target map) dans le panel, layout optionnel.
+ * Envoye seulement si le hello annonce host_layers (et host_layout pour
+ * le nom de layout) ; sinon garde et envoye a la reconnexion. */
+ClusterClient.prototype.hostMap = function (rect, layout) {
+    this.hostReq = { rect: rect, layout: layout || null };
+    if (this.ready && this.hostLayers) this._sendHost();
+};
+ClusterClient.prototype._sendHost = function () {
+    var r = this.hostReq.rect;
+    var msg = { op: 'host', into: 'panel', target: 'map',
+                x: r.x, y: r.y, w: r.w, h: r.h, shown: 1 };
+    if (this.hostReq.layout && this.hostLayout) msg.layout = this.hostReq.layout;
+    this._send(jsonMessage(msg));
+};
+ClusterClient.prototype.unhostMap = function () {
+    var had = !!this.hostReq;
+    this.hostReq = null;
+    if (had && this.ready && this.hostLayers) {
+        this._send(jsonMessage({ op: 'unhost', into: 'panel', target: 'map' }));
+    }
 };
 ClusterClient.prototype.setVisible = function (visible) {
     if (!this.layer || this.layer.visible === !!visible) return;

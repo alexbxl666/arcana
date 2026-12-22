@@ -328,7 +328,7 @@ function createState(opts) {
     var gap = createGap();
     var learner = createLightLearner(opts.learnedLight);
     var s = {
-        speed: null, speedAt: 0, rpm: null, rpmAt: 0,
+        speed: null, speedAt: 0, rpm: null, rpmAt: 0, mode: null, modeAt: 0,
         signs: null, signsAt: 0, fused: null, fusedAt: 0,
         foresight: null, foresightAt: 0, lightCam: null, lightCamAt: 0,
         lane: null, laneAt: 0,
@@ -361,6 +361,7 @@ function createState(opts) {
                             (now - s.speedAt <= TIMEOUTS.speed) ? s.speed : null, now);
                     }
                 }
+                else if (key === 'mode') { var vm = decodeMode(value); if (vm) { s.mode = vm; s.modeAt = now; } }
                 else if (key === 'lane') { var v6 = decodeLane(value); if (v6) { s.lane = v6; s.laneAt = now; } }
                 else if (key === 'gapCoarse') gap.coarse(holder(value, 'gapVehicleDrivingAhead') || value, now);
                 else if (key === 'gapFine') gap.fine(holder(value, 'frontVehicleGapX') || value, now);
@@ -422,6 +423,9 @@ function createState(opts) {
             var shiftAt = isNum(settings.shiftRpm) ? settings.shiftRpm : 5800;
             return {
                 demo: false, now: now, speedKmh: speed, rpm: rpm,
+                mode: fresh(s.modeAt, 'fused') ? s.mode : null,
+                fuel: null, oil: null, rangeKm: null, tempC: null,
+                neutral: false, street: null,
                 moving: speed !== null && speed > MOVING_KMH,
                 signs: signs, light: light,
                 lane: (settings.showLane !== false && fresh(s.laneAt, 'lane')) ? s.lane : null,
@@ -462,13 +466,27 @@ function createState(opts) {
     };
 }
 
+/* Mode de conduite FES (optionnel) : codes 1-3 Sport, 4-6 Comfort,
+ * 7-9 Eco Pro, 10 Adaptive. Inconnu = null, l'affichage retombe COMFORT. */
+function decodeMode(v) {
+    var h = holder(v, 'actualValueModeDrivingExperience') || v;
+    var n = h && typeof h === 'object' ? num(h.actualValueModeDrivingExperience) : num(h);
+    if (n === null) return null;
+    if (n >= 1 && n <= 3) return 'SPORT';
+    if (n >= 4 && n <= 6) return 'COMFORT';
+    if (n >= 7 && n <= 9) return 'ECO PRO';
+    if (n === 10) return 'ADAPTIVE';
+    return null;
+}
 /* Modele demo : deterministe, etiquete DEMO, uniquement a l'arret (main.js
  * coupe la demo des que la voiture bouge). */
 function demoModel(now) {
     var t = (now % 24000) / 24000;
     var rpm = 900 + 5200 * Math.abs(Math.sin(t * Math.PI * 2));
     return {
-        demo: true, now: now, speedKmh: 50, rpm: rpm, moving: false,
+        demo: true, now: now, speedKmh: 87, rpm: 4000, moving: false,
+        mode: 'COMFORT', fuel: 0.62, oil: 0.55, rangeKm: 625, tempC: 6.0,
+        neutral: true, street: null,
         signs: [
             { kind: 'limit', value: 50, distM: 80 },
             { kind: 'stop', value: null, distM: 120 },
@@ -503,6 +521,6 @@ module.exports = {
     decodeCameraSigns: decodeCameraSigns, decodeFusedSigns: decodeFusedSigns,
     decodeForesight: decodeForesight, decodeCameraLight: decodeCameraLight,
     cameraLightColour: cameraLightColour, decodeLane: decodeLane,
-    createGap: createGap, createLightLearner: createLightLearner,
+    decodeMode: decodeMode, createGap: createGap, createLightLearner: createLightLearner,
     createState: createState, demoModel: demoModel, canApply: canApply
 };

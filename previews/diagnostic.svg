@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520">
 <rect width="1600" height="520" fill="#0b0f16"/>
 <rect x="0" y="0" width="1600" height="520" fill="#0b0f16" fill-opacity="1"/>
-<text x="28" y="50" font-size="38" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#f2f5f9" fill-opacity="1">Diagnostic F40 Widgets v0.1.0</text>
-<text x="1572" y="50" font-size="28" font-family="sans-serif" font-weight="400" text-anchor="end" fill="#4da3ff" fill-opacity="1">Design : B complet</text>
+<text x="28" y="50" font-size="38" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#f2f5f9" fill-opacity="1">Diagnostic F40 Widgets v0.2.0</text>
+<text x="1572" y="50" font-size="28" font-family="sans-serif" font-weight="400" text-anchor="end" fill="#4da3ff" fill-opacity="1">Design : ID8 Road</text>
 <text x="28" y="104" font-size="27" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Vitesse</text>
 <text x="330" y="104" font-size="27" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">0.0 km/h</text>
 <text x="330" y="132" font-size="21" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">age 0 ms · n=1</text>
@@ -32,7 +32,7 @@
 <text x="880" y="164" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">reconnexions : 0 · derniere frame jamais</text>
 <text x="880" y="194" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#e22739" fill-opacity="1">erreur : exemple hors voiture</text>
 <text x="880" y="224" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">Waze on cluster : exemple</text>
-<text x="880" y="254" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">reglages : show=on preset=b_complet</text>
+<text x="880" y="254" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">reglages : show=on preset=id8_road</text>
 <text x="880" y="284" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1"></text>
 <text x="880" y="314" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">Abonnements signaux :</text>
 <text x="28" y="504" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Photo de cet ecran = tout ce qu'il faut pour corriger un signal. Aucun VIN, rien n'est envoye.</text>

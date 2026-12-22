@@ -12,6 +12,7 @@ var presets = require(path.join(app, 'presets'));
 var screens = require(path.join(app, 'screens'));
 var overlay = require(path.join(app, 'overlay'));
 var client = require(path.join(app, 'cluster_client'));
+var id8 = require(path.join(app, 'id8'));
 
 var n = 0;
 function ok(cond, msg) { n++; assert(cond, msg); }
@@ -130,14 +131,13 @@ eq(demo.demo, true, 'demo etiquetee');
 ok(demo.signs.length >= 2 && demo.light && demo.lane && demo.gap, 'demo complete');
 
 /* verrouillage en roulant */
-eq(core.canApply('m_sport', 50, presets.OFF_ID).ok, false, 'changement bloque en roulant');
+eq(core.canApply('id8_road', 50, presets.OFF_ID).ok, false, 'changement bloque en roulant');
 eq(core.canApply(presets.OFF_ID, 130, presets.OFF_ID).ok, true, 'off toujours possible');
-eq(core.canApply('m_sport', null, presets.OFF_ID).ok, false, 'vitesse inconnue = bloque');
-eq(core.canApply('m_sport', 0, presets.OFF_ID).ok, true, 'a l\'arret ok');
+eq(core.canApply('id8_road', null, presets.OFF_ID).ok, false, 'vitesse inconnue = bloque');
+eq(core.canApply('id8_road', 0, presets.OFF_ID).ok, true, 'a l\'arret ok');
 
 /* ---- presets ---- */
-ok(presets.PRESETS.length >= 24 && presets.PRESETS.length <= 36,
-   'entre 24 et 36 presets : ' + presets.PRESETS.length);
+eq(presets.PRESETS.length, 1, 'galerie propre : ID8 Road seul (35 rejetes retires)');
 var ids = {};
 presets.PRESETS.forEach(function (p) {
     ok(!ids[p.id], 'id unique ' + p.id); ids[p.id] = true;
@@ -146,10 +146,8 @@ presets.PRESETS.forEach(function (p) {
     ok(['top', 'left', 'right', 'bottom', 'off'].indexOf(p.signs) >= 0, 'panneaux valides ' + p.id);
     ok(p.palette && p.palette.accent, 'palette ' + p.id);
 });
-eq(presets.byId(presets.DEFAULT_ID).center, 'waze_big', 'defaut = M + Waze grand');
-ok(presets.PRESETS.some(function (p) { return p.center === 'orig'; }), 'variantes origine');
-ok(presets.PRESETS.filter(function (p) { return p.center === 'waze_big'; }).length >= 3,
-   'variantes Waze grand');
+eq(presets.DEFAULT_ID, 'id8_road', 'defaut = ID8 Road');
+ok(id8.DESIGNS.some(function (d) { return d.id === 'id8_m' && d.planned; }), 'structure prete ID8 M');
 
 /* chaque preset dessine, dans la zone autorisee uniquement */
 presets.PRESETS.forEach(function (p) {
@@ -159,8 +157,8 @@ presets.PRESETS.forEach(function (p) {
         var pts = op.pts || [[op.x, op.y]];
         pts.forEach(function (pt) {
             if (pt[0] === undefined) return;
-            ok(pt[0] >= 540 && pt[0] <= 1380, p.id + ' x dans zone centrale : ' + pt[0]);
-            ok(pt[1] >= -40 && pt[1] <= 660, p.id + ' y hors bande voyants : ' + pt[1]);
+            ok(pt[0] >= -20 && pt[0] <= 1940, p.id + ' x panel : ' + pt[0]);
+            ok(pt[1] >= -40 && pt[1] <= 740, p.id + ' y panel : ' + pt[1]);
         });
     });
     var o = draw.ops();
@@ -172,17 +170,17 @@ presets.PRESETS.forEach(function (p) {
 /* rien a montrer -> null (layer cache) */
 var empty = { demo: false, now: 0, speedKmh: 0, rpm: null, signs: [], light: null,
               lane: null, gap: null, shift: null };
-eq(draw.overlayOps(empty, presets.byId('b_complet')), null, 'rien a montrer = layer cache');
+eq(draw.overlayOps(empty, presets.byId('id8_road')), null, 'sans regime frais = layer cache (BMW reapparait)');
 
 /* ---- galerie / diagnostic ---- */
-var items = screens.galleryList(['m_sport']);
+var items = screens.galleryList(['id8_road']);
 eq(items[0].id, presets.OFF_ID, 'retour BMW/off en premier');
-eq(items[1].id, 'm_sport', 'favori ensuite');
+eq(items[1].id, 'id8_road', 'favori ensuite');
 eq(items.length, presets.PRESETS.length + 1, 'galerie complete');
-var g = screens.galleryOps({ items: items, page: 0, selectedId: 'b_complet',
-    activeId: 'b_complet', favourites: ['m_sport'], moving: false, message: '', demoOn: false }, demo);
+var g = screens.galleryOps({ items: items, page: 0, selectedId: 'id8_road',
+    activeId: 'id8_road', favourites: ['id8_road'], moving: false, message: '', demoOn: false }, demo);
 ok(g.length > 100, 'galerie dessinee');
-var d = screens.diagOps({ version: 'v0.1.0', presetName: 'B complet', model: m,
+var d = screens.diagOps({ version: 'v0.1.0', presetName: 'ID8 Road', model: m,
     diag: st.diag(1500), overlay: { ready: true, shown: true, targets: 'map:1088x480,panel:1920x720',
     backend: 'id7', connects: 1, lastFrameAgeMs: 100, lastError: '' },
     waze: 'etat showing · cible map', settingsLine: 'show=on' });
@@ -232,7 +230,7 @@ ok(repo.apps.build && repo.apps.build.sdk === 'oap-sdk', 'build Store sur l\'uni
 ok(!repo.apps.build.network || repo.apps.build.network.length === 0, 'aucun reseau au build');
 
 /* aucun VIN / telemetrie / reseau dans le code de l'app */
-['main.js', 'core.js', 'draw.js', 'overlay.js', 'screens.js', 'presets.js', 'cluster_client.js']
+['main.js', 'core.js', 'draw.js', 'id8.js', 'overlay.js', 'screens.js', 'presets.js', 'cluster_client.js']
 .forEach(function (f) {
     var src = fs.readFileSync(path.join(app, f), 'utf8');
     ok(!/https?:\/\//.test(src.replace('http://www.w3.org/2000/svg', '')), f + ' sans URL reseau');
@@ -240,5 +238,37 @@ ok(!repo.apps.build.network || repo.apps.build.network.length === 0, 'aucun rese
     ok(!/require\(['"](http|https|dns|dgram)['"]\)/.test(src), f + ' sans module reseau');
     ok(!/\?\.|\?\?/.test(src), f + ' compatible Node 8 (pas de ?. ni ??)');
 });
+
+/* ---- ID8 Road : remplissage calcule, aucun D, fail-safe ---- */
+ok(id8.scaleY(87, id8.SPEED_SCALE, id8.SPEED_Y) > id8.SPEED_Y[3] &&
+   id8.scaleY(87, id8.SPEED_SCALE, id8.SPEED_Y) < id8.SPEED_Y[2], 'trait 87 entre 60 et 90');
+eq(id8.scaleY(130, id8.SPEED_SCALE, id8.SPEED_Y), 346, 'trait 130 pile sur 130');
+eq(id8.scaleY(4, id8.RPM_SCALE, id8.RPM_Y), 352, 'trait regime 4,0 pile sur 4');
+ok(id8.scaleY(200, id8.SPEED_SCALE, id8.SPEED_Y) < id8.scaleY(100, id8.SPEED_SCALE, id8.SPEED_Y),
+   'remplissage monte avec la vitesse');
+eq(id8.nearestIndex(87, id8.SPEED_SCALE), 3, 'valeur proche 90 en blanc');
+var road = draw.overlayOps(demo, presets.byId('id8_road'));
+var texts = road.filter(function (op) { return op.k === 'text'; }).map(function (op) { return op.s; });
+ok(texts.indexOf('MANUELLE') >= 0 && texts.indexOf('COMFORT') >= 0, 'MANUELLE + COMFORT');
+ok(!texts.some(function (t) { return /^[0-9]D$|^D[0-9]$/.test(t); }), 'aucun rapport D invente');
+/* chiffres vectoriels v10, pas la police du kit : aucun texte chiffre,
+ * les digitaux/echelles sont des quads de polygones */
+ok(['87', '320', '4,0', '625'].every(function (t) { return texts.indexOf(t) < 0; }),
+   'digitaux/echelles pas en police kit (polygones v10)');
+ok(road.filter(function (op) { return op.k === 'poly'; }).length > 800,
+   'rendu polygonal v10 (bandes, contour, chiffres, jauges, logo M)');
+var go = draw.ops();
+id8.glyphText(go, '87', 520.5, 280, 63, '#ffffff', { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
+var gxs = [], gys = [];
+go.list.forEach(function (op) { (op.pts || []).forEach(function (pt) { gxs.push(pt[0]); gys.push(pt[1]); }); });
+ok(Math.abs(Math.max.apply(null, gxs) - 520.5) < 1 && Math.abs(Math.min.apply(null, gys) - 280) < 1,
+   'digital 87 ancre comme v10 (520,5 / 280 / h63)');
+eq(id8.SPEED_Y[8], 98.5, 'echelle 320 a la hauteur v10');
+eq(id8.RPM_Y[0], 608.5, 'regime 0 a la hauteur v10');
+eq(core.decodeMode({ actualValueModeDrivingExperience: 5 }), 'COMFORT', 'mode FES comfort');
+eq(core.decodeMode({ actualValueModeDrivingExperience: 99 }), null, 'mode inconnu = null');
+var layouts = JSON.parse(fs.readFileSync(path.join(app, 'cluster-map-layouts.json'), 'utf8'));
+eq(layouts.layouts[0].name, 'road', 'layout carte road declare');
+eq(id8.MAP_LAYOUT, 'f40_widgets/road', 'host layout id coherent');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

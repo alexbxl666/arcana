@@ -25,18 +25,18 @@ presets.PRESETS.forEach(function (p) {
 });
 var items = screens.galleryList([]);
 for (var page = 0; page < screens.pageCount(items); page++) {
-    var g = screens.galleryOps({ items: items, page: page, selectedId: 'b_complet',
-        activeId: 'b_complet', favourites: [], moving: false, message: '', demoOn: false }, demo);
+    var g = screens.galleryOps({ items: items, page: page, selectedId: 'id8_road',
+        activeId: 'id8_road', favourites: [], moving: false, message: '', demoOn: false }, demo);
     fs.writeFileSync(path.join(out, 'galerie-page' + (page + 1) + '.svg'),
                      draw.toSvg(g, screens.W, screens.H, '#0b0f16'));
 }
 var st = core.createState({});
 st.feed('speed', { speedVehicleCentreOfGravity: 0 }, 1000);
-var d = screens.diagOps({ version: 'v0.1.0', presetName: 'B complet',
+var d = screens.diagOps({ version: 'v0.2.0', presetName: 'ID8 Road',
     model: st.model(1000, {}), diag: st.diag(1000),
     overlay: { ready: false, shown: false, targets: null, backend: null, connects: 0,
                lastFrameAgeMs: null, lastError: 'exemple hors voiture' },
-    waze: 'exemple', settingsLine: 'show=on preset=b_complet' });
+    waze: 'exemple', settingsLine: 'show=on preset=id8_road' });
 fs.writeFileSync(path.join(out, 'diagnostic.svg'), draw.toSvg(d, screens.W, screens.H, '#0b0f16'));
 fs.writeFileSync(path.join(out, 'index.html'),
     '<!doctype html><meta charset="utf-8"><title>F40 Widgets — apercu des designs</title>' +

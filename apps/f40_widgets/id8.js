@@ -1,0 +1,486 @@
+'use strict';
+/**
+ * id8.js - ID8 Road, portage fidele de la maquette v10 validee par Alex
+ * le 2026-12-22 (compteur-bmw-118i-id8-road-v10.html).
+ *
+ * Les chiffres ne sont PAS dessines avec la police du kit : ce sont les
+ * polygones vectoriels de la v10 (table GLYPHS ci-dessous, reprise de la
+ * source), traces en quads convexes a bouts carres. Idem geometrie des
+ * bandes, contour interieur, jauges essence/huile, logo M et barre basse :
+ * coordonnees, tailles et couleurs reprises de la source 1920x720.
+ * Les degrades SVG sont approches par bandes/quads colores interpoles
+ * (le Canvas du kit ne connait que des couleurs pleines) et les traits
+ * SVG a jointures en onglet par des quads de segment qui se recouvrent.
+ *
+ * Securite inchangee : sans vitesse ET regime frais, id8Ops retourne null
+ * et le layer entier est cache (le compteur BMW d'origine reapparait).
+ * Aucune valeur inventee : carburant, autonomie, temperature et rue ne
+ * sont dessines que si le modele les fournit ; sans niveau carburant/
+ * huile, la jauge reste une structure sombre non remplie. Le centre
+ * reste transparent : la carte Waze y est hebergee (host).
+ * Structure prete pour l'ID8 M : meme geometrie, variante a ajouter.
+ */
+var draw = require('./draw');
+
+var SPEED_SCALE = [0, 30, 60, 90, 130, 160, 190, 260, 320];
+var SPEED_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5];
+var RPM_SCALE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+var RPM_Y = [608.5, 545.5, 481, 418, 352, 289, 227.5, 166, 103];
+var MAP_RECT = { x: 400, y: 78, w: 1120, h: 524 };
+var MAP_LAYOUT = 'f40_widgets/road';
+
+/* Ancres des etiquettes d'echelle v10 : vitesse alignee a droite,
+ * regime aligne a gauche, centre vertical sur le trait de graduation. */
+var SPEED_LABEL_X = [276, 241.5, 204, 168, 132, 103.5, 130.5, 166.5, 205.5];
+var RPM_LABEL_X = [1648.5, 1690.1, 1723.5, 1758, 1795.5, 1825.5, 1804.5, 1770, 1740];
+var SPEED_TICKS = [[302.4, 315.9], [259.8, 273.3], [222.7, 236.2], [193.5, 207],
+                   [159.8, 173.3], [123, 136.5], [156, 169.5], [190.7, 204.2], [225.4, 238.9]];
+var RPM_TICKS = [[1613.8, 1600.3], [1650.1, 1636.6], [1687.3, 1673.8], [1723.6, 1710.1],
+                 [1761.6, 1748.1], [1796.2, 1782.7], [1762.7, 1749.2], [1729.2, 1715.7], [1695, 1681.5]];
+
+var OUT_L = [[238.5, 70], [120, 280], [163.5, 358], [193.5, 418], [228, 493], [276, 568], [306, 616]];
+var IN_L = [[294, 70], [178.5, 280], [214.5, 358], [265.5, 433], [333, 553], [355.5, 586], [378, 616]];
+var OUT_R = [[1680, 70], [1800, 290.5], [1612.5, 616]];
+var IN_R = [[1620, 70], [1720.5, 310], [1662, 418], [1525.5, 598], [1455, 616]];
+
+/* Petit tour interieur v10 : 3 polygones (ombre, bande sombre, trait clair). */
+var CONTOUR_A = [[295.8, 73], [181.9, 280.1], [217.1, 356.5], [268.1, 431.4], [335.6, 551.4],
+                 [357.9, 584.3], [379.5, 613], [1454.6, 613], [1523.7, 595.4], [1659.5, 416.4],
+                 [1717.2, 309.8], [1618, 73]];
+var CONTOUR_B = [[304.1, 87], [197.5, 280.7], [229.3, 349.6], [280, 424], [347.5, 544],
+                 [369.3, 576.1], [386.5, 599], [1452.9, 599], [1515.5, 583], [1647.7, 408.8],
+                 [1701.7, 309.1], [1608.7, 87]];
+var CONTOUR_C = [[298.7, 78], [187.5, 280.3], [221.5, 354], [272.3, 428.8], [339.8, 548.8],
+                 [362, 581.3], [382, 608], [1454, 608], [1520.8, 590.9], [1655.3, 413.7],
+                 [1711.6, 309.6], [1614.7, 78]];
+
+/* Chiffres vectoriels v10 (police v6 d'Alex) : polylignes normalisees. */
+var GLYPHS = {
+    '0': [[[0.07, 0], [0.93, 0], [1, 0.091], [1, 0.909], [0.93, 1], [0.07, 1], [0, 0.909], [0, 0.091], [0.07, 0]]],
+    '1': [[[0.05, 0.25], [0.55, 0], [0.55, 1]]],
+    '2': [[[0, 0], [1, 0], [1, 0.5], [0, 0.5], [0, 1], [1, 1]]],
+    '3': [[[0, 0], [1, 0], [1, 1], [0, 1]], [[0.3, 0.5], [1, 0.5]]],
+    '4': [[[0, 0], [0, 0.56], [1, 0.56]], [[0.74, 0], [0.74, 1]]],
+    '5': [[[1, 0], [0, 0], [0, 0.5], [1, 0.5], [1, 1], [0, 1]]],
+    '6': [[[1, 0], [0, 0], [0, 1], [1, 1], [1, 0.5], [0, 0.5]]],
+    '7': [[[0, 0], [1, 0], [0.34, 1]]],
+    '8': [[[0.07, 0], [0.93, 0], [1, 0.091], [1, 0.909], [0.93, 1], [0.07, 1], [0, 0.909], [0, 0.091], [0.07, 0]],
+          [[0, 0.5], [1, 0.5]]],
+    '9': [[[0, 1], [1, 1], [1, 0], [0, 0], [0, 0.5], [1, 0.5]]],
+    '/': [[[0, 1], [1, 0]]],
+    'N': [[[0, 1], [0, 0], [1, 1], [1, 0]]],
+    '+': [[[0, 0.5], [1, 0.5]], [[0.5, 0.15], [0.5, 0.85]]],
+    '-': [[[0, 0.5], [1, 0.5]]]
+};
+
+function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+function rgb(hex) {
+    var s = hex.replace('#', '');
+    return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+}
+function mixHex(a, b, t) {
+    var A = rgb(a), B = rgb(b), out = '#';
+    for (var i = 0; i < 3; i++) {
+        var v = Math.round(A[i] + (B[i] - A[i]) * clamp(t, 0, 1)).toString(16);
+        out += v.length < 2 ? '0' + v : v;
+    }
+    return out;
+}
+/* Segment epais a bouts carres, en quad convexe (equivalent du trait SVG
+ * linecap square ; le line() du kit a des bouts ronds). */
+function strokeSeg(o, a, b, lw, c, extend) {
+    var dx = b[0] - a[0], dy = b[1] - a[1];
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var ux = dx / len, uy = dy / len, hw = lw / 2;
+    var px = -uy * hw, py = ux * hw;
+    var ext = extend === undefined ? hw : extend;
+    var ax = a[0] - ux * ext, ay = a[1] - uy * ext;
+    var bx = b[0] + ux * ext, by = b[1] + uy * ext;
+    o.poly([[ax + px, ay + py], [bx + px, by + py], [bx - px, by - py], [ax - px, ay - py]], c);
+}
+/* Polyligne epaisse ; colorAt(x, y) optionnel pour les degrades horizontaux
+ * (segmente en troncons <= 90 px, couleur interpolee au milieu). */
+function strokePath(o, pts, lw, c, closed, colorAt) {
+    var n = closed ? pts.length : pts.length - 1;
+    for (var i = 0; i < n; i++) {
+        var a = pts[i], b = pts[(i + 1) % pts.length];
+        var dx = b[0] - a[0], dy = b[1] - a[1];
+        var len = Math.sqrt(dx * dx + dy * dy);
+        var inGrad = Math.max(a[0], b[0]) > 1100 && Math.min(a[0], b[0]) < 1500;
+        var steps = Math.max(1, Math.ceil(len / (colorAt && inGrad ? 30 : 60)));
+        for (var j = 0; j < steps; j++) {
+            var p0 = [a[0] + dx * j / steps, a[1] + dy * j / steps];
+            var p1 = [a[0] + dx * (j + 1) / steps, a[1] + dy * (j + 1) / steps];
+            /* pas d'extension aux sommets : carre de jointure a la place,
+             * sinon les quads prolonges font des pointes aux angles */
+            strokeSeg(o, p0, p1, lw,
+                      colorAt ? colorAt((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2) : c, 0);
+        }
+    }
+    var joints = closed ? pts : pts.slice(1, -1);
+    joints.forEach(function (pt) {
+        var hw = lw / 2;
+        o.poly([[pt[0] - hw, pt[1] - hw], [pt[0] + hw, pt[1] - hw],
+                [pt[0] + hw, pt[1] + hw], [pt[0] - hw, pt[1] + hw]],
+               colorAt ? colorAt(pt[0], pt[1]) : c);
+    });
+}
+/**
+ * Chiffres v10 : glyphText(o, '87', x, yTop, h, couleur, opts)
+ * opts : align 'right'|'left'|'center', ratio (largeur/hauteur de cellule),
+ * sw (epaisseur/hauteur), gap (espace/hauteur). Meme formule que la source :
+ * points a cx + s/2 + px*(a-s), y + s/2 + py*(h-s).
+ */
+function glyphText(o, str, x, y, h, c, opts) {
+    opts = opts || {};
+    var ratio = opts.ratio || 0.9, sw = (opts.sw || 0.21) * h, gap = (opts.gap || 0.12) * h;
+    var w = h * ratio;
+    function adv(ch) {
+        if (ch === '/') return w * 0.55;
+        if (ch === '1') return w * 0.62;
+        if (ch === ',') return h * 0.2;
+        if (ch === ':') return h * 0.204;
+        return w;
+    }
+    var total = 0, i, ch;
+    for (i = 0; i < str.length; i++) total += adv(str[i]) + (i ? gap : 0);
+    var cx = opts.align === 'right' ? x - total : opts.align === 'center' ? x - total / 2 : x;
+    var startOp = o.list.length;
+    for (i = 0; i < str.length; i++) {
+        ch = str[i];
+        var a = adv(ch);
+        if (ch === ',') {
+            o.poly([[cx + sw * 0.2, y + h - sw * 1.1], [cx + sw * 1.2, y + h - sw * 1.1],
+                    [cx + sw * 0.6, y + h + sw * 0.35], [cx - sw * 0.4, y + h + sw * 0.35]], c);
+        } else if (ch === ':') {
+            var s = h * 5.4 / 27;
+            o.rect(cx + h * 1.475 / 27, y + h * 5.1 / 27, s * 4.9 / 5.4, s * 4.9 / 5.4, c);
+            o.rect(cx + h * 1.475 / 27, y + h * 17 / 27, s * 4.9 / 5.4, s * 4.9 / 5.4, c);
+        } else if (GLYPHS[ch]) {
+            GLYPHS[ch].forEach(function (pl) {
+                var pts = pl.map(function (p) {
+                    return [cx + sw / 2 + p[0] * (a - sw), y + sw / 2 + p[1] * (h - sw)];
+                });
+                var closed = pl[0][0] === pl[pl.length - 1][0] && pl[0][1] === pl[pl.length - 1][1];
+                strokePath(o, closed ? pts.slice(0, -1) : pts, sw, c, closed);
+            });
+        }
+        cx += a + gap;
+    }
+    /* second passe identique : l'anti-aliasing convexe du kit laisse des
+     * coutures aux recouvrements de quads, la repetition les sature */
+    if (h >= 24) o.list.slice(startOp).forEach(function (op) { o.list.push(op); });
+    return total;
+}
+
+function chainX(chain, y) {
+    for (var i = 1; i < chain.length; i++) {
+        if (y <= chain[i][1]) {
+            var a = chain[i - 1], b = chain[i];
+            return a[0] + (b[0] - a[0]) * (y - a[1]) / Math.max(1, b[1] - a[1]);
+        }
+    }
+    return chain[chain.length - 1][0];
+}
+/* Bande laterale remplie en quads entre bord externe et interne, coupee a
+ * la valeur, degrade vertical interpole par tranche (couleurs v10). */
+function bandFill(o, outer, inner, cut, gradAbove, gradBelow) {
+    var y0 = 70, y1 = 616, step = 16;
+    for (var y = y0; y < y1; y += step) {
+        var yb = Math.min(y1, y + step);
+        var cuts = [y, yb];
+        if (cut > y && cut < yb) cuts = [y, cut, yb];
+        for (var i = 0; i + 1 < cuts.length; i++) {
+            var ya = cuts[i], yc = cuts[i + 1], ym = (ya + yc) / 2;
+            var g = ym >= cut ? gradBelow : gradAbove;
+            o.poly([[chainX(outer, ya), ya], [chainX(inner, ya), ya],
+                    [chainX(inner, yc), yc], [chainX(outer, yc), yc]],
+                   mixHex(g[0], g[1], (ym - y0) / (y1 - y0)));
+        }
+    }
+}
+function scaleY(value, scale, ys) {
+    var v = clamp(value, scale[0], scale[scale.length - 1]);
+    for (var i = 1; i < scale.length; i++) {
+        if (v <= scale[i]) {
+            var t = (v - scale[i - 1]) / (scale[i] - scale[i - 1]);
+            return ys[i - 1] + (ys[i] - ys[i - 1]) * t;
+        }
+    }
+    return ys[ys.length - 1];
+}
+function nearestIndex(value, scale) {
+    var best = 0, bd = Infinity;
+    for (var i = 0; i < scale.length; i++) {
+        var d = Math.abs(scale[i] - value);
+        if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+}
+/* Clip d'un polygone par le demi-plan y >= cut (below) ou y <= cut. */
+function clipY(pts, cut, below) {
+    var out = [];
+    for (var i = 0; i < pts.length; i++) {
+        var a = pts[i], b = pts[(i + 1) % pts.length];
+        var ain = below ? a[1] >= cut : a[1] <= cut;
+        var bin = below ? b[1] >= cut : b[1] <= cut;
+        if (ain) out.push(a);
+        if (ain !== bin) {
+            var t = (cut - a[1]) / (b[1] - a[1]);
+            out.push([a[0] + (b[0] - a[0]) * t, cut]);
+        }
+    }
+    return out;
+}
+function bandXAt(band, y) {
+    var xs = [];
+    for (var i = 0; i < band.length; i++) {
+        var a = band[i], b = band[(i + 1) % band.length];
+        if ((a[1] - y) * (b[1] - y) <= 0 && a[1] !== b[1]) {
+            xs.push(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]));
+        }
+    }
+    xs.sort(function (p, q) { return p - q; });
+    return xs.length >= 2 ? [xs[0], xs[xs.length - 1]] : null;
+}
+
+/* Petite icone pompe v10 (corps, fenetre, socle, tuyau, fleche), 28x26. */
+function pumpIcon(o, x, y, c, bg) {
+    o.rrect(x, y, 13, 22, 2, c);
+    o.rect(x + 2.5, y + 3, 8, 6, bg || '#08142a');
+    o.rect(x - 1.5, y + 22, 16, 2.2, c);
+    strokePath(o, [[x + 13.5, y + 6], [x + 16, y + 6], [x + 18, y + 8], [x + 18, y + 17],
+                   [x + 19.2, y + 18.2], [x + 20.4, y + 17], [x + 20.4, y + 8], [x + 17.8, y + 5.4]],
+               1.8, c, false);
+    o.poly([[x + 21, y + 17], [x + 28, y + 21.5], [x + 21, y + 26]], c);
+}
+
+/* Jauges diagonales segmentees v10 : polygones exacts, du haut vers le bas.
+ * Le segment median est en degrade blanc->gris, approche en 3 tranches. */
+var GAUGE_L = [
+    [[288, 380.5], [300.8, 400.3], [319.5, 400.3], [306.8, 380.5]],
+    [[302.7, 403.3], [335.2, 453.8], [353.9, 453.8], [321.4, 403.3]],
+    [[337.1, 456.7], [364.5, 499.3], [383.2, 499.3], [355.8, 456.7]],
+    [[366.4, 502.3], [387.5, 534.9], [406.2, 534.9], [385.2, 502.3]],
+    [[389.4, 537.9], [414.2, 576.5], [433, 576.5], [408.1, 537.9]]
+];
+var GAUGE_R = [
+    [[1633.5, 385], [1620.9, 404.8], [1602.2, 404.8], [1614.8, 385]],
+    [[1619, 407.8], [1586.9, 458.3], [1568.1, 458.3], [1600.3, 407.8]],
+    [[1585, 461.2], [1557.9, 503.8], [1539.2, 503.8], [1566.2, 461.2]],
+    [[1556, 506.8], [1535.2, 539.4], [1516.5, 539.4], [1537.3, 506.8]],
+    [[1533.3, 542.4], [1508.8, 581], [1490, 581], [1514.6, 542.4]]
+];
+var GAUGE_COLS = ['#5c626c', '#ffffff', null, '#9ba0a9', '#6b707a'];
+var GAUGE_TIP_L = [[406.6, 564.6], [414.2, 576.5], [433, 576.5], [425.3, 564.6]];
+var GAUGE_TIP_R = [[1516.3, 569.1], [1508.8, 581], [1490, 581], [1497.6, 569.1]];
+function gauge(o, segs, tip, frac) {
+    var known = frac !== null && frac !== undefined;
+    for (var i = 0; i < segs.length; i++) {
+        /* segment i (0 = haut) rempli si le niveau atteint son bas */
+        var filled = known && frac >= (segs.length - 1 - i) / segs.length;
+        if (!filled) { o.poly(segs[i], known ? '#343a44' : '#20262f'); continue; }
+        if (GAUGE_COLS[i]) { o.poly(segs[i], GAUGE_COLS[i]); continue; }
+        /* degrade vertical #ffffff -> #9ba0a9 en tranches horizontales */
+        var ys = segs[i].map(function (p) { return p[1]; });
+        var yTop = Math.min.apply(null, ys), yBot = Math.max.apply(null, ys);
+        for (var j = 0; j < 8; j++) {
+            var ya = yTop + (yBot - yTop) * j / 8, yb = yTop + (yBot - yTop) * (j + 1) / 8;
+            var part = clipY(clipY(segs[i], ya, true), yb, false);
+            if (part.length >= 3) {
+                o.poly(part, mixHex('#ffffff', '#9ba0a9', (j + 0.5) / 8));
+            }
+        }
+    }
+    o.poly(tip, known ? '#ee2236' : '#5a2028');
+}
+function gaugeLabels(o, side) {
+    var g = { ratio: 1, sw: 0.2, gap: 0.15 };
+    if (side === 'L') {
+        strokeSeg(o, [280.5, 380.5], [408, 578.5], 1.6, '#dfe4ec');
+        glyphText(o, '1', 326.6, 382, 18.75, '#ffffff', g);
+        glyphText(o, '1/2', 377.6, 472, 18.75, '#ffffff', g);
+        glyphText(o, '0', 431, 556, 18.75, '#ffffff', g);
+        pumpIcon(o, 411, 511, '#ffffff');
+    } else {
+        strokeSeg(o, [1641, 385], [1515, 583], 1.6, '#dfe4ec');
+        glyphText(o, '1', 1576.1, 385, 18.75, '#ffffff', g);
+        glyphText(o, '1/2', 1492.1, 472, 18.75, '#ffffff', g);
+        glyphText(o, '0', 1472, 560.5, 18.75, '#ffffff', g);
+        o.text('HUILE', 1383, 601, 20, '#8f9db2', { spacing: 2 });
+    }
+}
+
+/* Logo M v10 : 4 polygones noirs bordes de gris, bas gauche. */
+var LOGO_M = [
+    [[21, 627], [30.5, 627], [46.7, 582.8], [37.2, 582.8]],
+    [[36, 627], [45.5, 627], [61.7, 582.8], [52.1, 582.8]],
+    [[50.9, 627], [60.5, 627], [76.6, 582.8], [67.1, 582.8]],
+    [[68.6, 627], [84.8, 582.8], [95.7, 582.8], [102.6, 604.9], [125.6, 582.8],
+     [136.5, 582.8], [120.4, 627], [109.5, 627], [119.8, 598.8], [100.8, 617.2],
+     [95.4, 617.2], [89.9, 598.8], [79.5, 627]]
+];
+function logoM(o) {
+    LOGO_M.forEach(function (pts) {
+        /* le 4e polygone est concave : rempli en triangles depuis le sommet 0
+         * (le Canvas du kit ne remplit que du convexe) */
+        for (var i = 1; i + 1 < pts.length; i++) {
+            o.poly([pts[0], pts[i], pts[i + 1]], '#000000');
+        }
+        strokePath(o, pts, 1.5, '#a9aeb7', true);
+    });
+}
+/* Panneau limitation v10 : cercle blanc, anneau rouge, chiffres vectoriels. */
+function limitSign(o, value) {
+    o.circle(583.5, 677, 41.5, '#d3182b');
+    o.circle(583.5, 677, 32.5, '#ffffff');
+    var s = String(Math.round(value));
+    var h = s.length <= 2 ? 22 : 17;
+    glyphText(o, s, 583.5, 677 - h / 2, h, '#111111',
+              { align: 'center', ratio: 0.8, sw: 0.2, gap: 0.12 });
+}
+
+function id8Ops(model, preset) {
+    if (!model || model.speedKmh === null || model.speedKmh === undefined ||
+        model.rpm === null || model.rpm === undefined) return null;
+    var o = draw.ops();
+    var speed = clamp(model.speedKmh, 0, 320);
+    var rpmK = clamp(model.rpm / 1000, 0, 8);
+    var sy = scaleY(speed, SPEED_SCALE, SPEED_Y);
+    var ry = scaleY(rpmK, RPM_SCALE, RPM_Y);
+    var i;
+
+    /* noir hors cadre hexagonal, centre transparent pour la carte hebergee */
+    o.rect(0, 0, 1920, 70, '#02040a');
+    o.rect(0, 616, 1920, 104, '#02040a');
+    o.poly([[0, 70], [297, 70], [178.5, 280], [0, 280]], '#02040a');
+    o.poly([[0, 280], [178.5, 280], [354, 616], [0, 616]], '#02040a');
+    o.poly([[1680, 70], [1920, 70], [1920, 290.5], [1765.5, 290.5]], '#02040a');
+    o.poly([[1765.5, 290.5], [1920, 290.5], [1920, 616], [1597.5, 616]], '#02040a');
+
+    /* bandes : degrade fonce au-dessus, clair/vif en dessous de la valeur */
+    bandFill(o, OUT_L, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff']);
+    bandFill(o, OUT_R, IN_R, ry, ['#360a13', '#480d19'], ['#f12a40', '#e01530']);
+
+    /* cadre + petit tour interieur bleu -> rouge (degrade horizontal v10) */
+    strokeSeg(o, [238.5, 70], [1680, 70], 3, '#4aa6ee');
+    strokeSeg(o, [378, 616], [1552.5, 616], 3, '#4aa6ee');
+    function contourCol(light) {
+        return function (x) {
+            var t = clamp((x - 1150) / 300, 0, 1);
+            return light ? mixHex('#64b2f4', '#b4323f', t) : mixHex('#093254', '#2c0b13', t);
+        };
+    }
+    strokePath(o, CONTOUR_A, 6, '#02040a', true);
+    strokePath(o, CONTOUR_B, 15, null, true, contourCol(false));
+    var glow = contourCol(true);
+    strokePath(o, CONTOUR_C, 10, null, true, function (x) { return glow(x) + '38'; });
+    strokePath(o, CONTOUR_C, 4, null, true, glow);
+
+    /* bord externe lumineux des chevrons (halo + trait) */
+    strokePath(o, OUT_L, 9, '#62bcff38', false);
+    strokePath(o, OUT_L, 2.5, '#62bcff', false);
+    strokePath(o, OUT_R, 9, '#ff3b4e38', false);
+    strokePath(o, OUT_R, 2.5, '#ff3b4e', false);
+
+    /* graduations + trait blanc a la hauteur exacte de la valeur */
+    for (i = 0; i < SPEED_SCALE.length; i++) {
+        strokeSeg(o, [SPEED_TICKS[i][0], SPEED_Y[i]], [SPEED_TICKS[i][1], SPEED_Y[i]], 3,
+                  SPEED_Y[i] >= sy ? '#0d4f8c' : '#4aa6ee');
+    }
+    for (i = 0; i < RPM_SCALE.length; i++) {
+        strokeSeg(o, [RPM_TICKS[i][0], RPM_Y[i]], [RPM_TICKS[i][1], RPM_Y[i]], 3,
+                  RPM_Y[i] >= ry ? '#ffd5da' : '#e0475a');
+    }
+    strokeSeg(o, [chainX(OUT_L, sy), sy], [chainX(IN_L, sy), sy], 4, '#ffffff');
+    strokeSeg(o, [chainX(OUT_R, ry), ry], [chainX(IN_R, ry), ry], 4, '#ffffff');
+
+    /* echelles en chiffres vectoriels, valeur proche en blanc vif */
+    var nearS = nearestIndex(speed, SPEED_SCALE), nearR = nearestIndex(rpmK, RPM_SCALE);
+    var scaleGlyph = { ratio: 1.05, sw: 0.2, gap: 0.14 };
+    for (i = 0; i < SPEED_SCALE.length; i++) {
+        glyphText(o, String(SPEED_SCALE[i]), SPEED_LABEL_X[i], SPEED_Y[i] - 10.875, 21.75,
+                  i === nearS ? '#ffffff' : '#8e9db3',
+                  { align: 'right', ratio: 1.05, sw: 0.2, gap: 0.14 });
+    }
+    for (i = 0; i < RPM_SCALE.length; i++) {
+        glyphText(o, String(RPM_SCALE[i]), RPM_LABEL_X[i], RPM_Y[i] - 10.875, 21.75,
+                  i === nearR ? '#ffffff' : '#b08e96', scaleGlyph);
+    }
+    o.text('km/h', 268.5, 59.5, 16, '#8aa3c4');
+    o.text('1/min x 1000', 1665, 55, 16, '#c7a1a8', { align: 'right' });
+
+    /* digitaux manuelle : aucun rapport D invente, jamais */
+    glyphText(o, String(Math.round(speed)), 520.5, 280, 63, '#ffffff',
+              { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
+    o.text('km/h', 520.5, 385, 17, '#8f9db2', { align: 'right' });
+    glyphText(o, rpmK.toFixed(1).replace('.', ','), 1570.5, 286, 60, '#ffffff',
+              { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
+    o.text('MANUELLE', 1564.5, 377.5, 28, '#8f9db2', { align: 'right', spacing: 1 });
+    o.text(model.mode || 'COMFORT', 1459.5, 116.5, 28, '#8f9db2', { spacing: 2 });
+
+    /* jauges essence / huile exactes v10 */
+    gauge(o, GAUGE_L, GAUGE_TIP_L, model.fuel);
+    gaugeLabels(o, 'L');
+    gauge(o, GAUGE_R, GAUGE_TIP_R, model.oil);
+    gaugeLabels(o, 'R');
+
+    /* panneaux / feu / shift discrets, seulement si donnee reelle (ou demo).
+     * La limitation va dans la barre basse, comme la v10. */
+    var signs = (model.signs || []).filter(function (s) { return s.kind !== 'limit'; }).slice(0, 3);
+    for (i = 0; i < signs.length; i++) {
+        draw.sign(o, signs[i], 850 + i * 110, 128, 84, preset);
+    }
+    if (model.light) draw.trafficLight(o, model.light, 1240, 140, 120, preset);
+    if (model.shift && model.shift.flash) {
+        o.text('SHIFT', 960, 596, 40, '#e22739', { align: 'center', font: 'bold' });
+    }
+    if (model.gap) {
+        o.text(Math.round(model.gap.gapM) + ' m', 960, 560, 30, '#e6e9ef',
+               { align: 'center', font: 'bold' });
+    }
+
+    /* barre basse v10 : logo M, heure, autonomie, limitation, rue, N, temperature */
+    logoM(o);
+    var bottomGlyph = { ratio: 0.95, sw: 0.2, gap: 0.158 };
+    var d = new Date(model.now || Date.now());
+    var hh = ('0' + d.getHours()).slice(-2), mm = ('0' + d.getMinutes()).slice(-2);
+    glyphText(o, hh + ':' + mm, 20.5, 679, 27, '#e6e9ef', bottomGlyph);
+    if (model.rangeKm !== null && model.rangeKm !== undefined) {
+        pumpIcon(o, 261, 677.5, '#e6e9ef', '#02040a');
+        glyphText(o, String(Math.round(model.rangeKm)), 411.1, 679, 27, '#e6e9ef',
+                  { align: 'right', ratio: 0.95, sw: 0.2, gap: 0.158 });
+        o.text('km', 421.1, 706, 20, '#e6e9ef');
+    }
+    var limit = null;
+    (model.signs || []).forEach(function (s) {
+        if (s.kind === 'limit' && limit === null) limit = s.value;
+    });
+    if (limit !== null && limit !== undefined) limitSign(o, limit);
+    if (model.street) {
+        /* la police du kit n'a pas les accents : texte sans accent plutot
+         * qu'un glyphe de remplacement */
+        o.text(String(model.street).replace(/[éèê]/g, 'e').replace(/[àâ]/g, 'a'),
+               653.5, 686, 26, '#e6e9ef');
+    }
+    if (model.neutral) glyphText(o, 'N', 1597.5, 679, 27, '#e6e9ef', bottomGlyph);
+    if (model.tempC !== null && model.tempC !== undefined) {
+        var temp = (model.tempC > 0 ? '+' : '') + model.tempC.toFixed(1).replace('.', ',');
+        glyphText(o, temp, 1826, 679, 27, '#e6e9ef',
+                  { align: 'right', ratio: 0.95, sw: 0.2, gap: 0.158 });
+        o.text('°C', 1834, 706, 20, '#e6e9ef');
+    }
+    if (model.demo) {
+        o.rrect(900, 82, 120, 34, 8, '#ffb02ee8');
+        o.text('DEMO', 960, 107, 24, '#111111', { align: 'center', font: 'bold' });
+    }
+    return o.list;
+}
+
+module.exports = {
+    id8Ops: id8Ops, scaleY: scaleY, clipY: clipY, bandXAt: bandXAt,
+    nearestIndex: nearestIndex, glyphText: glyphText, GLYPHS: GLYPHS,
+    SPEED_SCALE: SPEED_SCALE, SPEED_Y: SPEED_Y,
+    RPM_SCALE: RPM_SCALE, RPM_Y: RPM_Y, MAP_RECT: MAP_RECT, MAP_LAYOUT: MAP_LAYOUT,
+    DESIGNS: [{ id: 'id8_road', variant: 'road' }, { id: 'id8_m', variant: 'm', planned: true }]
+};

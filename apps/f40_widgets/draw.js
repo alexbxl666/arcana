@@ -13,7 +13,7 @@
  * couvre exactement cette zone (800x660 a x=560), le reste du compteur BMW
  * n'est physiquement pas touche.
  */
-var ZONE = { x: 560, y: 0, w: 800, h: 660 };
+var ZONE = { x: 0, y: 0, w: 1920, h: 720 };
 var RED = '#e22739', GREEN = '#2fd27a', AMBER = '#ffb02e', WHITE = '#ffffff';
 
 function ops() {
@@ -27,10 +27,11 @@ function ops() {
         arc: function (x, y, r0, r1, a0, a1, c) { list.push({ k: 'arc', x: x, y: y, r0: r0, r1: r1, a0: a0, a1: a1, c: c }); },
         line: function (x1, y1, x2, y2, lw, c) { list.push({ k: 'line', x1: x1, y1: y1, x2: x2, y2: y2, lw: lw, c: c }); },
         poly: function (pts, c) { list.push({ k: 'poly', pts: pts, c: c }); },
+        spoly: function (pts, lw, c, closed) { list.push({ k: 'spoly', pts: pts, lw: lw, c: c, closed: !!closed }); },
         text: function (s, x, y, size, c, o) {
             o = o || {};
             list.push({ k: 'text', s: String(s), x: x, y: y, size: size, c: c,
-                        align: o.align || 'left', font: o.font || 'label' });
+                        align: o.align || 'left', font: o.font || 'label', spacing: o.spacing || 0 });
         }
     };
 }
@@ -211,6 +212,7 @@ function shiftLights(o, model, x, y, w, preset) {
 /* Overlay compteur complet, coordonnees panel absolues (zone 560..1360).
  * Retourne null si rien a montrer (le layer doit alors etre cache). */
 function overlayOps(model, preset) {
+    if (preset && preset.kind === 'id8') return require('./id8').id8Ops(model, preset);
     var o = ops(), p = preset.palette;
     var cx = 960;   // centre panel
     var anything = false;
@@ -291,6 +293,13 @@ function overlayOps(model, preset) {
  * puis les widgets du preset en petit. Coordonnees locales (x,y,w,h). */
 function clusterPreview(o, x, y, w, h, preset, model) {
     var p = preset.palette;
+    if (preset.kind === 'id8') {
+        o.rrect(x, y, w, h, h * 0.08, '#05070a');
+        var sx0 = w / 1920, sy0 = h / 720;
+        var list0 = overlayOps(model, preset) || [];
+        list0.forEach(function (op) { o.list.push(scaleOp(op, x, y, sx0, sy0)); });
+        return;
+    }
     o.rrect(x, y, w, h, h * 0.08, '#05070a');
     var sx = w / 1920, sy = h / 720;
     function X(v) { return x + v * sx; }
@@ -347,6 +356,7 @@ function scaleOp(op, x, y, sx, sy) {
     if (c.r1 !== undefined) c.r1 *= s;
     if (c.lw !== undefined) c.lw = Math.max(1, c.lw * s);
     if (c.size !== undefined) c.size = Math.max(7, c.size * s);
+    if (c.spacing !== undefined) c.spacing *= s;
     if (c.x1 !== undefined) { c.x1 = x + c.x1 * sx; c.x2 = x + c.x2 * sx; c.y1 = y + c.y1 * sy; c.y2 = y + c.y2 * sy; }
     if (c.pts) c.pts = c.pts.map(function (pt) { return [x + pt[0] * sx, y + pt[1] * sy]; });
     return c;
@@ -363,9 +373,16 @@ function replayKit(cv, list, dx, dy) {
         else if (op.k === 'arc') cv.arc(op.x + dx, op.y + dy, op.r0, op.r1, op.a0, op.a1, op.c);
         else if (op.k === 'line') cv.line(op.x1 + dx, op.y1 + dy, op.x2 + dx, op.y2 + dy, op.lw, op.c);
         else if (op.k === 'poly') cv.convex(op.pts.map(function (pt) { return [pt[0] + dx, pt[1] + dy]; }), op.c);
+        else if (op.k === 'spoly') {
+            var n = op.closed ? op.pts.length : op.pts.length - 1;
+            for (var i2 = 0; i2 < n; i2++) {
+                var a2 = op.pts[i2], b2 = op.pts[(i2 + 1) % op.pts.length];
+                cv.line(a2[0] + dx, a2[1] + dy, b2[0] + dx, b2[1] + dy, op.lw, op.c);
+            }
+        }
         else if (op.k === 'text') {
             cv.text(op.s, op.x + dx, op.y + dy, op.size, op.c,
-                    { align: op.align, font: op.font, literal: true });
+                    { align: op.align, font: op.font, spacing: op.spacing || 0, literal: true });
         }
     });
 }
@@ -405,12 +422,14 @@ function toSvg(list, w, h, bg) {
             }
         }
         else if (op.k === 'line') out.push('<line x1="' + op.x1 + '" y1="' + op.y1 + '" x2="' + op.x2 + '" y2="' + op.y2 + '" stroke="' + col.fill + '" stroke-opacity="' + col.opacity + '" stroke-width="' + op.lw + '" stroke-linecap="round"/>');
+        else if (op.k === 'spoly') out.push('<polyline points="' + op.pts.concat(op.closed ? [op.pts[0]] : []).map(function (pt) { return pt[0].toFixed(1) + ',' + pt[1].toFixed(1); }).join(' ') + '" fill="none" stroke="' + col.fill + '" stroke-opacity="' + col.opacity + '" stroke-width="' + op.lw + '"/>');
         else if (op.k === 'poly') out.push('<polygon points="' + op.pts.map(function (pt) { return pt[0].toFixed(1) + ',' + pt[1].toFixed(1); }).join(' ') + '"' + fo + '/>');
         else if (op.k === 'text') {
             var anchor = op.align === 'center' ? 'middle' : op.align === 'right' ? 'end' : 'start';
             out.push('<text x="' + op.x + '" y="' + op.y + '" font-size="' + op.size +
                      '" font-family="sans-serif" font-weight="' + (op.font === 'bold' ? '700' : '400') +
-                     '" text-anchor="' + anchor + '"' + fo + '>' + esc(op.s) + '</text>');
+                     '" text-anchor="' + anchor + '"' +
+                     (op.spacing ? ' letter-spacing="' + op.spacing + '"' : '') + fo + '>' + esc(op.s) + '</text>');
         }
     });
     out.push('</svg>');
