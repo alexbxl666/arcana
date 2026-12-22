@@ -53,6 +53,11 @@ var MASK_FS = [
     '}',
     'void main() {',
     '  vec2 p = v_uv * vec2(1920.0, 640.0);',
+    '  float bot = 616.0;',
+    '  if (p.x > 378.0 && p.x < 700.0) bot = mix(616.0, 585.0, (p.x - 378.0) / 322.0);',
+    '  if (p.x >= 700.0 && p.x <= 1220.0) bot = 585.0;',
+    '  if (p.x > 1220.0 && p.x < 1542.0) bot = mix(585.0, 616.0, (p.x - 1220.0) / 322.0);',
+    '  if (p.y > bot) discard;',
     '  vec3 col = vec3(0.008, 0.016, 0.039);',
     '  float win = step(288.0, p.x) * step(p.x, 1632.0) * step(86.0, p.y) * step(p.y, 586.0);',
     '  vec3 mapCol = mix(vec3(0.055, 0.085, 0.13), vec3(0.02, 0.04, 0.075), v_uv.y);',
@@ -249,10 +254,7 @@ function startOverlay(opts) {
                      iw: t.w, ih: t.h, klass: 'content', z: 10 + ti,
                      opacity: 1, fps: 15, sampling: 'nearest' };
         }))
-        /* ref 6, apres les tuiles : refs pixels tuiles inchanges (i+2) */
-        .concat([{ target: 'panel', kind: 'effect', x: 0, y: 636,
-                    w: 1920, h: 84, klass: 'content', z: 20,
-                    fs: STRIP_MASK_FS }]);
+        ; /* 0.4.6 aucun masque strip : infos natives bas libres */
     if (client.setLayers) client.setLayers(layerOpts);
     else client.setLayer(layerOpts[1]);
     client.connect();

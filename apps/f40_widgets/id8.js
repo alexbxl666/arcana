@@ -86,11 +86,11 @@ var RPM_SEG_YELLOW = [[1717.5, 169.8], [1745, 218.5], [1739.8, 218.5], [1712.3, 
 var RPM_SEG_RED = [[1682.8, 108.3], [1710.3, 157], [1705.1, 157], [1677.6, 108.3]];
 
 /* Petit tour interieur v10 : 3 polygones (ombre, bande sombre, trait clair). */
-var CONTOUR_A = [[295.8, 73], [182, 279.9], [379.7, 613], [1540.3, 613],
+var CONTOUR_A = [[295.8, 73], [182, 279.9], [379.7, 613], [700, 582], [1220, 582], [1540.3, 613],
                  [1738, 279.9], [1624.2, 73]];
-var CONTOUR_B = [[304.1, 87], [198.1, 279.7], [387.7, 599], [1532.3, 599],
+var CONTOUR_B = [[304.1, 87], [198.1, 279.7], [387.7, 599], [700, 568], [1220, 568], [1532.3, 599],
                  [1721.9, 279.7], [1615.9, 87]];
-var CONTOUR_C = [[298.7, 78], [187.7, 279.8], [382.6, 608], [1537.4, 608],
+var CONTOUR_C = [[298.7, 78], [187.7, 279.8], [382.6, 608], [700, 577], [1220, 577], [1537.4, 608],
                  [1732.3, 279.8], [1621.3, 78]];
 
 /* Chiffres vectoriels v10 (police v6 d'Alex) : polylignes normalisees. */
@@ -415,7 +415,7 @@ function drawMedia(o, model) {
         if (mArtist.length > 46) mArtist = mArtist.slice(0, 45) + '…';
         var mW = Math.max(380, Math.min(780,
             Math.max(mTitle.length * 16.5, mArtist.length * 12.5) + 110));
-        var mX = 960 - mW / 2, mY = mArtist ? 540 : 552, mH = mArtist ? 76 : 54;
+        var mX = 960 - mW / 2, mY = mArtist ? 498 : 510, mH = mArtist ? 76 : 54;
         var veil = [[30, '08'], [22, '14'], [14, '22'], [7, '32'], [0, '44']];
         for (var vi = 0; vi < veil.length; vi++) {
             o.rrect(mX - veil[vi][0], mY - veil[vi][0] * 0.45,
@@ -490,7 +490,7 @@ function id8Ops(model, preset, part) {
      * sombre bleu aussi ; avant degrade bleu -> rouge a droite) */
     if (!dyn) { /* 0.4.5 contour/halos statiques, jamais par frame */
     strokeSeg(o, [238.5, 70], [1681.5, 70], 3, '#4aa6ee');
-    strokeSeg(o, [378, 616], [1542, 616], 3, '#4aa6ee');
+    strokePath(o, [[378,616],[700,585],[1220,585],[1542,616]], 3, '#4aa6ee', false); /* 0.4.6 bas remonte centre comme natif */
     strokePath(o, CONTOUR_A, 6, '#02040a', true);
     strokePath(o, CONTOUR_B, 15, '#093254', true);
     strokePath(o, CONTOUR_C, 10, '#64b2f438', true);
@@ -600,10 +600,10 @@ function id8Ops(model, preset, part) {
     if (stat || (!dyn && !stat)) drawMedia(o, model);
     if (model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
     if (model.shift && model.shift.flash) {
-        o.text('SHIFT', 960, 596, 40, '#e22739', { align: 'center', font: 'bold' });
+        o.text('SHIFT', 960, 562, 40, '#e22739', { align: 'center', font: 'bold' });
     }
     if (model.gap) {
-        o.text(Math.round(model.gap.gapM) + ' m', 960, 560, 30, '#e6e9ef',
+        o.text(Math.round(model.gap.gapM) + ' m', 960, 530, 30, '#e6e9ef',
                { align: 'center', font: 'bold' });
     }
 

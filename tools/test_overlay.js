@@ -52,12 +52,11 @@ var ov = startOverlay({
 assert.strictEqual(fc.layer.target, 'panel');
 assert.strictEqual(fc.layers[0].kind, 'effect', 'masque effect plein panel');
 assert.strictEqual(fc.layers[0].h, 640, 'backdrop arrete a 640, strip/voyants natifs libres');
-assert.ok(fc.layers[0].fs.indexOf('discard') < 0, 'aucune encoche panneau natif (0.4.1)');
-assert.strictEqual(fc.layers[5].kind, 'effect', 'masque strip effect separe (0.4.1)');
-assert.deepStrictEqual([fc.layers[5].x, fc.layers[5].y, fc.layers[5].w, fc.layers[5].h], [0, 636, 1920, 84], 'masque strip y636-720 ligne/panneau/droite (0.4.1)');
+assert.ok(fc.layers[0].fs.indexOf('bot = 585.0') >= 0, 'bas hexagone remonte centre y585 (0.4.6)');
+assert.ok(fc.layers.every(function(l){return l.y<636;}), 'aucun masque strip, infos natives libres (0.4.6)');
 assert.strictEqual(fc.layers[0].exclusive, 1, 'backdrop exclusive');
 assert.strictEqual(fc.layers[0].contend, 1, 'backdrop contend');
-assert.ok(fc.layers.length === 6, 'backdrop + tuiles ciblees ID8 + masque strip');
+assert.ok(fc.layers.length === 5, 'backdrop + tuiles ciblees ID8, strip native libre');
 assert.strictEqual(fc.layers[1].x, 0, 'tuile gauche au bord');
 assert.ok(fc.layers.slice(1, 5).every(function (t) {
     return t.w < 1920 && t.iw === t.w && t.ih === t.h && t.sampling === 'nearest';
