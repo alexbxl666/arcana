@@ -235,9 +235,10 @@ var cc = new client.ClusterClient('f40_widgets');
 cc.setLayer({ target: 'panel', x: 0, y: 0, w: 1920, h: 720 });
 cc._event({ ev: 'hello', proto: 1, backend: 'id7',
             targets: 'map:1088x480,panel:1920x720,hud:480x240',
-            host_layers: 1, host_layout: 1 });
+            host_layers: 1, host_layout: 1, cutout: 1 });
 ok(cc.ready, 'hello ev -> ready');
 ok(cc.hostLayers && cc.hostLayout, 'hello ev -> host_layers/layout lus');
+ok(cc.cutoutSupported && cc.status().cutoutSupported, 'hello ev -> cutout lu (0.5.7)');
 eq(cc.status().hello.backend, 'id7', 'hello ev -> backend conserve');
 cc._event({ op: 'hello', backend: 'id8' });
 eq(cc.status().hello.backend, 'id7', 'message op ignore cote service');
@@ -472,7 +473,7 @@ eq(id8.MAP_LAYOUT, 'f40_widgets/road', 'host layout id coherent');
  * (1:1, aucune deformation), centre sur le panel, derriere les bandes */
 eq(id8.MAP_RECT.x, 288, 'carte large derriere digitaux x288 (0.3.9)');
 eq(id8.MAP_RECT.y, 86, 'carte y 86 sous contour haut (0.3.6)');
-eq(id8.MAP_RECT.y + id8.MAP_RECT.h, 586, 'carte finit a 586 avant contour bas (0.3.7)');
+eq(id8.MAP_RECT.y + id8.MAP_RECT.h, 616, 'Waze descend jusqu a la ligne bleue basse y616 (0.5.7)');
 eq(id8.MAP_RECT.w, layouts.layouts[0].w, 'largeur host = largeur layout');
 eq(id8.MAP_RECT.h, layouts.layouts[0].h, 'hauteur host = hauteur layout');
 eq(id8.MAP_RECT.x + id8.MAP_RECT.w, 1632, 'carte large jusqua 1632 (0.3.9)');
@@ -492,7 +493,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.5.6', 'version app.json 0.5.6');
+eq(appJson.version, '0.5.7', 'version app.json 0.5.7');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -509,7 +510,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.5.6'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.5.7'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -611,14 +612,22 @@ ok(!baseOps.some(function(op){return op.k==='text' && op.s==='50' && op.x===664;
 ok(overlaySrc.indexOf('volSig') >= 0 && overlaySrc.indexOf('VOL_RECTS') >= 0 &&
    overlaySrc.indexOf('JSON.stringify(model.signs') < 0,
    'signature volatile separee, aucun JSON par tick (0.5.3)');
-/* 0.5.6 retour etat avant 0.5.5, apostrophe typographique conservee */
+/* 0.5.7 base 0.5.6 propre, seule la zone sous la montee devient
+ * transparente : compteur non remonte, natif entier dessous,
+ * aucun patch lignes, fleches natives acceptees. */
 ok(overlay.MASK_FS.indexOf('linePatch') < 0 &&
-   overlay.MASK_FS.indexOf('float underRise = step(760.0, p.x) * step(p.x, 1160.0) * step(riseY, p.y);') >= 0,
-   'retour etat avant 0.5.5 : fond opaque sous montee jusqu a y640 (0.5.6)');
+   overlay.MASK_FS.indexOf('if (p.x > 760.0 && p.x < 1160.0 && p.y > riseY) discard;') >= 0 &&
+   overlay.MASK_FS.indexOf('underRise') < 0,
+   'sous montee transparente, natif entier, aucun patch lignes (0.5.7)');
+ok(overlay.CUTOUT_RECTS.length === 5 &&
+   overlay.CUTOUT_RECTS.every(function (r) {
+       return r.y + r.h === 616 && r.x >= 760 && r.x + r.w <= 1160 && r.y >= 594;
+   }),
+   'cutouts escalier sous montee, Waze y616 gauche/droite (0.5.7)');
 var aposOps = draw.overlayOps(Object.assign({}, photoModel,
     { media: { title: 'J\u2019aimerais lui dire', artist: 'VACRA', source: 'carplay' } }),
     presets.byId('id8_road'));
 ok(aposOps.some(function (op) { return op.k === 'text' && op.s === "J'aimerais lui dire"; }) &&
    !aposOps.some(function (op) { return op.k === 'text' && op.s.indexOf('?') >= 0; }),
-   'apostrophe typographique normalisee, pas J?aimerais (0.5.6)');
+   'apostrophe typographique normalisee, pas J?aimerais (0.5.7)');
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

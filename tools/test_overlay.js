@@ -37,6 +37,8 @@ FakeClient.prototype.uniform = function (ref, name, values, type) { this.uniform
 FakeClient.prototype.removeFrom = function (ref) { this.layers = this.layers.slice(0, ref-1); };
 FakeClient.prototype.hostMap = function (r, l) { this.hosted = [r, l]; };
 FakeClient.prototype.unhostMap = function () { this.hosted = null; };
+FakeClient.prototype.setCutouts = function (r) { this.cutouts = r; };
+FakeClient.prototype.clearCutouts = function () { this.cutouts = null; };
 FakeClient.prototype.status = function () {
     return { ready: true, connects: 1, lastError: '', pendingBytes: 0, pendingMessages: 0,
              hello: { targets: 'panel:1920x720', backend: 'id7' } };
@@ -55,7 +57,7 @@ assert.strictEqual(fc.layer.target, 'panel');
 assert.strictEqual(fc.layers[0].kind, 'effect', 'masque effect plein panel');
 assert.strictEqual(fc.layers[0].h, 640, 'backdrop arrete a 640, strip/voyants natifs libres');
 assert.ok(fc.layers[0].fs.indexOf('p.y > 640.0') >= 0 && fc.layers[0].fs.indexOf('riseY') >= 0 && fc.layers[0].fs.indexOf('592.0') >= 0, 'montee centrale restauree y592 plateau 830-1090 (0.5.3)');
-assert.ok(fc.layers[0].fs.indexOf('linePatch') < 0 && fc.layers[0].fs.indexOf('float underRise = step(760.0, p.x) * step(p.x, 1160.0) * step(riseY, p.y);') >= 0, 'retour etat avant 0.5.5 : fond opaque sous montee jusqu a y640 (0.5.6)');
+assert.ok(fc.layers[0].fs.indexOf('linePatch') < 0 && fc.layers[0].fs.indexOf('if (p.x > 760.0 && p.x < 1160.0 && p.y > riseY) discard;') >= 0 && fc.layers[0].fs.indexOf('underRise') < 0, 'sous montee transparente, natif entier, aucun patch lignes (0.5.7)');
 assert.ok(fc.layers.some(function(l){return l.y===636 && l.kind==='effect';}), 'masque strip restaure y636 (0.4.7)');
 assert.strictEqual(fc.layers[0].exclusive, 1, 'backdrop exclusive');
 assert.strictEqual(fc.layers[0].contend, 1, 'backdrop contend');
@@ -68,8 +70,11 @@ assert.strictEqual(fc.layer.klass, 'content');
 assert.ok(fc.frames >= 1 && fc.vis.indexOf(true) >= 0, 'frame envoyee, layer affiche');
 assert.ok(fc.uniforms >= 1 && ov.status().fxStage === 2 && ov.status().fxSent >= 1, 'fx uniforms envoyes, diagnostic fx2');
 assert.ok(fc.hosted && fc.hosted[1] === 'f40_widgets/road', 'carte hebergee layout road');
-assert.deepStrictEqual(fc.hosted[0], { x: 288, y: 86, w: 1344, h: 500 },
-    'carte large 1344x500 a (288,86) derriere digitaux fumes (0.3.8)');
+assert.deepStrictEqual(fc.hosted[0], { x: 288, y: 86, w: 1344, h: 530 },
+    'Waze descend jusqu a la ligne bleue basse y616 gauche/droite (0.5.7)');
+assert.ok(Array.isArray(fc.cutouts) && fc.cutouts.length === 5 &&
+    fc.cutouts.every(function (r) { return r.y + r.h === 616 && r.x >= 760 && r.x + r.w <= 1160; }),
+    'cutouts sous montee : natif entier, trait bleu non coupe (0.5.7)');
 model = { demo: false, now: 0, speedKmh: 0, rpm: null, signs: [], light: null,
           lane: null, gap: null, shift: null };
 ov._tick();
@@ -106,5 +111,6 @@ assert.strictEqual(ov.status().staticRedraws, fondsBefore,
 off = true; ov._tick();
 assert.strictEqual(fc.vis[fc.vis.length - 1], false, 'off = cache immediat');
 assert.strictEqual(fc.hosted, null, 'off = unhost carte');
+assert.strictEqual(fc.cutouts, null, 'off = cutouts effaces (0.5.7)');
 ov.stop();
 console.log('OK - overlay integration, frames=' + fc.frames);

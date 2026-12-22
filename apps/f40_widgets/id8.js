@@ -43,11 +43,16 @@ var SPEED_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5];
 var RPM_SCALE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 var RPM_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5]; /* = SPEED_Y */
 /* 0.3.8 reference Alex : carte LARGE derriere les digitaux, cotes
- * lisses/fumes en degrade, pas de fenetre rectangle dure. Host
- * 1344x500 a (288,86), layout assorti 1:1 ; panneaux lateraux
- * semi-transparents en degrade vers le centre par-dessus la carte,
- * digitaux lisibles sur voile fume local. */
-var MAP_RECT = { x: 288, y: 86, w: 1344, h: 500 };
+ * lisses/fumes en degrade, pas de fenetre rectangle dure.
+ * 0.5.7 (Alex) : Waze descend jusqu'a la ligne bleue basse
+ * y616 a gauche et a droite aussi, sans s'arreter au plateau de
+ * la montee centrale y592 et sans bouger la hauteur du compteur.
+ * Host 1344x530 a (288,86), layout assorti 1:1, safe area
+ * inchangee (fleche non deplacee) ; le centre sous la montee est
+ * rouvert sur le natif par les cutouts overlay.js. Panneaux
+ * lateraux semi-transparents en degrade vers le centre par-dessus
+ * la carte, digitaux lisibles sur voile fume local. */
+var MAP_RECT = { x: 288, y: 86, w: 1344, h: 530 };
 var MAP_LAYOUT = 'f40_widgets/road';
 
 /* Ancres des etiquettes d'echelle v10 : vitesse alignee a droite,

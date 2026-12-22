@@ -61,6 +61,7 @@ function ClusterClient(app, socketPath) {
     this.inbuf = Buffer.alloc(0);
     this.hello = null;          // dernier hello du service
     this.hostLayers = false; this.hostLayout = false; this.hostReq = null;
+    this.cutoutSupported = false; this.cutouts = []; /* 0.5.7 fenetre native sous montee */
     this.layers = [];           // [{ ref, opts, visible, failed }] tuiles image
     this.layer = null;          // compat : premiere tuile
     this.firstError = '';       // 1re erreur service (la cause, pas ses suites)
@@ -193,11 +194,13 @@ ClusterClient.prototype._event = function (ev) {
         this.hello = ev;
         this.hostLayers = ev.host_layers === 1;
         this.hostLayout = ev.host_layout === 1;
+        this.cutoutSupported = ev.cutout === 1;
         if (this.helloTimer) { clearTimeout(this.helloTimer); this.helloTimer = null; }
         this.ready = true;
         this.backoffIdx = 0;
         var self2 = this;
         this.layers.forEach(function (l) { self2._makeLayer(l); });
+        if (this.cutouts.length) this._sendCutouts();
         if (this.hostReq && this.hostLayers) this._sendHost();
         this.emit('ready', ev);
     } else if (ev.ev === 'error') {
@@ -210,6 +213,7 @@ ClusterClient.prototype._event = function (ev) {
         }
         this.lastError = this.firstError;
         if (ev.op === 'layer') this._layerRefused(ev.ref);
+        if (ev.op === 'cutout') this.cutoutSupported = false; /* refuse : ne pas reessayer en boucle */
         if (ev.op === 'host') {
             this.hostSent = false;
             /* layout refuse/inconnu : un repli sans layout, borne */
@@ -333,6 +337,34 @@ ClusterClient.prototype._sendHost = function () {
     this.hostSent = true;
     this._send(jsonMessage(msg));
 };
+/* 0.5.7 cutouts (PROTOCOL.md Cut-outs) : fenetres rectangulaires
+ * a travers toutes les layers du service, pour rouvrir le natif
+ * sous la montee centrale pendant que Waze descend a y616 a
+ * gauche/droite. Envoyes seulement si le hello annonce cutout 1 ;
+ * desires memorises et renvoyes a la reconnexion, effaces au hide
+ * (la fermeture de connexion les efface aussi cote service). */
+ClusterClient.prototype.setCutouts = function (rects) {
+    this.cutouts = (rects || []).map(function (r) {
+        return { x: r.x, y: r.y, w: r.w, h: r.h };
+    });
+    if (this.ready) this._sendCutouts();
+};
+ClusterClient.prototype.clearCutouts = function () {
+    var had = this.cutouts.length;
+    this.cutouts = [];
+    if (!had || !this.ready || !this.cutoutSupported) return;
+    for (var i = 0; i < had; i++) {
+        this._send(jsonMessage({ op: 'cutout', target: 'panel', id: i, x: 0, y: 0, w: 0, h: 0 }));
+    }
+};
+ClusterClient.prototype._sendCutouts = function () {
+    if (!this.cutoutSupported) return;
+    var self = this;
+    this.cutouts.forEach(function (r, i) {
+        self._send(jsonMessage({ op: 'cutout', target: 'panel', id: i,
+                                 x: r.x, y: r.y, w: r.w, h: r.h }));
+    });
+};
 ClusterClient.prototype.unhostMap = function () {
     var had = !!this.hostReq;
     this.hostReq = null; this.hostSent = false; this.hosting = null;
@@ -412,7 +444,7 @@ ClusterClient.prototype.status = function () {
         pendingMessages: this.outQueue.length,
         blocked: this.blocked,
         lastFlushAt: this.lastFlushAt,
-        hostLayers: this.hostLayers, hostLayout: this.hostLayout,
+        hostLayers: this.hostLayers, hostLayout: this.hostLayout, cutoutSupported: this.cutoutSupported,
         hostSent: this.hostSent, hosting: this.hosting,
         hostEvent: this.hostEvent, budget: this.budget
     };

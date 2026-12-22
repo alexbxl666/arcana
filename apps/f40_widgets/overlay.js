@@ -57,32 +57,30 @@ var MASK_FS = [
     /* 0.5.3 montee centrale d'avant 0.5.1 restauree (Alex : bas
      * remis droit a tort en 0.5.2) : droite y616, diagonale
      * x760->830 jusqu'a y592, plateau 830-1090, x1090->1160.
-     * 0.5.6 (Alex) : retour exact a l'etat juste avant 0.5.5
-     * (0.5.4) : sous la montee, fond noir opaque jusqu'a y640
-     * (plus de discard) : les deux courtes lignes natives
-     * horizontales sous les diagonales (photo Alex 0.5.3) sont
-     * couvertes. Le total km et la rue, sous y640, passent
-     * toujours. Fleches natives acceptees, rien d'autre ne bouge :
-     * apostrophe, latence et musique conservees. */
+     * 0.5.7 (Alex) : base 0.5.6 propre conservee, compteur non
+     * remonte, mais la seule zone sous cette montee devient
+     * transparente (discard sous riseY, x760-1160) pour voir le
+     * natif dessous entier (voiture, ceinture, total km, rue).
+     * Aucun patch lignes : fleches/lignes natives acceptees.
+     * Rien d'autre ne bouge : apostrophe, latence, musique. */
     '  float riseY = 616.0;',
     '  if (p.x > 760.0 && p.x < 830.0) riseY = 616.0 - (p.x - 760.0) * 24.0 / 70.0;',
     '  else if (p.x >= 830.0 && p.x <= 1090.0) riseY = 592.0;',
     '  else if (p.x > 1090.0 && p.x < 1160.0) riseY = 592.0 + (p.x - 1090.0) * 24.0 / 70.0;',
     '  if (p.y > 640.0) discard;',
-    '  float underRise = step(760.0, p.x) * step(p.x, 1160.0) * step(riseY, p.y);',
+    '  if (p.x > 760.0 && p.x < 1160.0 && p.y > riseY) discard;',
     '  vec3 col = vec3(0.008, 0.016, 0.039);',
-    '  float win = step(288.0, p.x) * step(p.x, 1632.0) * step(86.0, p.y) * step(p.y, 586.0);',
+    '  float win = step(288.0, p.x) * step(p.x, 1632.0) * step(86.0, p.y) * step(p.y, 616.0);' /* 0.5.7 fond carte jusqu'a la ligne bleue basse y616 */,
     '  vec3 mapCol = mix(vec3(0.055, 0.085, 0.13), vec3(0.02, 0.04, 0.075), v_uv.y);',
     '  float road = 0.0;',
     '  road = max(road, smoothstep(9.0, 3.0, lineDist(p, vec2(288.0, 430.0), vec2(1632.0, 300.0))));',
-    '  road = max(road, smoothstep(7.0, 2.0, lineDist(p, vec2(620.0, 586.0), vec2(980.0, 86.0))));',
-    '  road = max(road, smoothstep(7.0, 2.0, lineDist(p, vec2(1250.0, 586.0), vec2(1080.0, 86.0))));',
+    '  road = max(road, smoothstep(7.0, 2.0, lineDist(p, vec2(620.0, 616.0), vec2(980.0, 86.0))));',
+    '  road = max(road, smoothstep(7.0, 2.0, lineDist(p, vec2(1250.0, 616.0), vec2(1080.0, 86.0))));',
     '  road = max(road, smoothstep(5.0, 1.5, lineDist(p, vec2(288.0, 220.0), vec2(1632.0, 470.0))));',
     '  mapCol += vec3(0.16, 0.24, 0.36) * road;',
-    '  float route = smoothstep(6.0, 2.0, lineDist(p, vec2(960.0, 586.0), vec2(960.0, 180.0)));',
+    '  float route = smoothstep(6.0, 2.0, lineDist(p, vec2(960.0, 616.0), vec2(960.0, 180.0)));',
     '  mapCol += vec3(0.0, 0.38, 0.48) * route;',
     '  col = mix(col, mapCol, win);',
-    '  col = mix(col, vec3(0.004, 0.006, 0.012), underRise);',
     '  gl_FragColor = vec4(col, 1.0);',
     '}'
 ].join('\n');
@@ -126,6 +124,20 @@ var TILES = [
     { x: 608,  y: 440, w: 704, h: 200 } /* 0.5.1 etendue haut : titre musique y452 dans une tuile (trou centre 200-536 = titre cache 0.5.0) */
 ];
 var TILE_SCALE = 1;
+/* 0.5.7 (Alex) : Waze descend jusqu'a y616 a gauche/droite, mais
+ * le centre sous la montee doit rester transparent sur le natif
+ * entier. La carte hebergee est un rectangle au-dessus du
+ * backdrop : son discard ne suffit plus, on rouvre la fenetre par
+ * cutouts service (rectangles en escalier sous les diagonales,
+ * tops 3 px sous le trait bleu pour ne pas le couper, aucun patch
+ * lignes, fleches natives acceptees). Effaces au hide/off. */
+var CUTOUT_RECTS = [
+    { x: 783, y: 611, w: 24, h: 5 },
+    { x: 807, y: 603, w: 23, h: 13 },
+    { x: 830, y: 594, w: 260, h: 22 },
+    { x: 1090, y: 603, w: 23, h: 13 },
+    { x: 1113, y: 611, w: 24, h: 5 }
+];
 /* 0.4.5 zones dynamiques seulement (bandes+digitaux), en coords panel */
 var DYN_RECTS = [{x:140,y:60,w:250,h:570},{x:340,y:240,w:268,h:160},{x:1530,y:60,w:250,h:570},{x:1312,y:240,w:268,h:160}];
 function copyRect(dst, src, W, r){ for(var y=0;y<r.h;y++){ var i=((r.y+y)*W+r.x)*4; dst.set(src.subarray(i,i+r.w*4), i); } }
@@ -296,6 +308,7 @@ function startOverlay(opts) {
     client.connect();
 
     function hide(why) {
+        if (shown && client.clearCutouts) client.clearCutouts();
         if (shown && client.unhostMap) client.unhostMap();
         if (shown) {
             client.setVisible(false);
@@ -504,6 +517,7 @@ function startOverlay(opts) {
             lastSignature = signature;
             if (anyRect) { lastFrameAt = now(); framesSent++; }
             if (!shown) {
+                if (preset.kind === 'id8' && client.setCutouts) client.setCutouts(CUTOUT_RECTS);
                 client.setVisible(true); shown = true;
                 var cst = client.status ? client.status() : {};
                 if (preset.kind === 'id8' && client.hostMap && !cst.layersFailed) {
@@ -544,7 +558,7 @@ function startOverlay(opts) {
             stopped = true;
             if (timer) clearInterval(timer);
             if (watchdogTimer) clearInterval(watchdogTimer);
-            try { if (client.unhostMap) client.unhostMap(); client.setVisible(false); client.dropLayer(); client.close(); } catch (e) {}
+            try { if (client.clearCutouts) client.clearCutouts(); if (client.unhostMap) client.unhostMap(); client.setVisible(false); client.dropLayer(); client.close(); } catch (e) {}
             shown = false;
         },
         hideNow: function () { hide('demande'); },
@@ -567,7 +581,7 @@ function startOverlay(opts) {
                 hosting: cs.hosting || null,
                 hostEvent: cs.hostEvent || null,
                 hostSent: !!cs.hostSent,
-                hostLayers: !!cs.hostLayers, hostLayout: !!cs.hostLayout,
+                hostLayers: !!cs.hostLayers, hostLayout: !!cs.hostLayout, cutout: !!cs.cutoutSupported,
                 budget: cs.budget || null, tickMs: TICK_MS,
                 dispSpeed: dispSpeed, dispRpm: dispRpm,
                 lastFrameAgeMs: lastFrameAt && isFinite(now() - lastFrameAt) ? Math.max(0, now() - lastFrameAt) : null
@@ -579,6 +593,6 @@ function startOverlay(opts) {
 
 module.exports = { startOverlay: startOverlay, diffRect: diffRect, TILES: TILES,
                    TILE_SCALE: TILE_SCALE, MASK_FS: MASK_FS, STRIP_MASK_FS: STRIP_MASK_FS,
-                   tileDiffRects: tileDiffRects, DYN_RECTS: DYN_RECTS, VOL_RECTS: VOL_RECTS,
+                   tileDiffRects: tileDiffRects, DYN_RECTS: DYN_RECTS, VOL_RECTS: VOL_RECTS, CUTOUT_RECTS: CUTOUT_RECTS,
                    downsample2: downsample2,
                    extractRect: extractRect, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS };
