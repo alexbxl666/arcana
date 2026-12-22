@@ -293,7 +293,7 @@ function startOverlay(opts) {
     var log = opts.log || { info: function () {}, warn: function () {} };
     var now = opts.now || Date.now;
     var Canvas = opts.Canvas || loadCanvas();
-    var client = opts.client || new ClusterClient('f40_widgets');
+    var client = opts.client || new ClusterClient('f40_widgets_auto');
     var zone = draw.ZONE;
     var canvas = Canvas ? new Canvas(zone.w, zone.h) : null;
     var lastSent = null;       // Buffer RGBA de la derniere frame envoyee

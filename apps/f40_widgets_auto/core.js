@@ -30,7 +30,7 @@
 
 var TIMEOUTS = {
     speed: 3000, rpm: 3000, signs: 3500, fused: 6000, foresight: 6000,
-    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000, mode: 300000, media: 900000, gear: 10000
+    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000, mode: 300000, media: 900000, gear: 900000 /* event only (communautaire: s, pas de getter) : un rapport stable ne doit pas disparaitre apres 10 s */
 };
 var MOVING_KMH = 3;          // au-dessus : plus aucun changement de design
 var SIGN_TYPES = { 5: 'limit', 20: 'stop', 21: 'giveway' };

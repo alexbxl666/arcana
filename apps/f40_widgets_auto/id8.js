@@ -56,7 +56,7 @@ var RPM_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5]; /* = SPEED_Y */
  * lateraux semi-transparents en degrade vers le centre par-dessus
  * la carte, digitaux lisibles sur voile fume local. */
 var MAP_RECT = { x: 288, y: 86, w: 1344, h: 530 };
-var MAP_LAYOUT = 'f40_widgets/road_center';
+var MAP_LAYOUT = 'f40_widgets_auto/road_center';
 
 /* Ancres des etiquettes d'echelle v10 : vitesse alignee a droite,
  * regime aligne a gauche, centre vertical sur le trait de graduation. */

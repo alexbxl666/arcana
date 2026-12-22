@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.1.0';
+var VERSION = '0.1.1';
 
 mgu.run({
     async start(ctx) {
@@ -123,7 +123,7 @@ mgu.run({
         watch('de.bmw.infrastructure.VehicleInformation', {
             statusGearboxDrive: function (v) { state.feed('gear', v, Date.now()); },
             DataPowerTrain2: function (v) { state.feed('gearSel', v, Date.now()); }
-        }, 'rapport automatique reel', { pollMs: 500 });
+        }, 'rapport automatique reel'); /* event only, aucun poll/getter communautaire */
         broadcast('de.bmw.environmentalmodel.LaneBoundaries',
             [{ name: 'LaneBoundaries', key: 'lane' }], 'voie');
         /* etat voiture : laisser dormir la voiture verrouillee (kit awake) */
