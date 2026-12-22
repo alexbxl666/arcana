@@ -67,7 +67,7 @@
   {
    "default": "COMFORT",
    "key": "driveMode",
-   "label": "Mode affiche (manuel, aucun signal FES demande)",
+   "label": "Mode affiche si signal voiture absent (repli manuel)",
    "options": [
     [
      "COMFORT",
@@ -342,10 +342,14 @@
   "de.bmw.infotainment.fasus.FASuS": {
    "_optional": "regulateur/limiteur SET (repli)",
    "displayDriverAssistenceSystemLongitudinalGuidance": "s"
+  },
+  "de.bmw.infotainment.drivingexcitement.FES": {
+   "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO",
+   "statusFESVehicleDynamicSwitchHMI": "rs"
   }
  },
  "startType": "autostart",
  "title": "F40 Widgets",
  "vendor": "Alex",
- "version": "0.3.8"
+ "version": "0.3.9"
 }

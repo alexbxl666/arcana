@@ -254,7 +254,7 @@ ok(overlay.TILES.length >= 4, 'tuiles ciblees instruments/digitaux/barres');
 ok(overlay.TILE_SCALE === 1, 'aucune demi-resolution (qualite 0.3.3 effondree)');
 ok(overlay.MASK_FS.indexOf('662') < 0 && overlay.MASK_FS.indexOf('discard') < 0 &&
    fs.readFileSync(path.join(app, 'overlay.js'), 'utf8').indexOf('w: 1920, h: 640') >= 0,
-   'backdrop arrete a 640, voyants natifs non coupes, aucune encoche (0.3.8)');
+   'backdrop arrete a 640, voyants natifs non coupes, aucune encoche (0.3.9)');
 var bottomTile = overlay.TILES.filter(function (t) { return t.y === 536; })[0];
 ok(bottomTile && bottomTile.x === 608 && bottomTile.x + bottomTile.w === 1312,
    'tuile basse centre jointive aux zones laterales, contour continu (0.3.7)');
@@ -262,7 +262,7 @@ ok(overlay.TILES[0].x + overlay.TILES[0].w >= 600 && overlay.TILES[1].x <= 1320 
    overlay.TILES.every(function (t) { return t.y <= 62; }) === false,
    'tuiles laterales couvrent zones instruments entieres (0.3.7)');
 ok(overlay.TILES.every(function (t) { return t.y + t.h <= 640; }),
-   'aucune tuile sur la strip native 640-720 (0.3.8)');
+   'aucune tuile sur la strip native 640-720 (0.3.9)');
 var diffA = Buffer.alloc(1920 * 720 * 4), diffB = Buffer.from(diffA);
 diffB[((300 * 1920) + 1500) * 4] = 255;
 var blockRects = overlay.tileDiffRects(diffA, diffB, 1920, overlay.TILES[1]);
@@ -461,17 +461,23 @@ ok(Math.abs((id8.RPM_SEG_YELLOW[0][0] - id8.RPM_SEG_RED[0][0]) - 34.7) < 0.01 &&
    'segment rouge = jaune decale dun intervalle');
 eq(core.decodeMode({ actualValueModeDrivingExperience: 5 }), 'COMFORT', 'mode FES comfort');
 eq(core.decodeMode({ actualValueModeDrivingExperience: 99 }), null, 'mode inconnu = null');
+eq(core.decodeMode({ actualValueModeDrivingExperience: 'SPORT' }), 'SPORT', 'mode nom SPORT');
+eq(core.decodeMode({ actualValueModeDrivingExperience: 8 }), 'ECO PRO', 'mode code ECO');
+var stRealMode = core.createState({});
+stRealMode.feed('mode', { actualValueModeDrivingExperience: 2 }, 1000);
+eq(stRealMode.model(2000, { driveMode: 'COMFORT' }).mode, 'SPORT',
+   'mode reel voiture ecrase repli manuel (0.3.9)');
 var layouts = JSON.parse(fs.readFileSync(path.join(app, 'cluster-map-layouts.json'), 'utf8'));
 eq(layouts.layouts[0].name, 'road', 'layout carte road declare');
 eq(id8.MAP_LAYOUT, 'f40_widgets/road', 'host layout id coherent');
 /* 0.2.1 : carte plein hexagone, rectangle host = geometrie du layout
  * (1:1, aucune deformation), centre sur le panel, derriere les bandes */
-eq(id8.MAP_RECT.x, 288, 'carte large derriere digitaux x288 (0.3.8)');
+eq(id8.MAP_RECT.x, 288, 'carte large derriere digitaux x288 (0.3.9)');
 eq(id8.MAP_RECT.y, 86, 'carte y 86 sous contour haut (0.3.6)');
 eq(id8.MAP_RECT.y + id8.MAP_RECT.h, 586, 'carte finit a 586 avant contour bas (0.3.7)');
 eq(id8.MAP_RECT.w, layouts.layouts[0].w, 'largeur host = largeur layout');
 eq(id8.MAP_RECT.h, layouts.layouts[0].h, 'hauteur host = hauteur layout');
-eq(id8.MAP_RECT.x + id8.MAP_RECT.w, 1632, 'carte large jusqua 1632 (0.3.8)');
+eq(id8.MAP_RECT.x + id8.MAP_RECT.w, 1632, 'carte large jusqua 1632 (0.3.9)');
 eq(id8.MAP_RECT.x + id8.MAP_RECT.w / 2, 960, 'carte centree panel');
 ok(layouts.layouts[0].w % 4 === 0 && layouts.layouts[0].h % 2 === 0,
    'layout w multiple de 4, h pair (regles catalogue)');
@@ -488,13 +494,14 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.3.8', 'version app.json 0.3.8');
+eq(appJson.version, '0.3.9', 'version app.json 0.3.9');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
-ok(!appJson.signals['de.bmw.infotainment.drivingexcitement.FES'],
-   'aucun signal FES au manifeste (0.2.6)');
-ok(JSON.stringify(appJson.signals).indexOf('statusFESVehicleDynamicSwitchHMI') < 0,
-   'aucun membre FES au manifeste (0.2.6)');
+eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
+    .statusFESVehicleDynamicSwitchHMI, 'rs',
+   'mode conduite FES declare rs, pas broadcast refuse 0.2.5 (0.3.9)');
+ok(!!appJson.signals['de.bmw.infotainment.drivingexcitement.FES']._optional,
+   'FES optionnelle (0.3.9)');
 eq(JSON.stringify(appJson.signals['de.bmw.environmentalmodel.LaneBoundaries']._broadcasts),
    '["LaneBoundaries"]', 'LaneChange inutilise retire du manifeste (0.2.6)');
 var driveModeSetting = appJson.settings.filter(function (x) { return x.key === 'driveMode'; })[0];
@@ -504,8 +511,8 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.8'") >= 0,
-   'version main.js 0.3.8');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.9'") >= 0,
+   'version main.js 0.3.9');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
 eq(appJson.signals['de.bmw.infotainment.KombiIF'].statusRangeTankStatus, 'rs',
@@ -518,9 +525,9 @@ var photoModel = Object.assign({}, demo, { speedKmh: 0, rpm: 900, fuel: 0.55,
 var photoOps = draw.overlayOps(photoModel, presets.byId('id8_road'));
 var photoTexts = photoOps.filter(function (op) { return op.k === 'text'; });
 ok(!photoTexts.some(function (op) { return op.s === '23 L' || /295 km/.test(op.s); }),
-   'aucun texte litres/autonomie, jauge seule (0.3.8)');
+   'aucun texte litres/autonomie, jauge seule (0.3.9)');
 ok(!photoTexts.some(function (op) { return op.s === 'MOTEUR' || op.s === '28°C'; }),
-   'aucun texte/logo temperature, jauge seule (0.3.8)');
+   'aucun texte/logo temperature, jauge seule (0.3.9)');
 var rpmLabel = photoTexts.filter(function (op) { return op.s === '1/min x 1000'; })[0];
 ok(rpmLabel && rpmLabel.y === 62 && rpmLabel.x === 1668 && rpmLabel.size === 18,
    'libelle 1/min juste au-dessus ligne, sans chevauchement COMFORT (0.3.7)');
@@ -529,25 +536,25 @@ ok(kmhLabel && kmhLabel.y === 62, 'libelle km/h juste au-dessus ligne (0.3.7)');
 var limitOps = draw.overlayOps(Object.assign({}, photoModel,
     { signs: [{ kind: 'limit', value: 50, distM: null }] }), presets.byId('id8_road'));
 ok(limitOps.some(function (op) { return op.k === 'text' && op.s === '50' && op.x === 664; }),
-   'limitation 50 discrete coin carte, plus au milieu (0.3.8)');
+   'limitation 50 discrete coin carte, plus au milieu (0.3.9)');
 var assist = core.decodeAssist({ dispXCC: { dispXCCStatus: 'DISP_XCC', functionActive: true },
     dispSLD: {}, dispRequestedSpeed: { dispRequestedSpeedStatus: 'DISP_REQUESTED_SPEED' },
     valueRequestedSpeed: 50 });
 ok(assist.cruise === 'CC' && assist.active && assist.setSpeed === 50,
-   'regulateur SET 50 decode signal reel (0.3.8)');
+   'regulateur SET 50 decode signal reel (0.3.9)');
 var assistLim = core.decodeAssist({ dispXCC: {}, dispSLD: { dispSLDStatus: 'SLD_ACTIVE' },
     dispRequestedSpeed: { dispRequestedSpeedStatus: 'DISP_REQUESTED_SPEED' }, valueRequestedSpeed: 30 });
 ok(assistLim.limiter === 'active' && assistLim.setSpeed === 30,
-   'limiteur actif consigne decodee (0.3.8)');
+   'limiteur actif consigne decodee (0.3.9)');
 eq(appJson.signals['de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl']
-    .displayDriverAssistanceLongitudinal, 's', 'signal SET manifeste exact communaute (0.3.8)');
+    .displayDriverAssistanceLongitudinal, 's', 'signal SET manifeste exact communaute (0.3.9)');
 ok(!!appJson.signals['de.bmw.infotainment.fasus.FASuS']._optional,
-   'FASuS optionnelle repli SET (0.3.8)');
+   'FASuS optionnelle repli SET (0.3.9)');
 var setOps = draw.overlayOps(Object.assign({}, photoModel, { assist: assist }), presets.byId('id8_road'));
 ok(setOps.some(function (op) { return op.k === 'text' && op.s === 'SET 50'; }),
-   'SET 50 dessine sous digital vitesse (0.3.8)');
+   'SET 50 dessine sous digital vitesse (0.3.9)');
 ok(photoOps.some(function (op) { return op.k === 'rect' && /^#02040a[0-9a-f]{2}$/.test(op.c); }),
-   'panneaux lateraux fumes semi-transparents degrade (0.3.8)');
+   'panneaux lateraux fumes semi-transparents degrade (0.3.9)');
 ok(overlay.MASK_FS.indexOf('lineDist') >= 0 && overlay.MASK_FS.indexOf('288.0') >= 0 && overlay.MASK_FS.indexOf('1632.0') >= 0,
-   'fond carte propre large sans producteur (0.3.8)');
+   'fond carte propre large sans producteur (0.3.9)');
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

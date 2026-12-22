@@ -30,7 +30,7 @@
 
 var TIMEOUTS = {
     speed: 3000, rpm: 3000, signs: 3500, fused: 6000, foresight: 6000,
-    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000
+    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000, mode: 300000
 };
 var MOVING_KMH = 3;          // au-dessus : plus aucun changement de design
 var SIGN_TYPES = { 5: 'limit', 20: 'stop', 21: 'giveway' };
@@ -518,8 +518,9 @@ function createState(opts) {
             var coolantC = temps ? temps.coolantC : null;
             return {
                 demo: false, now: now, speedKmh: speed, rpm: rpm,
-                mode: (settings.driveMode === 'SPORT' || settings.driveMode === 'ECO PRO')
-                    ? settings.driveMode : 'COMFORT',
+                mode: fresh(s.modeAt, 'mode') && s.mode ? s.mode
+                    : (settings.driveMode === 'SPORT' || settings.driveMode === 'ECO PRO')
+                        ? settings.driveMode : 'COMFORT',
                 fuel: fuel, fuelLitres: tank ? tank.litres : null,
                 oil: oilC === null ? null : clamp((oilC - 50) / 100, 0, 1),
                 oilC: oilC, coolantC: coolantC,
@@ -545,7 +546,8 @@ function createState(opts) {
                     lane: s.laneAt ? now - s.laneAt : null,
                     tank: s.tankAt ? now - s.tankAt : null,
                     temps: s.tempsAt ? now - s.tempsAt : null,
-                    assist: s.assistAt ? now - s.assistAt : null
+                    assist: s.assistAt ? now - s.assistAt : null,
+                    mode: s.modeAt ? now - s.modeAt : null
                 }
             };
         },
@@ -554,7 +556,7 @@ function createState(opts) {
                 sub: s.sub, counts: s.counts, raw: s.raw,
                 speed: s.speed, rpm: s.rpm, signs: s.signs, fused: s.fused,
                 foresight: s.foresight, lightCam: s.lightCam, lane: s.lane,
-                tank: s.tank, temps: s.temps, assist: s.assist,
+                tank: s.tank, temps: s.temps, assist: s.assist, mode: s.mode,
                 gapRaw: gap.raw(), learned: learner.learned(),
                 ages: {
                     speed: s.speedAt ? now - s.speedAt : null,
@@ -566,21 +568,29 @@ function createState(opts) {
                     lane: s.laneAt ? now - s.laneAt : null,
                     tank: s.tankAt ? now - s.tankAt : null,
                     temps: s.tempsAt ? now - s.tempsAt : null,
-                    assist: s.assistAt ? now - s.assistAt : null
+                    assist: s.assistAt ? now - s.assistAt : null,
+                    mode: s.modeAt ? now - s.modeAt : null
                 }
             };
         }
     };
 }
 
-/* Ancien decodage FES, conserve pour reference/tests, plus aucun
- * signal FES demande depuis 0.2.6 (refus d'installation sur l'unite
- * d'Alex) : codes 1-3 Sport, 4-6 Comfort,
- * 7-9 Eco Pro, 10 Adaptive. Inconnu = null, l'affichage retombe COMFORT. */
+/* Mode conduite reel FES statusFESVehicleDynamicSwitchHMI, declare
+ * rs (type exact des manifestes communautaires ; en broadcast il
+ * avait fait refuser la 0.2.5). Codes 1-3 Sport, 4-6 Comfort,
+ * 7-9 Eco Pro, 10 Adaptive, noms aussi acceptes. */
 function decodeMode(v) {
     var h = holder(v, 'actualValueModeDrivingExperience') || v;
-    var n = h && typeof h === 'object' ? num(h.actualValueModeDrivingExperience) : num(h);
-    if (n === null) return null;
+    var raw = h && typeof h === 'object' ? h.actualValueModeDrivingExperience : h;
+    var n = num(raw);
+    if (n === null) {
+        var str = String(raw || '').toUpperCase();
+        if (/SPORT|BOOST/.test(str)) return 'SPORT';
+        if (/ECO/.test(str)) return 'ECO PRO';
+        if (/COMFORT|ADAPTIV/.test(str)) return 'COMFORT';
+        return null;
+    }
     if (n >= 1 && n <= 3) return 'SPORT';
     if (n >= 4 && n <= 6) return 'COMFORT';
     if (n >= 7 && n <= 9) return 'ECO PRO';

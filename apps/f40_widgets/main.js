@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.3.8';
+var VERSION = '0.3.9';
 
 mgu.run({
     async start(ctx) {
@@ -101,10 +101,12 @@ mgu.run({
             [{ name: 'TrafficSignRecognition', key: 'fused' }], 'fusion limitation');
         broadcast('de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy',
             [{ name: 'RecognitionTrafficLightCamera', key: 'lightCam' }], 'feu camera');
-        /* Pas de signal FES : declare en broadcast, il a fait refuser
-         * l'installation 0.2.5 sur l'unite d'Alex (membre absent,
-         * _optional ne protege que l'interface absente). Mode affiche
-         * = reglage manuel driveMode, COMFORT par defaut. */
+        /* Mode conduite reel : FES declare rs, type exact des
+         * manifestes communautaires (en broadcast, refus 0.2.5).
+         * Repli reglage manuel si aucun signal. */
+        watch('de.bmw.infotainment.drivingexcitement.FES', {
+            statusFESVehicleDynamicSwitchHMI: function (v) { state.feed('mode', v, Date.now()); }
+        }, 'mode conduite', { pollMs: 2000 });
         broadcast('de.bmw.environmentalmodel.LaneBoundaries',
             [{ name: 'LaneBoundaries', key: 'lane' }], 'voie');
         /* etat voiture : laisser dormir la voiture verrouillee (kit awake) */

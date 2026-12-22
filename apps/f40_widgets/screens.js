@@ -115,6 +115,9 @@ function diagOps(d) {
          'age ' + ageText(g.ages.speed) + ' · n=' + (g.counts.speed || 0)],
         ['Regime', m.rpm === null ? '--' : Math.round(m.rpm) + ' tr/min',
          'age ' + ageText(g.ages.rpm) + ' · n=' + (g.counts.rpm || 0)],
+        ['Mode conduite', m.mode + (g.mode ? ' (signal voiture)' : ' (repli manuel)'),
+         'age ' + ageText(g.ages.mode) + ' · n=' + (g.counts.mode || 0) +
+         ' · brut ' + clip(g.raw.mode || 'jamais recu', 34)],
         ['Panneaux camera', m.signs.length ? m.signs.map(function (s) {
             return s.kind + (s.value ? ' ' + s.value : '') +
                    (s.distM ? ' @' + Math.round(s.distM) + 'm' : '');
@@ -174,7 +177,7 @@ function diagOps(d) {
         o.text(row[0], 28, y, 24, DIM, { font: 'bold' });
         o.text(clip(row[1], 54), 330, y, 24, TEXT);
         o.text(clip(row[2], 60), 330, y + 23, 19, DIM);
-        y += 38;
+        y += 36;
     });
     var right = [
         'cluster-render : ' + (ov.ready ? 'pret' : 'PAS PRET') +

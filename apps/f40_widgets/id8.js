@@ -514,7 +514,9 @@ function id8Ops(model, preset) {
     glyphText(o, rpmK.toFixed(1).replace('.', ','), 1556, 272, 76, '#ffffff',
               { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
     o.text('MANUELLE', 1552, 386, 26, '#8f9db2', { align: 'right', spacing: 1 });
-    o.text(model.mode || 'COMFORT', 1560, 132, 26, '#8f9db2', { align: 'right', spacing: 2 });
+    o.text(model.mode || 'COMFORT', 1560, 132, 26,
+           model.mode === 'SPORT' ? '#ff5a6a' : model.mode === 'ECO PRO' ? '#4ac8ee' : '#8f9db2',
+           { align: 'right', spacing: 2 });
 
     /* jauges essence / huile exactes v10 */
     gauge(o, GAUGE_L, GAUGE_TIP_L, model.fuel);

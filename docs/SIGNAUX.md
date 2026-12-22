@@ -15,10 +15,11 @@
 | Régulateur / limiteur SET | `TrafficSignDisplayControl` / `displayDriverAssistanceLongitudinal` (`s`), repli `FASuS.displayDriverAssistenceSystemLongitudinalGuidance` (`s`, interface `_optional`) | `dispXCC`/`dispSLD`, consigne `valueRequestedSpeed` seulement si statut d'affichage présent ; pastille SET/LIM verte si actif, grise standby | 10 s |
 | État voiture | `de.bmw.infrastructure.VehicleCondition` / `VehicleCondition` | kit `awake` : laisser dormir la voiture verrouillée | — |
 
-Mode de conduite : aucun signal demandé depuis 0.2.6. Le FES déclaré
-en broadcast a fait refuser l'installation 0.2.5 sur l'unité d'Alex
-(membre absent ; `_optional` ne protège que l'interface absente).
-Mode affiché = réglage manuel `driveMode`, COMFORT par défaut.
+Mode de conduite réel depuis 0.3.9 : `FES.statusFESVehicleDynamicSwitchHMI`
+déclaré `rs`, type exact des manifestes communautaires (déclaré en
+broadcast, il avait fait refuser l'installation 0.2.5). Codes 1-3
+SPORT (rouge), 4-6 COMFORT, 7-9 ECO PRO (bleu), 10 Adaptive.
+Réglage manuel `driveMode` en repli si aucun signal.
 
 KombiIF est `_optional` et seul `statusRangeTankStatus` est demandé
 (membre déclaré `rs` par les apps communautaires installées, comme
