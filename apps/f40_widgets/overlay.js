@@ -3,8 +3,8 @@
  * overlay.js - boucle d'affichage compteur, fail-safe.
  *
  * - Voie concurrents (0.3.4, transition 0.3.5) : backdrop effect
- *   content exclusive+contend opaque jusqu'a y=646 exactement, strip
- *   native KOMBI 646-720 entierement libre (supprime les boites noires
+ *   content exclusive+contend opaque jusqu'a y=640 (0.3.8 : 6 px rendus aux voyants
+ *   natifs coupes en photo 0.3.7), strip native KOMBI 640-720 entierement libre (supprime les boites noires
  *   rapport/mode et ne coupe plus ceinture/assistance,
  *   prouve Cluster Layouts/My-Cluster/Cluster-3D), tuiles image content
  *   pleine resolution opaques au-dessus de la carte hebergee.
@@ -50,15 +50,15 @@ var MASK_FS = [
     '  return length(pa - ba * h);',
     '}',
     'void main() {',
-    '  vec2 p = v_uv * vec2(1920.0, 646.0);',
+    '  vec2 p = v_uv * vec2(1920.0, 640.0);',
     '  vec3 col = vec3(0.008, 0.016, 0.039);',
-    '  float win = step(600.0, p.x) * step(p.x, 1320.0) * step(86.0, p.y) * step(p.y, 586.0);',
+    '  float win = step(288.0, p.x) * step(p.x, 1632.0) * step(86.0, p.y) * step(p.y, 586.0);',
     '  vec3 mapCol = mix(vec3(0.035, 0.055, 0.085), vec3(0.012, 0.025, 0.05), v_uv.y);',
     '  float road = 0.0;',
-    '  road = max(road, smoothstep(9.0, 3.0, lineDist(p, vec2(600.0, 430.0), vec2(1320.0, 300.0))));',
+    '  road = max(road, smoothstep(9.0, 3.0, lineDist(p, vec2(288.0, 430.0), vec2(1632.0, 300.0))));',
     '  road = max(road, smoothstep(7.0, 2.0, lineDist(p, vec2(620.0, 586.0), vec2(980.0, 86.0))));',
     '  road = max(road, smoothstep(7.0, 2.0, lineDist(p, vec2(1250.0, 586.0), vec2(1080.0, 86.0))));',
-    '  road = max(road, smoothstep(5.0, 1.5, lineDist(p, vec2(600.0, 220.0), vec2(1320.0, 470.0))));',
+    '  road = max(road, smoothstep(5.0, 1.5, lineDist(p, vec2(288.0, 220.0), vec2(1632.0, 470.0))));',
     '  mapCol += vec3(0.10, 0.16, 0.24) * road;',
     '  float route = smoothstep(6.0, 2.0, lineDist(p, vec2(960.0, 586.0), vec2(960.0, 180.0)));',
     '  mapCol += vec3(0.0, 0.25, 0.32) * route;',
@@ -72,10 +72,10 @@ var MASK_FS = [
  * centre (shift/distance/contour). Somme iw*ih*8 ~7,4 Mo, plafond
  * partage 16 Mo. Aucune tuile sur la strip native 646-720. */
 var TILES = [
-    { x: 0,    y: 40,  w: 608, h: 606 },
-    { x: 1312, y: 40,  w: 608, h: 606 },
+    { x: 0,    y: 40,  w: 608, h: 600 },
+    { x: 1312, y: 40,  w: 608, h: 600 },
     { x: 608,  y: 40,  w: 704, h: 160 },
-    { x: 608,  y: 536, w: 704, h: 110 }
+    { x: 608,  y: 536, w: 704, h: 104 }
 ];
 var TILE_SCALE = 1;
 var TICK_MS = 160;          // ~6/s max, seulement si la signature change
@@ -201,7 +201,7 @@ function startOverlay(opts) {
     /* Backdrop content exclusive+contend d'abord (ancre : carte juste
      * au-dessus), tuiles content au-dessus de la carte. Refs 1..7. */
     var layerOpts = [{ target: 'panel', kind: 'effect', x: 0, y: 0,
-                       w: 1920, h: 646, klass: 'content', z: 0,
+                       w: 1920, h: 640, klass: 'content', z: 0,
                        exclusive: 1, contend: 1, fs: MASK_FS }]
         .concat(TILES.map(function (t, ti) {
             return { target: 'panel', x: t.x, y: t.y, w: t.w, h: t.h,
@@ -252,7 +252,8 @@ function startOverlay(opts) {
                 })),
                 JSON.stringify(model.light || null),
                 model.gap ? Math.round(model.gap.gapM) : '',
-                model.shift && model.shift.flash ? Math.floor(t / 320) % 2 : 0
+                model.shift && model.shift.flash ? Math.floor(t / 320) % 2 : 0,
+                JSON.stringify(model.assist || null)
             ].join('|');
             lastTickAt = t;
             if (signature === lastSignature && shown && lastSent) return;

@@ -298,8 +298,9 @@
    "_optional": "limitation presente/suivante, fin de limitation, interdiction de depasser"
   },
   "de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl": {
-   "_optional": "feu selon l'affichage BMW (prevision)",
-   "displayForesight": "s"
+   "_optional": "feu selon affichage BMW, regulateur/limiteur SET",
+   "displayForesight": "s",
+   "displayDriverAssistanceLongitudinal": "s"
   },
   "de.bmw.environmentalmodel.LaneBoundaries": {
    "_broadcasts": [
@@ -337,10 +338,14 @@
   "de.bmw.infrastructure.VehicleCondition": {
    "VehicleCondition": "s",
    "_optional": "etat voiture pour laisser dormir la voiture verrouillee"
+  },
+  "de.bmw.infotainment.fasus.FASuS": {
+   "_optional": "regulateur/limiteur SET (repli)",
+   "displayDriverAssistenceSystemLongitudinalGuidance": "s"
   }
  },
  "startType": "autostart",
  "title": "F40 Widgets",
  "vendor": "Alex",
- "version": "0.3.7"
+ "version": "0.3.8"
 }

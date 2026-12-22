@@ -42,12 +42,12 @@ var SPEED_SCALE = [0, 30, 60, 90, 130, 160, 190, 260, 320];
 var SPEED_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5];
 var RPM_SCALE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 var RPM_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5]; /* = SPEED_Y */
-/* Audit complet 0.3.7 (photos 0.3.4-0.3.6 + apercu pixel) :
- * fenetre carte UNIQUE entre les zones instruments laterales opaques,
- * 720x500 a (600,86), layout assorti 1:1. Aucun panneau digital ne
- * recouvre la carte : vitesse/regime/jauges vivent dans les zones
- * laterales integrees a l'hexagone, la carte commence apres elles. */
-var MAP_RECT = { x: 600, y: 86, w: 720, h: 500 };
+/* 0.3.8 reference Alex : carte LARGE derriere les digitaux, cotes
+ * lisses/fumes en degrade, pas de fenetre rectangle dure. Host
+ * 1344x500 a (288,86), layout assorti 1:1 ; panneaux lateraux
+ * semi-transparents en degrade vers le centre par-dessus la carte,
+ * digitaux lisibles sur voile fume local. */
+var MAP_RECT = { x: 288, y: 86, w: 1344, h: 500 };
 var MAP_LAYOUT = 'f40_widgets/road';
 
 /* Ancres des etiquettes d'echelle v10 : vitesse alignee a droite,
@@ -353,8 +353,8 @@ function gaugeLabels(o, side) {
         pumpIcon(o, 411, 511, '#ffffff');
     } else {
         strokeSeg(o, [1641, 385], [1515, 583], 1.6, '#dfe4ec');
-        tempIcon(o, 1352, 520, '#ffffff');
-        o.text('MOTEUR', 1388, 544, 19, '#8f9db2', { spacing: 1 });
+        /* 0.3.8 : pas de bloc logo MOTEUR ; temperature integree a la
+         * jauge (petit thermometre + degres a sa base, voir id8Ops). */
     }
 }
 
@@ -429,11 +429,23 @@ function id8Ops(model, preset) {
      * interieur vertical x=600/1320 = bord exact de la fenetre carte.
      * Digitaux, jauges, icones et libelles sont dedans ; rien ne
      * depasse sur Waze, aucun rectangle/losange rapporte. */
-    o.poly([[297, 70], [556, 70], [600, 154], [600, 502], [556, 616], [354, 616], [178.5, 280]], '#02040a');
-    o.poly([[1623, 70], [1364, 70], [1320, 154], [1320, 502], [1364, 616], [1566, 616], [1741.5, 280]], '#02040a');
-    /* liseres verticaux de separation carte/instruments */
-    strokePath(o, [[556, 70], [600, 154], [600, 502], [556, 616]], 3, '#64b2f4', false);
-    strokePath(o, [[1364, 70], [1320, 154], [1320, 502], [1364, 616]], 3, '#64b2f4', false);
+    /* Panneaux lateraux fumes en degrade vers le centre (0.3.8) :
+     * tranches verticales alpha decroissante, carte visible derriere
+     * les digitaux comme la reference, aucun bord rectangle dur.
+     * Voile local plus dense derriere digitaux/jauges pour lisibilite. */
+    for (var gx = 0; gx < 78; gx++) {
+        var gt = gx / 77;
+        var ga = 0.94 - 0.82 * gt * gt * (3 - 2 * gt);
+        var ghex = '#02040a' + ('0' + Math.round(ga * 255).toString(16)).slice(-2);
+        o.rect(288 + gx * 4, 70, 4, 546, ghex);
+        o.rect(1628 - gx * 4, 70, 4, 546, ghex);
+    }
+    for (var vx = 0; vx < 60; vx++) {
+        var va = 0.38 * Math.sin(Math.PI * (vx + 0.5) / 60);
+        var vhex = '#02040a' + ('0' + Math.round(va * 255).toString(16)).slice(-2);
+        o.rect(360 + vx * 4, 220, 4, 300, vhex);
+        o.rect(1336 + vx * 4, 220, 4, 300, vhex);
+    }
 
     /* bandes : degrade fonce au-dessus, clair/vif en dessous de la valeur */
     bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);
@@ -509,16 +521,9 @@ function id8Ops(model, preset) {
     gaugeLabels(o, 'L');
     gauge(o, GAUGE_R, GAUGE_TIP_R, model.oil);
     gaugeLabels(o, 'R');
-    /* valeurs reelles seulement : litres seuls a gauche (autonomie deja
-     * dans la strip native, pas de doublon), temperature moteur a
-     * droite. Absentes = rien d'invente, Diagnostic explique pourquoi. */
-    if (model.fuelLitres !== null && model.fuelLitres !== undefined) {
-        o.text(Math.round(model.fuelLitres) + ' L', 478, 588, 20, '#c8d2e0',
-               { align: 'right' });
-    }
-    if (model.oilC !== null && model.oilC !== undefined) {
-        o.text(Math.round(model.oilC) + '°C', 1388, 580, 21, '#c8d2e0');
-    }
+    /* 0.3.8 : aucun texte litres/temperature (mal positionnes,
+     * Alex) ; jauges visuelles propres seulement. Valeurs au
+     * Diagnostic. */
 
     /* panneaux / feu / shift discrets, seulement si donnee reelle (ou demo). */
     /* Panneaux TOUJOURS au-dessus de la carte quand le signal est
@@ -529,8 +534,23 @@ function id8Ops(model, preset) {
         return (rank[a.kind] === undefined ? 3 : rank[a.kind]) -
                (rank[b.kind] === undefined ? 3 : rank[b.kind]);
     }).slice(0, 3);
+    /* 0.3.8 : limitation discrete en coin haut-gauche de la carte,
+     * plus au milieu ; autres panneaux a sa suite, petits. */
     for (i = 0; i < signs.length; i++) {
-        draw.sign(o, signs[i], 960 + (i - (signs.length - 1) / 2) * 104, 142, 88, preset);
+        draw.sign(o, signs[i], 664 + i * 78, 142, 64, preset);
+    }
+    /* Regulateur / limiteur SET (signaux reels, core.decodeAssist) :
+     * pastille discrete sous le digital vitesse, verte si actif,
+     * grise en standby/override, consigne seulement si recue. */
+    if (model.assist && (model.assist.cruise || model.assist.limiter)) {
+        var aOn = model.assist.active || model.assist.limiter === 'active';
+        var aCol = aOn ? '#2fd27a' : '#8f9db2';
+        var aTxt = (model.assist.limiter ? 'LIM' : 'SET') +
+            (model.assist.setSpeed !== null && model.assist.setSpeed !== undefined
+                ? ' ' + Math.round(model.assist.setSpeed) : '');
+        o.rrect(438, 404, 118, 34, 17, '#02040ab8');
+        o.circle(458, 421, 7, aCol);
+        o.text(aTxt, 474, 430, 22, aCol, { font: 'bold' });
     }
     if (model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
     if (model.shift && model.shift.flash) {

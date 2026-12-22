@@ -51,7 +51,7 @@ var ov = startOverlay({
 });
 assert.strictEqual(fc.layer.target, 'panel');
 assert.strictEqual(fc.layers[0].kind, 'effect', 'masque effect plein panel');
-assert.strictEqual(fc.layers[0].h, 646, 'backdrop arrete a 646, strip native libre');
+assert.strictEqual(fc.layers[0].h, 640, 'backdrop arrete a 640, strip/voyants natifs libres');
 assert.ok(fc.layers[0].fs.indexOf('discard') < 0, 'backdrop opaque sans discard/encoche');
 assert.strictEqual(fc.layers[0].exclusive, 1, 'backdrop exclusive');
 assert.strictEqual(fc.layers[0].contend, 1, 'backdrop contend');
@@ -63,8 +63,8 @@ assert.ok(fc.layers.slice(1).every(function (t) {
 assert.strictEqual(fc.layer.klass, 'content');
 assert.ok(fc.frames >= 1 && fc.vis.indexOf(true) >= 0, 'frame envoyee, layer affiche');
 assert.ok(fc.hosted && fc.hosted[1] === 'f40_widgets/road', 'carte hebergee layout road');
-assert.deepStrictEqual(fc.hosted[0], { x: 600, y: 86, w: 720, h: 500 },
-    'fenetre carte 720x500 a (600,86) entre zones instruments (0.3.7)');
+assert.deepStrictEqual(fc.hosted[0], { x: 288, y: 86, w: 1344, h: 500 },
+    'carte large 1344x500 a (288,86) derriere digitaux fumes (0.3.8)');
 model = { demo: false, now: 0, speedKmh: 0, rpm: null, signs: [], light: null,
           lane: null, gap: null, shift: null };
 ov._tick();

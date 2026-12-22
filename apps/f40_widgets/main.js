@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.3.7';
+var VERSION = '0.3.8';
 
 mgu.run({
     async start(ctx) {
@@ -87,8 +87,14 @@ mgu.run({
             DataFrontVehicle: function (v) { state.feed('gapFine', v, Date.now()); }
         }, 'voiture devant');
         watch('de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl', {
-            displayForesight: function (v) { state.feed('foresight', v, Date.now()); }
-        }, 'feu BMW');
+            displayForesight: function (v) { state.feed('foresight', v, Date.now()); },
+            displayDriverAssistanceLongitudinal: function (v) { state.feed('assist', v, Date.now()); }
+        }, 'feu BMW + regulateur/limiteur');
+        watch('de.bmw.infotainment.fasus.FASuS', {
+            displayDriverAssistenceSystemLongitudinalGuidance: function (v) {
+                state.feed('assistFasus', v, Date.now());
+            }
+        }, 'regulateur/limiteur FASuS');
         broadcast('de.bmw.environmentalmodel.SignRecognitionFrontCamera',
             [{ name: 'TrafficSignRecognitionFrontCamera', key: 'signs' }], 'panneaux camera');
         broadcast('de.bmw.dass.TrafficSignRecognition',

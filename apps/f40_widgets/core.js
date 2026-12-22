@@ -30,7 +30,7 @@
 
 var TIMEOUTS = {
     speed: 3000, rpm: 3000, signs: 3500, fused: 6000, foresight: 6000,
-    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000
+    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000
 };
 var MOVING_KMH = 3;          // au-dessus : plus aucun changement de design
 var SIGN_TYPES = { 5: 'limit', 20: 'stop', 21: 'giveway' };
@@ -368,6 +368,35 @@ function createLightLearner(saved) {
     };
 }
 
+/* Regulateur / limiteur SET : signaux d'affichage BMW verifies dans
+ * Cluster functions (manifeste exact) : TrafficSignDisplayControl.
+ * displayDriverAssistanceLongitudinal, repli FASuS. Aucune consigne
+ * inventee : vitesse seulement si le signal la donne. */
+function decodeAssist(v, source) {
+    if (!v || typeof v !== 'object') return null;
+    var out = { cruise: null, limiter: null, active: false, setSpeed: null, source: source || 'long' };
+    if (source === 'fasus') {
+        var h = holder(v, 'activeFunctionDriverAssistenceSystemLDM') || v;
+        if (h.activeFunctionDriverAssistenceSystemLDM === 'XCC_AKTIV') { out.cruise = 'CC'; out.active = true; }
+        if (h.activeFunctionDriverAssistenceSystemLDM === 'SLD_AKTIV') { out.limiter = 'active'; out.active = true; }
+        if (h.displayRequestSpeed && isNum(num(h.valueRequestSpeed))) out.setSpeed = num(h.valueRequestSpeed);
+        return out;
+    }
+    var l = holder(v, 'dispXCC') || holder(v, 'dispSLD') || v;
+    if (l.invalidFlag) return out;
+    var x = l.dispXCC || {}, sld = l.dispSLD || {}, rq = l.dispRequestedSpeed || {};
+    if (x.dispXCCStatus === 'DISP_ACC' || x.dispXCCStatus === 'DISP_XCC') {
+        out.cruise = x.dispXCCStatus === 'DISP_ACC' ? 'ACC' : 'CC';
+        out.active = !!x.functionActive;
+    }
+    if (sld.dispSLDStatus === 'SLD_ACTIVE') { out.limiter = 'active'; out.active = true; }
+    else if (sld.dispSLDStatus === 'SLD_STANDBY') out.limiter = 'standby';
+    if (rq.dispRequestedSpeedStatus && rq.dispRequestedSpeedStatus !== 'NO_DISP_OF_REQUESTED_SPEED' &&
+            isNum(num(l.valueRequestedSpeed))) out.setSpeed = num(l.valueRequestedSpeed);
+    if (out.setSpeed !== null && (out.setSpeed <= 0 || out.setSpeed > 300)) out.setSpeed = null;
+    return out;
+}
+
 /* ---------------- etat complet ---------------- */
 
 function createState(opts) {
@@ -380,6 +409,7 @@ function createState(opts) {
         signs: null, signsAt: 0, fused: null, fusedAt: 0,
         foresight: null, foresightAt: 0, lightCam: null, lightCamAt: 0,
         lane: null, laneAt: 0, tank: null, tankAt: 0, temps: null, tempsAt: 0,
+        assist: null, assistAt: 0,
         raw: {}, counts: {}, sub: {}
     };
     function note(key, value) {
@@ -413,6 +443,12 @@ function createState(opts) {
                 else if (key === 'lane') { var v6 = decodeLane(value); if (v6) { s.lane = v6; s.laneAt = now; } }
                 else if (key === 'tank') { var v7 = decodeTank(value); if (v7) { s.tank = v7; s.tankAt = now; } }
                 else if (key === 'temps') { var v8 = decodeTemps(value); if (v8) { s.temps = v8; s.tempsAt = now; } }
+                else if (key === 'assist' || key === 'assistFasus') {
+                    var v9 = decodeAssist(value, key === 'assistFasus' ? 'fasus' : 'long');
+                    if (v9 && (key === 'assist' || !s.assist || now - s.assistAt > TIMEOUTS.assist)) {
+                        s.assist = v9; s.assistAt = now;
+                    }
+                }
                 else if (key === 'gapCoarse') gap.coarse(holder(value, 'gapVehicleDrivingAhead') || value, now);
                 else if (key === 'gapFine') gap.fine(holder(value, 'frontVehicleGapX') || value, now);
             } catch (e) { /* une valeur inattendue ne doit jamais tuer l'app */ }
@@ -489,6 +525,7 @@ function createState(opts) {
                 oilC: oilC, coolantC: coolantC,
                 rangeKm: tank ? tank.rangeKm : null, tempC: coolantC,
                 neutral: false, street: null,
+                assist: fresh(s.assistAt, 'assist') ? s.assist : null,
                 moving: speed !== null && speed > MOVING_KMH,
                 signs: signs, light: light,
                 lane: (settings.showLane !== false && fresh(s.laneAt, 'lane')) ? s.lane : null,
@@ -507,7 +544,8 @@ function createState(opts) {
                     lightCam: s.lightCamAt ? now - s.lightCamAt : null,
                     lane: s.laneAt ? now - s.laneAt : null,
                     tank: s.tankAt ? now - s.tankAt : null,
-                    temps: s.tempsAt ? now - s.tempsAt : null
+                    temps: s.tempsAt ? now - s.tempsAt : null,
+                    assist: s.assistAt ? now - s.assistAt : null
                 }
             };
         },
@@ -516,7 +554,7 @@ function createState(opts) {
                 sub: s.sub, counts: s.counts, raw: s.raw,
                 speed: s.speed, rpm: s.rpm, signs: s.signs, fused: s.fused,
                 foresight: s.foresight, lightCam: s.lightCam, lane: s.lane,
-                tank: s.tank, temps: s.temps,
+                tank: s.tank, temps: s.temps, assist: s.assist,
                 gapRaw: gap.raw(), learned: learner.learned(),
                 ages: {
                     speed: s.speedAt ? now - s.speedAt : null,
@@ -527,7 +565,8 @@ function createState(opts) {
                     lightCam: s.lightCamAt ? now - s.lightCamAt : null,
                     lane: s.laneAt ? now - s.laneAt : null,
                     tank: s.tankAt ? now - s.tankAt : null,
-                    temps: s.tempsAt ? now - s.tempsAt : null
+                    temps: s.tempsAt ? now - s.tempsAt : null,
+                    assist: s.assistAt ? now - s.assistAt : null
                 }
             };
         }
@@ -558,6 +597,7 @@ function demoModel(now) {
         mode: 'COMFORT', fuel: 0.62, fuelLitres: 26, oil: 0.55, oilC: 105,
         coolantC: 92, rangeKm: 625, tempC: 92,
         neutral: true, street: null,
+        assist: { cruise: 'CC', limiter: null, active: true, setSpeed: 50, source: 'demo' },
         signs: [
             { kind: 'limit', value: 50, distM: 80 },
             { kind: 'stop', value: null, distM: 120 },
@@ -589,7 +629,7 @@ module.exports = {
     TIMEOUTS: TIMEOUTS, MOVING_KMH: MOVING_KMH,
     num: num, holder: holder, clamp: clamp,
     decodeSpeed: decodeSpeed, decodeRpm: decodeRpm, decodeTank: decodeTank,
-    decodeTemps: decodeTemps, signKind: signKind,
+    decodeTemps: decodeTemps, decodeAssist: decodeAssist, signKind: signKind,
     decodeCameraSigns: decodeCameraSigns, decodeFusedSigns: decodeFusedSigns,
     decodeForesight: decodeForesight, decodeCameraLight: decodeCameraLight,
     cameraLightColour: cameraLightColour, decodeLane: decodeLane,

@@ -12,6 +12,7 @@
 | Voiture devant | `de.bmw.dass.GapVehicleAhead` / `GapVehicleDrivingAhead` + `DataFrontVehicle` | mètres entiers ; fin `frontVehicleGapX`/16 m préféré ; temps de suivi dès 12 km/h | 2,5 s |
 | Carburant / autonomie | `de.bmw.infotainment.KombiIF` / `statusRangeTankStatus` (`rs`, interface `_optional`) | champs choisis par nom (variables selon voiture) : autonomie km, niveau litres ; jauge = litres / réservoir réglable 42 L standard F40 ou 50 L grand réservoir | 180 s (poll 15 s) |
 | Huile / refroidissement | `de.bmw.infotainment.vehicle.CDS` / `statusEngineTemperature` (`rs`) | `temperatureEngineOilDrive` et `temperatureEngineDrive`, brut −48 °C, 255 invalide ; jauge huile 50→150 °C | 60 s (poll 2 s) |
+| Régulateur / limiteur SET | `TrafficSignDisplayControl` / `displayDriverAssistanceLongitudinal` (`s`), repli `FASuS.displayDriverAssistenceSystemLongitudinalGuidance` (`s`, interface `_optional`) | `dispXCC`/`dispSLD`, consigne `valueRequestedSpeed` seulement si statut d'affichage présent ; pastille SET/LIM verte si actif, grise standby | 10 s |
 | État voiture | `de.bmw.infrastructure.VehicleCondition` / `VehicleCondition` | kit `awake` : laisser dormir la voiture verrouillée | — |
 
 Mode de conduite : aucun signal demandé depuis 0.2.6. Le FES déclaré

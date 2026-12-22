@@ -153,6 +153,14 @@ function diagOps(d) {
                   ? ' · autonomie ' + Math.round(m.rangeKm) + ' km' : ''),
          'age ' + ageText(g.ages.tank) + ' · n=' + (g.counts.tank || 0) +
          ' · brut ' + clip(g.raw.tank || 'jamais recu', 34)],
+        ['Regulateur/limiteur', m.assist && (m.assist.cruise || m.assist.limiter)
+            ? (m.assist.limiter ? 'LIM ' + m.assist.limiter : m.assist.cruise +
+               (m.assist.active ? ' actif' : ' standby')) +
+              (m.assist.setSpeed !== null && m.assist.setSpeed !== undefined
+                  ? ' · SET ' + Math.round(m.assist.setSpeed) + ' km/h' : ' · SET --')
+            : 'aucun (ou signal absent)',
+         'age ' + ageText(g.ages.assist) + ' · n=' + ((g.counts.assist || 0) + (g.counts.assistFasus || 0)) +
+         ' · brut ' + clip(g.raw.assist || g.raw.assistFasus || 'jamais recu', 34)],
         ['Huile / refroid.', (m.oilC === null || m.oilC === undefined)
             && (m.coolantC === null || m.coolantC === undefined)
             ? 'aucune donnee CDS (jauge vide)'
@@ -166,7 +174,7 @@ function diagOps(d) {
         o.text(row[0], 28, y, 24, DIM, { font: 'bold' });
         o.text(clip(row[1], 54), 330, y, 24, TEXT);
         o.text(clip(row[2], 60), 330, y + 23, 19, DIM);
-        y += 41;
+        y += 38;
     });
     var right = [
         'cluster-render : ' + (ov.ready ? 'pret' : 'PAS PRET') +
