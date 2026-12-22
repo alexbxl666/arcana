@@ -1,6 +1,6 @@
 {
  "cpuLimit": 40,
- "description": "ID8 Road gratuit pour F40 manuelle : hexagone bleu/rouge, carte Waze au centre, remplissage montant, galerie ecran central avec retour BMW d'origine. Lecture seule, aucun VIN, aucune telemetrie.",
+ "description": "ID8 Road et ID8 M gratuits pour F40 manuelle : hexagone bleu/rouge, carte Waze au centre, remplissage montant, galerie ecran central avec retour BMW d'origine. Lecture seule, aucun VIN, aucune telemetrie.",
  "iconGlyph": "gauge",
  "id": "f40_widgets",
  "loggingId": "F40W",
@@ -60,6 +60,10 @@
     [
      "id8_road",
      "ID8 Road"
+    ],
+    [
+     "id8_m",
+     "ID8 M"
     ]
    ],
    "type": "choice"
@@ -361,5 +365,5 @@
  "startType": "autostart",
  "title": "F40 Widgets",
  "vendor": "Alex",
- "version": "0.6.1"
+ "version": "0.7.0"
 }

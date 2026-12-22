@@ -13,6 +13,14 @@ var PRESETS = [{
     lane: 'off', shift: 'bar', data: false, bg: 0.55, radius: 14,
     palette: { accent: '#57b6ff', text: '#f2f5f9', dim: '#9fb0c3',
                card: '#0b0f16', warn: '#ffb02e', ok: '#2fd27a' }
+}, {
+    id: 'id8_m', kind: 'id8', variant: 'm',
+    name: 'ID8 M',
+    desc: 'Compteur M bleu/rouge, carte Waze au centre, manuelle. Gratuit pour tous.',
+    center: 'waze_big', signs: 'top', signScale: 0.9, light: 'signs',
+    lane: 'off', shift: 'bar', data: false, bg: 0.55, radius: 14,
+    palette: { accent: '#ff2b40', text: '#f2f5f9', dim: '#9fb0c3',
+               card: '#0b0f16', warn: '#ffb02e', ok: '#2fd27a' }
 }];
 var OFF_ID = 'bmw_off';
 function byId(id) {

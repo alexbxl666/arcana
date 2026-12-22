@@ -191,5 +191,201 @@ function uniforms(speedKmh, rpm, stage, digSpeed, digRpm) { /* 0.6.0 bandes inte
     }
     return out;
 }
+/* exports en fin de fichier, apres le bloc M */
+
+'use strict';
+/* fx_m.js - bloc a AJOUTER a la fin de fx.js (0.6.1) pour la variante 'm'.
+ * Rien de l'ID8 Road n'est modifie : BAND_FS, DIGIT_FS, BAND_L/R, SPD, RPM,
+ * digitSegments, layers(stage) et uniforms(...) restent octet pour octet.
+ * - bande M : shader BAND_FS_M (remplissage sous le curseur + curseur blanc
+ *   uniquement ; tout ce qui est au-dessus du curseur est statique en tuile).
+ * - chiffres M : DIGIT_FS inchange, seule la table de segments change
+ *   (montants epais = 2 segments paralleles de demi-largeur u_hw). */
+/* id8 deja require en tete de fx.js */
+
+var BAND_FS_M = [
+    'precision mediump float;',
+    'varying vec2 v_uv;',
+    'uniform vec4 u_box;',     /* x, y, w, h du layer en pixels panel */
+    'uniform float u_cut;',    /* y de la valeur */
+    'uniform float u_mirror;', /* 1 = droite (x\' = 1920 - x) */
+    'uniform vec3 u_o;',       /* chaine exterieure : x a y70, y280, y616 */
+    'uniform vec4 u_i;',       /* chaine interieure : x a y70, genou, y616 ; y du genou */
+    'uniform vec2 u_e;',       /* debord du remplissage : cote exterieur, cote interieur */
+    'uniform float u_sw;',     /* largeur de la bande foncee collee a l\'exterieur (0 = aucune) */
+    'uniform vec3 u_g;',       /* rainure : decalage depuis l\'exterieur, demi-largeur, alpha */
+    'uniform vec3 u_gc;',      /* couleur de la rainure */
+    'uniform vec2 u_gy;',      /* y des deux arrets intermediaires du degrade */
+    'uniform vec3 u_c0; uniform vec3 u_c1; uniform vec3 u_c2; uniform vec3 u_c3;',
+    'uniform vec3 u_s0; uniform vec3 u_s1; uniform vec3 u_s2; uniform vec3 u_s3;',
+    'uniform vec3 u_cur;',     /* curseur : debord exterieur, debord interieur, demi-hauteur */
+    'vec3 ramp(float y, vec3 a, vec3 b, vec3 c, vec3 d) {',
+    '  if (y <= u_gy.x) return mix(a, b, clamp((y - 70.0) / (u_gy.x - 70.0), 0.0, 1.0));',
+    '  if (y <= u_gy.y) return mix(b, c, (y - u_gy.x) / (u_gy.y - u_gy.x));',
+    '  return mix(c, d, clamp((y - u_gy.y) / (616.0 - u_gy.y), 0.0, 1.0));',
+    '}',
+    'void main() {',
+    '  vec2 p = u_box.xy + v_uv * u_box.zw;',
+    '  float x = u_mirror > 0.5 ? 1920.0 - p.x : p.x;',
+    '  float y = p.y;',
+    '  float xo = y <= 280.0 ? mix(u_o.x, u_o.y, (y - 70.0) / 210.0) : mix(u_o.y, u_o.z, (y - 280.0) / 336.0);',
+    '  float xi = y <= u_i.w ? mix(u_i.x, u_i.y, (y - 70.0) / (u_i.w - 70.0)) : mix(u_i.y, u_i.z, (y - u_i.w) / (616.0 - u_i.w));',
+    '  if (abs(y - u_cut) <= u_cur.z && x >= xo - u_cur.x && x <= xi + u_cur.y) {',
+    '    gl_FragColor = vec4(1.0); return;',
+    '  }',
+    '  float a = clamp((x - (xo - u_e.x) + 0.75) / 1.5, 0.0, 1.0) * clamp(((xi + u_e.y) - x + 0.75) / 1.5, 0.0, 1.0)',
+    '          * clamp(y - u_cut + 0.5, 0.0, 1.0);',
+    '  if (a <= 0.0 || y < 70.0 || y > 616.0) discard;',
+    '  vec3 c = ramp(y, u_c0, u_c1, u_c2, u_c3);',
+    '  if (u_sw > 0.0) c = mix(c, ramp(y, u_s0, u_s1, u_s2, u_s3), clamp((xo + u_sw - x) + 0.5, 0.0, 1.0));',
+    '  c = mix(c, u_gc, u_g.z * clamp(u_g.y - abs(x - xo - u_g.x) + 0.5, 0.0, 1.0));',
+    '  gl_FragColor = vec4(c, a);',
+    '}'
+].join('\n');
+
+/* Echelles M (positions mesurees sur la photo, valeurs en km/h). */
+var SPEED_SCALE_M = [0, 30, 60, 80, 120, 150, 210, 270, 330]; /* audit Muse : 80 photo, pas 90 maquette */
+var RPM_SCALE_M = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+var SCALE_Y_M = [598, 534.5, 471, 407.5, 344, 280.5, 221, 161.5, 102];
+
+var BAND_LM = { x: 112, y: 68, w: 272, h: 550 };
+var BAND_RM = { x: 1536, y: 68, w: 280, h: 550 };
+var SPD_M = { x: 312, y: 272, w: 260, h: 72 };
+var RPM_M = { x: 1390, y: 272, w: 202, h: 84 };
+var HM = 63.5, WM = 76, TV = 0.31 * HM, TH = 0.2 * HM, HW = TH / 2;
+
+/* Table M : H = barre horizontale (x0, x1, y), V = montant (x, y0, y1),
+ * D = diagonale (x haut, x bas). Meme table que la maquette. */
+var GLYPHS_M = {
+    '0': [['H', 0, 1, 0], ['H', 0, 1, 1], ['V', 0, 0, 1], ['V', 1, 0, 1]],
+    '1': [['H', 0, 1, 0], ['V', 1, 0, 1]],
+    '2': [['H', 0, 1, 0], ['V', 1, 0, 0.5], ['H', 0, 1, 0.5], ['V', 0, 0.5, 1], ['H', 0, 1, 1]],
+    '3': [['H', 0, 1, 0], ['V', 1, 0, 1], ['H', 0.3, 1, 0.5], ['H', 0, 1, 1]],
+    '4': [['V', 0, 0, 0.62], ['H', 0, 1, 0.62], ['V', 0.72, 0, 1]],
+    '5': [['H', 0, 1, 0], ['V', 0, 0, 0.5], ['H', 0, 1, 0.5], ['V', 1, 0.5, 1], ['H', 0, 1, 1]],
+    '6': [['H', 0, 1, 0], ['V', 0, 0, 1], ['H', 0, 1, 0.5], ['V', 1, 0.5, 1], ['H', 0, 1, 1]],
+    '7': [['H', 0, 1, 0], ['D', 1, 0.42]],
+    '8': [['H', 0, 1, 0], ['H', 0, 1, 1], ['V', 0, 0, 1], ['V', 1, 0, 1], ['H', 0, 1, 0.5]],
+    '9': [['H', 0, 1, 0], ['V', 0, 0, 0.5], ['H', 0, 1, 0.5], ['V', 1, 0, 1], ['H', 0, 1, 1]]
+};
+var segCacheM = {};
+function advM(ch) { return ch === '1' ? WM * 0.57 : ch === ',' ? WM * 0.26 : WM; }
+/* align : 'right' (x = bord droit) ou 'center' (x = centre). */
+function digitSegmentsM(str, x, top, box, gapK, align) {
+    var key = str + '|' + x + '|' + top + '|' + box.x + ',' + box.y + '|' + gapK + align;
+    if (segCacheM[key]) return segCacheM[key];
+    var gap = WM * gapK, total = 0, i;
+    for (i = 0; i < str.length; i++) total += advM(str[i]) + (i ? gap : 0);
+    var cx = (align === 'center' ? x - total / 2 : x - total) - box.x, y = top - box.y;
+    var out = [], comma = null;
+    for (i = 0; i < str.length; i++) {
+        var ch = str[i], w = advM(ch);
+        if (ch === ',') {
+            comma = [cx + w * 0.65, y + HM - TH * 1.25, cx + w * 0.35, y + HM + TH * 0.9];
+        } else {
+            var segs = [];
+            (GLYPHS_M[ch] || []).forEach(function (s) {
+                if (s[0] === 'H') {
+                    segs.push([cx + s[1] * (w - TV), y + s[3] * (HM - TH) + HW,
+                               cx + s[2] * (w - TV) + TV, y + s[3] * (HM - TH) + HW]);
+                } else if (s[0] === 'V') {
+                    var xc = cx + s[1] * (w - TV), ya = y + s[2] * (HM - TH), yb = y + s[3] * (HM - TH) + TH;
+                    segs.push([xc + HW, ya, xc + HW, yb], [xc + TV - HW, ya, xc + TV - HW, yb]);
+                } else {
+                    var xa = cx + s[1] * (w - TV), xb = cx + s[2] * (w - TV);
+                    var len = Math.sqrt((xb - xa) * (xb - xa) + HM * HM), hx = HW * len / HM;
+                    var sh = HW * Math.abs(xb - xa) / HM;   /* rentre le bout pour ne pas depasser H */
+                    [xa + hx, xa + TV - hx].forEach(function (x0) {
+                        var dx = (xb - xa) / len, dy = HM / len;
+                        segs.push([x0 + dx * sh, y + dy * sh, x0 + (xb - xa) - dx * sh, y + HM - dy * sh]);
+                    });
+                }
+            });
+            out.push(segs);
+        }
+        cx += w + gap;
+    }
+    if (comma && out.length) out[0].push(comma);
+    segCacheM[key] = out;
+    return out;
+}
+var hexCacheM = {};
+function hexM(h) {
+    if (!hexCacheM[h]) hexCacheM[h] = [1, 3, 5].map(function (i) { return Math.round(parseInt(h.substr(i, 2), 16) / 255 * 1000) / 1000; });
+    return hexCacheM[h];
+}
+function packM(segs) {
+    if (segs._pack) return segs._pack;
+    var v = [];
+    for (var i = 0; i < 10; i++) {
+        var s = segs[i] || [0, 0, 0, 0];
+        for (var j = 0; j < 4; j++) v.push(Math.round(s[j] * 10) / 10);
+    }
+    segs._pack = v;
+    return v;
+}
+function layerM(r, z, fs) {
+    return { target: 'panel', kind: 'effect', x: r.x, y: r.y, w: r.w, h: r.h, klass: 'content', z: z, fs: fs };
+}
+/* Meme nombre, meme ordre et memes z que layers(stage) du Road : 2 bandes + 3 + 2 chiffres. */
+function layersM(stage, digitFs) {
+    if (!stage) return [];
+    var l = [layerM(BAND_LM, 14, BAND_FS_M), layerM(BAND_RM, 15, BAND_FS_M)];
+    if (stage >= 2) [SPD_M, SPD_M, SPD_M, RPM_M, RPM_M].forEach(function (b) { l.push(layerM(b, 16, digitFs)); });
+    return l;
+}
+/* Constantes de bande : envoyees une fois (dedup fxLast cote overlay), seul u_cut change ensuite. */
+var CONST_L = [
+    ['u_box', [BAND_LM.x, BAND_LM.y, BAND_LM.w, BAND_LM.h]], ['u_mirror', [0]],
+    ['u_o', [238.5, 120, 306]], ['u_i', [331.5, 200.5, 375, 301]], ['u_e', [2, 2]], ['u_sw', [0]],
+    ['u_g', [11, 2, 0.55]], ['u_gc', hexM('#1d4f8f')], ['u_gy', [367, 533]],
+    ['u_c0', hexM('#7ad2f6')], ['u_c1', hexM('#5bbcf1')], ['u_c2', hexM('#3f82d0')], ['u_c3', hexM('#366fbc')],
+    ['u_s0', [0, 0, 0]], ['u_s1', [0, 0, 0]], ['u_s2', [0, 0, 0]], ['u_s3', [0, 0, 0]],
+    ['u_cur', [6, 3, 2]]
+];
+var CONST_R = [
+    ['u_box', [BAND_RM.x, BAND_RM.y, BAND_RM.w, BAND_RM.h]], ['u_mirror', [1]],
+    ['u_o', [238.5, 120, 306]], ['u_i', [339.5, 202.5, 375, 310.8]], ['u_e', [3.5, 0]], ['u_sw', [20]],
+    ['u_g', [18.5, 1.2, 0.6]], ['u_gc', hexM('#5e1414')], ['u_gy', [367, 450]],
+    ['u_c0', hexM('#f2554c')], ['u_c1', hexM('#d93a37')], ['u_c2', hexM('#b32d2b')], ['u_c3', hexM('#902323')],
+    ['u_s0', hexM('#c93229')], ['u_s1', hexM('#a5261f')], ['u_s2', hexM('#891d1a')], ['u_s3', hexM('#741c1c')],
+    ['u_cur', [12, -4, 2.5]]
+];
+function uniformsM(speedKmh, rpm, stage, digSpeed, digRpm) {
+    var speed = Math.max(0, Math.min(330, speedKmh));
+    var k = Math.max(0, Math.min(8, rpm / 1000));
+    var out = [];
+    CONST_L.forEach(function (u) { out.push([0, u[0], u[1]]); });
+    CONST_R.forEach(function (u) { out.push([1, u[0], u[1]]); });
+    out.push([0, 'u_cut', [Math.round(id8.scaleY(speed, SPEED_SCALE_M, SCALE_Y_M) * 10) / 10]]);
+    out.push([1, 'u_cut', [Math.round(id8.scaleY(k, RPM_SCALE_M, SCALE_Y_M) * 10) / 10]]);
+    if (stage >= 2) {
+        var groups = [
+            [2, 3, digitSegmentsM(String(Math.round(Math.max(0, Math.min(330, digSpeed === null || digSpeed === undefined ? speed : digSpeed)))), 569, 277.6, SPD_M, 0.165, 'right'), SPD_M],
+            [5, 2, digitSegmentsM((Math.max(0, Math.min(8000, digRpm === null || digRpm === undefined ? rpm : digRpm)) / 1000).toFixed(1).replace('.', ','), 1491, 277.6, RPM_M, 0.14, 'center'), RPM_M]
+        ];
+        groups.forEach(function (g) {
+            for (var n = 0; n < g[1]; n++) {
+                var i = g[0] + n;
+                out.push([i, 'u_size', [g[3].w, g[3].h]]);
+                out.push([i, 'u_hw', [HW]]);
+                out.push([i, 'u_s', packM(g[2][n] || []), 'vec4']);
+            }
+        });
+    }
+    return out;
+}
+/* Dispatch variante : meme nombre/ordre/z de layers, Road inchange. */
+function layersFor(stage, variant) {
+    return variant === 'm' ? layersM(stage, DIGIT_FS) : layers(stage);
+}
+function uniformsFor(speedKmh, rpm, stage, digSpeed, digRpm, variant) {
+    return variant === 'm' ? uniformsM(speedKmh, rpm, stage, digSpeed, digRpm)
+                           : uniforms(speedKmh, rpm, stage, digSpeed, digRpm);
+}
 module.exports = { FX_STAGE: FX_STAGE, BAND_FS: BAND_FS, DIGIT_FS: DIGIT_FS,
-                   layers: layers, uniforms: uniforms, digitSegments: digitSegments };
+                   layers: layers, uniforms: uniforms, digitSegments: digitSegments,
+                   BAND_FS_M: BAND_FS_M, layersM: layersM, uniformsM: uniformsM,
+                   digitSegmentsM: digitSegmentsM, GLYPHS_M: GLYPHS_M,
+                   SPEED_SCALE_M: SPEED_SCALE_M, RPM_SCALE_M: RPM_SCALE_M,
+                   SCALE_Y_M: SCALE_Y_M, layersFor: layersFor, uniformsFor: uniformsFor };

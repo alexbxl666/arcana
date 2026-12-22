@@ -35,6 +35,10 @@ FakeClient.prototype.close = function () {};
 FakeClient.prototype.pixels = function (rects, px, ref) { this.frames++; this.lastRects = rects; this.lastRef = ref; this.lastBytes = px.length; return true; };
 FakeClient.prototype.uniform = function (ref, name, values, type) { this.uniforms = (this.uniforms||0)+1; return true; };
 FakeClient.prototype.removeFrom = function (ref) { this.layers = this.layers.slice(0, ref-1); };
+FakeClient.prototype.replaceFrom = function (ref, list, vis) {
+    this.replaced = (this.replaced || 0) + 1;
+    this.layers = this.layers.slice(0, ref - 1).concat(list);
+};
 FakeClient.prototype.hostMap = function (r, l) { this.hosted = [r, l]; };
 FakeClient.prototype.unhostMap = function () { this.hosted = null; };
 FakeClient.prototype.setCutouts = function (r) { this.cutouts = r; };
@@ -44,12 +48,12 @@ FakeClient.prototype.status = function () {
              hello: { targets: 'panel:1920x720', backend: 'id7' } };
 };
 
-var model = core.demoModel(6000), off = false;
+var model = core.demoModel(6000), off = false, presetId = 'id8_road';
 var fc = new FakeClient();
 var ov = startOverlay({
     log: { info: function () {}, warn: function () {} },
     getModel: function () { return model; },
-    getPreset: function () { return presets.byId('id8_road'); },
+    getPreset: function () { return presets.byId(presetId); },
     isOff: function () { return off; },
     Canvas: FakeCanvas, client: fc
 });
@@ -108,6 +112,16 @@ model = { demo: false, now: 9100, speedKmh: 0, rpm: 897, signs: [], light: null,
 ov._tick();
 assert.strictEqual(ov.status().staticRedraws, fondsBefore,
     'panneau volatile expire/revient sans redessin fond complet (0.5.3 coupure 3-4 s)');
+/* 0.7.0 bascule Road -> M -> Road : layers fx recrees, uniforms renvoys */
+off = false; model = core.demoModel(9500);
+presetId = 'id8_m'; ov._tick();
+assert.strictEqual(fc.replaced, 1, 'bascule M recree les layers fx');
+assert.strictEqual(ov.status().fxVariant, 'm', 'diagnostic variante M');
+assert.strictEqual(fc.layers.length, 13, 'toujours 13 layers apres bascule M');
+assert.ok(fc.layers[6].fs.indexOf('u_cur') >= 0, 'shader bande M en place');
+presetId = 'id8_road'; ov._tick();
+assert.strictEqual(fc.replaced, 2, 'retour Road recree les layers fx');
+assert.strictEqual(ov.status().fxVariant, 'road', 'diagnostic variante Road');
 off = true; ov._tick();
 assert.strictEqual(fc.vis[fc.vis.length - 1], false, 'off = cache immediat');
 assert.strictEqual(fc.hosted, null, 'off = unhost carte');

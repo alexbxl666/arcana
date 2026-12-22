@@ -93,6 +93,19 @@ var HALO_R = [[1673.6, 70], [1792.1, 280], [1606.1, 616]];
 var RPM_SEG_YELLOW = [[1717.5, 169.8], [1745, 218.5], [1739.8, 218.5], [1712.3, 169.8]];
 var RPM_SEG_RED = [[1682.8, 108.3], [1710.3, 157], [1705.1, 157], [1677.6, 108.3]];
 
+/* ID8 M 0.7.0 (maquette Perplexity validee par Alex, fragment fx_m.js
+ * audite) : memes cadre/contour/jauges/logo/musique/panneaux que le
+ * Road (moteur commun), bandes et digitaux M. Echelle gauche aux
+ * valeurs de la photo (80, pas le 90 de la maquette), positions
+ * SCALE_Y_M mesurees par Perplexity. READY de la photo remplace par
+ * le mode de conduite reel, aucun etat invente, aucun D : MANUELLE.
+ * Doit rester synchrone avec fx.js SPEED_SCALE_M/SCALE_Y_M (test). */
+var SPEED_SCALE_M = [0, 30, 60, 80, 120, 150, 210, 270, 330];
+var RPM_SCALE_M = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+var SCALE_Y_M = [598, 534.5, 471, 407.5, 344, 280.5, 221, 161.5, 102];
+var IN_M_L = [[331.5, 70], [200.5, 301], [375, 616]];
+var IN_M_R = [[1580.5, 70], [1717.5, 310.8], [1545, 616]];
+
 /* Petit tour interieur v10 : 3 polygones (ombre, bande sombre, trait clair). */
 /* 0.4.7 bas d'avant 0.4.6 : cotes droits, seule petite montee
  * centrale en deux barres courtes comme le natif (x760->830,
@@ -511,7 +524,7 @@ function drawMedia(o, model) {
 /* 0.5.8 regulateur/limiteur : pastille SET/LIM + fleche de consigne sur
  * l'echelle vitesse (ex. SET 90 -> fleche a hauteur du 90, verte si actif,
  * grise standby). Avant : pastille seule, aucune fleche. */
-function assistOps(o, model) {
+function assistOps(o, model, variant) {
     if (!model.assist || (!model.assist.cruise && !model.assist.limiter)) return;
     var on = model.assist.active || model.assist.limiter === 'active';
     var col = on ? '#2fd27a' : '#8f9db2';
@@ -522,10 +535,13 @@ function assistOps(o, model) {
     o.circle(458, 421, 7, col);
     o.text(txt, 474, 430, 22, col, { font: 'bold' });
     if (model.assist.setSpeed !== null && model.assist.setSpeed !== undefined) {
-        var ay = scaleY(clamp(model.assist.setSpeed, 0, 320), SPEED_SCALE, SPEED_Y);
-        var edge = IN_L[IN_L.length - 1][0];
-        for (var i = 0; i < IN_L.length - 1; i++) {
-            var a = IN_L[i], b = IN_L[i + 1];
+        var isM = variant === 'm';
+        var ay = isM ? scaleY(clamp(model.assist.setSpeed, 0, 330), SPEED_SCALE_M, SCALE_Y_M)
+                     : scaleY(clamp(model.assist.setSpeed, 0, 320), SPEED_SCALE, SPEED_Y);
+        var chain = isM ? IN_M_L : IN_L;
+        var edge = chain[chain.length - 1][0];
+        for (var i = 0; i < chain.length - 1; i++) {
+            var a = chain[i], b = chain[i + 1];
             if (ay >= Math.min(a[1], b[1]) && ay <= Math.max(a[1], b[1]) && b[1] !== a[1]) {
                 edge = a[0] + (b[0] - a[0]) * (ay - a[1]) / (b[1] - a[1]); break;
             }
@@ -541,10 +557,11 @@ function id8Ops(model, preset, part, fxStage) {
     if (!model || model.speedKmh === null || model.speedKmh === undefined ||
         model.rpm === null || model.rpm === undefined) return null;
     var o = draw.ops();
-    var speed = clamp(model.speedKmh, 0, 320);
+    var isM = !!(preset && preset.variant === 'm');
+    var speed = clamp(model.speedKmh, 0, isM ? 330 : 320);
     var rpmK = clamp(model.rpm / 1000, 0, 8);
-    var sy = scaleY(speed, SPEED_SCALE, SPEED_Y);
-    var ry = scaleY(rpmK, RPM_SCALE, RPM_Y);
+    var sy = isM ? scaleY(speed, SPEED_SCALE_M, SCALE_Y_M) : scaleY(speed, SPEED_SCALE, SPEED_Y);
+    var ry = isM ? scaleY(rpmK, RPM_SCALE_M, SCALE_Y_M) : scaleY(rpmK, RPM_SCALE, RPM_Y);
     var i;
 
     /* 0.5.3 volatile seul (panneaux/feu/SET/gap/shift) : ces donnees
@@ -559,7 +576,7 @@ function id8Ops(model, preset, part, fxStage) {
                    (rank[b.kind] === undefined ? 3 : rank[b.kind]);
         }).slice(0, 3);
         for (i = 0; i < vsigns.length; i++) draw.sign(o, vsigns[i], 664 + i * 78, 142, 64, preset);
-        if (!baseOnly) assistOps(o, model);
+        if (!baseOnly) assistOps(o, model, preset && preset.variant);
         if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 131, 56, preset) /* 0.6.0 feu Perplexity aime par Alex, petit propre */;
         var vMedia = !!(model.media && (model.media.title || model.media.artist));
         if (model.shift && model.shift.flash) o.text('SHIFT', vMedia && model.gap ? 1030 : 960, vMedia ? 580 : 562, vMedia ? 34 : 40, '#e22739', { align: 'center', font: 'bold' });
@@ -623,8 +640,23 @@ function id8Ops(model, preset, part, fxStage) {
 
     /* bandes : degrade fonce au-dessus, clair/vif en dessous de la valeur */
     /* 0.5.0 fx : bandes en effect uniforms, pas en image */
-    if (!stat && !fxStage && (!dyn || dynL)) bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);
-    if (!stat && !fxStage && (!dyn || dynR)) bandFill(o, OUT_RT, IN_R, ry, ['#360a13', '#480d19'], ['#f12a40', '#e01530'], OUT_R);
+    if (isM) {
+        /* Bande M : fond sombre plein en tuile statique (le shader
+         * BAND_FS_M ne dessine que le remplissage sous le curseur),
+         * rainure incluse. Repli image fxStage 0 : remplissage vif
+         * sous la valeur par-dessus le fond sombre. */
+        if (!dyn) {
+            bandFill(o, OUT_L, IN_M_L, 617, ['#0a1c33', '#0d2748'], ['#0a1c33', '#0d2748']);
+            bandFill(o, OUT_R, IN_M_R, 617, ['#2b0d12', '#3d1016'], ['#2b0d12', '#3d1016']);
+            strokePath(o, [[249.5, 70], [131, 280], [317, 616]], 4, '#1d4f8f8c', false);
+            strokePath(o, [[1663, 70], [1781.5, 280], [1595.5, 616]], 2.4, '#5e141499', false);
+        }
+        if (!stat && !fxStage && (!dyn || dynL)) bandFill(o, OUT_L, IN_M_L, sy, ['#0a1c33', '#0d2748'], ['#7ad2f6', '#366fbc']);
+        if (!stat && !fxStage && (!dyn || dynR)) bandFill(o, OUT_R, IN_M_R, ry, ['#2b0d12', '#3d1016'], ['#f2554c', '#902323']);
+    } else {
+        if (!stat && !fxStage && (!dyn || dynL)) bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);
+        if (!stat && !fxStage && (!dyn || dynR)) bandFill(o, OUT_RT, IN_R, ry, ['#360a13', '#480d19'], ['#f12a40', '#e01530'], OUT_R);
+    }
 
     /* cadre + petit tour interieur bleu lumineux sur tout le tour
      * (v14 : meme bleu et meme epaisseur a droite et en bas, liseré
@@ -659,50 +691,73 @@ function id8Ops(model, preset, part, fxStage) {
 
     /* segments regime v14 / original : jaune 6-7, rouge 7-8, le long
      * de la barre rouge exterieure, toujours visibles */
-    o.poly(RPM_SEG_YELLOW, '#e8d64c');
-    o.poly(RPM_SEG_RED, '#ff2b40');
+    if (isM) {
+        /* jaune 6-7 / rouge 7-8 aux hauteurs M (221/161,5/102) */
+        strokeSeg(o, [chainX(HALO_R, 221), 221], [chainX(HALO_R, 161.5), 161.5], 5, '#e8d64c', 0);
+        strokeSeg(o, [chainX(HALO_R, 161.5), 161.5], [chainX(HALO_R, 102), 102], 5, '#ff2b40', 0);
+    } else {
+        o.poly(RPM_SEG_YELLOW, '#e8d64c');
+        o.poly(RPM_SEG_RED, '#ff2b40');
+    }
 
     }
     /* graduations + trait blanc a la hauteur exacte de la valeur */
-    for (i = 0; i < SPEED_SCALE.length; i++) {
+    var sScale = isM ? SPEED_SCALE_M : SPEED_SCALE, sY = isM ? SCALE_Y_M : SPEED_Y;
+    var rScale = isM ? RPM_SCALE_M : RPM_SCALE, rY = isM ? SCALE_Y_M : RPM_Y;
+    for (i = 0; i < sScale.length; i++) {
         if (dyn && !dynL) break;
-        if (dyn && (fxStage || SPEED_Y[i] < sy)) continue;
-        strokeSeg(o, [SPEED_TICKS[i][0], SPEED_Y[i]], [SPEED_TICKS[i][1], SPEED_Y[i]], 3,
+        if (dyn && (fxStage || sY[i] < sy)) continue;
+        if (isM) strokeSeg(o, [chainX(OUT_L, sY[i]) + 16, sY[i]], [chainX(OUT_L, sY[i]) + 27, sY[i]], 3,
+                  stat ? '#4aa6ee' : sY[i] >= sy ? '#0d4f8c' : '#4aa6ee');
+        else strokeSeg(o, [SPEED_TICKS[i][0], SPEED_Y[i]], [SPEED_TICKS[i][1], SPEED_Y[i]], 3,
                   stat ? '#4aa6ee' : SPEED_Y[i] >= sy ? '#0d4f8c' : '#4aa6ee');
     }
-    for (i = 0; i < RPM_SCALE.length; i++) {
+    for (i = 0; i < rScale.length; i++) {
         if (dyn && !dynR) break;
-        if (dyn && (fxStage || RPM_Y[i] < ry)) continue;
-        strokeSeg(o, [RPM_TICKS[i][0], RPM_Y[i]], [RPM_TICKS[i][1], RPM_Y[i]], 3,
+        if (dyn && (fxStage || rY[i] < ry)) continue;
+        if (isM) strokeSeg(o, [chainX(OUT_R, rY[i]) - 27, rY[i]], [chainX(OUT_R, rY[i]) - 16, rY[i]], 3,
+                  stat ? '#e0475a' : rY[i] >= ry ? '#ffd5da' : '#e0475a');
+        else strokeSeg(o, [RPM_TICKS[i][0], RPM_Y[i]], [RPM_TICKS[i][1], RPM_Y[i]], 3,
                   stat ? '#e0475a' : RPM_Y[i] >= ry ? '#ffd5da' : '#e0475a');
     }
-    if (!stat && !fxStage && (!dyn || dynL)) strokeSeg(o, [chainX(OUT_L, sy), sy], [chainX(IN_L, sy), sy], 4, '#ffffff');
-    if (!stat && !fxStage && (!dyn || dynR)) strokeSeg(o, [chainX(OUT_R, ry), ry], [chainX(IN_R, ry), ry], 4, '#ffffff');
+    if (!stat && !fxStage && (!dyn || dynL)) strokeSeg(o, [chainX(OUT_L, sy), sy], [chainX(isM ? IN_M_L : IN_L, sy), sy], 4, '#ffffff');
+    if (!stat && !fxStage && (!dyn || dynR)) strokeSeg(o, [chainX(OUT_R, ry), ry], [chainX(isM ? IN_M_R : IN_R, ry), ry], 4, '#ffffff');
 
     /* echelles en chiffres vectoriels, valeur proche en blanc vif */
-    var nearS = nearestIndex(speed, SPEED_SCALE), nearR = nearestIndex(rpmK, RPM_SCALE);
+    var nearS = nearestIndex(speed, sScale), nearR = nearestIndex(rpmK, rScale);
     var scaleGlyph = { ratio: 1.05, sw: 0.2, gap: 0.14 };
-    for (i = 0; i < SPEED_SCALE.length; i++) {
+    for (i = 0; i < sScale.length; i++) {
         if (dyn && (!dynL || i !== nearS)) continue;
-        glyphText(o, String(SPEED_SCALE[i]), SPEED_LABEL_X[i], SPEED_Y[i] - 10.875, 21.75,
+        glyphText(o, String(sScale[i]), isM ? chainX(OUT_L, sY[i]) - 16 : SPEED_LABEL_X[i], sY[i] - 10.875, 21.75,
                   !stat && i === nearS ? '#ffffff' : '#8e9db3',
                   { align: 'right', ratio: 1.05, sw: 0.2, gap: 0.14 });
     }
-    for (i = 0; i < RPM_SCALE.length; i++) {
+    for (i = 0; i < rScale.length; i++) {
         if (dyn && (!dynR || i !== nearR)) continue;
-        glyphText(o, String(RPM_SCALE[i]), RPM_LABEL_X[i], RPM_Y[i] - 10.875, 21.75,
+        glyphText(o, String(rScale[i]), isM ? chainX(OUT_R, rY[i]) + 16 : RPM_LABEL_X[i], rY[i] - 10.875, 21.75,
                   !stat && i === nearR ? '#ffffff' : '#b08e96', scaleGlyph);
     }
     if (!dyn) o.text('km/h', 252, 62, 18, '#8aa3c4');
     if (!dyn) o.text('1/min x 1000', 1668, 62, 18, '#c7a1a8', { align: 'right' });
 
     /* digitaux manuelle : aucun rapport D invente, jamais */
-    if (!stat && !(fxStage >= 2) && (!dyn || dynL)) glyphText(o, String(Math.round(speed)), 556, 272, 76, '#ffffff',
-              { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
-    if (!dyn) o.text('km/h', 556, 386, 17, '#8f9db2', { align: 'right' });
-    if (!stat && !(fxStage >= 2) && (!dyn || dynR)) glyphText(o, rpmK.toFixed(1).replace('.', ','), 1556, 272, 76, '#ffffff',
-              { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
-    if (!dyn) o.text('MANUELLE', 1552, 386, 26, '#8f9db2', { align: 'right', spacing: 1 });
+    if (isM) {
+        /* digitaux M (fx stage2 : segments Perplexity) ; repli image
+         * aux memes ancres 569/1491, top 277,6, h 63,5 */
+        if (!stat && !(fxStage >= 2) && (!dyn || dynL)) glyphText(o, String(Math.round(speed)), 569, 277.6, 63.5, '#ffffff',
+                  { align: 'right', ratio: 1.2, sw: 0.2, gap: 0.165 });
+        if (!dyn) o.text('km/h', 569, 372, 17, '#8f9db2', { align: 'right' });
+        if (!stat && !(fxStage >= 2) && (!dyn || dynR)) glyphText(o, rpmK.toFixed(1).replace('.', ','), 1491, 277.6, 63.5, '#ffffff',
+                  { align: 'center', ratio: 1.2, sw: 0.2, gap: 0.14 });
+        if (!dyn) o.text('MANUELLE', 1491, 372, 26, '#8f9db2', { align: 'center', spacing: 1 });
+    } else {
+        if (!stat && !(fxStage >= 2) && (!dyn || dynL)) glyphText(o, String(Math.round(speed)), 556, 272, 76, '#ffffff',
+                  { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
+        if (!dyn) o.text('km/h', 556, 386, 17, '#8f9db2', { align: 'right' });
+        if (!stat && !(fxStage >= 2) && (!dyn || dynR)) glyphText(o, rpmK.toFixed(1).replace('.', ','), 1556, 272, 76, '#ffffff',
+                  { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
+        if (!dyn) o.text('MANUELLE', 1552, 386, 26, '#8f9db2', { align: 'right', spacing: 1 });
+    }
     if (!dyn) o.text(model.mode || 'COMFORT', 1560, 132, 26,
            model.mode === 'SPORT' ? '#ff5a6a' : model.mode === 'ECO PRO' ? '#4ac8ee' : '#8f9db2',
            { align: 'right', spacing: 2 });
@@ -734,7 +789,7 @@ function id8Ops(model, preset, part, fxStage) {
     /* Regulateur / limiteur SET (signaux reels, core.decodeAssist) :
      * pastille discrete sous le digital vitesse, verte si actif,
      * grise en standby/override, consigne seulement si recue. */
-    if (!baseOnly) assistOps(o, model);
+    if (!baseOnly) assistOps(o, model, preset && preset.variant);
     if (stat || (!dyn && !stat)) drawMedia(o, model);
     if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 131, 56, preset) /* 0.6.0 feu Perplexity aime par Alex, petit propre */;
     var hasMedia = !!(model.media && (model.media.title || model.media.artist));
@@ -768,5 +823,7 @@ module.exports = {
     OUT_LT: OUT_LT, OUT_RT: OUT_RT, BAR_L: BAR_L, BAR_R: BAR_R,
     HALO_L: HALO_L, HALO_R: HALO_R,
     RPM_SEG_YELLOW: RPM_SEG_YELLOW, RPM_SEG_RED: RPM_SEG_RED,
-    parisHHMM: parisHHMM, DESIGNS: [{ id: 'id8_road', variant: 'road' }, { id: 'id8_m', variant: 'm', planned: true }]
+    parisHHMM: parisHHMM, SPEED_SCALE_M: SPEED_SCALE_M, RPM_SCALE_M: RPM_SCALE_M, SCALE_Y_M: SCALE_Y_M,
+    IN_M_L: IN_M_L, IN_M_R: IN_M_R,
+    DESIGNS: [{ id: 'id8_road', variant: 'road' }, { id: 'id8_m', variant: 'm' }]
 };

@@ -343,6 +343,11 @@ function startOverlay(opts) {
 
     /* Backdrop content exclusive+contend d'abord (ancre : carte juste
      * au-dessus), tuiles content au-dessus de la carte. Refs 1..7. */
+    /* 0.7.0 variante fx courante (Road/M) : layers crees pour le
+     * preset actif au demarrage, recrees au changement de design. */
+    var fxVariant = (opts.getPreset && opts.getPreset() &&
+                     opts.getPreset().variant === 'm') ? 'm' : 'road';
+    function fxLayerOpts(variant) { return fx.layersFor(fxStage, variant); }
     var layerOpts = [{ target: 'panel', kind: 'effect', x: 0, y: 0,
                        w: 1920, h: 640, klass: 'content', z: 0,
                        exclusive: 1, contend: 1, othersFps: 15, fs: MASK_FS }]
@@ -354,7 +359,7 @@ function startOverlay(opts) {
         .concat([{ target: 'panel', kind: 'effect', x: 0, y: 636,
                    w: 1920, h: 84, klass: 'content', z: 20,
                    fs: STRIP_MASK_FS }])
-        .concat(fx.layers(fxStage)); /* refs 7..13, z14-16 sous strip */
+        .concat(fxLayerOpts(fxVariant)); /* refs 7..13, z14-16 sous strip */
         /* 0.4.8 masque strip 0.4.5 restaure : ligne/panneau/voiture
          * natifs masques, autonomie/heure/ceinture/rue/N/temperature
          * seuls visibles, infos dessous pas toutes reexposees. */
@@ -412,8 +417,20 @@ function startOverlay(opts) {
              * signature (range/temp/rue/litres refaisaient le fond). */
             var useFx = fxStage > 0 && preset.kind === 'id8' &&
                 typeof client.uniform === 'function' && speedInt !== null && rpmBand !== null;
+            /* Changement Road<->M : shaders fx differents, recreer les
+             * 7 layers fx (refs 7..13) avant tout uniform. Changement
+             * de design bloque en roulant cote main, donc garé. Sans
+             * replaceFrom (ancien client) : repli image fxStage 0. */
+            var wantVariant = preset.variant === 'm' ? 'm' : 'road';
+            if (useFx && wantVariant !== fxVariant) {
+                if (client.replaceFrom) {
+                    client.replaceFrom(7, fxLayerOpts(wantVariant), shown);
+                    fxVariant = wantVariant; fxLast = {};
+                    staticSig = null; volatileSig = null; lastSignature = null;
+                } else { fxStage = 0; useFx = false; if (client.removeFrom) client.removeFrom(7); }
+            }
             if (useFx) {
-                fx.uniforms(dispSpeed, dispRpm, fxStage, digSpeed, digRpm) /* 0.6.0 bandes interpolees tick16, chiffres reels */.forEach(function (u) {
+                fx.uniformsFor(dispSpeed, dispRpm, fxStage, digSpeed, digRpm, fxVariant) /* 0.6.0 bandes interpolees tick16, chiffres reels */.forEach(function (u) {
                     var key = u[0] + u[1], val = u[2].join(' ');
                     if (fxLast[key] === val) return;
                     if (client.uniform(7 + u[0], u[1], u[2], u[3])) {
@@ -621,7 +638,7 @@ function startOverlay(opts) {
                 targets: cs.hello && cs.hello.targets || null,
                 backend: cs.hello && cs.hello.backend || null,
                 framesSent: framesSent,
-                fxStage: fxStage, fxSent: fxSent,
+                fxStage: fxStage, fxSent: fxSent, fxVariant: fxVariant,
                 lastFxAgeMs: lastFxAt ? Math.max(0, now() - lastFxAt) : null,
                 tickMaxMs: tickMaxMs, lagMaxMs: lagMaxMs, staticRedraws: staticRedraws,
                 fullResends: fullResends, rssMaxMB: rssMaxMB,

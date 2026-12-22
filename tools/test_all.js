@@ -162,7 +162,7 @@ eq(core.canApply('id8_road', null, presets.OFF_ID).ok, false, 'vitesse inconnue 
 eq(core.canApply('id8_road', 0, presets.OFF_ID).ok, true, 'a l\'arret ok');
 
 /* ---- presets ---- */
-eq(presets.PRESETS.length, 1, 'galerie propre : ID8 Road seul (35 rejetes retires)');
+eq(presets.PRESETS.length, 2, 'galerie propre : ID8 Road + ID8 M (0.7.0)');
 var ids = {};
 presets.PRESETS.forEach(function (p) {
     ok(!ids[p.id], 'id unique ' + p.id); ids[p.id] = true;
@@ -172,7 +172,7 @@ presets.PRESETS.forEach(function (p) {
     ok(p.palette && p.palette.accent, 'palette ' + p.id);
 });
 eq(presets.DEFAULT_ID, 'id8_road', 'defaut = ID8 Road');
-ok(id8.DESIGNS.some(function (d) { return d.id === 'id8_m' && d.planned; }), 'structure prete ID8 M');
+ok(id8.DESIGNS.some(function (d) { return d.id === 'id8_m' && d.variant === 'm' && !d.planned; }), 'ID8 M code, plus planned (0.7.0)');
 
 /* chaque preset dessine, dans la zone autorisee uniquement */
 presets.PRESETS.forEach(function (p) {
@@ -493,7 +493,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.6.1', 'version app.json 0.6.1');
+eq(appJson.version, '0.7.0', 'version app.json 0.7.0');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -510,7 +510,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.6.1'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.7.0'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -579,6 +579,35 @@ ok(fx.uniforms(0, 4000, 2).length <= 31 && JSON.stringify(fx.uniforms(0, 4000, 2
 ok(fx.digitSegments('888', 556, 272, {x:312,y:264}).every(function(a){return a.length<=10;}), 'fx segments chiffres <=10');
 ok(overlay.TICK_MS === 16, 'tick fx 16 ms interpolation regime (0.5.9)');
 ok(fx.BAND_FS.indexOf('smoothstep(u_cut - 11.0, u_cut + 11.0, y)') >= 0, 'fade bande regime 22 px, pas de marche (0.5.1)');
+/* 0.7.0 ID8 M manuelle, fragment Perplexity fx_m.js audite */
+ok(fx.layersFor(2, 'm').length === 7 && fx.layersFor(2, 'road').length === 7 &&
+   fx.layersFor(2, 'm')[0].fs === fx.BAND_FS_M && fx.layersFor(2, 'road')[0].fs === fx.BAND_FS,
+   'fx M : 7 layers, shader M, Road inchange');
+eq(JSON.stringify(fx.SPEED_SCALE_M), JSON.stringify(id8.SPEED_SCALE_M), 'echelle M fx=id8 synchrone');
+eq(JSON.stringify(fx.SCALE_Y_M), JSON.stringify(id8.SCALE_Y_M), 'positions M fx=id8 synchrones');
+ok(fx.SPEED_SCALE_M.indexOf(80) >= 0 && fx.SPEED_SCALE_M.indexOf(90) < 0 &&
+   fx.SPEED_SCALE_M[8] === 330, 'echelle M photo 80/330, pas 90 maquette');
+eq(id8.scaleY(80, id8.SPEED_SCALE_M, id8.SCALE_Y_M), 407.5, 'trait M 80 pile sur 80');
+eq(id8.scaleY(4, id8.RPM_SCALE_M, id8.SCALE_Y_M), 344, 'trait M regime 4,0 pile sur 4');
+var mUni = fx.uniformsFor(132, 4000, 2, 132, 4000, 'm');
+ok(mUni.filter(function (u) { return u[1] === 'u_cut'; }).length === 2, 'uniforms M : 2 cuts bandes');
+ok(fx.digitSegmentsM('888', 569, 277.6, {x:312,y:272}, 0.165, 'right')
+     .every(function (a) { return a.length <= 10; }), 'segments chiffres M <=10 (shader DIGIT_FS)');
+ok(fx.digitSegmentsM('4,0', 1491, 277.6, {x:1390,y:272}, 0.14, 'center')
+     .reduce(function (n, a) { return n + a.length; }, 0) <= 20, 'segments 4,0 M dans 2 layers');
+var mOps = draw.overlayOps(Object.assign({}, photoModel, { speedKmh: 132, rpm: 4000 }),
+                           presets.byId('id8_m'));
+var mTexts = mOps.filter(function (op) { return op.k === 'text'; });
+ok(mTexts.some(function (op) { return op.s === 'MANUELLE' && op.x === 1491; }), 'M manuelle centree, aucun D');
+ok(!mTexts.some(function (op) { return /^D[0-9]$/.test(op.s) || op.s === 'READY' || op.s === 'XTRABOOST'; }),
+   'M aucun D/READY/XTRABOOST invente');
+ok(mTexts.some(function (op) { return op.s === 'COMFORT'; }), 'M mode conduite reel a la place de READY');
+var mStatic = draw.overlayOps(photoModel, presets.byId('id8_m'), 'static-base', 2);
+ok(mStatic.length > 500, 'M fond statique complet (bandes sombres en tuile)');
+var mDyn = draw.overlayOps(photoModel, presets.byId('id8_m'), 'dynamic', 0);
+ok(mDyn.length > 0 && mDyn.length < 400, 'M repli image dynamique borne si fx refuse');
+ok(presets.byId('id8_m').variant === 'm' && presets.byId('id8_road').variant === 'road',
+   'presets Road/M meme kind id8, variantes distinctes');
 ok(overlay.STRIP_MASK_FS.indexOf('0.45') < 0 && overlay.MASK_FS.indexOf('riseY') >= 0, 'plus de voile grise, montee centrale restauree (0.5.3)');
 var mediaTitleOp = mediaOps.filter(function (op) { return op.k === 'text' && op.s === 'Titre'; })[0];
 var mediaArtistOp = mediaOps.filter(function (op) { return op.k === 'text' && op.s === 'CHANTEUR'; })[0];

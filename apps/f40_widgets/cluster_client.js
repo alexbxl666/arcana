@@ -389,6 +389,22 @@ ClusterClient.prototype.removeFrom = function (ref) {
     });
     this.layers = this.layers.slice(0, ref - 1);
 };
+/* 0.7.0 changement de design Road<->M (garé uniquement, bloque en
+ * roulant cote main) : les shaders fx different, on drop puis recree
+ * les layers a partir de ref, memes refs. Si le service refuse, le
+ * handler overlay retombe en fxStage 0 (image), compteur garde. */
+ClusterClient.prototype.replaceFrom = function (ref, list, visibleDesired) {
+    var self = this;
+    this.layers.slice(ref - 1).forEach(function (l) {
+        if (self.ready && !l.failed) self._send(jsonMessage({ op: 'drop', ref: l.ref }));
+    });
+    this.layers = this.layers.slice(0, ref - 1).concat(list.map(function (opts, i) {
+        return { ref: ref + i, opts: opts, visible: false,
+                 visibleDesired: !!visibleDesired, failed: false };
+    }));
+    this.layer = this.layers[0] || null;
+    if (this.ready) this.layers.slice(ref - 1).forEach(function (l) { self._makeLayer(l); });
+};
 ClusterClient.prototype.setVisible = function (visible) {
     var self = this;
     this.layers.forEach(function (l) {
