@@ -1,0 +1,274 @@
+'use strict';
+/**
+ * F40 Widgets - galerie de designs sur l'ecran central + widgets compteur.
+ * Lecture seule : aucun signal n'est ecrit, aucun VIN lu, aucun reseau.
+ * Changement de design bloque en roulant (sauf retour BMW/off), demo
+ * uniquement garee et etiquetee, overlay fail-safe (overlay.js).
+ */
+var fs = require('fs');
+var path = require('path');
+var mgu = require('./kit/mgu');
+var core = require('./core');
+var draw = require('./draw');
+var presets = require('./presets');
+var screens = require('./screens');
+var startOverlay = require('./overlay').startOverlay;
+
+var VERSION = '0.1.0';
+
+mgu.run({
+    async start(ctx) {
+        var settings = ctx.settings, log = ctx.log;
+        var stateFile = path.join(ctx.dataDir, 'f40-widgets.json');
+        var saved = {};
+        try { saved = JSON.parse(fs.readFileSync(stateFile, 'utf8')) || {}; } catch (e) { saved = {}; }
+        var favourites = Array.isArray(saved.favourites) ? saved.favourites : [];
+        function persist() {
+            try {
+                fs.writeFileSync(stateFile, JSON.stringify({
+                    favourites: favourites,
+                    learnedLight: state.learner.learned()
+                }));
+            } catch (e) { log.warn('sauvegarde etat : ' + e); }
+        }
+        var state = core.createState({ learnedLight: saved.learnedLight });
+
+        /* ---------- signaux : champs (watch) et broadcasts (proxy+on) ---------- */
+        function watch(iface, handlers, label, opts) {
+            state.setSub(label, 'en cours');
+            return ctx.signals.watch(iface, '1', handlers, log, opts || {})
+                .then(function (s) {
+                    state.setSub(label, s.error ? 'refuse : ' + s.error : 'abonne');
+                    if (s.error) log.warn(label + ' : ' + s.error);
+                    return s;
+                })
+                .catch(function (e) { state.setSub(label, 'refuse : ' + e); });
+        }
+        function broadcast(iface, members, label) {
+            state.setSub(label, 'en cours');
+            return ctx.signals.proxy(iface, '1').then(function (p) {
+                if (ctx.signals.onAvailable) {
+                    ctx.signals.onAvailable(p, function (on) {
+                        state.setSub(label, on ? 'fournisseur present' : 'fournisseur absent');
+                    }).catch(function () {});
+                }
+                var chain = Promise.resolve();
+                var ok = 0;
+                members.forEach(function (m) {
+                    chain = chain.then(function () {
+                        return ctx.signals.on(p, m.name, function (v) {
+                            state.feed(m.key, v, Date.now());
+                        }, log).then(function () { ok++; })
+                        .catch(function (e) { log.warn(label + '.' + m.name + ' : ' + e); });
+                    });
+                });
+                return chain.then(function () {
+                    state.setSub(label, ok === members.length ? 'abonne'
+                        : ok ? 'partiel ' + ok + '/' + members.length : 'refuse');
+                });
+            }).catch(function (e) {
+                state.setSub(label, 'absent/refuse : ' + String(e && e.message || e).slice(0, 90));
+                log.warn(label + ' : ' + e);
+            });
+        }
+
+        watch('de.bmw.infotainment.vehicle.Vehicle2', {
+            statusCarSpeed2: function (v) { state.feed('speed', v, Date.now()); }
+        }, 'vitesse', { pollMs: 2000 });
+        watch('de.bmw.infotainment.vehicle.CDS', {
+            statusEngineSpeed2: function (v) { state.feed('rpm', v, Date.now()); }
+        }, 'regime', { pollMs: 1000 });
+        watch('de.bmw.dass.GapVehicleAhead', {
+            GapVehicleDrivingAhead: function (v) { state.feed('gapCoarse', v, Date.now()); },
+            DataFrontVehicle: function (v) { state.feed('gapFine', v, Date.now()); }
+        }, 'voiture devant');
+        watch('de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl', {
+            displayForesight: function (v) { state.feed('foresight', v, Date.now()); }
+        }, 'feu BMW');
+        broadcast('de.bmw.environmentalmodel.SignRecognitionFrontCamera',
+            [{ name: 'TrafficSignRecognitionFrontCamera', key: 'signs' }], 'panneaux camera');
+        broadcast('de.bmw.dass.TrafficSignRecognition',
+            [{ name: 'TrafficSignRecognition', key: 'fused' }], 'fusion limitation');
+        broadcast('de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy',
+            [{ name: 'RecognitionTrafficLightCamera', key: 'lightCam' }], 'feu camera');
+        broadcast('de.bmw.environmentalmodel.LaneBoundaries',
+            [{ name: 'LaneBoundaries', key: 'lane' }], 'voie');
+        /* etat voiture : laisser dormir la voiture verrouillee (kit awake) */
+        var awake = null;
+        try {
+            awake = require('./kit/awake').watch(ctx, log, {
+                sample: function () {
+                    var m = state.model(Date.now(), {});
+                    return { speed: m.speedKmh, rpm: m.rpm };
+                }
+            });
+        } catch (e) { log.warn('awake indisponible : ' + e); }
+
+        /* ---------- reglages -> modele ---------- */
+        function modelSettings() {
+            return {
+                showSigns: settings.get('signs') !== 'off',
+                showLight: settings.get('light') !== 'off',
+                lightCodes: settings.get('lightCodes') || 'auto',
+                showLane: settings.get('lane') !== 'off',
+                showGap: settings.get('gap') !== 'off',
+                showShift: settings.get('shift') !== 'off',
+                shiftRpm: settings.get('shiftRpm')
+            };
+        }
+        function activeId() {
+            return settings.get('show') === 'off' ? presets.OFF_ID
+                : (presets.byId(settings.get('preset')) ? settings.get('preset') : presets.DEFAULT_ID);
+        }
+        function demoOn(model) {
+            return settings.get('demo') === 'on' && !model.moving &&
+                model.speedKmh !== null && model.speedKmh <= core.MOVING_KMH;
+        }
+        function currentModel() {
+            var model = state.model(Date.now(), modelSettings());
+            if (demoOn(model)) return core.demoModel(Date.now());
+            if (settings.get('demo') === 'on' && model.moving) {
+                settings.set('demo', 'off');   // la demo ne survit jamais au depart
+                log.info('demo coupee : voiture en mouvement');
+            }
+            return model;
+        }
+
+        var overlay = startOverlay({
+            log: log,
+            getModel: currentModel,
+            getPreset: function () { return presets.byId(activeId()); },
+            isOff: function () {
+                return activeId() === presets.OFF_ID || (awake && awake.parked());
+            }
+        });
+
+        /* ---------- galerie / diagnostic ---------- */
+        var view = { mode: 'gallery', page: 0, selectedId: activeId(), message: '' };
+        function items() { return screens.galleryList(favourites); }
+        function select(id) {
+            view.selectedId = id;
+            var list = items();
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].id === id) view.page = Math.floor(i / screens.PER_PAGE);
+            }
+        }
+        function apply(id) {
+            var model = state.model(Date.now(), modelSettings());
+            var gate = core.canApply(id, model.speedKmh, presets.OFF_ID);
+            if (!gate.ok) {
+                view.message = 'Bloque : ' + gate.why + '.';
+                log.info('changement refuse : ' + gate.why);
+                return false;
+            }
+            if (id === presets.OFF_ID) settings.set('show', 'off');
+            else { settings.set('preset', id); settings.set('show', 'on'); }
+            view.message = 'Applique : ' + screens.nameOf(id) + ' — regarde le compteur.';
+            log.info('design applique : ' + id);
+            return true;
+        }
+        ctx.ui.onClick('BTN_APPLY', function () {
+            if (view.mode === 'diag') { view.mode = 'gallery'; return; }
+            apply(view.selectedId);
+        });
+        ctx.ui.onClick('BTN_NEXT', function () {
+            var list = items();
+            var idx = 0;
+            for (var i = 0; i < list.length; i++) if (list[i].id === view.selectedId) idx = i;
+            select(list[(idx + 1) % list.length].id);
+            view.message = '';
+        });
+        ctx.ui.onClick('BTN_DIAG', function () {
+            view.mode = view.mode === 'diag' ? 'gallery' : 'diag';
+        });
+        if (ctx.onTap) {
+            ctx.onTap(function (x, y) {
+                if (view.mode !== 'gallery') return;
+                var list = items();
+                for (var i = 0; i < screens.PER_PAGE; i++) {
+                    var r = screens.cardRect(i);
+                    if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
+                        var item = list[view.page * screens.PER_PAGE + i];
+                        if (!item) return;
+                        if (x > r.x + r.w - 72 && y < r.y + 72) { toggleFavourite(item.id); return; }
+                        if (view.selectedId === item.id) apply(item.id);  // 2e touche = appliquer
+                        else { select(item.id); view.message = item.name + ' selectionne — touche encore ou « Appliquer ».'; }
+                        return;
+                    }
+                }
+            });
+        }
+        /* favori : touche le coin haut-droit (etoile) d'une carte. */
+        function toggleFavourite(id) {
+            if (id === presets.OFF_ID) return;
+            var i = favourites.indexOf(id);
+            if (i >= 0) favourites.splice(i, 1); else favourites.unshift(id);
+            persist();
+            view.message = (i >= 0 ? 'Retire des favoris : ' : 'Favori ajoute : ') + screens.nameOf(id);
+        }
+        /* Reglages modifies en roulant : on refuse tout sauf off/demo off. */
+        var lastSettings = {};
+        ['preset', 'signs', 'light', 'lightCodes', 'lane', 'gap', 'shift', 'shiftRpm']
+            .forEach(function (k) { lastSettings[k] = settings.get(k); });
+        settings.onChange(function (k, v) {
+            if (lastSettings[k] === undefined) return;
+            var model = state.model(Date.now(), modelSettings());
+            if (model.moving && v !== lastSettings[k]) {
+                log.warn('reglage ' + k + ' refuse en roulant');
+                settings.set(k, lastSettings[k]);
+                view.message = 'Reglages bloques en roulant.';
+                return;
+            }
+            lastSettings[k] = v;
+            if (k === 'preset') select(v);
+        });
+
+        /* statut Waze on cluster, pour le diagnostic (lecture seule) */
+        function wazeStatus() {
+            try {
+                var s = JSON.parse(fs.readFileSync('/run/waze-on-cluster/status.json', 'utf8'));
+                return 'etat ' + (s.state || '?') + ' · cible ' + (s.target || '?') +
+                    (s.hud_state ? ' · hud ' + s.hud_state : '');
+            } catch (e) { return 'status.json absent (Maps on cluster pas en cours ?)'; }
+        }
+
+        var lastPersistCheck = 0;
+        ctx.loop('MAIN', 6, function () {
+            var now = Date.now();
+            if (now - lastPersistCheck > 5000) {
+                lastPersistCheck = now;
+                if (state.learner.takeDirty()) { persist(); log.info('codes feu appris sauvegardes'); }
+            }
+            var cv = ctx.canvas(screens.W, screens.H);
+            var list;
+            if (view.mode === 'diag') {
+                list = screens.diagOps({
+                    version: 'v' + VERSION,
+                    presetName: screens.nameOf(activeId()),
+                    model: state.model(now, modelSettings()),
+                    diag: state.diag(now),
+                    overlay: overlay.status(),
+                    waze: wazeStatus(),
+                    settingsLine: 'show=' + settings.get('show') + ' preset=' + settings.get('preset') +
+                        ' demo=' + settings.get('demo') + ' feu=' + settings.get('lightCodes') +
+                        ' shift=' + settings.get('shiftRpm') + ' tr/min'
+                });
+            } else {
+                var model = state.model(now, modelSettings());
+                list = screens.galleryOps({
+                    items: items(), page: view.page, selectedId: view.selectedId,
+                    activeId: activeId(), favourites: favourites,
+                    moving: model.moving, speedKmh: model.speedKmh,
+                    message: view.message, demoOn: demoOn(model)
+                }, core.demoModel(now));
+            }
+            draw.replayKit(cv, list, 0, 0);
+            return ctx.ui.image('MAIN_GFX', cv);
+        });
+
+        if (ctx.app && ctx.app.on) {
+            ctx.app.on('shutdown', function () { overlay.stop(); persist(); });
+        }
+        log.info('F40 Widgets ' + VERSION + ' demarre, design ' + activeId());
+    }
+});

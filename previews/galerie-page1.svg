@@ -1,0 +1,420 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520">
+<rect width="1600" height="520" fill="#0b0f16"/>
+<rect x="0" y="0" width="1600" height="520" fill="#0b0f16" fill-opacity="1"/>
+<text x="28" y="52" font-size="40" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#f2f5f9" fill-opacity="1">Designs compteur F40</text>
+<text x="1572" y="52" font-size="28" font-family="sans-serif" font-weight="400" text-anchor="end" fill="#9fb0c3" fill-opacity="1">Page 1/5  ·  actif : B complet — M + Waze grand</text>
+<rect x="28" y="86" width="376" height="184" rx="16" fill="#121926" fill-opacity="1"/>
+<rect x="28" y="86" width="376" height="184" rx="16" fill="none" stroke="#5a6572" stroke-opacity="0.600" stroke-width="2"/>
+<rect x="42" y="98" width="348" height="104" rx="8.32" fill="#05070a" fill-opacity="1"/>
+<path d="M 107.8 207.1 A 58.3625 58.3625 0 0 1 107.8 92.9 L 108.6 96.8 A 54.375 54.375 0 0 0 108.6 203.2 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 324.2 92.9 A 58.3625 58.3625 0 0 1 324.2 207.1 L 323.4 203.2 A 54.375 54.375 0 0 0 323.4 96.8 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 107.8 207.1 A 58.3625 58.3625 0 0 1 61.8 155.1 L 65.8 154.7 A 54.375 54.375 0 0 0 108.6 203.2 Z" fill="#e8edf4" fill-opacity="1"/>
+<path d="M 370.2 155.1 A 58.3625 58.3625 0 0 1 324.2 207.1 L 323.4 203.2 A 54.375 54.375 0 0 0 366.2 154.7 Z" fill="#e8edf4" fill-opacity="1"/>
+<text x="143.5" y="115.33333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">330</text>
+<text x="136.25" y="178.88888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="283.0625" y="115.33333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">8</text>
+<text x="295.75" y="178.88888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="119.9375" y="154.33333333333331" font-size="12" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">50</text>
+<text x="216" y="114.17777777777778" font-size="11" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#4da3ff" fill-opacity="1">M</text>
+<polygon points="168.9,122.6 263.1,122.6 283.1,180.3 148.9,180.3" fill="#16283d" fill-opacity="1"/>
+<line x1="168.875" y1="176" x2="216" y2="141.33333333333331" stroke="#3d6ea5" stroke-opacity="1" stroke-width="2.9" stroke-linecap="round"/>
+<line x1="216" y1="141.33333333333331" x2="263.125" y2="128.33333333333334" stroke="#3d6ea5" stroke-opacity="1" stroke-width="2.9" stroke-linecap="round"/>
+<text x="216" y="154.33333333333331" font-size="11" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#bcd6f2" fill-opacity="1">Waze</text>
+<rect x="42" y="191.6" width="348" height="10.400000000000006" fill="#0a0d12" fill-opacity="1"/>
+<circle cx="127.1875" cy="196.51111111111112" r="3.08125" fill="#e22739" fill-opacity="1"/>
+<text x="277.625" y="198.24444444444444" font-size="9" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">N</text>
+<text x="216" y="160" font-size="40" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffb02e" fill-opacity="1">OFF</text>
+<text x="44" y="232" font-size="26" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#f2f5f9" fill-opacity="1">BMW d'origine (off)</text>
+<text x="44" y="258" font-size="20" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Aucun widget : le compteur BMW seul.</text>
+<rect x="420" y="86" width="376" height="184" rx="16" fill="#121926" fill-opacity="1"/>
+<rect x="420" y="86" width="376" height="184" rx="16" fill="none" stroke="#4da3ff" stroke-opacity="1" stroke-width="5"/>
+<rect x="434" y="98" width="348" height="104" rx="8.32" fill="#05070a" fill-opacity="1"/>
+<path d="M 499.8 207.1 A 58.3625 58.3625 0 0 1 499.8 92.9 L 500.6 96.8 A 54.375 54.375 0 0 0 500.6 203.2 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 716.2 92.9 A 58.3625 58.3625 0 0 1 716.2 207.1 L 715.4 203.2 A 54.375 54.375 0 0 0 715.4 96.8 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 499.8 207.1 A 58.3625 58.3625 0 0 1 453.8 155.1 L 457.8 154.7 A 54.375 54.375 0 0 0 500.6 203.2 Z" fill="#e8edf4" fill-opacity="1"/>
+<path d="M 762.2 155.1 A 58.3625 58.3625 0 0 1 716.2 207.1 L 715.4 203.2 A 54.375 54.375 0 0 0 758.2 154.7 Z" fill="#e8edf4" fill-opacity="1"/>
+<text x="535.5" y="115.33333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">330</text>
+<text x="528.25" y="178.88888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="675.0625" y="115.33333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">8</text>
+<text x="687.75" y="178.88888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="511.9375" y="154.33333333333331" font-size="12" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">50</text>
+<text x="608" y="114.17777777777778" font-size="11" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#4da3ff" fill-opacity="1">M</text>
+<polygon points="560.9,122.6 655.1,122.6 675.1,180.3 540.9,180.3" fill="#16283d" fill-opacity="1"/>
+<line x1="560.875" y1="176" x2="608" y2="141.33333333333331" stroke="#3d6ea5" stroke-opacity="1" stroke-width="2.9" stroke-linecap="round"/>
+<line x1="608" y1="141.33333333333331" x2="655.125" y2="128.33333333333334" stroke="#3d6ea5" stroke-opacity="1" stroke-width="2.9" stroke-linecap="round"/>
+<text x="608" y="154.33333333333331" font-size="11" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#bcd6f2" fill-opacity="1">Waze</text>
+<rect x="561.41875" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="571.8909722222222" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="582.3631944444444" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="592.8354166666667" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="603.3076388888888" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="613.7798611111111" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="624.2520833333333" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="634.7243055555555" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="645.1965277777778" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<circle cx="586.6125" cy="122.84444444444443" r="6.644444444444444" fill="#ffffff" fill-opacity="1"/>
+<circle cx="586.6125" cy="122.84444444444443" r="5.913555555555556" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.461777777777777"/>
+<text x="586.6125" y="124.97066666666666" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">50</text>
+<text x="586.6125" y="133.47555555555556" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">80 m</text>
+<polygon points="615.7,125.4 611.2,129.0 604.8,129.0 600.3,125.4 600.3,120.3 604.8,116.7 611.2,116.7 615.7,120.3" fill="#e22739" fill-opacity="1"/>
+<text x="608" y="124.30622222222222" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">STOP</text>
+<text x="608" y="133.47555555555556" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">120 m</text>
+<circle cx="629.3875" cy="122.84444444444443" r="6.644444444444444" fill="#ffffff" fill-opacity="1"/>
+<circle cx="629.3875" cy="122.84444444444443" r="5.913555555555556" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.461777777777777"/>
+<text x="629.3875" y="124.97066666666666" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">30</text>
+<text x="629.3875" y="115.33333333333333" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#4da3ff" fill-opacity="1">→</text>
+<rect x="646.960775" y="114.04777777777778" width="9.80345" height="17.59333333333333" rx="2.5999999999999996" fill="#0b0f16" fill-opacity="0.549"/>
+<rect x="646.960775" y="114.04777777777778" width="9.80345" height="17.59333333333333" rx="2.5999999999999996" fill="none" stroke="#4da3ff" stroke-opacity="0.349" stroke-width="1"/>
+<circle cx="651.8625" cy="117.95413333333333" r="1.9866888888888887" fill="#e22739" fill-opacity="1"/>
+<circle cx="651.8625" cy="117.95413333333333" r="2.215922222222222" fill="none" stroke="#e22739" stroke-opacity="0.502" stroke-width="0.4584666666666668"/>
+<circle cx="651.8625" cy="122.84444444444443" r="1.9866888888888887" fill="#5a6572" fill-opacity="0.549"/>
+<circle cx="651.8625" cy="127.73475555555555" r="1.9866888888888887" fill="#5a6572" fill-opacity="0.549"/>
+<text x="651.8625" y="135.39666666666665" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">70 m</text>
+<rect x="568.125" y="163.2888888888889" width="79.75" height="24.84444444444444" rx="2.5999999999999996" fill="#0b0f16" fill-opacity="0.549"/>
+<rect x="568.125" y="163.2888888888889" width="79.75" height="24.84444444444444" rx="2.5999999999999996" fill="none" stroke="#4da3ff" stroke-opacity="0.349" stroke-width="1"/>
+<line x1="580.64575" y1="186.97777777777776" x2="583.4636365" y2="184.41498666666666" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1" stroke-linecap="round"/>
+<line x1="586.0647625" y1="182.04933333333332" x2="588.882649" y2="179.48654222222223" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1" stroke-linecap="round"/>
+<line x1="591.4837749999999" y1="177.12088888888889" x2="594.3016615" y2="174.5580977777778" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1" stroke-linecap="round"/>
+<line x1="596.9027874999999" y1="172.19244444444445" x2="599.720674" y2="169.62965333333332" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1" stroke-linecap="round"/>
+<line x1="634.8757499999999" y1="186.97777777777776" x2="613.4868" y2="167.264" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1" stroke-linecap="round"/>
+<rect x="596.189025" y="172.47181155555555" width="23.287000000000003" height="11.506097777777779" rx="3.3404800000000003" fill="#4da3ff" fill-opacity="1"/>
+<rect x="600.380685" y="168.44467733333332" width="14.903680000000001" height="5.753048888888889" rx="2.5981511111111115" fill="#4da3ff" fill-opacity="1"/>
+<text x="608" y="168.2" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">1.7 s · 24 m</text>
+<text x="608" y="172.8222222222222" font-size="7" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#9fb0c3" fill-opacity="1">-4 km/h</text>
+<rect x="600.025" y="180.80133333333333" width="15.95" height="7.880888888888888" rx="2.288" fill="#9fb0c3" fill-opacity="1"/>
+<rect x="602.896" y="178.04302222222222" width="10.208" height="3.940444444444444" rx="1.7795555555555553" fill="#9fb0c3" fill-opacity="1"/>
+<rect x="540.2125" y="110.13333333333333" width="27.1875" height="5.488888888888888" rx="1.4444444444444442" fill="#ffb02e" fill-opacity="0.922"/>
+<text x="553.80625" y="114.17777777777778" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">DEMO</text>
+<rect x="434" y="191.6" width="348" height="10.400000000000006" fill="#0a0d12" fill-opacity="1"/>
+<circle cx="519.1875" cy="196.51111111111112" r="3.08125" fill="#e22739" fill-opacity="1"/>
+<text x="669.625" y="198.24444444444444" font-size="9" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">N</text>
+<text x="436" y="232" font-size="26" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#f2f5f9" fill-opacity="1">B complet — M + Waze grand</text>
+<text x="536" y="258" font-size="20" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Design phare : arcs M, Waze e…</text>
+<rect x="434" y="208" width="90" height="32" rx="9" fill="#2fd27a" fill-opacity="1"/>
+<text x="479" y="232" font-size="23" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#0b0f16" fill-opacity="1">ACTIF</text>
+<rect x="812" y="86" width="376" height="184" rx="16" fill="#121926" fill-opacity="1"/>
+<rect x="812" y="86" width="376" height="184" rx="16" fill="none" stroke="#5a6572" stroke-opacity="0.600" stroke-width="2"/>
+<rect x="826" y="98" width="348" height="104" rx="8.32" fill="#05070a" fill-opacity="1"/>
+<path d="M 891.8 207.1 A 58.3625 58.3625 0 0 1 891.8 92.9 L 892.6 96.8 A 54.375 54.375 0 0 0 892.6 203.2 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 1108.2 92.9 A 58.3625 58.3625 0 0 1 1108.2 207.1 L 1107.4 203.2 A 54.375 54.375 0 0 0 1107.4 96.8 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 891.8 207.1 A 58.3625 58.3625 0 0 1 845.8 155.1 L 849.8 154.7 A 54.375 54.375 0 0 0 892.6 203.2 Z" fill="#e8edf4" fill-opacity="1"/>
+<path d="M 1154.2 155.1 A 58.3625 58.3625 0 0 1 1108.2 207.1 L 1107.4 203.2 A 54.375 54.375 0 0 0 1150.2 154.7 Z" fill="#e8edf4" fill-opacity="1"/>
+<text x="927.5" y="115.33333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">330</text>
+<text x="920.25" y="178.88888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="1067.0625" y="115.33333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">8</text>
+<text x="1079.75" y="178.88888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="903.9375" y="154.33333333333331" font-size="12" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">50</text>
+<text x="1000" y="114.17777777777778" font-size="11" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#4da3ff" fill-opacity="1">M</text>
+<polygon points="952.9,122.6 1047.1,122.6 1067.1,180.3 932.9,180.3" fill="#16283d" fill-opacity="1"/>
+<line x1="952.875" y1="176" x2="1000" y2="141.33333333333331" stroke="#3d6ea5" stroke-opacity="1" stroke-width="2.9" stroke-linecap="round"/>
+<line x1="1000" y1="141.33333333333331" x2="1047.125" y2="128.33333333333334" stroke="#3d6ea5" stroke-opacity="1" stroke-width="2.9" stroke-linecap="round"/>
+<text x="1000" y="154.33333333333331" font-size="11" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#bcd6f2" fill-opacity="1">Waze</text>
+<circle cx="958.1111111111111" cy="103.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="968.5833333333333" cy="103.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="979.0555555555555" cy="103.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="989.5277777777778" cy="103.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1000" cy="103.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1010.4722222222222" cy="103.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1020.9444444444445" cy="103.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1031.4166666666667" cy="103.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1041.888888888889" cy="103.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="981.9475" cy="122.84444444444443" r="5.315555555555556" fill="#ffffff" fill-opacity="1"/>
+<circle cx="981.9475" cy="122.84444444444443" r="4.730844444444445" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.1694222222222228"/>
+<text x="981.9475" y="124.54542222222221" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">50</text>
+<text x="981.9475" y="131.34933333333333" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">80 m</text>
+<polygon points="1006.2,124.9 1002.6,127.8 997.4,127.8 993.8,124.9 993.8,120.8 997.4,117.9 1002.6,117.9 1006.2,120.8" fill="#e22739" fill-opacity="1"/>
+<text x="1000" y="124.01386666666667" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">STOP</text>
+<text x="1000" y="131.34933333333333" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">120 m</text>
+<circle cx="1018.0525" cy="122.84444444444443" r="5.315555555555556" fill="#ffffff" fill-opacity="1"/>
+<circle cx="1018.0525" cy="122.84444444444443" r="4.730844444444445" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.1694222222222228"/>
+<text x="1018.0525" y="124.54542222222221" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">30</text>
+<text x="1018.0525" y="116.66222222222223" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#4da3ff" fill-opacity="1">→</text>
+<rect x="1034.278" y="114.75555555555556" width="9.164" height="16.177777777777777" rx="2.5999999999999996" fill="#0b0f16" fill-opacity="0.451"/>
+<rect x="1034.278" y="114.75555555555556" width="9.164" height="16.177777777777777" rx="2.5999999999999996" fill="none" stroke="#4da3ff" stroke-opacity="0.349" stroke-width="1"/>
+<circle cx="1038.8600000000001" cy="118.4071111111111" r="1.8026666666666666" fill="#e22739" fill-opacity="1"/>
+<circle cx="1038.8600000000001" cy="118.4071111111111" r="2.0106666666666664" fill="none" stroke="#e22739" stroke-opacity="0.502" stroke-width="0.4159999999999999"/>
+<circle cx="1038.8600000000001" cy="122.84444444444443" r="1.8026666666666666" fill="#5a6572" fill-opacity="0.549"/>
+<circle cx="1038.8600000000001" cy="127.28177777777778" r="1.8026666666666666" fill="#5a6572" fill-opacity="0.549"/>
+<text x="1038.8600000000001" y="134.68888888888887" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">70 m</text>
+<rect x="971" y="177.15555555555557" width="58" height="10.977777777777776" rx="2.5999999999999996" fill="#0b0f16" fill-opacity="0.451"/>
+<rect x="971" y="177.15555555555557" width="58" height="10.977777777777776" rx="2.5999999999999996" fill="none" stroke="#4da3ff" stroke-opacity="0.349" stroke-width="1"/>
+<rect x="976.25625" y="180.22644444444444" width="9.7875" height="4.835999999999999" rx="1.4039999999999997" fill="#4da3ff" fill-opacity="1"/>
+<rect x="978.018" y="178.53384444444444" width="6.264" height="2.4179999999999997" rx="1.0919999999999999" fill="#4da3ff" fill-opacity="1"/>
+<text x="1005.4375" y="184.66666666666666" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">1.7 s · 24 m</text>
+<rect x="932.2125" y="110.13333333333333" width="27.1875" height="5.488888888888888" rx="1.4444444444444442" fill="#ffb02e" fill-opacity="0.922"/>
+<text x="945.80625" y="114.17777777777778" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">DEMO</text>
+<rect x="826" y="191.6" width="348" height="10.400000000000006" fill="#0a0d12" fill-opacity="1"/>
+<circle cx="911.1875" cy="196.51111111111112" r="3.08125" fill="#e22739" fill-opacity="1"/>
+<text x="1061.625" y="198.24444444444444" font-size="9" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">N</text>
+<text x="828" y="232" font-size="26" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#f2f5f9" fill-opacity="1">M + Waze geant</text>
+<text x="828" y="258" font-size="20" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Waze au maximum entre les arcs M, widge…</text>
+<rect x="1204" y="86" width="376" height="184" rx="16" fill="#121926" fill-opacity="1"/>
+<rect x="1204" y="86" width="376" height="184" rx="16" fill="none" stroke="#5a6572" stroke-opacity="0.600" stroke-width="2"/>
+<rect x="1218" y="98" width="348" height="104" rx="8.32" fill="#05070a" fill-opacity="1"/>
+<path d="M 1283.8 207.1 A 58.3625 58.3625 0 0 1 1283.8 92.9 L 1284.6 96.8 A 54.375 54.375 0 0 0 1284.6 203.2 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 1500.2 92.9 A 58.3625 58.3625 0 0 1 1500.2 207.1 L 1499.4 203.2 A 54.375 54.375 0 0 0 1499.4 96.8 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 1283.8 207.1 A 58.3625 58.3625 0 0 1 1237.8 155.1 L 1241.8 154.7 A 54.375 54.375 0 0 0 1284.6 203.2 Z" fill="#e8edf4" fill-opacity="1"/>
+<path d="M 1546.2 155.1 A 58.3625 58.3625 0 0 1 1500.2 207.1 L 1499.4 203.2 A 54.375 54.375 0 0 0 1542.2 154.7 Z" fill="#e8edf4" fill-opacity="1"/>
+<text x="1319.5" y="115.33333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">330</text>
+<text x="1312.25" y="178.88888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="1459.0625" y="115.33333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">8</text>
+<text x="1471.75" y="178.88888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="1295.9375" y="154.33333333333331" font-size="12" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">50</text>
+<text x="1392" y="114.17777777777778" font-size="11" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#4da3ff" fill-opacity="1">M</text>
+<rect x="1363" y="132.66666666666666" width="58" height="43.33333333333333" rx="2.5375" fill="#16283d" fill-opacity="1"/>
+<line x1="1368.4375" y1="171.66666666666666" x2="1392" y2="147.11111111111111" stroke="#3d6ea5" stroke-opacity="1" stroke-width="2.5375" stroke-linecap="round"/>
+<text x="1392" y="157.22222222222223" font-size="10" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#bcd6f2" fill-opacity="1">Waze</text>
+<rect x="1345.41875" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="1355.8909722222222" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="1366.3631944444444" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="1376.8354166666668" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="1387.307638888889" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="1397.7798611111111" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="1408.2520833333333" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="1418.7243055555555" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="1429.1965277777776" y="101.17777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<circle cx="1369.77875" cy="122.84444444444443" r="6.976666666666667" fill="#ffffff" fill-opacity="1"/>
+<circle cx="1369.77875" cy="122.84444444444443" r="6.209233333333334" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.534866666666666"/>
+<text x="1369.77875" y="125.07697777777777" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">50</text>
+<text x="1369.77875" y="134.0071111111111" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">80 m</text>
+<polygon points="1400.1,125.5 1395.4,129.3 1388.6,129.3 1383.9,125.5 1383.9,120.2 1388.6,116.4 1395.4,116.4 1400.1,120.2" fill="#e22739" fill-opacity="1"/>
+<text x="1392" y="124.37931111111111" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">STOP</text>
+<text x="1392" y="134.0071111111111" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">120 m</text>
+<circle cx="1414.22125" cy="122.84444444444443" r="6.976666666666667" fill="#ffffff" fill-opacity="1"/>
+<circle cx="1414.22125" cy="122.84444444444443" r="6.209233333333334" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.534866666666666"/>
+<text x="1414.22125" y="125.07697777777777" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">30</text>
+<text x="1414.22125" y="115.0011111111111" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#4da3ff" fill-opacity="1">→</text>
+<rect x="1432.03881375" y="113.66572222222221" width="10.148622499999998" height="18.357444444444443" rx="2.5999999999999996" fill="#0b0f16" fill-opacity="0.549"/>
+<rect x="1432.03881375" y="113.66572222222221" width="10.148622499999998" height="18.357444444444443" rx="2.5999999999999996" fill="none" stroke="#4da3ff" stroke-opacity="0.349" stroke-width="1"/>
+<circle cx="1437.113125" cy="117.70961777777778" r="2.0860233333333333" fill="#e22739" fill-opacity="1"/>
+<circle cx="1437.113125" cy="117.70961777777778" r="2.326718333333333" fill="none" stroke="#e22739" stroke-opacity="0.502" stroke-width="0.48138999999999976"/>
+<circle cx="1437.113125" cy="122.84444444444443" r="2.0860233333333333" fill="#5a6572" fill-opacity="0.549"/>
+<circle cx="1437.113125" cy="127.97927111111112" r="2.0860233333333333" fill="#5a6572" fill-opacity="0.549"/>
+<text x="1437.113125" y="135.77872222222223" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">70 m</text>
+<rect x="1352.125" y="163.2888888888889" width="79.75" height="24.84444444444444" rx="2.5999999999999996" fill="#0b0f16" fill-opacity="0.549"/>
+<rect x="1352.125" y="163.2888888888889" width="79.75" height="24.84444444444444" rx="2.5999999999999996" fill="none" stroke="#4da3ff" stroke-opacity="0.349" stroke-width="1"/>
+<line x1="1364.64575" y1="186.97777777777776" x2="1367.4636365" y2="184.41498666666666" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1" stroke-linecap="round"/>
+<line x1="1370.0647625" y1="182.04933333333332" x2="1372.882649" y2="179.48654222222223" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1" stroke-linecap="round"/>
+<line x1="1375.483775" y1="177.12088888888889" x2="1378.3016615" y2="174.5580977777778" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1" stroke-linecap="round"/>
+<line x1="1380.9027875" y1="172.19244444444445" x2="1383.720674" y2="169.62965333333332" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1" stroke-linecap="round"/>
+<line x1="1418.87575" y1="186.97777777777776" x2="1397.4868" y2="167.264" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1" stroke-linecap="round"/>
+<rect x="1380.189025" y="172.47181155555555" width="23.287000000000003" height="11.506097777777779" rx="3.3404800000000003" fill="#4da3ff" fill-opacity="1"/>
+<rect x="1384.380685" y="168.44467733333332" width="14.903680000000001" height="5.753048888888889" rx="2.5981511111111115" fill="#4da3ff" fill-opacity="1"/>
+<text x="1392" y="168.2" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">1.7 s · 24 m</text>
+<text x="1392" y="172.8222222222222" font-size="7" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#9fb0c3" fill-opacity="1">-4 km/h</text>
+<rect x="1384.025" y="180.80133333333333" width="15.95" height="7.880888888888888" rx="2.288" fill="#9fb0c3" fill-opacity="1"/>
+<rect x="1386.896" y="178.04302222222222" width="10.208" height="3.940444444444444" rx="1.7795555555555553" fill="#9fb0c3" fill-opacity="1"/>
+<rect x="1324.2125" y="110.13333333333333" width="27.1875" height="5.488888888888888" rx="1.4444444444444442" fill="#ffb02e" fill-opacity="0.922"/>
+<text x="1337.80625" y="114.17777777777778" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">DEMO</text>
+<rect x="1218" y="191.6" width="348" height="10.400000000000006" fill="#0a0d12" fill-opacity="1"/>
+<circle cx="1303.1875" cy="196.51111111111112" r="3.08125" fill="#e22739" fill-opacity="1"/>
+<text x="1453.625" y="198.24444444444444" font-size="9" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">N</text>
+<text x="1220" y="232" font-size="26" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#f2f5f9" fill-opacity="1">M + Waze moyen</text>
+<text x="1220" y="258" font-size="20" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Waze moyen, panneaux et voie bien visib…</text>
+<rect x="28" y="282" width="376" height="184" rx="16" fill="#121926" fill-opacity="1"/>
+<rect x="28" y="282" width="376" height="184" rx="16" fill="none" stroke="#5a6572" stroke-opacity="0.600" stroke-width="2"/>
+<rect x="42" y="294" width="348" height="104" rx="8.32" fill="#05070a" fill-opacity="1"/>
+<path d="M 107.8 403.1 A 58.3625 58.3625 0 0 1 107.8 288.9 L 108.6 292.8 A 54.375 54.375 0 0 0 108.6 399.2 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 324.2 288.9 A 58.3625 58.3625 0 0 1 324.2 403.1 L 323.4 399.2 A 54.375 54.375 0 0 0 323.4 292.8 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 107.8 403.1 A 58.3625 58.3625 0 0 1 61.8 351.1 L 65.8 350.7 A 54.375 54.375 0 0 0 108.6 399.2 Z" fill="#e8edf4" fill-opacity="1"/>
+<path d="M 370.2 351.1 A 58.3625 58.3625 0 0 1 324.2 403.1 L 323.4 399.2 A 54.375 54.375 0 0 0 366.2 350.7 Z" fill="#e8edf4" fill-opacity="1"/>
+<text x="143.5" y="311.3333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">330</text>
+<text x="136.25" y="374.8888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="283.0625" y="311.3333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">8</text>
+<text x="295.75" y="374.8888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="119.9375" y="350.3333333333333" font-size="12" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">50</text>
+<text x="216" y="310.1777777777778" font-size="11" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#4da3ff" fill-opacity="1">M</text>
+<rect x="187" y="328.6666666666667" width="58" height="43.33333333333333" rx="2.5375" fill="#16283d" fill-opacity="1"/>
+<line x1="192.4375" y1="367.66666666666663" x2="216" y2="343.1111111111111" stroke="#3d6ea5" stroke-opacity="1" stroke-width="2.5375" stroke-linecap="round"/>
+<text x="216" y="353.22222222222223" font-size="10" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#bcd6f2" fill-opacity="1">Waze</text>
+<rect x="169.41875" y="297.1777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="179.89097222222222" y="297.1777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="190.36319444444445" y="297.1777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="200.83541666666667" y="297.1777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="211.30763888888887" y="297.1777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="221.7798611111111" y="297.1777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="232.25208333333333" y="297.1777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="242.72430555555553" y="297.1777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<rect x="253.19652777777776" y="297.1777777777778" width="9.384722222222223" height="3.1777777777777776" rx="0.8666666666666666" fill="#5a6572" fill-opacity="0.349"/>
+<circle cx="195.44625" cy="318.84444444444443" r="6.312222222222221" fill="#ffffff" fill-opacity="1"/>
+<circle cx="195.44625" cy="318.84444444444443" r="5.617877777777776" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.3886888888888889"/>
+<text x="195.44625" y="320.86435555555556" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">50</text>
+<text x="195.44625" y="328.944" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">80 m</text>
+<polygon points="223.3,321.3 219.0,324.7 213.0,324.7 208.7,321.3 208.7,316.4 213.0,313.0 219.0,313.0 223.3,316.4" fill="#e22739" fill-opacity="1"/>
+<text x="216" y="320.23313333333334" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">STOP</text>
+<text x="216" y="328.944" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">120 m</text>
+<circle cx="236.55375" cy="318.84444444444443" r="6.312222222222221" fill="#ffffff" fill-opacity="1"/>
+<circle cx="236.55375" cy="318.84444444444443" r="5.617877777777776" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.3886888888888889"/>
+<text x="236.55375" y="320.86435555555556" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">30</text>
+<text x="236.55375" y="311.66555555555556" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#4da3ff" fill-opacity="1">→</text>
+<rect x="253.88273625" y="310.4298333333333" width="9.458277499999998" height="16.829222222222217" rx="2.5999999999999996" fill="#0b0f16" fill-opacity="0.549"/>
+<rect x="253.88273625" y="310.4298333333333" width="9.458277499999998" height="16.829222222222217" rx="2.5999999999999996" fill="none" stroke="#4da3ff" stroke-opacity="0.349" stroke-width="1"/>
+<circle cx="258.61187499999994" cy="314.1986488888889" r="1.8873544444444441" fill="#e22739" fill-opacity="1"/>
+<circle cx="258.61187499999994" cy="314.1986488888889" r="2.105126111111111" fill="none" stroke="#e22739" stroke-opacity="0.502" stroke-width="0.4355433333333334"/>
+<circle cx="258.61187499999994" cy="318.84444444444443" r="1.8873544444444441" fill="#5a6572" fill-opacity="0.549"/>
+<circle cx="258.61187499999994" cy="323.49024" r="1.8873544444444441" fill="#5a6572" fill-opacity="0.549"/>
+<text x="258.61187499999994" y="331.0146111111111" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">70 m</text>
+<rect x="168.875" y="341.6666666666667" width="94.25" height="41.888888888888886" rx="2.5999999999999996" fill="#0b0f16" fill-opacity="0.549"/>
+<rect x="168.875" y="341.6666666666667" width="94.25" height="41.888888888888886" rx="2.5999999999999996" fill="none" stroke="#4da3ff" stroke-opacity="0.349" stroke-width="1"/>
+<line x1="183.67225000000002" y1="382.4" x2="187.00247950000002" y2="377.9759555555555" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1.011111111111111" stroke-linecap="round"/>
+<line x1="190.0765375" y1="373.89222222222224" x2="193.406767" y2="369.4681777777778" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1.011111111111111" stroke-linecap="round"/>
+<line x1="196.48082499999998" y1="365.38444444444445" x2="199.8110545" y2="360.9604" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1.011111111111111" stroke-linecap="round"/>
+<line x1="202.8851125" y1="356.87666666666667" x2="206.215342" y2="352.4526222222222" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1.011111111111111" stroke-linecap="round"/>
+<line x1="247.76225" y1="382.4" x2="222.4844" y2="348.3688888888889" stroke="#f2f5f9" stroke-opacity="1" stroke-width="1.011111111111111" stroke-linecap="round"/>
+<rect x="202.041575" y="360.49112888888885" width="27.521000000000004" height="13.598115555555555" rx="3.9478400000000007" fill="#4da3ff" fill-opacity="1"/>
+<rect x="206.995355" y="355.7317884444444" width="17.613440000000004" height="6.799057777777778" rx="3.070542222222223" fill="#4da3ff" fill-opacity="1"/>
+<text x="216" y="346.5777777777778" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">1.7 s · 24 m</text>
+<text x="216" y="351.2" font-size="7" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#9fb0c3" fill-opacity="1">-4 km/h</text>
+<rect x="206.575" y="373.9731111111111" width="18.849999999999998" height="9.313777777777778" rx="2.7039999999999997" fill="#9fb0c3" fill-opacity="1"/>
+<rect x="209.968" y="370.7132888888889" width="12.064" height="4.656888888888889" rx="2.103111111111111" fill="#9fb0c3" fill-opacity="1"/>
+<rect x="148.21249999999998" y="306.1333333333333" width="27.1875" height="5.488888888888888" rx="1.4444444444444442" fill="#ffb02e" fill-opacity="0.922"/>
+<text x="161.80624999999998" y="310.1777777777778" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">DEMO</text>
+<rect x="42" y="387.6" width="348" height="10.400000000000006" fill="#0a0d12" fill-opacity="1"/>
+<circle cx="127.1875" cy="392.5111111111111" r="3.08125" fill="#e22739" fill-opacity="1"/>
+<text x="277.625" y="394.2444444444444" font-size="9" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">N</text>
+<text x="44" y="428" font-size="26" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#f2f5f9" fill-opacity="1">M + Waze petit</text>
+<text x="44" y="454" font-size="20" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Petit Waze central, place pour la voie …</text>
+<rect x="420" y="282" width="376" height="184" rx="16" fill="#121926" fill-opacity="1"/>
+<rect x="420" y="282" width="376" height="184" rx="16" fill="none" stroke="#5a6572" stroke-opacity="0.600" stroke-width="2"/>
+<rect x="434" y="294" width="348" height="104" rx="8.32" fill="#05070a" fill-opacity="1"/>
+<path d="M 499.8 403.1 A 58.3625 58.3625 0 0 1 499.8 288.9 L 500.6 292.8 A 54.375 54.375 0 0 0 500.6 399.2 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 716.2 288.9 A 58.3625 58.3625 0 0 1 716.2 403.1 L 715.4 399.2 A 54.375 54.375 0 0 0 715.4 292.8 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 499.8 403.1 A 58.3625 58.3625 0 0 1 453.8 351.1 L 457.8 350.7 A 54.375 54.375 0 0 0 500.6 399.2 Z" fill="#e8edf4" fill-opacity="1"/>
+<path d="M 762.2 351.1 A 58.3625 58.3625 0 0 1 716.2 403.1 L 715.4 399.2 A 54.375 54.375 0 0 0 758.2 350.7 Z" fill="#e8edf4" fill-opacity="1"/>
+<text x="535.5" y="311.3333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">330</text>
+<text x="528.25" y="374.8888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="675.0625" y="311.3333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">8</text>
+<text x="687.75" y="374.8888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="511.9375" y="350.3333333333333" font-size="12" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">50</text>
+<text x="608" y="310.1777777777778" font-size="11" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#d7dee8" fill-opacity="1">M</text>
+<rect x="579" y="328.6666666666667" width="58" height="43.33333333333333" rx="2.5375" fill="#16283d" fill-opacity="1"/>
+<line x1="584.4375" y1="367.66666666666663" x2="608" y2="343.1111111111111" stroke="#3d6ea5" stroke-opacity="1" stroke-width="2.5375" stroke-linecap="round"/>
+<text x="608" y="353.22222222222223" font-size="10" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#bcd6f2" fill-opacity="1">Waze</text>
+<circle cx="591.2815" cy="318.84444444444443" r="4.783999999999999" fill="#ffffff" fill-opacity="1"/>
+<circle cx="591.2815" cy="318.84444444444443" r="4.257759999999999" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.0524799999999992"/>
+<text x="591.2815" y="320.37532444444446" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">50</text>
+<text x="591.2815" y="326.49884444444444" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">80 m</text>
+<polygon points="613.5,320.7 610.3,323.3 605.7,323.3 602.5,320.7 602.5,317.0 605.7,314.4 610.3,314.4 613.5,317.0" fill="#e22739" fill-opacity="1"/>
+<text x="608" y="319.89692444444444" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">STOP</text>
+<text x="608" y="326.49884444444444" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">120 m</text>
+<circle cx="624.7185" cy="318.84444444444443" r="4.783999999999999" fill="#ffffff" fill-opacity="1"/>
+<circle cx="624.7185" cy="318.84444444444443" r="4.257759999999999" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.0524799999999992"/>
+<text x="624.7185" y="320.37532444444446" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">30</text>
+<text x="624.7185" y="313.19377777777777" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#d7dee8" fill-opacity="1">→</text>
+<rect x="640.277" y="310.75555555555553" width="9.164" height="16.177777777777777" rx="1.7333333333333332" fill="#0b0f16" fill-opacity="0.349"/>
+<rect x="640.277" y="310.75555555555553" width="9.164" height="16.177777777777777" rx="1.7333333333333332" fill="none" stroke="#d7dee8" stroke-opacity="0.349" stroke-width="1"/>
+<circle cx="644.8589999999999" cy="314.40711111111113" r="1.8026666666666666" fill="#e22739" fill-opacity="1"/>
+<circle cx="644.8589999999999" cy="314.40711111111113" r="2.0106666666666664" fill="none" stroke="#e22739" stroke-opacity="0.502" stroke-width="0.4159999999999999"/>
+<circle cx="644.8589999999999" cy="318.84444444444443" r="1.8026666666666666" fill="#5a6572" fill-opacity="0.549"/>
+<circle cx="644.8589999999999" cy="323.2817777777778" r="1.8026666666666666" fill="#5a6572" fill-opacity="0.549"/>
+<text x="644.8589999999999" y="330.68888888888887" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">70 m</text>
+<rect x="540.2125" y="306.1333333333333" width="27.1875" height="5.488888888888888" rx="1.4444444444444442" fill="#ffb02e" fill-opacity="0.922"/>
+<text x="553.80625" y="310.1777777777778" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">DEMO</text>
+<rect x="434" y="387.6" width="348" height="10.400000000000006" fill="#0a0d12" fill-opacity="1"/>
+<circle cx="519.1875" cy="392.5111111111111" r="3.08125" fill="#e22739" fill-opacity="1"/>
+<text x="669.625" y="394.2444444444444" font-size="9" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">N</text>
+<text x="436" y="428" font-size="26" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#f2f5f9" fill-opacity="1">OEM discret</text>
+<text x="436" y="454" font-size="20" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Presque d'origine : petits panneaux en …</text>
+<rect x="812" y="282" width="376" height="184" rx="16" fill="#121926" fill-opacity="1"/>
+<rect x="812" y="282" width="376" height="184" rx="16" fill="none" stroke="#5a6572" stroke-opacity="0.600" stroke-width="2"/>
+<rect x="826" y="294" width="348" height="104" rx="8.32" fill="#05070a" fill-opacity="1"/>
+<path d="M 891.8 403.1 A 58.3625 58.3625 0 0 1 891.8 288.9 L 892.6 292.8 A 54.375 54.375 0 0 0 892.6 399.2 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 1108.2 288.9 A 58.3625 58.3625 0 0 1 1108.2 403.1 L 1107.4 399.2 A 54.375 54.375 0 0 0 1107.4 292.8 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 891.8 403.1 A 58.3625 58.3625 0 0 1 845.8 351.1 L 849.8 350.7 A 54.375 54.375 0 0 0 892.6 399.2 Z" fill="#e8edf4" fill-opacity="1"/>
+<path d="M 1154.2 351.1 A 58.3625 58.3625 0 0 1 1108.2 403.1 L 1107.4 399.2 A 54.375 54.375 0 0 0 1150.2 350.7 Z" fill="#e8edf4" fill-opacity="1"/>
+<text x="927.5" y="311.3333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">330</text>
+<text x="920.25" y="374.8888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="1067.0625" y="311.3333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">8</text>
+<text x="1079.75" y="374.8888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="903.9375" y="350.3333333333333" font-size="12" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">50</text>
+<text x="1000" y="310.1777777777778" font-size="11" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#d7dee8" fill-opacity="1">M</text>
+<rect x="971" y="328.6666666666667" width="58" height="43.33333333333333" rx="2.5375" fill="#16283d" fill-opacity="1"/>
+<line x1="976.4375" y1="367.66666666666663" x2="1000" y2="343.1111111111111" stroke="#3d6ea5" stroke-opacity="1" stroke-width="2.5375" stroke-linecap="round"/>
+<text x="1000" y="353.22222222222223" font-size="10" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#bcd6f2" fill-opacity="1">Waze</text>
+<circle cx="981.9475" cy="318.84444444444443" r="5.315555555555556" fill="#ffffff" fill-opacity="1"/>
+<circle cx="981.9475" cy="318.84444444444443" r="4.730844444444445" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.1694222222222228"/>
+<text x="981.9475" y="320.5454222222222" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">50</text>
+<text x="981.9475" y="327.34933333333333" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">80 m</text>
+<polygon points="1006.2,320.9 1002.6,323.8 997.4,323.8 993.8,320.9 993.8,316.8 997.4,313.9 1002.6,313.9 1006.2,316.8" fill="#e22739" fill-opacity="1"/>
+<text x="1000" y="320.0138666666667" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">STOP</text>
+<text x="1000" y="327.34933333333333" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">120 m</text>
+<circle cx="1018.0525" cy="318.84444444444443" r="5.315555555555556" fill="#ffffff" fill-opacity="1"/>
+<circle cx="1018.0525" cy="318.84444444444443" r="4.730844444444445" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.1694222222222228"/>
+<text x="1018.0525" y="320.5454222222222" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">30</text>
+<text x="1018.0525" y="312.6622222222222" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#d7dee8" fill-opacity="1">→</text>
+<rect x="1034.278" y="310.75555555555553" width="9.164" height="16.177777777777777" rx="1.7333333333333332" fill="#0b0f16" fill-opacity="0.400"/>
+<rect x="1034.278" y="310.75555555555553" width="9.164" height="16.177777777777777" rx="1.7333333333333332" fill="none" stroke="#d7dee8" stroke-opacity="0.349" stroke-width="1"/>
+<circle cx="1038.8600000000001" cy="314.40711111111113" r="1.8026666666666666" fill="#e22739" fill-opacity="1"/>
+<circle cx="1038.8600000000001" cy="314.40711111111113" r="2.0106666666666664" fill="none" stroke="#e22739" stroke-opacity="0.502" stroke-width="0.4159999999999999"/>
+<circle cx="1038.8600000000001" cy="318.84444444444443" r="1.8026666666666666" fill="#5a6572" fill-opacity="0.549"/>
+<circle cx="1038.8600000000001" cy="323.2817777777778" r="1.8026666666666666" fill="#5a6572" fill-opacity="0.549"/>
+<text x="1038.8600000000001" y="330.68888888888887" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">70 m</text>
+<rect x="971" y="373.15555555555557" width="58" height="10.977777777777776" rx="1.7333333333333332" fill="#0b0f16" fill-opacity="0.400"/>
+<rect x="971" y="373.15555555555557" width="58" height="10.977777777777776" rx="1.7333333333333332" fill="none" stroke="#d7dee8" stroke-opacity="0.349" stroke-width="1"/>
+<rect x="976.25625" y="376.22644444444444" width="9.7875" height="4.835999999999999" rx="1.4039999999999997" fill="#d7dee8" fill-opacity="1"/>
+<rect x="978.018" y="374.5338444444444" width="6.264" height="2.4179999999999997" rx="1.0919999999999999" fill="#d7dee8" fill-opacity="1"/>
+<text x="1005.4375" y="380.66666666666663" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">1.7 s · 24 m</text>
+<rect x="932.2125" y="306.1333333333333" width="27.1875" height="5.488888888888888" rx="1.4444444444444442" fill="#ffb02e" fill-opacity="0.922"/>
+<text x="945.80625" y="310.1777777777778" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">DEMO</text>
+<rect x="826" y="387.6" width="348" height="10.400000000000006" fill="#0a0d12" fill-opacity="1"/>
+<circle cx="911.1875" cy="392.5111111111111" r="3.08125" fill="#e22739" fill-opacity="1"/>
+<text x="1061.625" y="394.2444444444444" font-size="9" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">N</text>
+<text x="828" y="428" font-size="26" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#f2f5f9" fill-opacity="1">OEM plus</text>
+<text x="828" y="454" font-size="20" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Discret, avec le feu et la distance en …</text>
+<rect x="1204" y="282" width="376" height="184" rx="16" fill="#121926" fill-opacity="1"/>
+<rect x="1204" y="282" width="376" height="184" rx="16" fill="none" stroke="#5a6572" stroke-opacity="0.600" stroke-width="2"/>
+<rect x="1218" y="294" width="348" height="104" rx="8.32" fill="#05070a" fill-opacity="1"/>
+<path d="M 1283.8 403.1 A 58.3625 58.3625 0 0 1 1283.8 288.9 L 1284.6 292.8 A 54.375 54.375 0 0 0 1284.6 399.2 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 1500.2 288.9 A 58.3625 58.3625 0 0 1 1500.2 403.1 L 1499.4 399.2 A 54.375 54.375 0 0 0 1499.4 292.8 Z" fill="#39424f" fill-opacity="1"/>
+<path d="M 1283.8 403.1 A 58.3625 58.3625 0 0 1 1237.8 351.1 L 1241.8 350.7 A 54.375 54.375 0 0 0 1284.6 399.2 Z" fill="#e8edf4" fill-opacity="1"/>
+<path d="M 1546.2 351.1 A 58.3625 58.3625 0 0 1 1500.2 403.1 L 1499.4 399.2 A 54.375 54.375 0 0 0 1542.2 350.7 Z" fill="#e8edf4" fill-opacity="1"/>
+<text x="1319.5" y="311.3333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">330</text>
+<text x="1312.25" y="374.8888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="1459.0625" y="311.3333333333333" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">8</text>
+<text x="1471.75" y="374.8888888888889" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#aeb9c8" fill-opacity="1">0</text>
+<text x="1295.9375" y="350.3333333333333" font-size="12" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">50</text>
+<text x="1392" y="310.1777777777778" font-size="11" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#4da3ff" fill-opacity="1">M</text>
+<rect x="1364.8125" y="329.14375" width="54.375" height="33.7125" rx="9.7875" fill="#7d8a9c" fill-opacity="1"/>
+<rect x="1374.6" y="317.344375" width="34.800000000000004" height="16.85625" rx="7.612500000000001" fill="#7d8a9c" fill-opacity="1"/>
+<text x="1392" y="366.22222222222223" font-size="9" font-family="sans-serif" font-weight="400" text-anchor="middle" fill="#8fa0b5" fill-opacity="1">voiture / radio</text>
+<circle cx="1350.111111111111" cy="299.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1360.5833333333333" cy="299.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1371.0555555555557" cy="299.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1381.5277777777778" cy="299.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1392" cy="299.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1402.4722222222222" cy="299.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1412.9444444444443" cy="299.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1423.4166666666667" cy="299.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1433.888888888889" cy="299.2" r="1.5888888888888888" fill="#5a6572" fill-opacity="0.400"/>
+<circle cx="1334" cy="324.3333333333333" r="5.647777777777778" fill="#ffffff" fill-opacity="1"/>
+<circle cx="1334" cy="324.3333333333333" r="5.026522222222222" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.2425111111111118"/>
+<text x="1334" y="326.1406222222222" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">50</text>
+<text x="1334" y="333.36977777777776" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">80 m</text>
+<polygon points="1340.5,344.1 1336.7,347.2 1331.3,347.2 1327.5,344.1 1327.5,339.8 1331.3,336.8 1336.7,336.8 1340.5,339.8" fill="#e22739" fill-opacity="1"/>
+<text x="1334" y="343.22695555555555" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">STOP</text>
+<text x="1334" y="351.02088888888886" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">120 m</text>
+<circle cx="1334" cy="359.6355555555555" r="5.647777777777778" fill="#ffffff" fill-opacity="1"/>
+<circle cx="1334" cy="359.6355555555555" r="5.026522222222222" fill="none" stroke="#e22739" stroke-opacity="1" stroke-width="1.2425111111111118"/>
+<text x="1334" y="361.4428444444444" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">30</text>
+<text x="1334" y="353.1211111111111" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#4da3ff" fill-opacity="1">→</text>
+<rect x="1440.03125" y="306.85555555555555" width="12.6875" height="23.977777777777774" rx="2.5999999999999996" fill="#0b0f16" fill-opacity="0.451"/>
+<rect x="1440.03125" y="306.85555555555555" width="12.6875" height="23.977777777777774" rx="2.5999999999999996" fill="none" stroke="#4da3ff" stroke-opacity="0.349" stroke-width="1"/>
+<circle cx="1446.375" cy="311.9111111111111" r="2.8166666666666664" fill="#e22739" fill-opacity="1"/>
+<circle cx="1446.375" cy="311.9111111111111" r="3.1416666666666666" fill="none" stroke="#e22739" stroke-opacity="0.502" stroke-width="0.6499999999999999"/>
+<circle cx="1446.375" cy="318.84444444444443" r="2.8166666666666664" fill="#5a6572" fill-opacity="0.549"/>
+<circle cx="1446.375" cy="325.77777777777777" r="2.8166666666666664" fill="#5a6572" fill-opacity="0.549"/>
+<text x="1446.375" y="334.5888888888889" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">70 m</text>
+<rect x="1363" y="373.15555555555557" width="58" height="10.977777777777776" rx="2.5999999999999996" fill="#0b0f16" fill-opacity="0.451"/>
+<rect x="1363" y="373.15555555555557" width="58" height="10.977777777777776" rx="2.5999999999999996" fill="none" stroke="#4da3ff" stroke-opacity="0.349" stroke-width="1"/>
+<rect x="1368.25625" y="376.22644444444444" width="9.7875" height="4.835999999999999" rx="1.4039999999999997" fill="#4da3ff" fill-opacity="1"/>
+<rect x="1370.018" y="374.5338444444444" width="6.264" height="2.4179999999999997" rx="1.0919999999999999" fill="#4da3ff" fill-opacity="1"/>
+<text x="1397.4375" y="380.66666666666663" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#f2f5f9" fill-opacity="1">1.7 s · 24 m</text>
+<rect x="1324.2125" y="306.1333333333333" width="27.1875" height="5.488888888888888" rx="1.4444444444444442" fill="#ffb02e" fill-opacity="0.922"/>
+<text x="1337.80625" y="310.1777777777778" font-size="7" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#111111" fill-opacity="1">DEMO</text>
+<rect x="1218" y="387.6" width="348" height="10.400000000000006" fill="#0a0d12" fill-opacity="1"/>
+<circle cx="1303.1875" cy="392.5111111111111" r="3.08125" fill="#e22739" fill-opacity="1"/>
+<text x="1453.625" y="394.2444444444444" font-size="9" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff" fill-opacity="1">N</text>
+<text x="1220" y="428" font-size="26" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#f2f5f9" fill-opacity="1">Origine voiture</text>
+<text x="1220" y="454" font-size="20" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Zone centrale d'origine gardee, widgets…</text>
+<text x="28" y="502" font-size="25" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Touche une carte ou « Suivant », puis « Appliquer » : le compteur change tout de suite.</text>
+</svg>

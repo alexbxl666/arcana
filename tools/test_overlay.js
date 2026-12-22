@@ -1,0 +1,62 @@
+'use strict';
+/* Integration overlay hors voiture : faux canvas kit + faux cluster-render.
+ * Verifie affichage, cache fail-safe (rien a montrer / off), geometrie. */
+var assert = require('assert');
+var path = require('path');
+var app = path.join(__dirname, '..', 'apps', 'f40_widgets');
+var startOverlay = require(path.join(app, 'overlay')).startOverlay;
+var core = require(path.join(app, 'core'));
+var presets = require(path.join(app, 'presets'));
+var EventEmitter = require('events');
+
+function FakeCanvas(w, h) { this.w = w; this.h = h; this.d = new Uint8Array(w * h * 4); }
+FakeCanvas.prototype.clear = function () { this.d.fill(0); };
+FakeCanvas.prototype._px = function (x, y) {
+    x = Math.max(0, Math.min(this.w - 1, x | 0)); y = Math.max(0, Math.min(this.h - 1, y | 0));
+    var i = (y * this.w + x) * 4; this.d[i] = 200; this.d[i + 3] = 255;
+};
+FakeCanvas.prototype.fillRect = function (x, y) { this._px(x, y); };
+FakeCanvas.prototype.roundRect = function (x, y) { this._px(x, y); };
+FakeCanvas.prototype.strokeRoundRect = function () {};
+FakeCanvas.prototype.circle = function (x, y) { this._px(x, y); };
+FakeCanvas.prototype.arc = function () {};
+FakeCanvas.prototype.line = function (x, y) { this._px(x, y); };
+FakeCanvas.prototype.convex = function (pts) { this._px(pts[0][0], pts[0][1]); };
+FakeCanvas.prototype.text = function (s, x, y) { this._px(x, y); return 10; };
+
+function FakeClient() { EventEmitter.call(this); this.vis = []; this.frames = 0; }
+FakeClient.prototype = Object.create(EventEmitter.prototype);
+FakeClient.prototype.setLayer = function (o) { this.layer = o; };
+FakeClient.prototype.connect = function () { this.emit('ready', { targets: 'panel:1920x720' }); };
+FakeClient.prototype.setVisible = function (v) { this.vis.push(v); };
+FakeClient.prototype.dropLayer = function () {};
+FakeClient.prototype.close = function () {};
+FakeClient.prototype.pixels = function () { this.frames++; return true; };
+FakeClient.prototype.status = function () {
+    return { ready: true, connects: 1, lastError: '',
+             hello: { targets: 'panel:1920x720', backend: 'id7' } };
+};
+
+var model = core.demoModel(6000), off = false;
+var fc = new FakeClient();
+var ov = startOverlay({
+    log: { info: function () {}, warn: function () {} },
+    getModel: function () { return model; },
+    getPreset: function () { return presets.byId('b_complet'); },
+    isOff: function () { return off; },
+    Canvas: FakeCanvas, client: fc
+});
+assert.strictEqual(fc.layer.target, 'panel');
+assert.strictEqual(fc.layer.x, 560, 'zone centrale uniquement');
+assert.strictEqual(fc.layer.klass, 'overlay');
+assert.ok(fc.frames >= 1 && fc.vis.indexOf(true) >= 0, 'frame envoyee, layer affiche');
+model = { demo: false, now: 0, speedKmh: 0, rpm: null, signs: [], light: null,
+          lane: null, gap: null, shift: null };
+ov._tick();
+assert.strictEqual(fc.vis[fc.vis.length - 1], false, 'rien a montrer = cache');
+model = core.demoModel(7000); ov._tick();
+assert.strictEqual(fc.vis[fc.vis.length - 1], true, 'reaffiche quand donnees reviennent');
+off = true; ov._tick();
+assert.strictEqual(fc.vis[fc.vis.length - 1], false, 'off = cache immediat');
+ov.stop();
+console.log('OK - overlay integration, frames=' + fc.frames);

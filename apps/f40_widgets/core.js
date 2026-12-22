@@ -1,0 +1,508 @@
+'use strict';
+/**
+ * core.js - noyau fonctionnel, sans aucune dependance voiture ni affichage.
+ * Il transforme les valeurs brutes SOME/IP (telles que le kit les livre) en un
+ * modele sur a dessiner, avec peremption par source. Regles de securite :
+ *  - aucune donnee perimee n'est presentee comme reelle (timeout par source) ;
+ *  - aucune couleur de feu n'est affirmee sans source sure (prevision BMW,
+ *    code appris sur cette voiture, ou reglage force par Alex) ;
+ *  - aucun rapport de boite automatique, jamais ;
+ *  - le mode demo est un modele separe, etiquete, jamais melange au reel.
+ *
+ * Sources (noms verifies dans les projets ouverts, voir docs/SIGNAUX.md) :
+ *  vitesse  Vehicle2.statusCarSpeed2            x0.015625 km/h, 65535 = invalide
+ *  regime   CDS.statusEngineSpeed2              actualValueRPMEngineCrankshaft x0.25
+ *  panneaux SignRecognitionFrontCamera / TrafficSignRecognitionFrontCamera
+ *           (liste camera : type, valeur, location.x = distance m)
+ *  fusion   TrafficSignRecognition / TrafficSignRecognition (broadcast)
+ *           presentClassLimitSpeed x5, nextClassLimitSpeed x5,
+ *           presentWithdrawalLimitSpeed, recognitionNoPassing
+ *  feu BMW  TrafficSignDisplayControl.displayForesight (dispForesightEvent
+ *           12 rouge, 13 rouge+orange, 14 orange, 15..18 vert)
+ *  feu cam  TrafficLightRecognitionFrontCameraLegacy /
+ *           RecognitionTrafficLightCamera (trafficLightColor = code brut,
+ *           signification variable selon voiture : apprise ou forcee)
+ *  voie     LaneBoundaries / LaneBoundaries (laneBoundaryFront[0]=gauche,
+ *           [1]=droite, pointSegment1.y = ecart lateral m, angle en degres)
+ *  devant   GapVehicleAhead GapVehicleDrivingAhead (m entiers) +
+ *           DataFrontVehicle (frontVehicleGapX en 1/16 m)
+ */
+
+var TIMEOUTS = {
+    speed: 3000, rpm: 3000, signs: 3500, fused: 6000, foresight: 6000,
+    lightCam: 2500, lane: 1800, gap: 2500
+};
+var MOVING_KMH = 3;          // au-dessus : plus aucun changement de design
+var SIGN_TYPES = { 5: 'limit', 20: 'stop', 21: 'giveway' };
+
+function isNum(v) { return typeof v === 'number' && isFinite(v); }
+/* Un enum SOME/IP arrive en nombre, en nom, ou en { value } selon le service. */
+function num(v, names) {
+    if (isNum(v)) return v;
+    if (v && typeof v === 'object') return num(v.value !== undefined ? v.value : v._value, names);
+    if (typeof v === 'string') {
+        if (names && names[v] !== undefined) return names[v];
+        var n = Number(v);
+        return v.trim() !== '' && isFinite(n) ? n : null;
+    }
+    return null;
+}
+function holder(v, key, depth) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    if (v[key] !== undefined) return v;
+    if ((depth || 0) >= 2) return null;
+    var keys = Object.keys(v);
+    for (var i = 0; i < keys.length; i++) {
+        var f = holder(v[keys[i]], key, (depth || 0) + 1);
+        if (f) return f;
+    }
+    return null;
+}
+function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+/* ---------------- decodages unitaires (testes) ---------------- */
+
+function decodeSpeed(v) {
+    var raw = v && typeof v === 'object' ? num(v.speedVehicleCentreOfGravity) : num(v);
+    if (raw === null || raw < 0 || raw >= 65535) return null;
+    var kmh = raw * 0.015625;
+    return kmh <= 400 ? kmh : null;
+}
+function decodeRpm(v) {
+    var raw = v && typeof v === 'object' ? num(v.actualValueRPMEngineCrankshaft) : num(v);
+    if (raw === null || raw < 0 || raw >= 65535) return null;
+    var rpm = raw * 0.25;
+    return rpm <= 12000 ? rpm : null;
+}
+
+function signKind(type) {
+    var n = num(type);
+    if (n !== null && SIGN_TYPES[n]) return SIGN_TYPES[n];
+    var s = String(type || '').toUpperCase();
+    if (/STOP/.test(s)) return 'stop';
+    if (/GIVE_WAY|YIELD|CEDEZ/.test(s)) return 'giveway';
+    if (/END.*(OVERTAK|PASSING)|OVERTAK.*END/.test(s)) return 'no_overtaking_end';
+    if (/NO_OVERTAK|NO_PASSING|OVERTAK.*PROHIB/.test(s)) return 'no_overtaking';
+    if (/WITHDRAWAL|END.*LIMIT/.test(s)) return 'limit_end';
+    if (/SPEED_LIMIT/.test(s)) return 'limit';
+    if (/TRAFFIC_LIGHT/.test(s)) return 'light_ahead';
+    return null;   // inconnu : diagnostic seulement, jamais dessine comme un panneau sur
+}
+/* Liste camera -> panneaux tries par distance. */
+function decodeCameraSigns(v) {
+    var h = holder(v, 'trafficSign');
+    if (!h) return null;
+    var head = h.trafficSignRecognition || {};
+    var entries = Array.isArray(h.trafficSign) ? h.trafficSign : [];
+    var count = num(head.numberSigns);
+    count = Math.min(count === null ? entries.length : count, entries.length, 12);
+    var unit = num(head.speedLimitUnit, { KM_H: 1, MPH: 2 });
+    var out = [];
+    for (var i = 0; i < count; i++) {
+        var s = entries[i] || {};
+        if (s.type === 255 || s.type === 'SIGNAL_UNFILLED' || s.type === 0 || s.type === undefined) continue;
+        var kind = signKind(s.type);
+        var loc = s.location || {};
+        var x = num(loc.x), y = num(loc.y);
+        var dist = (x !== null && x > 0.5 && x < 250 && (y === null || Math.abs(y) < 60)) ? x : null;
+        var value = num(s.value);
+        if (kind === 'limit' && (value === null || value <= 0 || value > 200)) kind = null;
+        out.push({ kind: kind, type: String(s.type), value: value, distM: dist,
+                   unit: unit === 2 ? 'mph' : 'km/h' });
+    }
+    out.sort(function (a, b) {
+        return (a.distM === null ? 999 : a.distM) - (b.distM === null ? 999 : b.distM);
+    });
+    return out;
+}
+/* Fusion DASS : limitation presente/suivante, fin de limitation, depassement. */
+function decodeFusedSigns(v) {
+    var h = holder(v, 'presentClassLimitSpeed') || v;
+    if (!h || typeof h !== 'object') return null;
+    function cls(x) { var n = num(x); return (n !== null && n >= 1 && n <= 40) ? n * 5 : null; }
+    function flag(x) {
+        var n = num(x);
+        if (n !== null) return n === 1;
+        return /^(TRUE|YES|ACTIVE|PRESENT)$/i.test(String(x || ''));
+    }
+    return {
+        limit: cls(h.presentClassLimitSpeed),
+        nextLimit: cls(h.nextClassLimitSpeed),
+        limitEnd: flag(h.presentWithdrawalLimitSpeed),
+        nextLimitEnd: flag(h.nextWithdrawalLimitSpeed),
+        noPassing: flag(h.recognitionNoPassing),
+        unit: num(h.unitOfMeasurementSpeedLimit) === 2 ? 'mph' : 'km/h',
+        raw: {
+            presentClassLimitSpeed: num(h.presentClassLimitSpeed),
+            nextClassLimitSpeed: num(h.nextClassLimitSpeed),
+            presentWithdrawalLimitSpeed: h.presentWithdrawalLimitSpeed,
+            recognitionNoPassing: h.recognitionNoPassing,
+            displaySpeedNPIDistance: num(h.displaySpeedNPIDistance)
+        }
+    };
+}
+var FORESIGHT = { AMPEL_ROT: 12, AMPEL_ROT_GELB: 13, AMPEL_GELB: 14, AMPEL_GRUEN: 15,
+                  AMPEL_GRUEN_PULSIEREND: 16, AMPEL_GRUEN_SCHILD_RECHTS_OBEN: 17,
+                  AMPEL_GRUEN_SCHILD_RECHTS_UNTEN: 18 };
+function decodeForesight(v) {
+    var h = holder(v, 'dispForesightEvent') || v;
+    var n = h && typeof h === 'object' ? num(h.dispForesightEvent, FORESIGHT) : num(h, FORESIGHT);
+    if (n === 12) return 'red';
+    if (n === 13) return 'redyellow';
+    if (n === 14) return 'yellow';
+    if (n !== null && n >= 15 && n <= 18) return 'green';
+    return null;
+}
+function decodeCameraLight(v) {
+    var h = holder(v, 'trafficLightColor');
+    if (!h) return null;
+    var id = num(h.trafficLightID), code = num(h.trafficLightColor);
+    var x = num(h.trafficLightPositionX), y = num(h.trafficLightPositionY);
+    return {
+        present: id !== null && id !== 63 && code !== null && code !== 15,
+        id: id, code: code, arrow: num(h.trafficLightArrow),
+        quality: num(h.qualityRecognitionTrafficLight),
+        distM: (x !== null && x > 0.5 && x <= 200 && (y === null || Math.abs(y) <= 30)) ? x : null,
+        asideM: y
+    };
+}
+/* Codes camera forces : 'b' = 0 rouge / 2 vert (verifie sur une G12),
+ * 'a' = 0 aucun / 3 vert. Tout autre code allume = orange probable, marque
+ * comme incertain par l'appelant. 'auto' n'affirme rien sans apprentissage. */
+function cameraLightColour(code, mode, learned) {
+    if (code === null || code === 15) return null;
+    if (mode === 'b') return code === 0 ? 'red' : code === 2 ? 'green' : 'yellow?';
+    if (mode === 'a') return code === 0 ? null : code === 3 ? 'green' : 'red?';
+    if (learned && learned.green !== null && learned.green !== undefined) {
+        if (code === learned.green) return 'green';
+        if ((learned.red || []).indexOf(code) >= 0) return 'red';
+        if ((learned.yellow || []).indexOf(code) >= 0) return 'yellow';
+        if (code === 0 && (learned.red || []).indexOf(0) < 0) return null;
+    }
+    return 'unknown';
+}
+function invalidFlag(flags, bit) {
+    return isNum(flags) && ((flags >> bit) & 1) === 1;
+}
+function decodeLane(v) {
+    var h = holder(v, 'laneBoundaryFront');
+    if (!h || !Array.isArray(h.laneBoundaryFront)) return null;
+    var props = Array.isArray(h.laneBoundaryPropertiesFront) ? h.laneBoundaryPropertiesFront : [];
+    function line(i) {
+        var b = h.laneBoundaryFront[i];
+        if (!b || typeof b !== 'object') return null;
+        if (b.statusMeasurement === 255 || b.statusMeasurement === 'SIGNAL_UNFILLED') return null;
+        var q = b.modelQualifier;
+        if (q === 2 || q === 'LANE_BOUNDARY_MODEL_NOT_AVAILABLE' || q === 255) return null;
+        var start = b.pointSegment1 || {}, base = b.baseSegment1 || {};
+        if (invalidFlag(start.commonPoint2DInvalidFlags, 1)) return null;
+        var y = num(start.y);
+        if (y === null || Math.abs(y) > 12) return null;
+        var prob = invalidFlag(b.laneBoundaryInvalidFlags, 0) ? null : num(b.existenceProbability);
+        if (prob !== null && prob < 0.35) return null;
+        var deg = invalidFlag(base.commonClothoidBaseInvalidFlags, 0) ? null : num(base.angle);
+        if (deg !== null && Math.abs(deg) > 15) return null;
+        var info = (props[i] && props[i].typeInfo) || {};
+        var type = String(info.type || '');
+        return {
+            y: y, deg: deg || 0, prob: prob,
+            dashed: /DASHED|DOTTED/.test(type) || num(info.type) === 1 || num(info.type) === 3,
+            predicted: /PREDICTED/.test(String(b.statusMeasurement || ''))
+        };
+    }
+    var left = line(0), right = line(1);
+    if (!left && !right) return null;
+    var road = h.laneRecognitionFront || {};
+    var width = invalidFlag(road.laneRecognitionInvalidFlags, 0) ? null : num(road.widthEgoLane);
+    return { left: left, right: right,
+             width: (width !== null && width > 1.8 && width < 7) ? width : null };
+}
+/* Voiture devant : deux messages, le fin (1/16 m) prefere quand il est frais. */
+function createGap() {
+    var gapM = null, gapT = 0, fineT = 0, obj = null, rel = null, refM = null, refT = 0;
+    function clear() { gapM = null; gapT = 0; fineT = 0; obj = null; rel = null; refM = null; }
+    function set(m, fine, id, now) {
+        if (!isNum(m) || m < 0.4 || m > 260) return;
+        if (isNum(id) && obj !== null && id !== obj) { rel = null; refM = null; }
+        if (isNum(id)) obj = id;
+        if (refM === null || now - refT > 2200) { refM = m; refT = now; }
+        else if (now - refT >= 240) {
+            var kmh = (m - refM) / ((now - refT) / 1000) * 3.6;
+            if (Math.abs(kmh) <= 140) rel = rel === null ? kmh : rel * 0.6 + kmh * 0.4;
+            refM = m; refT = now;
+        }
+        gapM = m; gapT = now;
+        if (fine) fineT = now;
+    }
+    return {
+        coarse: function (v, now) {
+            if (!v || typeof v !== 'object') return;
+            var st = v.statusMeasurementVehicleDrivingAhead;
+            var measured = (isNum(st) && st >= 1 && st <= 4) ||
+                (typeof st === 'string' && /GEMESSEN|PRAEDIZIERT/.test(st) && !/KEIN/.test(st));
+            if (!measured) { if (now - fineT > 600) clear(); return; }
+            var g = num(v.gapVehicleDrivingAhead);
+            if (now - fineT >= 900 && g !== null && g > 0 && g < 250) set(g, false, null, now);
+        },
+        fine: function (v, now) {
+            if (!v || typeof v !== 'object') return;
+            var q = v.qualifierEventDataFunctionFrontVehicle;
+            var id = num(v.frontVehicleObjectID), gx = num(v.frontVehicleGapX);
+            var invalid = q === 2 || q === 15 ||
+                (typeof q === 'string' && /NOT_AVAILABLE|UNBEFUELLT|INVALID/.test(q));
+            if (invalid || (id !== null && id >= 250) || (gx !== null && (gx <= 0 || gx >= 4090))) {
+                clear(); return;
+            }
+            if (gx !== null) set(gx / 16, true, id, now);
+        },
+        now: function (now, speedKmh) {
+            if (gapM === null || now - gapT > TIMEOUTS.gap) return null;
+            var sec = (isNum(speedKmh) && speedKmh >= 12)
+                ? clamp(gapM / (speedKmh / 3.6), 0.1, 9.9) : null;
+            return { gapM: gapM, sec: sec, relKmh: rel, ageMs: now - gapT };
+        },
+        raw: function () { return { gapM: gapM, obj: obj }; }
+    };
+}
+
+/* Apprentissage des codes feu camera sur CETTE voiture : arrete >= 4 s devant
+ * un feu puis reparti, le code au depart est le vert, celui a l'arret le rouge.
+ * Deux votes d'avance exiges avant d'affirmer une couleur. */
+function createLightLearner(saved) {
+    var learned = (saved && typeof saved === 'object')
+        ? { green: isNum(saved.green) ? saved.green : null,
+            red: Array.isArray(saved.red) ? saved.red.slice() : [],
+            yellow: Array.isArray(saved.yellow) ? saved.yellow.slice() : [] }
+        : { green: null, red: [], yellow: [] };
+    var votes = { green: {}, red: {}, yellow: {} };
+    var runs = [], stoodSince = null, dirty = false;
+    function winner(kind) {
+        var v = votes[kind], codes = Object.keys(v).sort(function (a, b) { return v[b] - v[a]; });
+        return codes.length && v[codes[0]] - (v[codes[1]] || 0) >= 2 ? Number(codes[0]) : null;
+    }
+    return {
+        note: function (code, speedKmh, now) {
+            if (speedKmh !== null && speedKmh <= 1) {
+                if (stoodSince === null) stoodSince = now;
+            } else if (speedKmh !== null && speedKmh > 3 && stoodSince !== null) {
+                var stoodMs = now - stoodSince;
+                stoodSince = null;
+                if (stoodMs >= 4000 && code !== null && code !== 15) {
+                    var i = runs.length - 1;
+                    while (i >= 0 && runs[i].code === code) i--;
+                    var between = (i >= 0 && runs[i].to - runs[i].from <= 3500) ? runs[i--] : null;
+                    var red = i >= 0 ? runs[i] : null;
+                    if (red && red.to - red.from >= 4000 && red.code !== code) {
+                        votes.green[code] = (votes.green[code] || 0) + 1;
+                        votes.red[red.code] = (votes.red[red.code] || 0) + 1;
+                        if (between && between.code !== code && between.code !== red.code) {
+                            votes.yellow[between.code] = (votes.yellow[between.code] || 0) + 1;
+                        }
+                        var g = winner('green'), r = winner('red'), y = winner('yellow');
+                        if (g !== null && g !== learned.green) { learned.green = g; dirty = true; }
+                        if (r !== null && r !== learned.green && learned.red.indexOf(r) < 0) {
+                            learned.red.push(r); dirty = true;
+                        }
+                        if (y !== null && y !== learned.green && learned.yellow.indexOf(y) < 0) {
+                            learned.yellow.push(y); dirty = true;
+                        }
+                    }
+                }
+            }
+            if (code === null || code === 15) return;
+            var last = runs[runs.length - 1];
+            if (last && last.code === code) last.to = now;   // meme code consecutif : meme phase
+            else runs.push({ code: code, from: now, to: now });
+            while (runs.length > 8) runs.shift();
+        },
+        learned: function () { return learned; },
+        takeDirty: function () { var d = dirty; dirty = false; return d; }
+    };
+}
+
+/* ---------------- etat complet ---------------- */
+
+function createState(opts) {
+    opts = opts || {};
+    var now0 = opts.now || Date.now;
+    var gap = createGap();
+    var learner = createLightLearner(opts.learnedLight);
+    var s = {
+        speed: null, speedAt: 0, rpm: null, rpmAt: 0,
+        signs: null, signsAt: 0, fused: null, fusedAt: 0,
+        foresight: null, foresightAt: 0, lightCam: null, lightCamAt: 0,
+        lane: null, laneAt: 0,
+        raw: {}, counts: {}, sub: {}
+    };
+    function note(key, value) {
+        s.counts[key] = (s.counts[key] || 0) + 1;
+        try {
+            var t = JSON.stringify(value);
+            s.raw[key] = t && t.length > 420 ? t.slice(0, 420) + '...' : t;
+        } catch (e) { s.raw[key] = String(value); }
+    }
+    return {
+        learner: learner,
+        setSub: function (key, status) { s.sub[key] = status; },
+        feed: function (key, value, now) {
+            now = now || now0();
+            note(key, value);
+            try {
+                if (key === 'speed') { var v1 = decodeSpeed(value); if (v1 !== null) { s.speed = v1; s.speedAt = now; } }
+                else if (key === 'rpm') { var v2 = decodeRpm(value); if (v2 !== null) { s.rpm = v2; s.rpmAt = now; } }
+                else if (key === 'signs') { var v3 = decodeCameraSigns(value); if (v3) { s.signs = v3; s.signsAt = now; } }
+                else if (key === 'fused') { var v4 = decodeFusedSigns(value); if (v4) { s.fused = v4; s.fusedAt = now; } }
+                else if (key === 'foresight') { s.foresight = decodeForesight(value); s.foresightAt = now; }
+                else if (key === 'lightCam') {
+                    var v5 = decodeCameraLight(value);
+                    if (v5) {
+                        s.lightCam = v5; s.lightCamAt = now;
+                        learner.note(v5.present ? v5.code : null,
+                            (now - s.speedAt <= TIMEOUTS.speed) ? s.speed : null, now);
+                    }
+                }
+                else if (key === 'lane') { var v6 = decodeLane(value); if (v6) { s.lane = v6; s.laneAt = now; } }
+                else if (key === 'gapCoarse') gap.coarse(holder(value, 'gapVehicleDrivingAhead') || value, now);
+                else if (key === 'gapFine') gap.fine(holder(value, 'frontVehicleGapX') || value, now);
+            } catch (e) { /* une valeur inattendue ne doit jamais tuer l'app */ }
+        },
+        /* Modele a dessiner. settings: { lightCodes, showSigns, showLight,
+         * showLane, showGap, showShift, shiftRpm } */
+        model: function (now, settings) {
+            settings = settings || {};
+            var fresh = function (at, key) { return at > 0 && now - at <= TIMEOUTS[key]; };
+            var speed = fresh(s.speedAt, 'speed') ? s.speed : null;
+            var rpm = fresh(s.rpmAt, 'rpm') ? s.rpm : null;
+            var signs = [];
+            if (settings.showSigns !== false && fresh(s.signsAt, 'signs') && s.signs) {
+                signs = s.signs.filter(function (x) { return x.kind; }).slice(0, 3);
+            }
+            var fused = fresh(s.fusedAt, 'fused') ? s.fused : null;
+            /* La fusion complete la camera : prochaine limitation, fin de
+             * limitation, interdiction de depasser - sans doubler un panneau
+             * camera deja affiche. */
+            if (settings.showSigns !== false && fused) {
+                var has = function (kind, value) {
+                    return signs.some(function (x) {
+                        return x.kind === kind && (value === undefined || x.value === value);
+                    });
+                };
+                if (fused.noPassing && !has('no_overtaking')) {
+                    signs.push({ kind: 'no_overtaking', value: null, distM: null, fused: true });
+                }
+                if (fused.limitEnd && !has('limit_end')) {
+                    signs.push({ kind: 'limit_end', value: fused.limit, distM: null, fused: true });
+                } else if (fused.limit !== null && !has('limit', fused.limit) && !signs.length) {
+                    signs.push({ kind: 'limit', value: fused.limit, distM: null, fused: true });
+                }
+                if (fused.nextLimit !== null && fused.nextLimit !== fused.limit &&
+                        !has('limit', fused.nextLimit)) {
+                    signs.push({ kind: 'next_limit', value: fused.nextLimit, distM: null, fused: true });
+                }
+                signs = signs.slice(0, 4);
+            }
+            var light = null;
+            if (settings.showLight !== false) {
+                if (fresh(s.foresightAt, 'foresight') && s.foresight) {
+                    light = { colour: s.foresight, source: 'bmw', distM: null };
+                } else if (fresh(s.lightCamAt, 'lightCam') && s.lightCam && s.lightCam.present) {
+                    var colour = cameraLightColour(s.lightCam.code,
+                        settings.lightCodes || 'auto', learner.learned());
+                    if (colour) {
+                        light = { colour: colour, source: 'camera', code: s.lightCam.code,
+                                  distM: s.lightCam.distM };
+                    }
+                }
+                /* Panneau "feu a venir" sans couleur connue : feu eteint. */
+                if (!light && signs.some(function (x) { return x.kind === 'light_ahead'; })) {
+                    var ahead = signs.filter(function (x) { return x.kind === 'light_ahead'; })[0];
+                    light = { colour: 'unknown', source: 'sign', distM: ahead.distM };
+                }
+            }
+            var shiftAt = isNum(settings.shiftRpm) ? settings.shiftRpm : 5800;
+            return {
+                demo: false, now: now, speedKmh: speed, rpm: rpm,
+                moving: speed !== null && speed > MOVING_KMH,
+                signs: signs, light: light,
+                lane: (settings.showLane !== false && fresh(s.laneAt, 'lane')) ? s.lane : null,
+                gap: settings.showGap === false ? null : gap.now(now, speed),
+                shift: (settings.showShift === false || rpm === null) ? null : {
+                    rpm: rpm, at: shiftAt,
+                    level: clamp((rpm - 2500) / Math.max(500, shiftAt - 2500), 0, 1.15),
+                    flash: rpm >= shiftAt
+                },
+                ages: {
+                    speed: s.speedAt ? now - s.speedAt : null,
+                    rpm: s.rpmAt ? now - s.rpmAt : null,
+                    signs: s.signsAt ? now - s.signsAt : null,
+                    fused: s.fusedAt ? now - s.fusedAt : null,
+                    foresight: s.foresightAt ? now - s.foresightAt : null,
+                    lightCam: s.lightCamAt ? now - s.lightCamAt : null,
+                    lane: s.laneAt ? now - s.laneAt : null
+                }
+            };
+        },
+        diag: function (now) {
+            return {
+                sub: s.sub, counts: s.counts, raw: s.raw,
+                speed: s.speed, rpm: s.rpm, signs: s.signs, fused: s.fused,
+                foresight: s.foresight, lightCam: s.lightCam, lane: s.lane,
+                gapRaw: gap.raw(), learned: learner.learned(),
+                ages: {
+                    speed: s.speedAt ? now - s.speedAt : null,
+                    rpm: s.rpmAt ? now - s.rpmAt : null,
+                    signs: s.signsAt ? now - s.signsAt : null,
+                    fused: s.fusedAt ? now - s.fusedAt : null,
+                    foresight: s.foresightAt ? now - s.foresightAt : null,
+                    lightCam: s.lightCamAt ? now - s.lightCamAt : null,
+                    lane: s.laneAt ? now - s.laneAt : null
+                }
+            };
+        }
+    };
+}
+
+/* Modele demo : deterministe, etiquete DEMO, uniquement a l'arret (main.js
+ * coupe la demo des que la voiture bouge). */
+function demoModel(now) {
+    var t = (now % 24000) / 24000;
+    var rpm = 900 + 5200 * Math.abs(Math.sin(t * Math.PI * 2));
+    return {
+        demo: true, now: now, speedKmh: 50, rpm: rpm, moving: false,
+        signs: [
+            { kind: 'limit', value: 50, distM: 80 },
+            { kind: 'stop', value: null, distM: 120 },
+            { kind: 'next_limit', value: 30, distM: null }
+        ],
+        light: { colour: t < 0.45 ? 'red' : t < 0.55 ? 'redyellow' : 'green', source: 'demo', distM: 65 },
+        lane: { left: { y: 1.8, deg: 0.4, prob: 0.95, dashed: true },
+                right: { y: -1.7, deg: 0.4, prob: 0.95, dashed: false }, width: 3.5 },
+        gap: { gapM: 24, sec: 1.7, relKmh: -4 },
+        shift: { rpm: rpm, at: 5800, level: clamp((rpm - 2500) / 3300, 0, 1.15), flash: rpm >= 5800 },
+        ages: {}
+    };
+}
+
+/* Changement de design : bloque en roulant, sauf retour BMW/off d'urgence.
+ * Vitesse inconnue (pas encore recue) = bloque aussi, par prudence, sauf off. */
+function canApply(presetId, speedKmh, offId) {
+    if (presetId === offId) return { ok: true, why: 'off toujours autorise' };
+    if (speedKmh === null || speedKmh === undefined) {
+        return { ok: false, why: 'vitesse inconnue : changement bloque par prudence' };
+    }
+    if (speedKmh > MOVING_KMH) {
+        return { ok: false, why: 'en roulant (' + Math.round(speedKmh) + ' km/h) : arrete-toi pour changer de design' };
+    }
+    return { ok: true, why: 'a l\'arret' };
+}
+
+module.exports = {
+    TIMEOUTS: TIMEOUTS, MOVING_KMH: MOVING_KMH,
+    num: num, holder: holder, clamp: clamp,
+    decodeSpeed: decodeSpeed, decodeRpm: decodeRpm, signKind: signKind,
+    decodeCameraSigns: decodeCameraSigns, decodeFusedSigns: decodeFusedSigns,
+    decodeForesight: decodeForesight, decodeCameraLight: decodeCameraLight,
+    cameraLightColour: cameraLightColour, decodeLane: decodeLane,
+    createGap: createGap, createLightLearner: createLightLearner,
+    createState: createState, demoModel: demoModel, canApply: canApply
+};
