@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.4.7';
+var VERSION = '0.4.8';
 
 mgu.run({
     async start(ctx) {
@@ -275,13 +275,19 @@ mgu.run({
             } catch (e) { return 'status.json absent (Maps on cluster pas en cours ?)'; }
         }
 
-        var lastPersistCheck = 0, loopCount = 0;
-        /* 0.4.7 anti-latence : galerie/diagnostic 1/s seulement.
-         * L'aperçu galerie rejoue les ~1290 ops ID8 sur le même thread
-         * que l'overlay compteur ; à 3/s il volait le CPU du régime. */
+        var lastPersistCheck = 0, loopCount = 0, lastPaintSig = null, lastPaintAt = 0;
+        /* 0.4.8 crash/latence : avec le renderer GPU, ctx.loop tourne a
+         * chaque refresh (jusqu'a 60/s) malgre fps=1 : la galerie
+         * rejouait ~1290 ops ID8 60x/s sur le thread du compteur.
+         * Repaint seulement si la vue change (diag : 1/s). */
         ctx.loop('MAIN', 1, function () {
             loopCount++;
             var now = Date.now();
+            var paintSig = view.mode === 'diag' ? 'diag|' + Math.floor(now / 1000)
+                : ['gal', view.page, view.selectedId, view.message, activeId(),
+                   favourites.join(','), settings.get('demo')].join('|');
+            if (paintSig === lastPaintSig && now - lastPaintAt < 5000) return;
+            lastPaintSig = paintSig; lastPaintAt = now;
             if (now - lastPersistCheck > 5000) {
                 lastPersistCheck = now;
                 if (state.learner.takeDirty()) { persist(); log.info('codes feu appris sauvegardes'); }

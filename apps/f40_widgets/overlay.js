@@ -53,7 +53,7 @@ var MASK_FS = [
     '}',
     'void main() {',
     '  vec2 p = v_uv * vec2(1920.0, 640.0);',
-    '  float bot = 616.0;', /* 0.4.7 bas droit d'avant 0.4.6, montee centrale dessinee seulement */
+    '  float bot = 640.0;', /* 0.4.8 hexagone redescendu position 0.4.3 : opaque jusqu'a 640, montee centrale gardee, restes natifs masques gauche/droite/milieu */
     '  if (p.y > bot) discard;',
     '  vec3 col = vec3(0.008, 0.016, 0.039);',
     '  float win = step(288.0, p.x) * step(p.x, 1632.0) * step(86.0, p.y) * step(p.y, 586.0);',
@@ -149,7 +149,7 @@ function extractRect(buf, w, r) {
  * les blocs reellement differents partent, fusionnes par ligne. */
 function tileDiffRects(a, b, w, t) {
     if (!a) return [{ x: 0, y: 0, w: t.w, h: t.h }];
-    var rects = [], BW = 32, BH = 8; // diff minimal vertical (regime)
+    var rects = [], BW = 8, BH = 4; // 0.4.8 blocs etroits : moins d'octets upload par frame regime
     var a32 = new Uint32Array(a.buffer, a.byteOffset, a.length / 4);
     var b32 = new Uint32Array(b.buffer, b.byteOffset, b.length / 4);
     for (var by = 0; by < t.h; by += BH) {
@@ -219,12 +219,13 @@ function startOverlay(opts) {
     var lastSignature = null, framesSent = 0, lastTickAt = 0, watchdogTimer = null;
     var dispSpeed = null, dispRpm = null, dispAt = 0; // lissage prudent 0.4.1
     var staticBuf = null, staticSig = null; // cache fond 0.4.4 anti-latence
+    var lastSpeedInt = null, lastRpmBand = null; // 0.4.8 dynamique par cote
 
     client.on('ready', function (hello) {
         log.info('cluster-render pret : ' + (hello && hello.targets || 'cibles inconnues'));
-        lastSent = null; lastSignature = null; // renvoi complet apres reconnexion
+        lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null; // renvoi complet apres reconnexion
     });
-    client.on('down', function () { shown = false; lastSent = null; lastSignature = null; });
+    client.on('down', function () { shown = false; lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null; });
     client.on('serviceError', function (msg, ev) {
         log.warn('cluster-render : ' + msg);
         var st = client.status ? client.status() : {};
@@ -232,13 +233,13 @@ function startOverlay(opts) {
          * complet au prochain tick, compteur garde affiche ; seul un
          * layer refuse cache (fail-safe). */
         if (st.layersFailed) {
-            shown = false; lastSent = null; lastSignature = null;
-        } else { lastSent = null; lastSignature = null; }
+            shown = false; lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null;
+        } else { lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null; }
     });
     client.on('hosting', function (ev) {
         log.info('hosting carte : ' + ev.state + (ev.reason ? ' ' + ev.reason : ''));
     });
-    client.on('layerRetry', function () { lastSent = null; lastSignature = null; });
+    client.on('layerRetry', function () { lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null; });
     client.on('layer', function (ev) { layerState = String(ev.state || ev.reason || ''); });
 
     /* Backdrop content exclusive+contend d'abord (ancre : carte juste
@@ -254,7 +255,7 @@ function startOverlay(opts) {
         .concat([{ target: 'panel', kind: 'effect', x: 0, y: 636,
                    w: 1920, h: 84, klass: 'content', z: 20,
                    fs: STRIP_MASK_FS }]);
-        /* 0.4.7 masque strip 0.4.5 restaure : ligne/panneau/voiture
+        /* 0.4.8 masque strip 0.4.5 restaure : ligne/panneau/voiture
          * natifs masques, autonomie/heure/ceinture/rue/N/temperature
          * seuls visibles, infos dessous pas toutes reexposees. */
     if (client.setLayers) client.setLayers(layerOpts);
@@ -335,7 +336,7 @@ function startOverlay(opts) {
              * rendu bloquait le thread. Fond statique mis en cache (tout
              * sauf vitesse/regime), par frame : copie du fond + ops
              * dynamiques minimales (bandes, contour, digitaux). */
-            var staticHit = false;
+            var staticHit = false, dynSide = null;
             if (preset.kind === 'id8') {
                 var sigParts = signature.split('|');
                 var sSig = sigParts[0] + '|' + sigParts.slice(3).join('|');
@@ -348,9 +349,16 @@ function startOverlay(opts) {
                     staticSig = sSig;
                 } else {
                     staticHit = true;
-                    DYN_RECTS.forEach(function(r){ copyRect(canvas.d, staticBuf, zone.w, r); });
+                    /* 0.4.8 : seul le cote qui bouge est restaure/redessine/
+                     * diffe. Au coup de gaz gare, la bande vitesse (moitie
+                     * de la rasterisation dynamique) n'est plus touchee. */
+                    var onlyRpm = lastSent && speedInt === lastSpeedInt && rpmBand !== lastRpmBand;
+                    var onlySpeed = lastSent && rpmBand === lastRpmBand && speedInt !== lastSpeedInt;
+                    dynSide = onlyRpm ? 'rpm' : onlySpeed ? 'speed' : null;
+                    (dynSide === 'rpm' ? DYN_RECTS.slice(2) : dynSide === 'speed' ? DYN_RECTS.slice(0, 2) : DYN_RECTS)
+                        .forEach(function(r){ copyRect(canvas.d, staticBuf, zone.w, r); });
                 }
-                var dList = draw.overlayOps(qmodel, preset, 'dynamic');
+                var dList = draw.overlayOps(qmodel, preset, dynSide ? 'dynamic-' + dynSide : 'dynamic');
                 if (!dList) { hide('rien a montrer'); return; }
                 draw.replayKit(canvas, dList, -zone.x, -zone.y);
             } else {
@@ -363,6 +371,8 @@ function startOverlay(opts) {
             var sent = true, anyRect = false;
             for (var i = 0; i < TILES.length; i++) {
                 if (staticHit && lastSent && i >= 2) continue;
+                if (dynSide === 'rpm' && i === 0) continue;
+                if (dynSide === 'speed' && i === 1) continue;
                 var tile = TILES[i];
                 var rects;
                 if (staticHit && lastSent && i < 2) {
@@ -384,9 +394,13 @@ function startOverlay(opts) {
             if (!sent) {
                 /* transitoire : garder la derniere frame affichee,
                  * renvoi complet au prochain tick (pas de flicker) */
-                lastSent = null; lastSignature = null; return;
+                lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null; return;
             }
-            if (staticHit && lastSent) { var lb=lastSent; DYN_RECTS.forEach(function(r){ copyRect(lb, buf, zone.w, r); }); } else lastSent = Buffer.from(buf);
+            if (staticHit && lastSent) { var lb=lastSent;
+                (dynSide === 'rpm' ? DYN_RECTS.slice(2) : dynSide === 'speed' ? DYN_RECTS.slice(0, 2) : DYN_RECTS)
+                    .forEach(function(r){ copyRect(lb, buf, zone.w, r); });
+            } else lastSent = Buffer.from(buf);
+            lastSpeedInt = speedInt; lastRpmBand = rpmBand;
             lastSignature = signature;
             if (anyRect) { lastFrameAt = now(); framesSent++; }
             if (!shown) {
