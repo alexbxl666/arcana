@@ -498,6 +498,17 @@ function id8Ops(model, preset) {
     gaugeLabels(o, 'L');
     gauge(o, GAUGE_R, GAUGE_TIP_R, model.oil);
     gaugeLabels(o, 'R');
+    /* valeurs reelles seulement : litres/autonomie a gauche, huile a
+     * droite. Absentes = rien d'invente, Diagnostic explique pourquoi. */
+    if (model.fuelLitres !== null && model.fuelLitres !== undefined) {
+        o.text(Math.round(model.fuelLitres) + ' L' +
+               (model.rangeKm !== null && model.rangeKm !== undefined
+                   ? ' · ' + Math.round(model.rangeKm) + ' km' : ''),
+               438, 640, 19, '#8f9db2', { align: 'right' });
+    }
+    if (model.oilC !== null && model.oilC !== undefined) {
+        o.text(Math.round(model.oilC) + '°C', 1383, 640, 19, '#8f9db2');
+    }
 
     /* panneaux / feu / shift discrets, seulement si donnee reelle (ou demo).
      * La limitation va dans la barre basse, comme la v10. */

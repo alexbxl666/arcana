@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.3.4';
+var VERSION = '0.3.5';
 
 mgu.run({
     async start(ctx) {
@@ -76,8 +76,12 @@ mgu.run({
             statusCarSpeed2: function (v) { state.feed('speed', v, Date.now()); }
         }, 'vitesse', { pollMs: 2000 });
         watch('de.bmw.infotainment.vehicle.CDS', {
-            statusEngineSpeed2: function (v) { state.feed('rpm', v, Date.now()); }
-        }, 'regime', { pollMs: 1000 });
+            statusEngineSpeed2: function (v) { state.feed('rpm', v, Date.now()); },
+            statusEngineTemperature: function (v) { state.feed('temps', v, Date.now()); }
+        }, 'regime+temperatures', { pollMs: 2000 });
+        watch('de.bmw.infotainment.KombiIF', {
+            statusRangeTankStatus: function (v) { state.feed('tank', v, Date.now()); }
+        }, 'carburant+autonomie', { pollMs: 15000 });
         watch('de.bmw.dass.GapVehicleAhead', {
             GapVehicleDrivingAhead: function (v) { state.feed('gapCoarse', v, Date.now()); },
             DataFrontVehicle: function (v) { state.feed('gapFine', v, Date.now()); }
@@ -118,7 +122,8 @@ mgu.run({
                 showGap: settings.get('gap') !== 'off',
                 showShift: settings.get('shift') !== 'off',
                 shiftRpm: settings.get('shiftRpm'),
-                driveMode: settings.get('driveMode')
+                driveMode: settings.get('driveMode'),
+                tankLitres: settings.get('tankLitres')
             };
         }
         function activeId() {
@@ -228,12 +233,24 @@ mgu.run({
             if (k === 'preset') select(v);
         });
 
-        /* statut Waze on cluster, pour le diagnostic (lecture seule) */
+        /* Statut Waze on cluster, pour le diagnostic (lecture seule).
+         * 0.3.5 : raison idle explicite. Host live + etat idle = le
+         * producteur ne fournit aucune image (Waze pas au premier plan
+         * CarPlay, ou layout en attente de reconnexion du telephone),
+         * pas un refus du host. Champs optionnels selon version. */
         function wazeStatus() {
             try {
                 var s = JSON.parse(fs.readFileSync('/run/waze-on-cluster/status.json', 'utf8'));
-                return 'etat ' + (s.state || '?') + ' · cible ' + (s.target || '?') +
+                var out = 'etat ' + (s.state || '?') + ' · cible ' + (s.target || '?') +
                     (s.hud_state ? ' · hud ' + s.hud_state : '');
+                if (s.layouts_pending) out += ' · layout en attente reconnexion iPhone';
+                var layout = s.layout || s.active_layout || s.host_layout;
+                if (layout) out += ' · layout ' + layout;
+                if (s.reason || s.error) out += ' · ' + (s.reason || s.error);
+                if (s.state === 'idle') {
+                    out += ' · aucune image producteur : ouvrir Waze CarPlay + reconnecter iPhone';
+                }
+                return out;
             } catch (e) { return 'status.json absent (Maps on cluster pas en cours ?)'; }
         }
 

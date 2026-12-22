@@ -30,7 +30,7 @@
 
 var TIMEOUTS = {
     speed: 3000, rpm: 3000, signs: 3500, fused: 6000, foresight: 6000,
-    lightCam: 2500, lane: 1800, gap: 2500
+    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000
 };
 var MOVING_KMH = 3;          // au-dessus : plus aucun changement de design
 var SIGN_TYPES = { 5: 'limit', 20: 'stop', 21: 'giveway' };
@@ -73,6 +73,54 @@ function decodeRpm(v) {
     if (raw === null || raw < 0 || raw >= 65535) return null;
     var rpm = raw * 0.25;
     return rpm <= 12000 ? rpm : null;
+}
+
+/* Temperatures moteur CDS statusEngineTemperature : champs et echelle
+ * du kit communautaire MIT (temperatureEngineDrive = refroidissement,
+ * temperatureEngineOilDrive = huile, brut - 48, 255 invalide). */
+function decodeTemps(v) {
+    var h = holder(v, 'temperatureEngineOilDrive') || holder(v, 'temperatureEngineDrive') || v;
+    if (!h || typeof h !== 'object') return null;
+    function temp(raw) {
+        var n = num(raw);
+        if (n === null || n < 0 || n >= 255) return null;
+        var c = n - 48;
+        return c >= -40 && c <= 180 ? c : null;
+    }
+    var oil = temp(h.temperatureEngineOilDrive);
+    var coolant = temp(h.temperatureEngineDrive);
+    return oil === null && coolant === null ? null : { oilC: oil, coolantC: coolant };
+}
+function leaves(v, out, key) {
+    out = out || [];
+    if (v && typeof v === 'object') {
+        Object.keys(v).forEach(function (k) { leaves(v[k], out, k); });
+    } else out.push({ key: key || '', v: v });
+    return out;
+}
+/* Carburant KombiIF statusRangeTankStatus : noms de champs variables
+ * selon voiture, donc selection par nom comme les apps installees
+ * (autonomie km, niveau litres ; moities gauche/droite ignorees si le
+ * niveau total est present). Aucune valeur devinee. */
+function decodeTank(v) {
+    var rangeKm = null, litres = null, halfLitres = null, pct = null;
+    leaves(v).forEach(function (l) {
+        var n = num(l.v), key = String(l.key).toLowerCase();
+        if (n === null || n < 0 || n >= 65534) return;
+        if (/range|reichweite/.test(key)) {
+            if (!/elec|(^|[^a-z])ev|hv|bev|batt|edrive|total|gesamt|overall|sum/.test(key) &&
+                    n <= 2000) rangeKm = n;
+        } else if (/percent|prozent|pct/.test(key) && /fuel|tank|kraftstoff/.test(key)) {
+            if (n <= 100) pct = n;
+        } else if (/level|fill|inhalt|volume|liter/.test(key) &&
+                /fuel|tank|kraftstoff/.test(key) && n <= 90) {
+            if (/left|right|links|rechts/.test(key)) halfLitres = n;
+            else litres = n;
+        }
+    });
+    if (litres === null) litres = halfLitres;
+    return rangeKm === null && litres === null && pct === null ? null
+        : { rangeKm: rangeKm, litres: litres, pct: pct };
 }
 
 function signKind(type) {
@@ -331,7 +379,7 @@ function createState(opts) {
         speed: null, speedAt: 0, rpm: null, rpmAt: 0, mode: null, modeAt: 0,
         signs: null, signsAt: 0, fused: null, fusedAt: 0,
         foresight: null, foresightAt: 0, lightCam: null, lightCamAt: 0,
-        lane: null, laneAt: 0,
+        lane: null, laneAt: 0, tank: null, tankAt: 0, temps: null, tempsAt: 0,
         raw: {}, counts: {}, sub: {}
     };
     function note(key, value) {
@@ -363,6 +411,8 @@ function createState(opts) {
                 }
                 else if (key === 'mode') { var vm = decodeMode(value); if (vm) { s.mode = vm; s.modeAt = now; } }
                 else if (key === 'lane') { var v6 = decodeLane(value); if (v6) { s.lane = v6; s.laneAt = now; } }
+                else if (key === 'tank') { var v7 = decodeTank(value); if (v7) { s.tank = v7; s.tankAt = now; } }
+                else if (key === 'temps') { var v8 = decodeTemps(value); if (v8) { s.temps = v8; s.tempsAt = now; } }
                 else if (key === 'gapCoarse') gap.coarse(holder(value, 'gapVehicleDrivingAhead') || value, now);
                 else if (key === 'gapFine') gap.fine(holder(value, 'frontVehicleGapX') || value, now);
             } catch (e) { /* une valeur inattendue ne doit jamais tuer l'app */ }
@@ -421,11 +471,23 @@ function createState(opts) {
                 }
             }
             var shiftAt = isNum(settings.shiftRpm) ? settings.shiftRpm : 5800;
+            var tank = fresh(s.tankAt, 'tank') ? s.tank : null;
+            var temps = fresh(s.tempsAt, 'temps') ? s.temps : null;
+            var tankLitres = settings.tankLitres === 50 ? 50 : 42;
+            var fuel = tank ? (tank.pct !== null && tank.pct !== undefined
+                ? clamp(tank.pct / 100, 0, 1)
+                : tank.litres !== null && tank.litres !== undefined
+                    ? clamp(tank.litres / tankLitres, 0, 1) : null) : null;
+            var oilC = temps ? temps.oilC : null;
+            var coolantC = temps ? temps.coolantC : null;
             return {
                 demo: false, now: now, speedKmh: speed, rpm: rpm,
                 mode: (settings.driveMode === 'SPORT' || settings.driveMode === 'ECO PRO')
                     ? settings.driveMode : 'COMFORT',
-                fuel: null, oil: null, rangeKm: null, tempC: null,
+                fuel: fuel, fuelLitres: tank ? tank.litres : null,
+                oil: oilC === null ? null : clamp((oilC - 50) / 100, 0, 1),
+                oilC: oilC, coolantC: coolantC,
+                rangeKm: tank ? tank.rangeKm : null, tempC: coolantC,
                 neutral: false, street: null,
                 moving: speed !== null && speed > MOVING_KMH,
                 signs: signs, light: light,
@@ -443,7 +505,9 @@ function createState(opts) {
                     fused: s.fusedAt ? now - s.fusedAt : null,
                     foresight: s.foresightAt ? now - s.foresightAt : null,
                     lightCam: s.lightCamAt ? now - s.lightCamAt : null,
-                    lane: s.laneAt ? now - s.laneAt : null
+                    lane: s.laneAt ? now - s.laneAt : null,
+                    tank: s.tankAt ? now - s.tankAt : null,
+                    temps: s.tempsAt ? now - s.tempsAt : null
                 }
             };
         },
@@ -452,6 +516,7 @@ function createState(opts) {
                 sub: s.sub, counts: s.counts, raw: s.raw,
                 speed: s.speed, rpm: s.rpm, signs: s.signs, fused: s.fused,
                 foresight: s.foresight, lightCam: s.lightCam, lane: s.lane,
+                tank: s.tank, temps: s.temps,
                 gapRaw: gap.raw(), learned: learner.learned(),
                 ages: {
                     speed: s.speedAt ? now - s.speedAt : null,
@@ -460,7 +525,9 @@ function createState(opts) {
                     fused: s.fusedAt ? now - s.fusedAt : null,
                     foresight: s.foresightAt ? now - s.foresightAt : null,
                     lightCam: s.lightCamAt ? now - s.lightCamAt : null,
-                    lane: s.laneAt ? now - s.laneAt : null
+                    lane: s.laneAt ? now - s.laneAt : null,
+                    tank: s.tankAt ? now - s.tankAt : null,
+                    temps: s.tempsAt ? now - s.tempsAt : null
                 }
             };
         }
@@ -488,7 +555,8 @@ function demoModel(now) {
     var rpm = 900 + 5200 * Math.abs(Math.sin(t * Math.PI * 2));
     return {
         demo: true, now: now, speedKmh: 87, rpm: 4000, moving: false,
-        mode: 'COMFORT', fuel: 0.62, oil: 0.55, rangeKm: 625, tempC: 6.0,
+        mode: 'COMFORT', fuel: 0.62, fuelLitres: 26, oil: 0.55, oilC: 105,
+        coolantC: 92, rangeKm: 625, tempC: 92,
         neutral: true, street: null,
         signs: [
             { kind: 'limit', value: 50, distM: 80 },
@@ -520,7 +588,8 @@ function canApply(presetId, speedKmh, offId) {
 module.exports = {
     TIMEOUTS: TIMEOUTS, MOVING_KMH: MOVING_KMH,
     num: num, holder: holder, clamp: clamp,
-    decodeSpeed: decodeSpeed, decodeRpm: decodeRpm, signKind: signKind,
+    decodeSpeed: decodeSpeed, decodeRpm: decodeRpm, decodeTank: decodeTank,
+    decodeTemps: decodeTemps, signKind: signKind,
     decodeCameraSigns: decodeCameraSigns, decodeFusedSigns: decodeFusedSigns,
     decodeForesight: decodeForesight, decodeCameraLight: decodeCameraLight,
     cameraLightColour: cameraLightColour, decodeLane: decodeLane,

@@ -24,6 +24,31 @@ eq(core.decodeSpeed({ speedVehicleCentreOfGravity: 65535 }), null, 'vitesse inva
 eq(core.decodeRpm({ actualValueRPMEngineCrankshaft: 23200 }), 5800, 'regime x0.25');
 eq(core.decodeRpm({ actualValueRPMEngineCrankshaft: 65535 }), null, 'regime invalide');
 
+/* ---- carburant / temperatures (0.3.5) ---- */
+var tank = core.decodeTank({ rangeFuelKilometre: 295, fuelTankLevelLitre: 21,
+    fuelTankLevelLeftLitre: 0, mileageKilometre: 123456 });
+eq(tank.rangeKm, 295, 'autonomie KombiIF par nom de champ');
+eq(tank.litres, 21, 'niveau litres total, pas la moitie gauche');
+var temps = core.decodeTemps({ temperatureEngineDrive: 140,
+    temperatureEngineOilDrive: 153 });
+eq(temps.coolantC, 92, 'refroidissement CDS brut-48');
+eq(temps.oilC, 105, 'huile CDS brut-48');
+eq(core.decodeTemps({ temperatureEngineDrive: 255,
+    temperatureEngineOilDrive: 255 }), null, 'temperatures invalides 255');
+var gaugeState = core.createState();
+gaugeState.feed('speed', { speedVehicleCentreOfGravity: 0 }, 1000);
+gaugeState.feed('rpm', { actualValueRPMEngineCrankshaft: 3600 }, 1000);
+gaugeState.feed('tank', { rangeFuelKilometre: 295, fuelTankLevelLitre: 21 }, 1000);
+gaugeState.feed('temps', { temperatureEngineDrive: 140,
+    temperatureEngineOilDrive: 153 }, 1000);
+var gaugeModel = gaugeState.model(1000, { tankLitres: 42 });
+eq(gaugeModel.fuel, 0.5, 'jauge essence 21/42 L');
+eq(gaugeModel.rangeKm, 295, 'autonomie modele');
+eq(gaugeModel.oil, 0.55, 'jauge huile 105C sur echelle 50-150');
+eq(gaugeModel.coolantC, 92, 'refroidissement modele');
+eq(gaugeState.model(1000, { tankLitres: 50 }).fuel, 0.42,
+   'grand reservoir 50 L reglable');
+
 /* ---- panneaux camera ---- */
 var signs = core.decodeCameraSigns({
     trafficSignRecognition: { numberSigns: 3, speedLimitUnit: 'KM_H' },
@@ -227,8 +252,12 @@ ok(tileBytes > 5 * 1024 * 1024 && tileBytes < 7.25 * 1024 * 1024,
    Math.round(tileBytes / 104857.6) / 10 + ' Mo, plafond partage 16 Mo)');
 ok(overlay.TILES.length >= 6, 'tuiles ciblees instruments/digitaux/barres');
 ok(overlay.TILE_SCALE === 1, 'aucune demi-resolution (qualite 0.3.3 effondree)');
-ok(overlay.MASK_FS.indexOf('646.0') >= 0 && overlay.MASK_FS.indexOf('662.0') >= 0,
-   'backdrop opaque jusqua 646 + bande 646-662, strip native libre (0.3.4)');
+ok(overlay.MASK_FS.indexOf('662') < 0 && overlay.MASK_FS.indexOf('discard') < 0 &&
+   fs.readFileSync(path.join(app, 'overlay.js'), 'utf8').indexOf('w: 1920, h: 646') >= 0,
+   'backdrop opaque arrete a 646, aucune bande/encoche 662 sur ceinture (0.3.5)');
+var bottomTile = overlay.TILES.filter(function (t) { return t.y === 544; })[0];
+ok(bottomTile && bottomTile.x === 448 && bottomTile.x + bottomTile.w === 1472,
+   'tuile basse 448-1472 jointive aux laterales, contour bleu continu (0.3.5)');
 ok(overlay.TILES.every(function (t) { return t.y + t.h <= 646; }),
    'aucune tuile sur la strip native 646-720 (0.3.4)');
 var diffA = Buffer.alloc(1920 * 720 * 4), diffB = Buffer.from(diffA);
@@ -456,7 +485,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.3.4', 'version app.json 0.3.4');
+eq(appJson.version, '0.3.5', 'version app.json 0.3.5');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 ok(!appJson.signals['de.bmw.infotainment.drivingexcitement.FES'],
@@ -472,7 +501,13 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.4'") >= 0,
-   'version main.js 0.3.4');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.5'") >= 0,
+   'version main.js 0.3.5');
+eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
+   'temperatures CDS declarees rs comme apps installees (0.3.5)');
+eq(appJson.signals['de.bmw.infotainment.KombiIF'].statusRangeTankStatus, 'rs',
+   'carburant KombiIF declare rs, interface optionnelle (0.3.5)');
+ok(!!appJson.signals['de.bmw.infotainment.KombiIF']._optional,
+   'KombiIF optionnelle : interface absente ne bloque pas installation');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

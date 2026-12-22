@@ -143,14 +143,30 @@ function diagOps(d) {
             ? Math.round(m.gap.gapM) + ' m' +
               (m.gap.sec !== null ? ' · ' + m.gap.sec.toFixed(1) + ' s' : '')
             : 'aucune',
-         'brut ' + JSON.stringify(g.gapRaw)]
+         'brut ' + JSON.stringify(g.gapRaw)],
+        ['Carburant', m.fuel === null || m.fuel === undefined
+            ? 'aucune donnee KombiIF (jauge vide, autonomie native en bas)'
+            : Math.round(m.fuel * 100) + ' %' +
+              (m.fuelLitres !== null && m.fuelLitres !== undefined
+                  ? ' · ' + m.fuelLitres.toFixed(1) + ' L' : '') +
+              (m.rangeKm !== null && m.rangeKm !== undefined
+                  ? ' · autonomie ' + Math.round(m.rangeKm) + ' km' : ''),
+         'age ' + ageText(g.ages.tank) + ' · n=' + (g.counts.tank || 0) +
+         ' · brut ' + clip(g.raw.tank || 'jamais recu', 34)],
+        ['Huile / refroid.', (m.oilC === null || m.oilC === undefined)
+            && (m.coolantC === null || m.coolantC === undefined)
+            ? 'aucune donnee CDS (jauge vide)'
+            : 'huile ' + (m.oilC === null || m.oilC === undefined ? '--' : Math.round(m.oilC) + '°C') +
+              ' · refroid. ' + (m.coolantC === null || m.coolantC === undefined ? '--' : Math.round(m.coolantC) + '°C'),
+         'age ' + ageText(g.ages.temps) + ' · n=' + (g.counts.temps || 0) +
+         ' · brut ' + clip(g.raw.temps || 'jamais recu', 34)]
     ];
     var y = 104;
     left.forEach(function (row) {
-        o.text(row[0], 28, y, 27, DIM, { font: 'bold' });
-        o.text(clip(row[1], 52), 330, y, 27, TEXT);
-        o.text(clip(row[2], 58), 330, y + 28, 21, DIM);
-        y += 52;
+        o.text(row[0], 28, y, 24, DIM, { font: 'bold' });
+        o.text(clip(row[1], 54), 330, y, 24, TEXT);
+        o.text(clip(row[2], 60), 330, y + 23, 19, DIM);
+        y += 41;
     });
     var right = [
         'cluster-render : ' + (ov.ready ? 'pret' : 'PAS PRET') +
@@ -168,7 +184,10 @@ function diagOps(d) {
         'host : ' + (ov.hostSent ? 'envoye' : 'non envoye') +
             ' · ' + (ov.hosting ? ov.hosting.state +
                 (ov.hosting.reason ? ' ' + ov.hosting.reason : '') : 'hosting ?') +
-            ' · layout ' + (ov.hostLayout ? 'oui' : 'non'),
+            ' · layout ' + (ov.hostLayout ? 'oui' : 'non') +
+            (ov.hostEvent ? ' · servi ' + (ov.hostEvent.layout || 'defaut') +
+                ' ' + (ov.hostEvent.w || '?') + 'x' + (ov.hostEvent.h || '?') +
+                ' dans ' + (ov.hostEvent.into || 'aucun') : ' · servi ?'),
         'Waze on cluster : ' + clip(d.waze || 'inconnu', 60),
         'reglages : ' + clip(d.settingsLine || '', 60),
         '',
@@ -178,9 +197,9 @@ function diagOps(d) {
         right.push('  ' + k + ' : ' + g.sub[k]);
     });
     y = 104;
-    right.slice(0, 15).forEach(function (line) {
+    right.slice(0, 16).forEach(function (line) {
         o.text(clip(line, 62), 880, y, 23, /PAS PRET|erreur : [^a]/.test(line) ? RED : TEXT);
-        y += 30;
+        y += 27;
     });
     o.text('Photo de cet ecran = tout ce qu\'il faut pour corriger un signal. Aucun VIN, rien n\'est envoye.',
            28, H - 16, 23, DIM);

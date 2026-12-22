@@ -85,6 +85,17 @@
    "type": "choice"
   },
   {
+   "default": 42,
+   "key": "tankLitres",
+   "label": "Reservoir essence (42 standard F40, 50 grand reservoir)",
+   "steps": [
+    42,
+    50
+   ],
+   "type": "number",
+   "unit": "L"
+  },
+  {
    "default": "off",
    "key": "demo",
    "label": "Mode demo (uniquement gare, etiquete DEMO)",
@@ -311,9 +322,14 @@
    "_instances": "1",
    "_optional": "feu camera KAFAS (codes appris sur la voiture)"
   },
+  "de.bmw.infotainment.KombiIF": {
+   "_optional": "carburant et autonomie des jauges",
+   "statusRangeTankStatus": "rs"
+  },
   "de.bmw.infotainment.vehicle.CDS": {
    "_optional": "regime et temperatures : sans eux, pas de shift lights",
-   "statusEngineSpeed2": "rs"
+   "statusEngineSpeed2": "rs",
+   "statusEngineTemperature": "rs"
   },
   "de.bmw.infotainment.vehicle.Vehicle2": {
    "statusCarSpeed2": "rs"
@@ -326,5 +342,5 @@
  "startType": "autostart",
  "title": "F40 Widgets",
  "vendor": "Alex",
- "version": "0.3.4"
+ "version": "0.3.5"
 }

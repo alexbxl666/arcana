@@ -51,7 +51,8 @@ var ov = startOverlay({
 });
 assert.strictEqual(fc.layer.target, 'panel');
 assert.strictEqual(fc.layers[0].kind, 'effect', 'masque effect plein panel');
-assert.ok(fc.layers[0].fs.indexOf('646.0') >= 0, 'backdrop jusqua 646 strip native');
+assert.strictEqual(fc.layers[0].h, 646, 'backdrop arrete a 646, strip native libre');
+assert.ok(fc.layers[0].fs.indexOf('discard') < 0, 'backdrop opaque sans discard/encoche');
 assert.strictEqual(fc.layers[0].exclusive, 1, 'backdrop exclusive');
 assert.strictEqual(fc.layers[0].contend, 1, 'backdrop contend');
 assert.ok(fc.layers.length >= 7, 'masque + tuiles ciblees ID8');

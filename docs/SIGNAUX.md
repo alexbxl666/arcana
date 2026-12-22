@@ -10,6 +10,8 @@
 | Feu caméra | `de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy` / broadcast `RecognitionTrafficLightCamera` | `trafficLightColor` = code brut variable selon voiture ; appris (arrêt ≥4 s puis départ, 2 votes) ou forcé A/B ; sinon code affiché sans couleur | 2,5 s |
 | Voie | `de.bmw.environmentalmodel.LaneBoundaries` / broadcast `LaneBoundaries` | `laneBoundaryFront[0]` gauche, `[1]` droite, `pointSegment1.y` écart m, angle degrés, probabilité ≥0,35 | 1,8 s |
 | Voiture devant | `de.bmw.dass.GapVehicleAhead` / `GapVehicleDrivingAhead` + `DataFrontVehicle` | mètres entiers ; fin `frontVehicleGapX`/16 m préféré ; temps de suivi dès 12 km/h | 2,5 s |
+| Carburant / autonomie | `de.bmw.infotainment.KombiIF` / `statusRangeTankStatus` (`rs`, interface `_optional`) | champs choisis par nom (variables selon voiture) : autonomie km, niveau litres ; jauge = litres / réservoir réglable 42 L standard F40 ou 50 L grand réservoir | 180 s (poll 15 s) |
+| Huile / refroidissement | `de.bmw.infotainment.vehicle.CDS` / `statusEngineTemperature` (`rs`) | `temperatureEngineOilDrive` et `temperatureEngineDrive`, brut −48 °C, 255 invalide ; jauge huile 50→150 °C | 60 s (poll 2 s) |
 | État voiture | `de.bmw.infrastructure.VehicleCondition` / `VehicleCondition` | kit `awake` : laisser dormir la voiture verrouillée | — |
 
 Mode de conduite : aucun signal demandé depuis 0.2.6. Le FES déclaré
@@ -17,6 +19,12 @@ en broadcast a fait refuser l'installation 0.2.5 sur l'unité d'Alex
 (membre absent ; `_optional` ne protège que l'interface absente).
 Mode affiché = réglage manuel `driveMode`, COMFORT par défaut.
 
+KombiIF est `_optional` et seul `statusRangeTankStatus` est demandé
+(membre déclaré `rs` par les apps communautaires installées, comme
+`statusEngineTemperature` dans CDS) pour limiter le risque de refus
+d'installation. Si aucun champ carburant/température n'arrive, les
+jauges restent vides, l'autonomie native reste dans la strip basse,
+et le Diagnostic affiche « aucune donnée » avec âge, compteur et brut.
 Toutes les interfaces sauf la vitesse sont `_optional`. Aucun champ en
 écriture (`w`), aucun VIN, aucune position, aucun réseau. Les valeurs
 brutes et âges sont visibles sur l'écran Diagnostic.

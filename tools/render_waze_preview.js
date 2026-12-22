@@ -54,7 +54,8 @@ function scene() {
     d.setHours(10, 0, 0, 0);
     return {
         demo: false, now: d.getTime(), speedKmh: 87, rpm: 4000,
-        mode: 'COMFORT', fuel: 0.62, oil: 0.75, rangeKm: 625, tempC: 6.0,
+        mode: 'COMFORT', fuel: 0.62, fuelLitres: 26, oil: 0.55, oilC: 105,
+        coolantC: 92, rangeKm: 625, tempC: 92,
         neutral: true, street: 'Allée Christian de Duve',
         signs: [{ kind: 'limit', value: 60, distM: null }],
         light: null, lane: null, gap: null, shift: null, ages: {}

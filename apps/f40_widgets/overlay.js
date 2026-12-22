@@ -2,9 +2,10 @@
 /**
  * overlay.js - boucle d'affichage compteur, fail-safe.
  *
- * - Voie concurrents (0.3.4) : backdrop effect content exclusive+contend
- *   opaque jusqu'a y=646 + bande noire 646-662, strip native KOMBI
- *   646-720 laissee libre (supprime les boites noires rapport/mode,
+ * - Voie concurrents (0.3.4, transition 0.3.5) : backdrop effect
+ *   content exclusive+contend opaque jusqu'a y=646 exactement, strip
+ *   native KOMBI 646-720 entierement libre (supprime les boites noires
+ *   rapport/mode et ne coupe plus ceinture/assistance,
  *   prouve Cluster Layouts/My-Cluster/Cluster-3D), tuiles image content
  *   pleine resolution opaques au-dessus de la carte hebergee.
  * - Rien a montrer, donnee perimee, erreur de dessin, watchdog : tout
@@ -27,17 +28,17 @@ var ClusterClient = require('./cluster_client').ClusterClient;
  *   somme iw*ih*8 = ~6,6 Mo, sous le plafond partage 16 Mo avec marge
  *   (plein panel 11 Mo refuse en 0.2.8, bandes 8,1 Mo encore pleines
  *   en 0.3.0 avec carte/HUD/autres apps). */
-/* Backdrop opaque plein panel jusqu'a 646, bande noire 646-662 avec
- * encoche centrale (modele concurrents) : aucun discard, la carte
- * hebergee passe juste au-dessus de l'ancre exclusive, les tuiles
- * instruments opaques la decouper en hexagone. Sans carte live, le
- * backdrop couvre le natif central au lieu de le laisser voir. */
+/* Backdrop opaque plein panel jusqu'a 646 exactement (0.3.5 : la
+ * bande 646-662 a encoche de la 0.3.4 coupait la zone ceinture/
+ * assistance de la strip native, photo voiture). Aucun discard, la
+ * carte hebergee passe juste au-dessus de l'ancre exclusive, les
+ * tuiles instruments opaques la decouper en hexagone. Sans carte
+ * live, le backdrop couvre le natif central au lieu de le laisser
+ * voir. Transition nette a 646 : hexagone, fond noir, strip native. */
 var MASK_FS = [
     'precision mediump float;',
     'varying vec2 v_uv;',
     'void main() {',
-    '  vec2 p = vec2(v_uv.x * 1920.0, v_uv.y * 662.0);',
-    '  if (p.y >= 646.0 && p.x >= 1196.0 && p.x <= 1424.0 && p.y >= 658.0) discard;',
     '  gl_FragColor = vec4(0.008, 0.016, 0.039, 1.0);',
     '}'
 ].join('\n');
@@ -51,7 +52,10 @@ var TILES = [
     { x: 448,  y: 208, w: 176,  h: 256 },
     { x: 1296, y: 208, w: 176,  h: 256 },
     { x: 448,  y: 48,  w: 1024, h: 128 },
-    { x: 512,  y: 544, w: 896,  h: 102 }
+    /* 0.3.5 : tuile basse elargie 448..1472, jointive aux tuiles
+     * laterales : le contour bleu bas (y=616, x 378..1542) est couvert
+     * sans trou (photo 0.3.4 : barre bleue interrompue aux jonctions). */
+    { x: 448,  y: 544, w: 1024, h: 102 }
 ];
 var TILE_SCALE = 1;
 var TICK_MS = 160;          // ~6/s max, seulement si la signature change
@@ -177,7 +181,7 @@ function startOverlay(opts) {
     /* Backdrop content exclusive+contend d'abord (ancre : carte juste
      * au-dessus), tuiles content au-dessus de la carte. Refs 1..7. */
     var layerOpts = [{ target: 'panel', kind: 'effect', x: 0, y: 0,
-                       w: 1920, h: 662, klass: 'content', z: 0,
+                       w: 1920, h: 646, klass: 'content', z: 0,
                        exclusive: 1, contend: 1, fs: MASK_FS }]
         .concat(TILES.map(function (t, ti) {
             return { target: 'panel', x: t.x, y: t.y, w: t.w, h: t.h,
@@ -314,6 +318,7 @@ function startOverlay(opts) {
                 pendingMessages: cs.pendingMessages || 0,
                 blocked: !!cs.blocked,
                 hosting: cs.hosting || null,
+                hostEvent: cs.hostEvent || null,
                 hostSent: !!cs.hostSent,
                 hostLayers: !!cs.hostLayers, hostLayout: !!cs.hostLayout,
                 budget: cs.budget || null,
