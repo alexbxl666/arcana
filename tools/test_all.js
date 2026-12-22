@@ -498,7 +498,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.4.4', 'version app.json 0.4.4');
+eq(appJson.version, '0.4.5', 'version app.json 0.4.4');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -515,7 +515,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.4.4'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.4.5'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -600,14 +600,14 @@ ok(mediaNew && mediaNew.title === 'Autre' && !mediaNew.artist,
    'media nouveau titre sans ancien chanteur (0.4.2)');
 ok(core.decodeMedia({ firstLineText: 'Screen Mirroring', firstLineType: 'TITLE', secondLineText: 'Aucune information disponible.', secondLineType: 'ARTIST' }, 'hmi') === null,
    'media Screen Mirroring/Aucune info filtre, rien affiche (0.4.2)');
-ok(overlay.STRIP_MASK_FS.indexOf('step(850.0, p.x)') >= 0 && overlay.STRIP_MASK_FS.indexOf('step(p.x, 1070.0)') >= 0 &&
-   overlay.STRIP_MASK_FS.indexOf('step(p.y, 668.0)') >= 0,
+ok(overlay.STRIP_MASK_FS.indexOf('step(860.0, p.x)') >= 0 && overlay.STRIP_MASK_FS.indexOf('step(p.x, 1060.0)') >= 0 &&
+   overlay.STRIP_MASK_FS.indexOf('step(p.y, 684.0)') >= 0,
    'masque voiture native resserre, total km et rue preserves (0.4.4)');
 ok(!mediaOps.some(function (op) { return op.k === 'line' && op.c === '#4aa6ee99'; }),
    'musique sans tirets bleus, juste grise titre/chanteur (0.4.4)');
 var dynOps = draw.overlayOps(photoModel, presets.byId('id8_road'), 'dynamic');
 var statOps = draw.overlayOps(photoModel, presets.byId('id8_road'), 'static');
-ok(dynOps.length < 650 && statOps.length > 500 && dynOps.length + statOps.length < 1400,
+ok(dynOps.length < 250 && statOps.length > 500 && dynOps.length + statOps.length < 1400,
    'cache fond statique + dynamique minimal anti-latence (0.4.4)');
 ok(overlay.MASK_FS.indexOf('0.38') >= 0, 'fond carte sans Waze plus lisible (0.4.0)');
 var mainSrc = fs.readFileSync(path.join(app, 'main.js'), 'utf8');
@@ -618,6 +618,8 @@ ok(mainSrc.indexOf("}, 'vitesse', { pollMs: 250 });") >= 0 &&
 ok(overlay.TICK_MS === 40, 'overlay 25/s max signature quantifiee (0.4.4)');
 ok(overlay.WATCHDOG_MS === 4000, 'watchdog 4 s anti-flicker (0.4.4)');
 ok(overlay.TILE_SCALE === 1, 'pleine resolution conservee, qualite non baissee (0.4.4)');
-ok(fs.readFileSync(path.join(app, 'overlay.js'), 'utf8').indexOf('fps: 20') >= 0,
+ok(fs.readFileSync(path.join(app, 'overlay.js'), 'utf8').indexOf('fps: 30') >= 0,
    'tuiles fps 20 (0.4.2)');
+ok(overlay.DYN_RECTS.length===4 && overlay.DYN_RECTS.every(function(r){return r.w<=268;}), 'zones dynamiques petites seulement (0.4.5)');
+ok(fs.readFileSync(path.join(app,'cluster_client.js'),'utf8').indexOf('others_fps')>=0, 'others_fps budget Waze si hello le connait (0.4.5)');
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

@@ -86,7 +86,7 @@ var STRIP_MASK_FS = [
     '  float band = step(p.y, 666.0);',
     '  float sign = step(505.0, p.x) * step(p.x, 645.0) * step(p.y, 690.0);',
     '  float right = step(1780.0, p.x) * step(p.y, 690.0);',
-    '  float centre = step(850.0, p.x) * step(p.x, 1070.0) * step(p.y, 668.0);',
+    '  float centre = step(860.0, p.x) * step(p.x, 1060.0) * step(p.y, 684.0);',
     '  if (max(band, max(sign, max(right, centre))) < 0.5) discard;',
     '  gl_FragColor = vec4(vec3(0.004, 0.006, 0.012), 1.0);',
     '}'
@@ -103,6 +103,9 @@ var TILES = [
     { x: 608,  y: 536, w: 704, h: 104 }
 ];
 var TILE_SCALE = 1;
+/* 0.4.5 zones dynamiques seulement (bandes+digitaux), en coords panel */
+var DYN_RECTS = [{x:140,y:60,w:250,h:570},{x:340,y:240,w:268,h:160},{x:1530,y:60,w:250,h:570},{x:1312,y:240,w:268,h:160}];
+function copyRect(dst, src, W, r){ for(var y=0;y<r.h;y++){ var i=((r.y+y)*W+r.x)*4; dst.set(src.subarray(i,i+r.w*4), i); } }
 var TICK_MS = 40;           // 0.4.1 : 20/s max, seulement si la signature change
 var WATCHDOG_MS = 4000;     // pas de tick frais depuis 2 s -> cache
 
@@ -234,11 +237,11 @@ function startOverlay(opts) {
      * au-dessus), tuiles content au-dessus de la carte. Refs 1..7. */
     var layerOpts = [{ target: 'panel', kind: 'effect', x: 0, y: 0,
                        w: 1920, h: 640, klass: 'content', z: 0,
-                       exclusive: 1, contend: 1, fs: MASK_FS }]
+                       exclusive: 1, contend: 1, othersFps: 15, fs: MASK_FS }]
         .concat(TILES.map(function (t, ti) {
             return { target: 'panel', x: t.x, y: t.y, w: t.w, h: t.h,
                      iw: t.w, ih: t.h, klass: 'content', z: 10 + ti,
-                     opacity: 1, fps: 20, sampling: 'nearest' };
+                     opacity: 1, fps: 30, sampling: 'nearest' };
         }))
         /* ref 6, apres les tuiles : refs pixels tuiles inchanges (i+2) */
         .concat([{ target: 'panel', kind: 'effect', x: 0, y: 636,
@@ -282,8 +285,7 @@ function startOverlay(opts) {
                 var v = cur + (target - cur) * alpha;
                 return Math.abs(target - v) < snap * 0.004 ? target : v;
             }
-            dispSpeed = smooth(dispSpeed, model.speedKmh, 25);
-            dispRpm = smooth(dispRpm, model.rpm, 800);
+            dispSpeed = model.speedKmh; dispRpm = model.rpm; /* 0.4.5 aucun lissage = aucune latence ajoutee */
             var speedInt = dispSpeed === null ? null : Math.round(dispSpeed);
             var rpmBand = dispRpm === null ? null : Math.round(dispRpm / 50);
             var rpmTenth = rpmBand;
@@ -336,7 +338,7 @@ function startOverlay(opts) {
                     staticSig = sSig;
                 } else {
                     staticHit = true;
-                    canvas.d.set(staticBuf);
+                    DYN_RECTS.forEach(function(r){ copyRect(canvas.d, staticBuf, zone.w, r); });
                 }
                 var dList = draw.overlayOps(qmodel, preset, 'dynamic');
                 if (!dList) { hide('rien a montrer'); return; }
@@ -350,9 +352,17 @@ function startOverlay(opts) {
             var buf = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
             var sent = true, anyRect = false;
             for (var i = 0; i < TILES.length; i++) {
-                if (staticHit && lastSent && i >= 2) continue; // centre inchange, seul lateral bouge
+                if (staticHit && lastSent && i >= 2) continue;
                 var tile = TILES[i];
-                var rects = tileDiffRects(lastSent, buf, zone.w, tile);
+                var rects;
+                if (staticHit && lastSent && i < 2) {
+                    rects = [];
+                    DYN_RECTS.slice(i*2, i*2+2).forEach(function(dr){
+                        tileDiffRects(lastSent, buf, zone.w, dr).forEach(function(r){
+                            rects.push({x: dr.x-tile.x+r.x, y: dr.y-tile.y+r.y, w:r.w, h:r.h});
+                        });
+                    });
+                } else rects = tileDiffRects(lastSent, buf, zone.w, tile);
                 if (!rects.length) continue;
                 var parts = rects.map(function (r) {
                     return extractRect(buf, zone.w,
@@ -366,7 +376,7 @@ function startOverlay(opts) {
                  * renvoi complet au prochain tick (pas de flicker) */
                 lastSent = null; lastSignature = null; return;
             }
-            lastSent = Buffer.from(buf);
+            if (staticHit && lastSent) { var lb=lastSent; DYN_RECTS.forEach(function(r){ copyRect(lb, buf, zone.w, r); }); } else lastSent = Buffer.from(buf);
             lastSignature = signature;
             if (anyRect) { lastFrameAt = now(); framesSent++; }
             if (!shown) {
@@ -437,6 +447,6 @@ function startOverlay(opts) {
 
 module.exports = { startOverlay: startOverlay, diffRect: diffRect, TILES: TILES,
                    TILE_SCALE: TILE_SCALE, MASK_FS: MASK_FS, STRIP_MASK_FS: STRIP_MASK_FS,
-                   tileDiffRects: tileDiffRects,
+                   tileDiffRects: tileDiffRects, DYN_RECTS: DYN_RECTS,
                    downsample2: downsample2,
                    extractRect: extractRect, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS };

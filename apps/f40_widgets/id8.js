@@ -488,7 +488,7 @@ function id8Ops(model, preset, part) {
     /* cadre + petit tour interieur bleu lumineux sur tout le tour
      * (v14 : meme bleu et meme epaisseur a droite et en bas, liseré
      * sombre bleu aussi ; avant degrade bleu -> rouge a droite) */
-    if (!stat) {
+    if (!dyn) { /* 0.4.5 contour/halos statiques, jamais par frame */
     strokeSeg(o, [238.5, 70], [1681.5, 70], 3, '#4aa6ee');
     strokeSeg(o, [378, 616], [1542, 616], 3, '#4aa6ee');
     strokePath(o, CONTOUR_A, 6, '#02040a', true);
@@ -560,7 +560,7 @@ function id8Ops(model, preset, part) {
            model.mode === 'SPORT' ? '#ff5a6a' : model.mode === 'ECO PRO' ? '#4ac8ee' : '#8f9db2',
            { align: 'right', spacing: 2 });
 
-    if (dyn) { drawMedia(o, model); return o.list; } /* 0.4.4 dynamique minimal */
+    if (dyn) { return o.list; } /* 0.4.5 dynamique minimal, musique statique */
     /* jauges essence / huile exactes v10 */
     gauge(o, GAUGE_L, GAUGE_TIP_L, model.fuel);
     gaugeLabels(o, 'L');
@@ -597,7 +597,7 @@ function id8Ops(model, preset, part) {
         o.circle(458, 421, 7, aCol);
         o.text(aTxt, 474, 430, 22, aCol, { font: 'bold' });
     }
-    if (!stat) drawMedia(o, model);
+    if (stat || (!dyn && !stat)) drawMedia(o, model);
     if (model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
     if (model.shift && model.shift.flash) {
         o.text('SHIFT', 960, 596, 40, '#e22739', { align: 'center', font: 'bold' });

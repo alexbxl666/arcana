@@ -275,6 +275,9 @@ ClusterClient.prototype._makeLayer = function (l) {
         x: o.x, y: o.y, w: o.w, h: o.h, visible: 0,
         exclusive: o.exclusive ? 1 : 0, contend: o.contend ? 1 : 0
     };
+    /* 0.4.5 bande passante : Waze video limite a 15/s si service le connait,
+     * budget upload libere pour regime/vitesse (PROTOCOL Bandwidth). */
+    if (o.othersFps && this.hello && this.hello.others_fps === 1) msg.others_fps = o.othersFps;
     if (msg.kind === 'effect') {
         /* Masque plein panel sans memoire pixel (0.3.3) : un shader
          * opaque hors hexagone, transparent dans la fenetre carte. */
