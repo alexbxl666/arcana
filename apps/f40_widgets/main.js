@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.3.5';
+var VERSION = '0.3.6';
 
 mgu.run({
     async start(ctx) {
@@ -248,7 +248,7 @@ mgu.run({
                 if (layout) out += ' · layout ' + layout;
                 if (s.reason || s.error) out += ' · ' + (s.reason || s.error);
                 if (s.state === 'idle') {
-                    out += ' · aucune image producteur : ouvrir Waze CarPlay + reconnecter iPhone';
+                    out += ' · aucune image producteur (pas de carte BMW native hebergeable) : fond propre affiche, ouvrir Waze CarPlay + reconnecter iPhone';
                 }
                 return out;
             } catch (e) { return 'status.json absent (Maps on cluster pas en cours ?)'; }

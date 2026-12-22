@@ -42,13 +42,12 @@ var SPEED_SCALE = [0, 30, 60, 90, 130, 160, 190, 260, 320];
 var SPEED_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5];
 var RPM_SCALE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 var RPM_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5]; /* = SPEED_Y */
-/* Carte hebergee dans l'hexagone (0.3.1) : rectangle 1632x546 a
- * (144,70), meme geometrie que le layout f40_widgets/road, 1:1 sans
- * deformation, derriere nos tuiles. Elle ne passe plus sous les barres
- * haute/basse (photo 0.3.0 : rectangle droit couvrant la barre basse) ;
- * les masques opaques hors contour la decouper en hexagone jusqu'aux
- * pointes des chevrons (x 144..1776, pointes a 120/1800). */
-var MAP_RECT = { x: 144, y: 70, w: 1632, h: 546 };
+/* Carte contenue entre les chevrons (0.3.6, photo 0.3.5) :
+ * rectangle 1216x500 a (352,86), meme geometrie que le layout
+ * f40_widgets/road, 1:1 sans deformation. Elle ne court plus sous
+ * les instruments : les panneaux digitaux opaques en losange la
+ * bordent sans les enormes rectangles noirs de la 0.3.5. */
+var MAP_RECT = { x: 352, y: 86, w: 1216, h: 500 };
 var MAP_LAYOUT = 'f40_widgets/road';
 
 /* Ancres des etiquettes d'echelle v10 : vitesse alignee a droite,
@@ -335,6 +334,15 @@ function gauge(o, segs, tip, frac) {
     }
     o.poly(tip, known ? '#ee2236' : '#5a2028');
 }
+function tempIcon(o, x, y, c) {
+    /* thermometre moteur : tube, reservoir, graduations froid/chaud */
+    o.rrect(x, y, 9, 34, 4, c);
+    o.circle(x + 4.5, y + 40, 9, c);
+    o.rect(x + 2.5, y + 18, 4, 24, '#e22739');
+    o.circle(x + 4.5, y + 40, 5, '#e22739');
+    strokeSeg(o, [x + 13, y + 6], [x + 22, y + 6], 2.4, '#e22739');
+    strokeSeg(o, [x + 13, y + 28], [x + 22, y + 28], 2.4, '#4aa6ee');
+}
 function gaugeLabels(o, side) {
     var g = { ratio: 1, sw: 0.2, gap: 0.15 };
     if (side === 'L') {
@@ -345,10 +353,8 @@ function gaugeLabels(o, side) {
         pumpIcon(o, 411, 511, '#ffffff');
     } else {
         strokeSeg(o, [1641, 385], [1515, 583], 1.6, '#dfe4ec');
-        glyphText(o, '1', 1576.1, 385, 18.75, '#ffffff', g);
-        glyphText(o, '1/2', 1492.1, 472, 18.75, '#ffffff', g);
-        glyphText(o, '0', 1472, 560.5, 18.75, '#ffffff', g);
-        o.text('HUILE', 1383, 601, 20, '#8f9db2', { spacing: 2 });
+        tempIcon(o, 1418, 528, '#ffffff');
+        o.text('MOTEUR', 1450, 552, 19, '#8f9db2', { spacing: 1 });
     }
 }
 
@@ -419,10 +425,14 @@ function id8Ops(model, preset) {
      * a x 576/1344 de la 0.3.0 qui rendait Waze rectangulaire. La carte
      * reste visible dans l'hexagone autour des digitaux, comme l'original,
      * mais jamais a travers les instruments ni les slots natifs lateraux. */
-    o.poly([[297, 70], [430, 70], [430, 616], [354, 616], [178.5, 280]], '#02040a');
-    o.poly([[1623, 70], [1490, 70], [1490, 616], [1566, 616], [1741.5, 280]], '#02040a');
-    o.poly([[430, 208], [624, 252], [624, 408], [430, 452]], '#02040a');
-    o.poly([[1490, 208], [1296, 252], [1296, 408], [1490, 452]], '#02040a');
+    o.poly([[297, 70], [384, 70], [384, 616], [354, 616], [178.5, 280]], '#02040a');
+    o.poly([[1623, 70], [1536, 70], [1536, 616], [1566, 616], [1741.5, 280]], '#02040a');
+    /* dosserets digitaux en losange integres a l'hexagone (0.3.6) */
+    o.poly([[384, 238], [612, 276], [612, 410], [384, 448]], '#02040a');
+    o.poly([[1536, 238], [1308, 276], [1308, 410], [1536, 448]], '#02040a');
+    /* fonds diagonaux des jauges : lisibles sur la carte, pas rectangles */
+    o.poly([[268, 358], [332, 358], [462, 592], [392, 592]], '#02040a');
+    o.poly([[1652, 358], [1588, 358], [1458, 592], [1528, 592]], '#02040a');
 
     /* bandes : degrade fonce au-dessus, clair/vif en dessous de la valeur */
     bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);
@@ -481,33 +491,32 @@ function id8Ops(model, preset) {
         glyphText(o, String(RPM_SCALE[i]), RPM_LABEL_X[i], RPM_Y[i] - 10.875, 21.75,
                   i === nearR ? '#ffffff' : '#b08e96', scaleGlyph);
     }
-    o.text('km/h', 268.5, 59.5, 16, '#8aa3c4');
-    o.text('1/min x 1000', 1665, 55, 16, '#c7a1a8', { align: 'right' });
+    o.text('km/h', 252, 120, 20, '#8aa3c4');
+    o.text('1/min x 1000', 1592, 120, 20, '#c7a1a8', { align: 'right' });
 
     /* digitaux manuelle : aucun rapport D invente, jamais */
-    glyphText(o, String(Math.round(speed)), 520.5, 280, 63, '#ffffff',
+    glyphText(o, String(Math.round(speed)), 552, 286, 60, '#ffffff',
               { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
-    o.text('km/h', 520.5, 385, 17, '#8f9db2', { align: 'right' });
-    glyphText(o, rpmK.toFixed(1).replace('.', ','), 1570.5, 286, 60, '#ffffff',
+    o.text('km/h', 552, 386, 17, '#8f9db2', { align: 'right' });
+    glyphText(o, rpmK.toFixed(1).replace('.', ','), 1496, 286, 60, '#ffffff',
               { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
-    o.text('MANUELLE', 1564.5, 377.5, 28, '#8f9db2', { align: 'right', spacing: 1 });
-    o.text(model.mode || 'COMFORT', 1480, 116.5, 28, '#8f9db2', { spacing: 2 });
+    o.text('MANUELLE', 1492, 382, 26, '#8f9db2', { align: 'right', spacing: 1 });
+    o.text(model.mode || 'COMFORT', 1496, 132, 26, '#8f9db2', { align: 'right', spacing: 2 });
 
     /* jauges essence / huile exactes v10 */
     gauge(o, GAUGE_L, GAUGE_TIP_L, model.fuel);
     gaugeLabels(o, 'L');
     gauge(o, GAUGE_R, GAUGE_TIP_R, model.oil);
     gaugeLabels(o, 'R');
-    /* valeurs reelles seulement : litres/autonomie a gauche, huile a
+    /* valeurs reelles seulement : litres seuls a gauche (autonomie deja
+     * dans la strip native, pas de doublon), temperature moteur a
      * droite. Absentes = rien d'invente, Diagnostic explique pourquoi. */
     if (model.fuelLitres !== null && model.fuelLitres !== undefined) {
-        o.text(Math.round(model.fuelLitres) + ' L' +
-               (model.rangeKm !== null && model.rangeKm !== undefined
-                   ? ' · ' + Math.round(model.rangeKm) + ' km' : ''),
-               438, 640, 19, '#8f9db2', { align: 'right' });
+        o.text(Math.round(model.fuelLitres) + ' L', 468, 594, 20, '#c8d2e0',
+               { align: 'right' });
     }
     if (model.oilC !== null && model.oilC !== undefined) {
-        o.text(Math.round(model.oilC) + '°C', 1383, 640, 19, '#8f9db2');
+        o.text(Math.round(model.oilC) + '°C', 1450, 584, 21, '#c8d2e0');
     }
 
     /* panneaux / feu / shift discrets, seulement si donnee reelle (ou demo).

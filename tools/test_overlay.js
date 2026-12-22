@@ -63,8 +63,8 @@ assert.ok(fc.layers.slice(1).every(function (t) {
 assert.strictEqual(fc.layer.klass, 'content');
 assert.ok(fc.frames >= 1 && fc.vis.indexOf(true) >= 0, 'frame envoyee, layer affiche');
 assert.ok(fc.hosted && fc.hosted[1] === 'f40_widgets/road', 'carte hebergee layout road');
-assert.deepStrictEqual(fc.hosted[0], { x: 144, y: 70, w: 1632, h: 546 },
-    'carte hexagone 1632x546 a (144,70)');
+assert.deepStrictEqual(fc.hosted[0], { x: 352, y: 86, w: 1216, h: 500 },
+    'carte contenue 1216x500 a (352,86) entre chevrons (0.3.6)');
 model = { demo: false, now: 0, speedKmh: 0, rpm: null, signs: [], light: null,
           lane: null, gap: null, shift: null };
 ov._tick();

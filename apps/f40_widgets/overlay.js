@@ -35,11 +35,35 @@ var ClusterClient = require('./cluster_client').ClusterClient;
  * tuiles instruments opaques la decouper en hexagone. Sans carte
  * live, le backdrop couvre le natif central au lieu de le laisser
  * voir. Transition nette a 646 : hexagone, fond noir, strip native. */
+/* Fond propre sans producteur carte (0.3.6) : le host ne deplace que
+ * l'image du producteur Maps on cluster (CarPlay/Android Auto) ; la
+ * navigation BMW native n'est pas un producteur cluster-render
+ * hebergeable. Sans image, ce shader dessine un fond carte discret
+ * dans la fenetre centrale au lieu du noir catastrophique ; des que
+ * Waze fournit une image, elle couvre ce fond. */
 var MASK_FS = [
     'precision mediump float;',
     'varying vec2 v_uv;',
+    'float lineDist(vec2 p, vec2 a, vec2 b) {',
+    '  vec2 pa = p - a; vec2 ba = b - a;',
+    '  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);',
+    '  return length(pa - ba * h);',
+    '}',
     'void main() {',
-    '  gl_FragColor = vec4(0.008, 0.016, 0.039, 1.0);',
+    '  vec2 p = v_uv * vec2(1920.0, 646.0);',
+    '  vec3 col = vec3(0.008, 0.016, 0.039);',
+    '  float win = step(352.0, p.x) * step(p.x, 1568.0) * step(86.0, p.y) * step(p.y, 586.0);',
+    '  vec3 mapCol = mix(vec3(0.035, 0.055, 0.085), vec3(0.012, 0.025, 0.05), v_uv.y);',
+    '  float road = 0.0;',
+    '  road = max(road, smoothstep(9.0, 3.0, lineDist(p, vec2(352.0, 430.0), vec2(1568.0, 300.0))));',
+    '  road = max(road, smoothstep(7.0, 2.0, lineDist(p, vec2(620.0, 586.0), vec2(980.0, 86.0))));',
+    '  road = max(road, smoothstep(7.0, 2.0, lineDist(p, vec2(1250.0, 586.0), vec2(1080.0, 86.0))));',
+    '  road = max(road, smoothstep(5.0, 1.5, lineDist(p, vec2(352.0, 220.0), vec2(1568.0, 470.0))));',
+    '  mapCol += vec3(0.10, 0.16, 0.24) * road;',
+    '  float route = smoothstep(6.0, 2.0, lineDist(p, vec2(960.0, 586.0), vec2(960.0, 180.0)));',
+    '  mapCol += vec3(0.0, 0.25, 0.32) * route;',
+    '  col = mix(col, mapCol, win);',
+    '  gl_FragColor = vec4(col, 1.0);',
     '}'
 ].join('\n');
 /* Tuiles pleine resolution couvrant toutes les ops ID8 jusqu'a 646 :

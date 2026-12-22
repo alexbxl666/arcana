@@ -463,12 +463,12 @@ eq(layouts.layouts[0].name, 'road', 'layout carte road declare');
 eq(id8.MAP_LAYOUT, 'f40_widgets/road', 'host layout id coherent');
 /* 0.2.1 : carte plein hexagone, rectangle host = geometrie du layout
  * (1:1, aucune deformation), centre sur le panel, derriere les bandes */
-eq(id8.MAP_RECT.x, 144, 'carte x 144 (pointe chevron gauche 120)');
-eq(id8.MAP_RECT.y, 70, 'carte y 70 (sous barre haute, 0.3.1)');
-eq(id8.MAP_RECT.y + id8.MAP_RECT.h, 616, 'carte finit a 616 (barre basse visible)');
+eq(id8.MAP_RECT.x, 352, 'carte contenue x 352 entre chevrons (0.3.6)');
+eq(id8.MAP_RECT.y, 86, 'carte y 86 sous contour haut (0.3.6)');
+eq(id8.MAP_RECT.y + id8.MAP_RECT.h, 586, 'carte finit a 586 avant contour bas (0.3.6)');
 eq(id8.MAP_RECT.w, layouts.layouts[0].w, 'largeur host = largeur layout');
 eq(id8.MAP_RECT.h, layouts.layouts[0].h, 'hauteur host = hauteur layout');
-eq(id8.MAP_RECT.x + id8.MAP_RECT.w, 1776, 'carte jusqua 1776 (pointe droite 1800)');
+eq(id8.MAP_RECT.x + id8.MAP_RECT.w, 1568, 'carte contenue jusqua 1568 (0.3.6)');
 eq(id8.MAP_RECT.x + id8.MAP_RECT.w / 2, 960, 'carte centree panel');
 ok(layouts.layouts[0].w % 4 === 0 && layouts.layouts[0].h % 2 === 0,
    'layout w multiple de 4, h pair (regles catalogue)');
@@ -485,7 +485,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.3.5', 'version app.json 0.3.5');
+eq(appJson.version, '0.3.6', 'version app.json 0.3.6');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 ok(!appJson.signals['de.bmw.infotainment.drivingexcitement.FES'],
@@ -501,8 +501,8 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.5'") >= 0,
-   'version main.js 0.3.5');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.6'") >= 0,
+   'version main.js 0.3.6');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
 eq(appJson.signals['de.bmw.infotainment.KombiIF'].statusRangeTankStatus, 'rs',
@@ -510,4 +510,19 @@ eq(appJson.signals['de.bmw.infotainment.KombiIF'].statusRangeTankStatus, 'rs',
 ok(!!appJson.signals['de.bmw.infotainment.KombiIF']._optional,
    'KombiIF optionnelle : interface absente ne bloque pas installation');
 
+var photoModel = Object.assign({}, demo, { speedKmh: 0, rpm: 900, fuel: 0.55,
+    fuelLitres: 23, rangeKm: 295, oil: 0, oilC: 28 });
+var photoOps = draw.overlayOps(photoModel, presets.byId('id8_road'));
+var photoTexts = photoOps.filter(function (op) { return op.k === 'text'; });
+ok(photoTexts.some(function (op) { return op.s === '23 L'; }) &&
+   !photoTexts.some(function (op) { return /295 km/.test(op.s); }),
+   'litres seuls, autonomie non doublee (photo 0.3.5)');
+ok(photoTexts.some(function (op) { return op.s === 'MOTEUR'; }) &&
+   photoTexts.some(function (op) { return op.s === '28°C'; }),
+   'temperature moteur icone + degres, pas 0 1/2 1 (0.3.6)');
+var rpmLabel = photoTexts.filter(function (op) { return op.s === '1/min x 1000'; })[0];
+ok(rpmLabel && rpmLabel.y >= 112 && rpmLabel.x <= 1600 && rpmLabel.size >= 18,
+   'libelle 1/min x 1000 rentre, non coupe en deux (zoom Alex)');
+ok(overlay.MASK_FS.indexOf('lineDist') >= 0 && overlay.MASK_FS.indexOf('352.0') >= 0,
+   'fond carte propre sans producteur, pas noir centre (0.3.6)');
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

@@ -53,20 +53,32 @@ function scene() {
     var d = new Date();
     d.setHours(10, 0, 0, 0);
     return {
-        demo: false, now: d.getTime(), speedKmh: 87, rpm: 4000,
-        mode: 'COMFORT', fuel: 0.62, fuelLitres: 26, oil: 0.55, oilC: 105,
-        coolantC: 92, rangeKm: 625, tempC: 92,
+        demo: false, now: d.getTime(), speedKmh: 0, rpm: 900,
+        mode: 'COMFORT', fuel: 0.55, fuelLitres: 23, oil: 0.0, oilC: 28,
+        coolantC: 41, rangeKm: 295, tempC: 41,
         neutral: true, street: 'Allée Christian de Duve',
-        signs: [{ kind: 'limit', value: 60, distM: null }],
+        signs: [{ kind: 'limit_end', value: 50, distM: null }],
         light: null, lane: null, gap: null, shift: null, ages: {}
     };
 }
 var rects = {
-    avant: { x: 400, y: 78, w: 1120, h: 524 },
-    apres: id8.MAP_RECT
+    avant: { x: 144, y: 70, w: 1632, h: 546 },
+    apres: id8.MAP_RECT,
+    repli: null
 };
+function fallbackOps() {
+    var o = draw.ops();
+    o.rect(0, 0, 1920, 720, '#02040a');
+    o.rect(352, 86, 1216, 500, '#0d1626');
+    o.line(352, 430, 1568, 300, 14, '#24344d');
+    o.line(620, 586, 980, 86, 11, '#24344d');
+    o.line(1250, 586, 1080, 86, 11, '#24344d');
+    o.line(352, 220, 1568, 470, 8, '#1c2a42');
+    o.line(960, 586, 960, 180, 9, '#0e5a6e');
+    return o.list;
+}
 Object.keys(rects).forEach(function (name) {
-    var list = mapOps(rects[name]).concat(draw.overlayOps(scene(), presets.byId('id8_road')));
+    var list = (rects[name] ? mapOps(rects[name]) : fallbackOps()).concat(draw.overlayOps(scene(), presets.byId('id8_road')));
     var cv = new Canvas(1920, 720);
     draw.replayKit(cv, list, 0, 0);
     var file = path.join(root, 'previews', 'id8_road_waze_' + name + '.png');
