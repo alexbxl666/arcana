@@ -380,10 +380,11 @@ function decodeAssist(v, source) {
         if (h.activeFunctionDriverAssistenceSystemLDM === 'XCC_AKTIV') { out.cruise = 'CC'; out.active = true; }
         if (h.activeFunctionDriverAssistenceSystemLDM === 'SLD_AKTIV') { out.limiter = 'active'; out.active = true; }
         if (h.displayRequestSpeed && isNum(num(h.valueRequestSpeed))) out.setSpeed = num(h.valueRequestSpeed);
+        if (out.setSpeed !== null && (out.setSpeed <= 0 || out.setSpeed > 300)) out.setSpeed = null;
         return out;
     }
     var l = holder(v, 'dispXCC') || holder(v, 'dispSLD') || v;
-    if (l.invalidFlag) return out;
+    if (l.invalidFlag) { out.invalid = true; return out; }
     var x = l.dispXCC || {}, sld = l.dispSLD || {}, rq = l.dispRequestedSpeed || {};
     if (x.dispXCCStatus === 'DISP_ACC' || x.dispXCCStatus === 'DISP_XCC') {
         out.cruise = x.dispXCCStatus === 'DISP_ACC' ? 'ACC' : 'CC';
@@ -461,7 +462,8 @@ function createState(opts) {
         signs: null, signsAt: 0, fused: null, fusedAt: 0,
         foresight: null, foresightAt: 0, lightCam: null, lightCamAt: 0,
         lane: null, laneAt: 0, tank: null, tankAt: 0, temps: null, tempsAt: 0,
-        assist: null, assistAt: 0, media: null, mediaAt: 0,
+        assist: null, assistAt: 0, assistLong: null, assistLongAt: 0,
+        assistFasus: null, assistFasusAt: 0, media: null, mediaAt: 0,
         raw: {}, counts: {}, sub: {}
     };
     function note(key, value) {
@@ -503,9 +505,14 @@ function createState(opts) {
                 else if (key === 'tank') { var v7 = decodeTank(value); if (v7) { s.tank = v7; s.tankAt = now; } }
                 else if (key === 'temps') { var v8 = decodeTemps(value); if (v8) { s.temps = v8; s.tempsAt = now; } }
                 else if (key === 'assist' || key === 'assistFasus') {
+                    /* 0.5.8 priorite comme Cluster functions : long valide
+                     * d'abord (meme vide = tout off), FASuS seulement si
+                     * long absent/invalide/perime. Avant, un long vide ou
+                     * invalide ecrasait un FASuS actif. */
                     var v9 = decodeAssist(value, key === 'assistFasus' ? 'fasus' : 'long');
-                    if (v9 && (key === 'assist' || !s.assist || now - s.assistAt > TIMEOUTS.assist)) {
-                        s.assist = v9; s.assistAt = now;
+                    if (v9) {
+                        if (key === 'assist') { s.assistLong = v9; s.assistLongAt = now; }
+                        else { s.assistFasus = v9; s.assistFasusAt = now; }
                     }
                 }
                 else if (key === 'mediaHmi' || key === 'mediaCarplay') {
@@ -594,6 +601,11 @@ function createState(opts) {
                 : tank.litres !== null && tank.litres !== undefined
                     ? clamp(tank.litres / tankLitres, 0, 1) : null) : null;
             var oilC = temps ? temps.oilC : null;
+            var assist = (fresh(s.assistLongAt, 'assist') && s.assistLong && !s.assistLong.invalid)
+                ? s.assistLong
+                : (fresh(s.assistFasusAt, 'assist') && s.assistFasus) ? s.assistFasus
+                : (fresh(s.assistLongAt, 'assist') && s.assistLong && !s.assistLong.invalid)
+                    ? s.assistLong : null;
             var coolantC = temps ? temps.coolantC : null;
             return {
                 demo: false, now: now, speedKmh: speed, rpm: rpm,
@@ -605,7 +617,7 @@ function createState(opts) {
                 oilC: oilC, coolantC: coolantC,
                 rangeKm: tank ? tank.rangeKm : null, tempC: coolantC,
                 neutral: false, street: null,
-                assist: fresh(s.assistAt, 'assist') ? s.assist : null,
+                assist: assist,
                 media: fresh(s.mediaAt, 'media') ? s.media : null,
                 moving: speed !== null && speed > MOVING_KMH,
                 signs: signs, light: light,
@@ -626,7 +638,7 @@ function createState(opts) {
                     lane: s.laneAt ? now - s.laneAt : null,
                     tank: s.tankAt ? now - s.tankAt : null,
                     temps: s.tempsAt ? now - s.tempsAt : null,
-                    assist: s.assistAt ? now - s.assistAt : null,
+                    assist: Math.max(s.assistLongAt, s.assistFasusAt) ? now - Math.max(s.assistLongAt, s.assistFasusAt) : null,
                     mode: s.modeAt ? now - s.modeAt : null,
                     media: s.mediaAt ? now - s.mediaAt : null
                 }
@@ -637,7 +649,7 @@ function createState(opts) {
                 sub: s.sub, counts: s.counts, raw: s.raw,
                 speed: s.speed, rpm: s.rpm, signs: s.signs, fused: s.fused,
                 foresight: s.foresight, lightCam: s.lightCam, lane: s.lane,
-                tank: s.tank, temps: s.temps, assist: s.assist, mode: s.mode, media: s.media,
+                tank: s.tank, temps: s.temps, assist: s.assistLong || s.assistFasus, mode: s.mode, media: s.media,
                 gapRaw: gap.raw(), learned: learner.learned(),
                 ages: {
                     speed: s.speedAt ? now - s.speedAt : null,
@@ -649,7 +661,7 @@ function createState(opts) {
                     lane: s.laneAt ? now - s.laneAt : null,
                     tank: s.tankAt ? now - s.tankAt : null,
                     temps: s.tempsAt ? now - s.tempsAt : null,
-                    assist: s.assistAt ? now - s.assistAt : null,
+                    assist: Math.max(s.assistLongAt, s.assistFasusAt) ? now - Math.max(s.assistLongAt, s.assistFasusAt) : null,
                     mode: s.modeAt ? now - s.modeAt : null,
                     media: s.mediaAt ? now - s.mediaAt : null
                 }

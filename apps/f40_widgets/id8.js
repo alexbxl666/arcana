@@ -504,6 +504,31 @@ function drawMedia(o, model) {
         }
     }
 }
+/* 0.5.8 regulateur/limiteur : pastille SET/LIM + fleche de consigne sur
+ * l'echelle vitesse (ex. SET 90 -> fleche a hauteur du 90, verte si actif,
+ * grise standby). Avant : pastille seule, aucune fleche. */
+function assistOps(o, model) {
+    if (!model.assist || (!model.assist.cruise && !model.assist.limiter)) return;
+    var on = model.assist.active || model.assist.limiter === 'active';
+    var col = on ? '#2fd27a' : '#8f9db2';
+    var txt = (model.assist.limiter ? 'LIM' : 'SET') +
+        (model.assist.setSpeed !== null && model.assist.setSpeed !== undefined
+            ? ' ' + Math.round(model.assist.setSpeed) : '');
+    o.rrect(438, 404, 118, 34, 17, '#02040ab8');
+    o.circle(458, 421, 7, col);
+    o.text(txt, 474, 430, 22, col, { font: 'bold' });
+    if (model.assist.setSpeed !== null && model.assist.setSpeed !== undefined) {
+        var ay = scaleY(clamp(model.assist.setSpeed, 0, 320), SPEED_SCALE, SPEED_Y);
+        var edge = IN_L[IN_L.length - 1][0];
+        for (var i = 0; i < IN_L.length - 1; i++) {
+            var a = IN_L[i], b = IN_L[i + 1];
+            if (ay >= Math.min(a[1], b[1]) && ay <= Math.max(a[1], b[1]) && b[1] !== a[1]) {
+                edge = a[0] + (b[0] - a[0]) * (ay - a[1]) / (b[1] - a[1]); break;
+            }
+        }
+        o.poly([[edge + 8, ay], [edge + 32, ay - 11], [edge + 32, ay + 11]], col);
+    }
+}
 function id8Ops(model, preset, part, fxStage) {
     var dyn = !!part && part.indexOf('dynamic') === 0, stat = part === 'static' || part === 'static-base';
     var baseOnly = part === 'static-base', volatileOnly = part === 'volatile';
@@ -530,16 +555,7 @@ function id8Ops(model, preset, part, fxStage) {
                    (rank[b.kind] === undefined ? 3 : rank[b.kind]);
         }).slice(0, 3);
         for (i = 0; i < vsigns.length; i++) draw.sign(o, vsigns[i], 664 + i * 78, 142, 64, preset);
-        if (!baseOnly && model.assist && (model.assist.cruise || model.assist.limiter)) {
-            var vOn = model.assist.active || model.assist.limiter === 'active';
-            var vCol = vOn ? '#2fd27a' : '#8f9db2';
-            var vTxt = (model.assist.limiter ? 'LIM' : 'SET') +
-                (model.assist.setSpeed !== null && model.assist.setSpeed !== undefined
-                    ? ' ' + Math.round(model.assist.setSpeed) : '');
-            o.rrect(438, 404, 118, 34, 17, '#02040ab8');
-            o.circle(458, 421, 7, vCol);
-            o.text(vTxt, 474, 430, 22, vCol, { font: 'bold' });
-        }
+        if (!baseOnly) assistOps(o, model);
         if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
         if (model.shift && model.shift.flash) o.text('SHIFT', 960, 562, 40, '#e22739', { align: 'center', font: 'bold' });
         if (model.gap) o.text(Math.round(model.gap.gapM) + ' m', 960, 530, 30, '#e6e9ef', { align: 'center', font: 'bold' });
@@ -578,6 +594,26 @@ function id8Ops(model, preset, part, fxStage) {
         var vhex = '#02040a' + ('0' + Math.round(va * 255).toString(16)).slice(-2);
         o.rect(360 + vx * 4, 220, 4, 300, vhex);
         o.rect(1336 + vx * 4, 220, 4, 300, vhex);
+    }
+    /* 0.5.8 photo zoom Alex : Waze ressortait en pleine lumiere au
+     * milieu gauche/droite sous la musique (carte descendue a y616
+     * en 0.5.7). Fondu bas-centre statique x520-1400, y500-616 :
+     * alpha croissant vers le bas, bords fondus vers les panneaux
+     * fumes. La carte reste jusqu'a la ligne bleue sur les cotes
+     * (x<520, x>1400) comme demande, et le natif sous la montee
+     * reste visible : les cutouts service rouvrent cette zone
+     * par-dessus ce voile. Aucun bord dur, aucun bloc noir. */
+    var veilCols = [[520, 40, 0.18], [560, 40, 0.42], [600, 40, 0.68], [640, 40, 0.88],
+                    [680, 560, 1], [1240, 40, 0.88], [1280, 40, 0.68], [1320, 40, 0.42],
+                    [1360, 40, 0.18]];
+    for (var by = 0; !dyn && by < 10; by++) {
+        var bt = (by + 0.5) / 10;
+        for (var bx = 0; bx < veilCols.length; bx++) {
+            var ba = 0.84 * Math.pow(bt, 1.5) * veilCols[bx][2];
+            if (ba < 0.02) continue;
+            o.rect(veilCols[bx][0], 500 + by * 12, veilCols[bx][1], by === 9 ? 8 : 12,
+                   '#02040a' + ('0' + Math.round(ba * 255).toString(16)).slice(-2));
+        }
     }
 
     /* bandes : degrade fonce au-dessus, clair/vif en dessous de la valeur */
@@ -693,16 +729,7 @@ function id8Ops(model, preset, part, fxStage) {
     /* Regulateur / limiteur SET (signaux reels, core.decodeAssist) :
      * pastille discrete sous le digital vitesse, verte si actif,
      * grise en standby/override, consigne seulement si recue. */
-    if (!baseOnly && model.assist && (model.assist.cruise || model.assist.limiter)) {
-        var aOn = model.assist.active || model.assist.limiter === 'active';
-        var aCol = aOn ? '#2fd27a' : '#8f9db2';
-        var aTxt = (model.assist.limiter ? 'LIM' : 'SET') +
-            (model.assist.setSpeed !== null && model.assist.setSpeed !== undefined
-                ? ' ' + Math.round(model.assist.setSpeed) : '');
-        o.rrect(438, 404, 118, 34, 17, '#02040ab8');
-        o.circle(458, 421, 7, aCol);
-        o.text(aTxt, 474, 430, 22, aCol, { font: 'bold' });
-    }
+    if (!baseOnly) assistOps(o, model);
     if (stat || (!dyn && !stat)) drawMedia(o, model);
     if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
     if (!baseOnly && model.shift && model.shift.flash) {

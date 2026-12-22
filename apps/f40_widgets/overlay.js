@@ -141,7 +141,7 @@ var CUTOUT_RECTS = [
 /* 0.4.5 zones dynamiques seulement (bandes+digitaux), en coords panel */
 var DYN_RECTS = [{x:140,y:60,w:250,h:570},{x:340,y:240,w:268,h:160},{x:1530,y:60,w:250,h:570},{x:1312,y:240,w:268,h:160}];
 function copyRect(dst, src, W, r){ for(var y=0;y<r.h;y++){ var i=((r.y+y)*W+r.x)*4; dst.set(src.subarray(i,i+r.w*4), i); } }
-var VOL_RECTS = [{x:430,y:396,w:140,h:52},{x:620,y:70,w:700,h:190},{x:840,y:496,w:240,h:84}]; /* 0.5.3 zones volatile seules */
+var VOL_RECTS = [{x:430,y:396,w:140,h:52},{x:620,y:70,w:700,h:190},{x:840,y:496,w:240,h:84},{x:200,y:80,w:220,h:540}]; /* 0.5.3 volatile; 0.5.8 + fleche SET echelle */
 var TICK_MS = 33; // 0.5.1 fx uniforms tick 33 ms : fade regime lisse, ~centaines d'octets/maj
 var WATCHDOG_MS = 4000;     // pas de tick frais depuis 2 s -> cache
 
