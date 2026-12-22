@@ -57,23 +57,19 @@ var MASK_FS = [
     /* 0.5.3 montee centrale d'avant 0.5.1 restauree (Alex : bas
      * remis droit a tort en 0.5.2) : droite y616, diagonale
      * x760->830 jusqu'a y592, plateau 830-1090, x1090->1160.
-     * 0.5.5 (Alex, photo 0.5.4) : transparent sous les lignes
-     * bleues du bas (x378-1542, p.y > riseY) pour que le natif
-     * dessous (voiture, ceinture, total km, rue) s'affiche
-     * entier, sans bande noire qui le coupe. Seules les deux
-     * courtes lignes natives sous les diagonales (photo 0.5.3)
-     * sont masquees localement par deux petits patches opaques
-     * fins (y618-632) ; rien d'autre ne bouge. */
+     * 0.5.6 (Alex) : retour exact a l'etat juste avant 0.5.5
+     * (0.5.4) : sous la montee, fond noir opaque jusqu'a y640
+     * (plus de discard) : les deux courtes lignes natives
+     * horizontales sous les diagonales (photo Alex 0.5.3) sont
+     * couvertes. Le total km et la rue, sous y640, passent
+     * toujours. Fleches natives acceptees, rien d'autre ne bouge :
+     * apostrophe, latence et musique conservees. */
     '  float riseY = 616.0;',
     '  if (p.x > 760.0 && p.x < 830.0) riseY = 616.0 - (p.x - 760.0) * 24.0 / 70.0;',
     '  else if (p.x >= 830.0 && p.x <= 1090.0) riseY = 592.0;',
     '  else if (p.x > 1090.0 && p.x < 1160.0) riseY = 592.0 + (p.x - 1090.0) * 24.0 / 70.0;',
-    '  float linePatch = step(618.0, p.y) * step(p.y, 632.0) *',
-    '    max(step(705.0, p.x) * step(p.x, 805.0),',
-    '        step(1115.0, p.x) * step(p.x, 1215.0));',
-    '  if (p.x >= 378.0 && p.x <= 1542.0 && p.y > riseY && linePatch < 0.5) discard;',
     '  if (p.y > 640.0) discard;',
-    '  float underRise = linePatch;',
+    '  float underRise = step(760.0, p.x) * step(p.x, 1160.0) * step(riseY, p.y);',
     '  vec3 col = vec3(0.008, 0.016, 0.039);',
     '  float win = step(288.0, p.x) * step(p.x, 1632.0) * step(86.0, p.y) * step(p.y, 586.0);',
     '  vec3 mapCol = mix(vec3(0.055, 0.085, 0.13), vec3(0.02, 0.04, 0.075), v_uv.y);',
