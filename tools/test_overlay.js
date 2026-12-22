@@ -33,6 +33,8 @@ FakeClient.prototype.setVisible = function (v) { this.vis.push(v); };
 FakeClient.prototype.dropLayer = function () {};
 FakeClient.prototype.close = function () {};
 FakeClient.prototype.pixels = function (rects, px, ref) { this.frames++; this.lastRects = rects; this.lastRef = ref; this.lastBytes = px.length; return true; };
+FakeClient.prototype.uniform = function (ref, name, values, type) { this.uniforms = (this.uniforms||0)+1; return true; };
+FakeClient.prototype.removeFrom = function (ref) { this.layers = this.layers.slice(0, ref-1); };
 FakeClient.prototype.hostMap = function (r, l) { this.hosted = [r, l]; };
 FakeClient.prototype.unhostMap = function () { this.hosted = null; };
 FakeClient.prototype.status = function () {
@@ -56,13 +58,14 @@ assert.ok(fc.layers[0].fs.indexOf('bot = 640.0') >= 0 && fc.layers[0].fs.indexOf
 assert.ok(fc.layers.some(function(l){return l.y===636 && l.kind==='effect';}), 'masque strip restaure y636 (0.4.7)');
 assert.strictEqual(fc.layers[0].exclusive, 1, 'backdrop exclusive');
 assert.strictEqual(fc.layers[0].contend, 1, 'backdrop contend');
-assert.ok(fc.layers.length === 6, 'backdrop + tuiles ciblees ID8 + masque strip');
+assert.ok(fc.layers.length === 13, 'backdrop + tuiles + strip + 7 fx effects (0.5.0)');
 assert.strictEqual(fc.layers[1].x, 0, 'tuile gauche au bord');
 assert.ok(fc.layers.slice(1, 5).every(function (t) {
     return t.w < 1920 && t.iw === t.w && t.ih === t.h && t.sampling === 'nearest';
 }), 'tuiles ciblees pleine resolution, aucune demi-resolution');
 assert.strictEqual(fc.layer.klass, 'content');
 assert.ok(fc.frames >= 1 && fc.vis.indexOf(true) >= 0, 'frame envoyee, layer affiche');
+assert.ok(fc.uniforms >= 1 && ov.status().fxStage === 2 && ov.status().fxSent >= 1, 'fx uniforms envoyes, diagnostic fx2');
 assert.ok(fc.hosted && fc.hosted[1] === 'f40_widgets/road', 'carte hebergee layout road');
 assert.deepStrictEqual(fc.hosted[0], { x: 288, y: 86, w: 1344, h: 500 },
     'carte large 1344x500 a (288,86) derriere digitaux fumes (0.3.8)');

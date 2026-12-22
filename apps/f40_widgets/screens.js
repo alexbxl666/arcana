@@ -195,6 +195,11 @@ function diagOps(d) {
         'cibles : ' + (ov.targets || '?') + ' · backend ' + (ov.backend || '?'),
         'reconnexions : ' + (ov.connects || 0) +
             ' · frames ' + (ov.framesSent || 0) + ' · derniere ' + ageText(ov.lastFrameAgeMs),
+        'fx ' + (ov.fxStage || 0) + ' · maj ' + (ov.fxSent || 0) + ' · ' + ageText(ov.lastFxAgeMs) +
+            ' · tick max ' + (ov.tickMaxMs || 0) + ' ms · retard ' + (ov.lagMaxMs || 0) + ' ms',
+        'complets ' + (ov.fullResends || 0) + ' · fonds ' + (ov.staticRedraws || 0) +
+            ' · RSS max ' + (ov.rssMaxMB || 0) + ' Mo · plafond ' +
+            (ov.budget && (ov.budget.cap_kb_per_s) || '?'),
         'erreur : ' + clip(ov.lastError || 'aucune', 60),
         'file : ' + (ov.pendingMessages || 0) + ' msg · ' +
             Math.round((ov.pendingBytes || 0) / 1024) + ' Ko' +

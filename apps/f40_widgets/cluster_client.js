@@ -288,6 +288,9 @@ ClusterClient.prototype._makeLayer = function (l) {
         msg.fps = o.fps || 10; msg.sampling = sampling;
     }
     this._send(jsonMessage(msg));
+    /* 0.5.0 fx uniforms memorises renvoyes a la recreation du layer */
+    var self3 = this;
+    Object.keys(l.uniforms || {}).forEach(function (k) { self3._send(jsonMessage(l.uniforms[k])); });
     if (l.visibleDesired) {
         l.visible = true;
         this._send(jsonMessage({ op: 'set', ref: l.ref, visible: 1 }));
@@ -336,6 +339,23 @@ ClusterClient.prototype.unhostMap = function () {
     if (had && this.ready && this.hostLayers) {
         this._send(jsonMessage({ op: 'unhost', into: 'panel', target: 'map' }));
     }
+};
+/* 0.5.0 uniform layer effect (PROTOCOL Uniforms), memorise pour renvoi */
+ClusterClient.prototype.uniform = function (ref, name, values, type) {
+    var l = this.layers[ref - 1];
+    if (!l || l.failed) return false;
+    var m = { op: 'uniform', ref: ref, name: name, v: values.join(' ') };
+    if (type) m.type = type;
+    (l.uniforms || (l.uniforms = {}))[name] = m;
+    return this.ready ? this._send(jsonMessage(m)) : true;
+};
+/* Retire les layers a partir de ref (repli si un effet fx est refuse) */
+ClusterClient.prototype.removeFrom = function (ref) {
+    var self = this;
+    this.layers.slice(ref - 1).forEach(function (l) {
+        if (self.ready && !l.failed) self._send(jsonMessage({ op: 'drop', ref: l.ref }));
+    });
+    this.layers = this.layers.slice(0, ref - 1);
 };
 ClusterClient.prototype.setVisible = function (visible) {
     var self = this;

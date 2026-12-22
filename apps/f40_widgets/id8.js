@@ -437,7 +437,7 @@ function drawMedia(o, model) {
         }
     }
 }
-function id8Ops(model, preset, part) {
+function id8Ops(model, preset, part, fxStage) {
     var dyn = !!part && part.indexOf('dynamic') === 0, stat = part === 'static';
     var dynL = part === 'dynamic' || part === 'dynamic-speed';
     var dynR = part === 'dynamic' || part === 'dynamic-rpm';
@@ -486,8 +486,9 @@ function id8Ops(model, preset, part) {
     }
 
     /* bandes : degrade fonce au-dessus, clair/vif en dessous de la valeur */
-    if (!stat && (!dyn || dynL)) bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);
-    if (!stat && (!dyn || dynR)) bandFill(o, OUT_RT, IN_R, ry, ['#360a13', '#480d19'], ['#f12a40', '#e01530'], OUT_R);
+    /* 0.5.0 fx : bandes en effect uniforms, pas en image */
+    if (!stat && !fxStage && (!dyn || dynL)) bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);
+    if (!stat && !fxStage && (!dyn || dynR)) bandFill(o, OUT_RT, IN_R, ry, ['#360a13', '#480d19'], ['#f12a40', '#e01530'], OUT_R);
 
     /* cadre + petit tour interieur bleu lumineux sur tout le tour
      * (v14 : meme bleu et meme epaisseur a droite et en bas, liseré
@@ -523,18 +524,18 @@ function id8Ops(model, preset, part) {
     /* graduations + trait blanc a la hauteur exacte de la valeur */
     for (i = 0; i < SPEED_SCALE.length; i++) {
         if (dyn && !dynL) break;
-        if (dyn && SPEED_Y[i] < sy) continue;
+        if (dyn && (fxStage || SPEED_Y[i] < sy)) continue;
         strokeSeg(o, [SPEED_TICKS[i][0], SPEED_Y[i]], [SPEED_TICKS[i][1], SPEED_Y[i]], 3,
                   stat ? '#4aa6ee' : SPEED_Y[i] >= sy ? '#0d4f8c' : '#4aa6ee');
     }
     for (i = 0; i < RPM_SCALE.length; i++) {
         if (dyn && !dynR) break;
-        if (dyn && RPM_Y[i] < ry) continue;
+        if (dyn && (fxStage || RPM_Y[i] < ry)) continue;
         strokeSeg(o, [RPM_TICKS[i][0], RPM_Y[i]], [RPM_TICKS[i][1], RPM_Y[i]], 3,
                   stat ? '#e0475a' : RPM_Y[i] >= ry ? '#ffd5da' : '#e0475a');
     }
-    if (!stat && (!dyn || dynL)) strokeSeg(o, [chainX(OUT_L, sy), sy], [chainX(IN_L, sy), sy], 4, '#ffffff');
-    if (!stat && (!dyn || dynR)) strokeSeg(o, [chainX(OUT_R, ry), ry], [chainX(IN_R, ry), ry], 4, '#ffffff');
+    if (!stat && !fxStage && (!dyn || dynL)) strokeSeg(o, [chainX(OUT_L, sy), sy], [chainX(IN_L, sy), sy], 4, '#ffffff');
+    if (!stat && !fxStage && (!dyn || dynR)) strokeSeg(o, [chainX(OUT_R, ry), ry], [chainX(IN_R, ry), ry], 4, '#ffffff');
 
     /* echelles en chiffres vectoriels, valeur proche en blanc vif */
     var nearS = nearestIndex(speed, SPEED_SCALE), nearR = nearestIndex(rpmK, RPM_SCALE);
@@ -554,10 +555,10 @@ function id8Ops(model, preset, part) {
     if (!dyn) o.text('1/min x 1000', 1668, 62, 18, '#c7a1a8', { align: 'right' });
 
     /* digitaux manuelle : aucun rapport D invente, jamais */
-    if (!stat && (!dyn || dynL)) glyphText(o, String(Math.round(speed)), 556, 272, 76, '#ffffff',
+    if (!stat && !(fxStage >= 2) && (!dyn || dynL)) glyphText(o, String(Math.round(speed)), 556, 272, 76, '#ffffff',
               { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
     if (!dyn) o.text('km/h', 556, 386, 17, '#8f9db2', { align: 'right' });
-    if (!stat && (!dyn || dynR)) glyphText(o, rpmK.toFixed(1).replace('.', ','), 1556, 272, 76, '#ffffff',
+    if (!stat && !(fxStage >= 2) && (!dyn || dynR)) glyphText(o, rpmK.toFixed(1).replace('.', ','), 1556, 272, 76, '#ffffff',
               { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
     if (!dyn) o.text('MANUELLE', 1552, 386, 26, '#8f9db2', { align: 'right', spacing: 1 });
     if (!dyn) o.text(model.mode || 'COMFORT', 1560, 132, 26,

@@ -16,6 +16,7 @@
  *   blocs modifies par tuile (budget upload partage).
  */
 var draw = require('./draw');
+var fx = require('./fx'); /* 0.5.0 effects uniforms regime/vitesse (Perplexity, audite) */
 var id8 = require('./id8');
 var ClusterClient = require('./cluster_client').ClusterClient;
 
@@ -118,7 +119,7 @@ var TILE_SCALE = 1;
 /* 0.4.5 zones dynamiques seulement (bandes+digitaux), en coords panel */
 var DYN_RECTS = [{x:140,y:60,w:250,h:570},{x:340,y:240,w:268,h:160},{x:1530,y:60,w:250,h:570},{x:1312,y:240,w:268,h:160}];
 function copyRect(dst, src, W, r){ for(var y=0;y<r.h;y++){ var i=((r.y+y)*W+r.x)*4; dst.set(src.subarray(i,i+r.w*4), i); } }
-var TICK_MS = 60; // 0.4.9 latence: 16,6 frames/s max, debit total ~egal 0.4.8 grace blocs 4x2, coalescence derniere valeur           // 0.4.1 : 20/s max, seulement si la signature change
+var TICK_MS = 50; // 0.5.0 fx uniforms: tick 50 ms, ~centaines d'octets/maj, coalescence derniere valeur           // 0.4.1 : 20/s max, seulement si la signature change
 var WATCHDOG_MS = 4000;     // pas de tick frais depuis 2 s -> cache
 
 function loadCanvas() {
@@ -229,15 +230,25 @@ function startOverlay(opts) {
     var lastSignature = null, framesSent = 0, lastTickAt = 0, watchdogTimer = null;
     var dispSpeed = null, dispRpm = null, dispAt = 0; // lissage prudent 0.4.1
     var staticBuf = null, staticSig = null; // cache fond 0.4.4 anti-latence
-    var lastSpeedInt = null, lastRpmBand = null; // 0.4.8 dynamique par cote
+    var lastSpeedInt = null, lastRpmBand = null; // 0.4.8 dynamique par cote (repli image)
+    var fxStage = opts.fxStage === undefined ? fx.FX_STAGE : opts.fxStage;
+    var fxLast = {}, fxSent = 0, lastFxAt = 0;
+    var tickMaxMs = 0, staticRedraws = 0, fullResends = 0, rssMaxMB = 0, lagMaxMs = 0, prevTick = 0;
 
     client.on('ready', function (hello) {
         log.info('cluster-render pret : ' + (hello && hello.targets || 'cibles inconnues'));
-        lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null; // renvoi complet apres reconnexion
+        lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null; fxLast = {}; // renvoi complet apres reconnexion
     });
     client.on('down', function () { shown = false; lastSent = null; lastSignature = null; lastSpeedInt = null; lastRpmBand = null; });
     client.on('serviceError', function (msg, ev) {
         log.warn('cluster-render : ' + msg);
+        /* 0.5.0 effet fx refuse : repli ancien chemin image, compteur garde */
+        if (fxStage && ev && ev.ref >= 7 && (ev.op === 'layer' || ev.op === 'uniform')) {
+            log.warn('fx desactive : ' + msg);
+            fxStage = 0; if (client.removeFrom) client.removeFrom(7);
+            staticBuf = null; lastSent = null; lastSignature = null;
+            lastSpeedInt = null; lastRpmBand = null;
+        }
         var st = client.status ? client.status() : {};
         /* 0.4.3 anti-flicker : erreur frame transitoire = renvoi
          * complet au prochain tick, compteur garde affiche ; seul un
@@ -264,7 +275,8 @@ function startOverlay(opts) {
         }))
         .concat([{ target: 'panel', kind: 'effect', x: 0, y: 636,
                    w: 1920, h: 84, klass: 'content', z: 20,
-                   fs: STRIP_MASK_FS }]);
+                   fs: STRIP_MASK_FS }])
+        .concat(fx.layers(fxStage)); /* refs 7..13, z14-16 sous strip */
         /* 0.4.8 masque strip 0.4.5 restaure : ligne/panneau/voiture
          * natifs masques, autonomie/heure/ceinture/rue/N/temperature
          * seuls visibles, infos dessous pas toutes reexposees. */
@@ -283,6 +295,9 @@ function startOverlay(opts) {
     function tick() {
         if (stopped) return;
         var t = now();
+        if (prevTick && t - prevTick - TICK_MS > lagMaxMs) lagMaxMs = t - prevTick - TICK_MS;
+        prevTick = t;
+        var started = Date.now();
         try {
             if (!canvas) { hide('canvas du kit absent'); return; }
             if (opts.isOff()) { hide('retour BMW/off'); return; }
@@ -310,22 +325,31 @@ function startOverlay(opts) {
             var speedInt = dispSpeed === null ? null : Math.round(dispSpeed);
             var rpmBand = dispRpm === null ? null : Math.round(dispRpm / 100);
             var rpmTenth = rpmBand;
-            var signature = [preset.id, speedInt, rpmTenth,
+            /* 0.5.0 fx : regime/vitesse en uniforms chaque tick, hors
+             * signature image ; champs non dessines retires de la
+             * signature (range/temp/rue/litres refaisaient le fond). */
+            var useFx = fxStage > 0 && preset.kind === 'id8' &&
+                typeof client.uniform === 'function' && speedInt !== null && rpmBand !== null;
+            if (useFx) {
+                fx.uniforms(dispSpeed, Math.round(dispRpm / 20) * 20, fxStage).forEach(function (u) {
+                    var key = u[0] + u[1], val = u[2].join(' ');
+                    if (fxLast[key] === val) return;
+                    if (client.uniform(7 + u[0], u[1], u[2], u[3])) {
+                        fxLast[key] = val; fxSent++; lastFxAt = now();
+                    }
+                });
+            }
+            var signature = [preset.id, useFx && fxStage >= 2 ? '' : speedInt, useFx && fxStage >= 2 ? '' : rpmTenth,
                 Math.floor((model.now || t) / 60000), model.mode || '',
                 model.demo ? 1 : 0, model.neutral ? 1 : 0,
-                model.rangeKm == null ? '' : Math.round(model.rangeKm),
-                model.tempC == null ? '' : Math.round(model.tempC * 10),
-                model.street || '',
                 model.fuel == null ? '' : Math.round(model.fuel * 5),
                 model.oil == null ? '' : Math.round(model.oil * 5),
-                model.fuelLitres == null ? '' : Math.round(model.fuelLitres),
-                model.oilC == null ? '' : Math.round(model.oilC),
                 JSON.stringify((model.signs || []).map(function (sg) {
-                    return [sg.kind, sg.value, sg.distM == null ? '' : Math.round(sg.distM)];
+                    return [sg.kind, sg.value, sg.distM == null ? '' : Math.round(sg.distM / 10)];
                 })),
                 JSON.stringify(model.light || null),
                 model.gap ? Math.round(model.gap.gapM) : '',
-                model.shift && model.shift.flash ? Math.floor(t / 320) % 2 : 0,
+                model.shift && model.shift.flash ? 1 : 0,
                 JSON.stringify(model.assist || null),
                 JSON.stringify(model.media || null)
             ].join('|');
@@ -349,9 +373,10 @@ function startOverlay(opts) {
             var staticHit = false, dynSide = null;
             if (preset.kind === 'id8') {
                 var sigParts = signature.split('|');
-                var sSig = sigParts[0] + '|' + sigParts.slice(3).join('|');
+                var sSig = sigParts[0] + '|' + sigParts.slice(3).join('|') + (useFx ? '|fx' + fxStage : '');
+                if (!lastSent) fullResends++;
                 if (sSig !== staticSig || !staticBuf) {
-                    var sList = draw.overlayOps(qmodel, preset, 'static');
+                    var sList = draw.overlayOps(qmodel, preset, 'static', useFx ? fxStage : 0); staticRedraws++;
                     if (!sList) { hide('rien a montrer'); return; }
                     canvas.clear([0, 0, 0, 0]);
                     draw.replayKit(canvas, sList, -zone.x, -zone.y);
@@ -368,9 +393,11 @@ function startOverlay(opts) {
                     (dynSide === 'rpm' ? DYN_RECTS.slice(2) : dynSide === 'speed' ? DYN_RECTS.slice(0, 2) : DYN_RECTS)
                         .forEach(function(r){ copyRect(canvas.d, staticBuf, zone.w, r); });
                 }
-                var dList = draw.overlayOps(qmodel, preset, dynSide ? 'dynamic-' + dynSide : 'dynamic');
-                if (!dList) { hide('rien a montrer'); return; }
-                draw.replayKit(canvas, dList, -zone.x, -zone.y);
+                if (!useFx || fxStage < 2) {
+                    var dList = draw.overlayOps(qmodel, preset, dynSide ? 'dynamic-' + dynSide : 'dynamic', useFx ? fxStage : 0);
+                    if (!dList) { hide('rien a montrer'); return; }
+                    draw.replayKit(canvas, dList, -zone.x, -zone.y);
+                }
             } else {
                 var list = draw.overlayOps(qmodel, preset);
                 if (!list) { hide('rien a montrer'); return; }
@@ -421,6 +448,10 @@ function startOverlay(opts) {
                 }
             }
             errors = 0;
+            var spent = Date.now() - started;
+            if (spent > tickMaxMs) tickMaxMs = spent;
+            var rss = Math.round(process.memoryUsage().rss / 1048576);
+            if (rss > rssMaxMB) rssMaxMB = rss;
         } catch (e) {
             errors++;
             /* garder la derniere frame si erreur isolee ; cacher
@@ -463,6 +494,10 @@ function startOverlay(opts) {
                 targets: cs.hello && cs.hello.targets || null,
                 backend: cs.hello && cs.hello.backend || null,
                 framesSent: framesSent,
+                fxStage: fxStage, fxSent: fxSent,
+                lastFxAgeMs: lastFxAt ? Math.max(0, now() - lastFxAt) : null,
+                tickMaxMs: tickMaxMs, lagMaxMs: lagMaxMs, staticRedraws: staticRedraws,
+                fullResends: fullResends, rssMaxMB: rssMaxMB,
                 pendingBytes: cs.pendingBytes || 0,
                 pendingMessages: cs.pendingMessages || 0,
                 blocked: !!cs.blocked,

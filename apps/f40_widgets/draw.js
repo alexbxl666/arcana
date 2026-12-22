@@ -211,8 +211,8 @@ function shiftLights(o, model, x, y, w, preset) {
 
 /* Overlay compteur complet, coordonnees panel absolues (zone 560..1360).
  * Retourne null si rien a montrer (le layer doit alors etre cache). */
-function overlayOps(model, preset, part) {
-    if (preset && preset.kind === 'id8') return require('./id8').id8Ops(model, preset, part);
+function overlayOps(model, preset, part, fxStage) {
+    if (preset && preset.kind === 'id8') return require('./id8').id8Ops(model, preset, part, fxStage);
     var o = ops(), p = preset.palette;
     var cx = 960;   // centre panel
     var anything = false;
