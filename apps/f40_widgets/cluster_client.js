@@ -55,7 +55,10 @@ function ClusterClient(app, socketPath) {
     this.inbuf = Buffer.alloc(0);
     this.hello = null;          // dernier hello du service
     this.hostLayers = false; this.hostLayout = false; this.hostReq = null;
-    this.layer = null;          // { ref, opts } layer image unique
+    this.layers = [];           // [{ ref, opts, visible, failed }] tuiles image
+    this.layer = null;          // compat : premiere tuile
+    this.firstError = '';       // 1re erreur service (la cause, pas ses suites)
+    this.layerRetryTimer = null;
     this.frameId = 1;
     this.pendingFrame = null;   // une seule frame en attente
     this.blocked = false;
@@ -72,7 +75,8 @@ ClusterClient.prototype.connect = function () {
 ClusterClient.prototype.close = function () {
     this.closed = true;
     if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
+    if (this.layerRetryTimer) clearTimeout(this.layerRetryTimer);
+    this.timer = null; this.layerRetryTimer = null;
     if (this.sock) { try { this.sock.destroy(); } catch (e) {} }
     this.sock = null;
     this.ready = false;
@@ -161,10 +165,19 @@ ClusterClient.prototype._event = function (ev) {
         this.ready = true;
         if (this.hostReq && this.hostLayers) this._sendHost();
         this.backoffIdx = 0;
-        if (this.layer) this._makeLayer();   // recreer le layer apres reconnexion
+        var self2 = this;
+        this.layers.forEach(function (l) { self2._makeLayer(l); });
         this.emit('ready', ev);
     } else if (ev.ev === 'error') {
-        this.lastError = String(ev.reason || ev.text || 'erreur cluster-render');
+        var reason = String(ev.reason || ev.text || 'erreur cluster-render');
+        /* Un layer refuse fait revenir frame/set en "no such layer" :
+         * cette suite ne doit pas ecraser la cause (constate 0.2.8 :
+         * diagnostic "no such layer", raison initiale perdue). */
+        if (!this.firstError || reason !== 'no such layer') {
+            this.firstError = (ev.op ? ev.op + ' : ' : '') + reason;
+        }
+        this.lastError = this.firstError;
+        if (ev.op === 'layer') this._layerRefused(ev.ref);
         this.emit('serviceError', this.lastError);
     } else if (ev.ev === 'quarantine') {
         this.lastError = 'quarantaine cluster-render : ' + String(ev.reason || '');
@@ -178,23 +191,50 @@ ClusterClient.prototype._event = function (ev) {
 /* Declare (ou redeclare) l'unique layer image. opts : target, x, y, w, h,
  * klass, z, opacity, fps. Toujours visible:0 au depart : on ne montre que
  * quand une frame fraiche est prete (fail-safe). */
-ClusterClient.prototype.setLayer = function (opts) {
-    this.layer = { ref: 1, opts: opts, visible: false };
-    if (this.ready) this._makeLayer();
+ClusterClient.prototype.setLayer = function (opts) { this.setLayers([opts]); };
+/* Plusieurs tuiles image plutot qu'un plein panel 1920x720 : un layer
+ * image coute iw*ih*8 octets de memoire pixel service (plafond 16 Mo
+ * partage avec Maps/HUD/autres apps) ; le plein ecran coutait 11 Mo et
+ * etait refuse en voiture (0.2.8, frame/set ensuite "no such layer").
+ * Les tuiles ne couvrent que les instruments, centre transparent libre. */
+ClusterClient.prototype.setLayers = function (list) {
+    var self = this;
+    this.layers = list.map(function (opts, i) {
+        return { ref: i + 1, opts: opts, visible: false, failed: false };
+    });
+    this.layer = this.layers[0] || null;
+    if (this.ready) this.layers.forEach(function (l) { self._makeLayer(l); });
 };
-ClusterClient.prototype._makeLayer = function () {
-    if (!this.layer) return;
-    var o = this.layer.opts;
-    this.layer.visible = false;
+ClusterClient.prototype._makeLayer = function (l) {
+    l = l || this.layer;
+    if (!l) return;
+    var o = l.opts;
+    l.visible = false; l.failed = false;
     this._send(jsonMessage({
-        op: 'layer', ref: this.layer.ref, target: o.target || 'panel', kind: 'image',
+        op: 'layer', ref: l.ref, target: o.target || 'panel', kind: 'image',
         'class': o.klass || 'overlay', z: o.z || 10,
         x: o.x, y: o.y, w: o.w, h: o.h, iw: o.w, ih: o.h,
         visible: 0, opacity: o.opacity === undefined ? 1 : o.opacity,
         fps: o.fps || 10, sampling: 'nearest',
         exclusive: 0, contend: 0, guide_hold: 0, yield: 1
     }));
-    this.emit('layerMade');
+    this.emit('layerMade', l.ref);
+};
+/* Tuile refusee : marquee, puis recreee seule apres 5 s (la memoire
+ * pixel peut se liberer) ; les tuiles acceptees ne sont pas retouchees
+ * (leur ref serait "ref in use"). */
+ClusterClient.prototype._layerRefused = function (ref) {
+    var self = this, any = false;
+    this.layers.forEach(function (l) {
+        if (!ref || l.ref === ref) { l.failed = true; l.visible = false; any = true; }
+    });
+    if (!any || this.layerRetryTimer || this.closed) return;
+    this.layerRetryTimer = setTimeout(function () {
+        self.layerRetryTimer = null;
+        if (!self.ready || self.closed) return;
+        self.layers.forEach(function (l) { if (l.failed) self._makeLayer(l); });
+        self.emit('layerRetry');
+    }, 5000);
 };
 /* Heberge la carte (target map) dans le panel, layout optionnel.
  * Envoye seulement si le hello annonce host_layers (et host_layout pour
@@ -218,22 +258,30 @@ ClusterClient.prototype.unhostMap = function () {
     }
 };
 ClusterClient.prototype.setVisible = function (visible) {
-    if (!this.layer || this.layer.visible === !!visible) return;
-    this.layer.visible = !!visible;
-    if (this.ready) {
-        this._send(jsonMessage({ op: 'set', ref: this.layer.ref, visible: visible ? 1 : 0 }));
-    }
+    var self = this;
+    this.layers.forEach(function (l) {
+        if (l.visible === !!visible) return;
+        l.visible = !!visible;
+        if (self.ready && !l.failed) {
+            self._send(jsonMessage({ op: 'set', ref: l.ref, visible: visible ? 1 : 0 }));
+        }
+    });
 };
 ClusterClient.prototype.dropLayer = function () {
-    if (this.layer && this.ready) this._send(jsonMessage({ op: 'drop', ref: this.layer.ref }));
-    this.layer = null;
+    var self = this;
+    if (this.layerRetryTimer) { clearTimeout(this.layerRetryTimer); this.layerRetryTimer = null; }
+    this.layers.forEach(function (l) {
+        if (self.ready && !l.failed) self._send(jsonMessage({ op: 'drop', ref: l.ref }));
+    });
+    this.layers = []; this.layer = null;
 };
 /* Envoie des pixels RGBA : rects = [{x,y,w,h}] dans l'image du layer,
  * pixels = Buffer des rects concatenees. Si le socket est bloque, seule la
  * frame la plus recente est gardee. */
-ClusterClient.prototype.pixels = function (rects, pixels) {
-    if (!this.ready || !this.layer) return false;
-    var msg = frameMessage(this.layer.ref, this.frameId++, rects, pixels);
+ClusterClient.prototype.pixels = function (rects, pixels, ref) {
+    var l = ref ? this.layers[ref - 1] : this.layer;
+    if (!this.ready || !l || l.failed) return false;
+    var msg = frameMessage(l.ref, this.frameId++, rects, pixels);
     if (this.blocked) { this.pendingFrame = msg; return true; }
     var self = this;
     var ok = this._send(msg);
@@ -252,7 +300,10 @@ ClusterClient.prototype.pixels = function (rects, pixels) {
 ClusterClient.prototype.status = function () {
     return {
         ready: this.ready, connects: this.connects, lastError: this.lastError,
-        hello: this.hello, layerVisible: !!(this.layer && this.layer.visible)
+        firstError: this.firstError, hello: this.hello,
+        layerVisible: this.layers.some(function (l) { return l.visible && !l.failed; }),
+        layersTotal: this.layers.length,
+        layersFailed: this.layers.filter(function (l) { return l.failed; }).length
     };
 };
 

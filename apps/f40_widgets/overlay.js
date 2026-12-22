@@ -16,6 +16,16 @@ var draw = require('./draw');
 var id8 = require('./id8');
 var ClusterClient = require('./cluster_client').ClusterClient;
 
+/* Tuiles image couvrant les instruments, centre libre pour la carte.
+ * Memoire pixel service : somme iw*ih*8, ~8,1 Mo contre 11 Mo plein
+ * panel refuse en voiture (0.2.8). Centre bas = SHIFT/distance. */
+var TILES = [
+    { x: 0, y: 0, w: 576, h: 720 },
+    { x: 1344, y: 0, w: 576, h: 720 },
+    { x: 576, y: 0, w: 768, h: 70 },
+    { x: 576, y: 616, w: 768, h: 104 },
+    { x: 760, y: 496, w: 400, h: 120 }
+];
 var TICK_MS = 125;          // 8/s max
 var WATCHDOG_MS = 2000;     // pas de frame fraiche depuis 2 s -> cache
 
@@ -75,13 +85,22 @@ function startOverlay(opts) {
         lastSent = null;       // forcer un renvoi complet apres reconnexion
     });
     client.on('down', function () { shown = false; lastSent = null; });
-    client.on('serviceError', function (msg) { log.warn('cluster-render : ' + msg); });
+    client.on('serviceError', function (msg) {
+        log.warn('cluster-render : ' + msg);
+        /* Layer refuse : ne plus pretendre affiche ni heberger la carte ;
+         * le client recree la tuile refusee apres 5 s. */
+        var st = client.status ? client.status() : {};
+        if (st.layersFailed) { shown = false; lastSent = null; }
+    });
+    client.on('layerRetry', function () { lastSent = null; });
     client.on('layer', function (ev) { layerState = String(ev.state || ev.reason || ''); });
 
-    client.setLayer({
-        target: 'panel', x: zone.x, y: zone.y, w: zone.w, h: zone.h,
-        klass: 'overlay', z: 10, opacity: 1, fps: 8
+    var tileOpts = TILES.map(function (t) {
+        return { target: 'panel', x: t.x, y: t.y, w: t.w, h: t.h,
+                 klass: 'overlay', z: 10, opacity: 1, fps: 8 };
     });
+    if (client.setLayers) client.setLayers(tileOpts);
+    else client.setLayer(tileOpts[0]);
     client.connect();
 
     function hide(why) {
@@ -108,16 +127,28 @@ function startOverlay(opts) {
             var buf = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
             var rect = diffRect(lastSent, buf, zone.w, zone.h);
             if (rect) {
-                if (!client.pixels([rect], extractRect(buf, zone.w, rect))) {
-                    hide('cluster-render pas pret');
-                    return;
+                var sent = false, i, t, ix, iy, ix1, iy1, sub;
+                for (i = 0; i < TILES.length; i++) {
+                    t = TILES[i];
+                    ix = Math.max(rect.x, t.x); iy = Math.max(rect.y, t.y);
+                    ix1 = Math.min(rect.x + rect.w, t.x + t.w);
+                    iy1 = Math.min(rect.y + rect.h, t.y + t.h);
+                    if (ix1 <= ix || iy1 <= iy) continue;
+                    sub = { x: ix - t.x, y: iy - t.y, w: ix1 - ix, h: iy1 - iy };
+                    if (client.pixels([sub],
+                            extractRect(buf, zone.w,
+                                { x: ix, y: iy, w: sub.w, h: sub.h }), i + 1)) {
+                        sent = true;
+                    }
                 }
+                if (!sent) { hide('cluster-render pas pret'); return; }
                 lastSent = Buffer.from(buf);
             }
             lastFrameAt = t;
             if (!shown) {
                 client.setVisible(true); shown = true;
-                if (preset.kind === 'id8' && client.hostMap) {
+                var cst = client.status ? client.status() : {};
+                if (preset.kind === 'id8' && client.hostMap && !cst.layersFailed) {
                     client.hostMap(id8.MAP_RECT, id8.MAP_LAYOUT);
                 }
             }
@@ -154,6 +185,7 @@ function startOverlay(opts) {
             return {
                 shown: shown, canvasOk: !!canvas, layerState: layerState,
                 ready: cs.ready, connects: cs.connects, lastError: cs.lastError,
+                layersTotal: cs.layersTotal, layersFailed: cs.layersFailed,
                 targets: cs.hello && cs.hello.targets || null,
                 backend: cs.hello && cs.hello.backend || null,
                 lastFrameAgeMs: lastFrameAt ? now() - lastFrameAt : null
@@ -163,5 +195,5 @@ function startOverlay(opts) {
     };
 }
 
-module.exports = { startOverlay: startOverlay, diffRect: diffRect,
+module.exports = { startOverlay: startOverlay, diffRect: diffRect, TILES: TILES,
                    extractRect: extractRect, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS };

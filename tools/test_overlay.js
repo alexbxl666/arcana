@@ -27,6 +27,7 @@ FakeCanvas.prototype.text = function (s, x, y) { this._px(x, y); return 10; };
 function FakeClient() { EventEmitter.call(this); this.vis = []; this.frames = 0; }
 FakeClient.prototype = Object.create(EventEmitter.prototype);
 FakeClient.prototype.setLayer = function (o) { this.layer = o; };
+FakeClient.prototype.setLayers = function (l) { this.layers = l; this.layer = l[0]; };
 FakeClient.prototype.connect = function () { this.emit('ready', { targets: 'panel:1920x720' }); };
 FakeClient.prototype.setVisible = function (v) { this.vis.push(v); };
 FakeClient.prototype.dropLayer = function () {};
@@ -49,8 +50,10 @@ var ov = startOverlay({
     Canvas: FakeCanvas, client: fc
 });
 assert.strictEqual(fc.layer.target, 'panel');
-assert.strictEqual(fc.layer.x, 0, 'plein panel ID8');
-assert.strictEqual(fc.layer.w, 1920, 'largeur panel');
+assert.ok(fc.layers.length >= 4, 'tuiles panel ID8');
+assert.strictEqual(fc.layers[0].x, 0, 'tuile gauche au bord');
+assert.ok(fc.layers.every(function (t) { return t.w < 1920; }),
+    'aucune tuile plein panel (memoire pixel)');
 assert.strictEqual(fc.layer.klass, 'overlay');
 assert.ok(fc.frames >= 1 && fc.vis.indexOf(true) >= 0, 'frame envoyee, layer affiche');
 assert.ok(fc.hosted && fc.hosted[1] === 'f40_widgets/road', 'carte hebergee layout road');

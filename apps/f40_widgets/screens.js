@@ -155,6 +155,8 @@ function diagOps(d) {
     var right = [
         'cluster-render : ' + (ov.ready ? 'pret' : 'PAS PRET') +
             ' · layer ' + (ov.shown ? 'affiche' : 'cache') +
+            (ov.layersTotal ? ' tuiles ' +
+                (ov.layersTotal - (ov.layersFailed || 0)) + '/' + ov.layersTotal : '') +
             (ov.layerState ? ' (' + ov.layerState + ')' : ''),
         'cibles : ' + (ov.targets || '?') + ' · backend ' + (ov.backend || '?'),
         'reconnexions : ' + (ov.connects || 0) +

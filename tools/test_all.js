@@ -203,7 +203,7 @@ ok(d.length > 20, 'diagnostic dessine');
 var jm = client.jsonMessage({ op: 'hello', app: 'f40_widgets', proto: 1 });
 eq(jm[4], 0x4a, 'type J');
 eq(jm.readUInt32LE(0), jm.length - 4, 'longueur JSON');
-/* 0.2.8 : les evenements du service portent `ev`, pas `op`
+/* 0.2.9 : les evenements du service portent `ev`, pas `op`
  * (PROTOCOL.md). Lire ev.op ignorait le hello : ready restait false,
  * layer jamais cree, compteur natif (constate en voiture 0.2.7). */
 var cc = new client.ClusterClient('f40_widgets');
@@ -216,8 +216,15 @@ ok(cc.hostLayers && cc.hostLayout, 'hello ev -> host_layers/layout lus');
 eq(cc.status().hello.backend, 'id7', 'hello ev -> backend conserve');
 cc._event({ op: 'hello', backend: 'id8' });
 eq(cc.status().hello.backend, 'id7', 'message op ignore cote service');
-cc._event({ ev: 'error', op: 'layer', reason: 'refuse' });
-eq(cc.lastError, 'refuse', 'erreur ev lue');
+cc._event({ ev: 'error', op: 'layer', ref: 1, reason: "the service's pixel memory is full" });
+ok(/pixel memory/.test(cc.lastError), 'cause layer refuse conservee');
+cc._event({ ev: 'error', op: 'frame', ref: 1, reason: 'no such layer' });
+ok(/pixel memory/.test(cc.lastError), 'no such layer secondaire necrase pas la cause');
+eq(cc.status().layersFailed, 1, 'tuile refusee marquee');
+var tileBytes = overlay.TILES.reduce(function (a, t) { return a + t.w * t.h * 8; }, 0);
+ok(tileBytes < 8.5 * 1024 * 1024, 'tuiles memoire pixel < 8,5 Mo (' +
+   Math.round(tileBytes / 104857.6) / 10 + ' Mo)');
+ok(overlay.TILES.length >= 4, 'layer decoupe en tuiles');
 var fm = client.frameMessage(1, 42, [{ x: 0, y: 0, w: 2, h: 1 }], Buffer.alloc(8));
 eq(fm[4], 0x46, 'type F');
 eq(fm.readUInt32LE(5), 1, 'ref frame');
@@ -360,7 +367,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.2.8', 'version app.json 0.2.8');
+eq(appJson.version, '0.2.9', 'version app.json 0.2.9');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 ok(!appJson.signals['de.bmw.infotainment.drivingexcitement.FES'],
@@ -376,7 +383,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.2.8'") >= 0,
-   'version main.js 0.2.8');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.2.9'") >= 0,
+   'version main.js 0.2.9');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

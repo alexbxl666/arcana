@@ -15,9 +15,9 @@ Lecture seule, aucun VIN, aucune télémétrie, aucun réseau, aucun codage
 de calculateur. Voir `COMPATIBILITY.md` pour l'audit complet et
 `docs/SIGNAUX.md` pour le détail des signaux.
 
-## État : version 0.2.8 ID8 Road, hello cluster-render corrigé, à tester garé
+## État : version 0.2.9 ID8 Road, layer en tuiles (mémoire pixel), à tester garé
 
-0.2.8 : correctif hello cluster-render (champ ev, pas op) constaté en voiture sur 0.2.7 ; 0.2.7 : galerie noire 0.2.6
+0.2.9 : layer plein panel 1920x720 refusé en voiture (11 Mo de mémoire pixel service, plafond 16 Mo partagé) découpé en 5 tuiles instruments (~8,1 Mo, centre libre), première erreur service préservée au lieu du « no such layer » secondaire, tuile refusée recréée après 5 s ; 0.2.8 : correctif hello cluster-render (champ ev, pas op) constaté en voiture sur 0.2.7 ; 0.2.7 : galerie noire 0.2.6
 installée — `draw.replayKit` appelait `cv.convex()`, présent sur le
 Canvas compteur mais absent du Recorder écran central du kit
 (seulement `quad()` 4 points) : crash à chaque frame de galerie,
