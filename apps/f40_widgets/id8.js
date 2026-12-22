@@ -11,6 +11,13 @@
  * raccourcies v13. Logo M compresse horizontalement a 70x32
  * (x 66,5..136,5, y 595..627, mesure sur la photo d'origine ;
  * la v13 l'avait laisse a 85x32, compression appliquee cote code).
+ * En v14 (0.2.5) : petit tour interieur bleu lumineux sur tout le
+ * tour, y compris a droite (avant : degrade bleu -> rouge, l'original
+ * est bleu partout), segment jaune entre 6 et 7 le long de la barre
+ * rouge exterieure (polygone exact v14) et petit segment rouge entre
+ * 7 et 8 vu sur la photo d'origine (meme geometrie decalee d'un
+ * intervalle, non ajoute par Perplexity). Logo M code inchange 70x32
+ * (la v14 l'a laisse a 85x32).
  *
  * Les chiffres ne sont PAS dessines avec la police du kit : ce sont les
  * polygones vectoriels de la v10 (table GLYPHS ci-dessous, reprise de la
@@ -71,6 +78,14 @@ var BAR_L = [[238.5, 70], [120, 280], [306, 616], [321.8, 616], [135.8, 280], [2
 var BAR_R = [[1681.5, 70], [1800, 280], [1614, 616], [1598.2, 616], [1784.2, 280], [1665.8, 70]];
 var HALO_L = [[246.4, 70], [127.9, 280], [313.9, 616]];
 var HALO_R = [[1673.6, 70], [1792.1, 280], [1606.1, 616]];
+
+/* Segments regime v14 / photo d'origine : jaune entre 6 et 7
+ * (polygone exact v14, ~4,6 px perpendiculaires, dans l'espace sombre
+ * entre bande et barre rouge), rouge entre 7 et 8 (meme polygone
+ * decale d'un intervalle d'echelle : dy -61,5, dx -34,7 le long de la
+ * diagonale). Toujours dessines, meme regime au-dela. */
+var RPM_SEG_YELLOW = [[1717.5, 169.8], [1745, 218.5], [1739.8, 218.5], [1712.3, 169.8]];
+var RPM_SEG_RED = [[1682.8, 108.3], [1710.3, 157], [1705.1, 157], [1677.6, 108.3]];
 
 /* Petit tour interieur v10 : 3 polygones (ombre, bande sombre, trait clair). */
 var CONTOUR_A = [[295.8, 73], [182, 279.9], [379.7, 613], [1540.3, 613],
@@ -391,20 +406,15 @@ function id8Ops(model, preset) {
     bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);
     bandFill(o, OUT_RT, IN_R, ry, ['#360a13', '#480d19'], ['#f12a40', '#e01530'], OUT_R);
 
-    /* cadre + petit tour interieur bleu -> rouge (degrade horizontal v10) */
+    /* cadre + petit tour interieur bleu lumineux sur tout le tour
+     * (v14 : meme bleu et meme epaisseur a droite et en bas, liseré
+     * sombre bleu aussi ; avant degrade bleu -> rouge a droite) */
     strokeSeg(o, [238.5, 70], [1681.5, 70], 3, '#4aa6ee');
     strokeSeg(o, [378, 616], [1542, 616], 3, '#4aa6ee');
-    function contourCol(light) {
-        return function (x) {
-            var t = clamp((x - 1150) / 300, 0, 1);
-            return light ? mixHex('#64b2f4', '#b4323f', t) : mixHex('#093254', '#2c0b13', t);
-        };
-    }
     strokePath(o, CONTOUR_A, 6, '#02040a', true);
-    strokePath(o, CONTOUR_B, 15, null, true, contourCol(false));
-    var glow = contourCol(true);
-    strokePath(o, CONTOUR_C, 10, null, true, function (x) { return glow(x) + '38'; });
-    strokePath(o, CONTOUR_C, 4, null, true, glow);
+    strokePath(o, CONTOUR_B, 15, '#093254', true);
+    strokePath(o, CONTOUR_C, 10, '#64b2f438', true);
+    strokePath(o, CONTOUR_C, 4, '#64b2f4', true);
 
     /* barres lumineuses exterieures v13, entre chiffres d'echelle et
      * bande : polygones pleins exacts (~13,7 px perpendiculaires),
@@ -419,6 +429,11 @@ function id8Ops(model, preset) {
     o.poly([BAR_L[1], BAR_L[2], BAR_L[3], BAR_L[4]], '#5aa6f4');
     o.poly([BAR_R[0], BAR_R[1], BAR_R[4], BAR_R[5]], '#ff2b40');
     o.poly([BAR_R[1], BAR_R[2], BAR_R[3], BAR_R[4]], '#ff2b40');
+
+    /* segments regime v14 / original : jaune 6-7, rouge 7-8, le long
+     * de la barre rouge exterieure, toujours visibles */
+    o.poly(RPM_SEG_YELLOW, '#e8d64c');
+    o.poly(RPM_SEG_RED, '#ff2b40');
 
     /* graduations + trait blanc a la hauteur exacte de la valeur */
     for (i = 0; i < SPEED_SCALE.length; i++) {
@@ -522,5 +537,6 @@ module.exports = {
     OUT_L: OUT_L, IN_L: IN_L, OUT_R: OUT_R, IN_R: IN_R, LOGO_M: LOGO_M,
     OUT_LT: OUT_LT, OUT_RT: OUT_RT, BAR_L: BAR_L, BAR_R: BAR_R,
     HALO_L: HALO_L, HALO_R: HALO_R,
+    RPM_SEG_YELLOW: RPM_SEG_YELLOW, RPM_SEG_RED: RPM_SEG_RED,
     DESIGNS: [{ id: 'id8_road', variant: 'road' }, { id: 'id8_m', variant: 'm', planned: true }]
 };

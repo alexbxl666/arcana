@@ -15,8 +15,15 @@ Lecture seule, aucun VIN, aucune télémétrie, aucun réseau, aucun codage
 de calculateur. Voir `COMPATIBILITY.md` pour l'audit complet et
 `docs/SIGNAUX.md` pour le détail des signaux.
 
-## État : version 0.2.4 ID8 Road testée hors voiture, pas encore testée en voiture
+## État : version 0.2.5 ID8 Road testée hors voiture, pas encore testée en voiture
 
+0.2.5 : maquette v14 — petit tour intérieur bleu lumineux sur tout le
+tour, y compris à droite et en bas (avant dégradé bleu → rouge,
+l'original est bleu partout), segment jaune entre 6 et 7 le long de la
+barre rouge extérieure (polygone exact v14) et petit segment rouge
+entre 7 et 8 vu sur la photo d'origine (même géométrie décalée d'un
+intervalle, non ajouté par Perplexity) ; logo M code inchangé 70×32
+(la v14 l'a laissé à 85×32).
 0.2.4 : maquette v13 — barres lumineuses extérieures bleue/rouge
 pleines entre chiffres d'échelle et bande (polygones exacts, halos
 17/22/30), bande sombre décalée vers l'intérieur, graduations

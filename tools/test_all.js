@@ -287,6 +287,23 @@ ok(id8.BAR_R.every(function (pt, i) { return Math.abs(pt[0] - (1920 - id8.BAR_L[
 ok(Math.abs(id8.BAR_L[5][0] - id8.BAR_L[0][0] - 15.7) < 0.01, 'barre bleue largeur horizontale 15,7 (v13)');
 eq(id8.OUT_LT[0][0], 264, 'bande sombre gauche decalee v13');
 eq(id8.OUT_RT[0][0], 1656, 'bande sombre droite decalee v13');
+/* 0.2.5 v14 : tour interieur bleu tout le tour (plus de rouge a
+ * droite), segment jaune 6-7 exact v14, segment rouge 7-8 original */
+var id8Src = fs.readFileSync(path.join(app, 'id8.js'), 'utf8');
+ok(id8Src.indexOf('#b4323f') < 0 && id8Src.indexOf('#2c0b13') < 0,
+   'tour interieur sans rouge a droite (v14)');
+ok(id8Src.indexOf("strokePath(o, CONTOUR_C, 4, '#64b2f4', true)") >= 0 &&
+   id8Src.indexOf("strokePath(o, CONTOUR_B, 15, '#093254', true)") >= 0,
+   'tour interieur bleu constant clair + sombre (v14)');
+ok(road.some(function (op) { return op.k === 'poly' && op.c === '#e8d64c'; }),
+   'segment jaune regime dessine (v14)');
+ok(id8.RPM_SEG_YELLOW[0][1] > id8.RPM_Y[7] && id8.RPM_SEG_YELLOW[1][1] < id8.RPM_Y[6],
+   'segment jaune entre 7 et 6 (v14)');
+ok(id8.RPM_SEG_RED[0][1] > id8.RPM_Y[8] && id8.RPM_SEG_RED[1][1] < id8.RPM_Y[7],
+   'segment rouge entre 8 et 7 (original)');
+ok(Math.abs((id8.RPM_SEG_YELLOW[0][0] - id8.RPM_SEG_RED[0][0]) - 34.7) < 0.01 &&
+   Math.abs((id8.RPM_SEG_YELLOW[0][1] - id8.RPM_SEG_RED[0][1]) - 61.5) < 0.01,
+   'segment rouge = jaune decale dun intervalle');
 eq(core.decodeMode({ actualValueModeDrivingExperience: 5 }), 'COMFORT', 'mode FES comfort');
 eq(core.decodeMode({ actualValueModeDrivingExperience: 99 }), null, 'mode inconnu = null');
 var layouts = JSON.parse(fs.readFileSync(path.join(app, 'cluster-map-layouts.json'), 'utf8'));
@@ -315,8 +332,8 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.2.4', 'version app.json 0.2.4');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.2.4'") >= 0,
-   'version main.js 0.2.4');
+eq(appJson.version, '0.2.5', 'version app.json 0.2.5');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.2.5'") >= 0,
+   'version main.js 0.2.5');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');
