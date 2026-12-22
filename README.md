@@ -13,6 +13,14 @@ iDrive 7, HUD d'origine**. Version actuelle : **0.6.1**.
 > **voiture garée**, sur votre propre voiture et à vos risques. Le retour
 > au compteur BMW d'origine reste toujours disponible dans la galerie.
 
+## À quoi ça ressemble
+
+Rendus de la maquette ID8 Road v14 (ville et autoroute) :
+
+![ID8 Road — rendu ville](previews/perplexity-v14-ville.svg)
+
+![ID8 Road — rendu autoroute](previews/perplexity-v14-autoroute.svg)
+
 ## Ce que ça fait
 
 Un compteur plein écran dans l'esprit ID8 Road, adapté à une F40
