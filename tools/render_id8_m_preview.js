@@ -1,6 +1,6 @@
 'use strict';
-/* Apercu ID8 M 1920x720, scene ville de la maquette Perplexity validee
- * par Alex (54 km/h, 2,8 MANUELLE, panneau 50, musique, feu vert),
+/* Apercu ID8 M 1920x720, scene de la PHOTO du haut demandee par Alex (132 km/h,
+ * 5,6 MANUELLE a la place de D4/XTRABOOST, mode reel a la place de READY),
  * carte Waze simulee en fond (etiquettee), strip native simulee.
  * Rendu avec le vrai Canvas du kit + ops id8 variant m (repli image,
  * fxStage 0 : bandes/digitaux dessines comme si fx refuse).
@@ -39,11 +39,11 @@ function mapOps() {
     return o.list;
 }
 var model = {
-    demo: false, now: Date.now(), speedKmh: 54, rpm: 2800,
-    mode: 'COMFORT', fuel: 0.55, oil: 0.6, rangeKm: 486,
-    signs: [{ kind: 'limit', value: 50, distM: null }],
-    light: { colour: 'green', source: 'bmw' }, lane: null, gap: null, shift: null,
-    media: { title: 'Blinding Lights', artist: 'The Weeknd' }, ages: {}
+    demo: false, now: Date.now(), speedKmh: 132, rpm: 5600,
+    mode: 'COMFORT', fuel: 0.35, oil: 0.15, rangeKm: 486,
+    signs: [],
+    light: null, lane: null, gap: null, shift: null,
+    media: null, ages: {}
 };
 var list = mapOps().concat(draw.overlayOps(model, presets.byId('id8_m'), undefined, 0));
 var cv = new Canvas(1920, 720);

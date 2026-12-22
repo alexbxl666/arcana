@@ -30,7 +30,8 @@
 
 var TIMEOUTS = {
     speed: 3000, rpm: 3000, signs: 3500, fused: 6000, foresight: 6000,
-    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000, mode: 300000, media: 900000
+    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000, mode: 300000, media: 900000,
+    laneAssist: 900000, checkControl: 900000
 };
 var MOVING_KMH = 3;          // au-dessus : plus aucun changement de design
 var SIGN_TYPES = { 5: 'limit', 20: 'stop', 21: 'giveway' };
@@ -398,6 +399,51 @@ function decodeAssist(v, source) {
     return out;
 }
 
+/* Lane assist : etat d'affichage BMW du symbole volant
+ * (DisplayDriverAssistanceLateralCoordinated.displaySteeringWheel,
+ * manifeste Cluster functions exact). Vert = guidage lateral actif,
+ * gris = affiche mais indisponible/standby, warning = alerte BMW.
+ * Aucun etat deduit ici : les lignes camera sont un repli separe,
+ * etiquete source 'camera' dans le modele, jamais 'actif'. */
+function decodeLaneAssist(v) {
+    var h = holder(v, 'steeringWheelDisplay') || holder(v, 'steeringWheelColor') || v;
+    if (!h || typeof h !== 'object') return null;
+    var disp = String(h.steeringWheelDisplay || '');
+    if (disp && disp !== 'DISPLAY') return { state: null, blink: false, handsOn: false, source: 'lateral' };
+    var col = String(h.steeringWheelColor || '');
+    var state = col === 'DISPLAY_ACTIVE_GUIDING' ? 'active'
+        : col === 'DISPLAY_WARNING' ? 'warning'
+        : disp === 'DISPLAY' ? 'standby' : null;
+    if (!state) return null;
+    return { state: state, blink: h.steeringWheelAnimation === 'BLINKING',
+             handsOn: h.handsOnSymbol === 'DISPLAY', source: 'lateral' };
+}
+/* Check Control : liste KombiIF du compteur natif
+ * (statusMenuCCMessage, numberCheckControlMessage1-3 ; 0 aucun,
+ * 65534 vide, 65535 indisponible). On ne dessine pas le message :
+ * on rouvre une fenetre (cutout) pour le pop-up BMW natif. */
+function decodeCheckControl(v) {
+    var h = holder(v, 'numberCheckControlMessage1') || v;
+    if (!h || typeof h !== 'object') return null;
+    var ids = [];
+    [1, 2, 3].forEach(function (i) {
+        var n = num(h['numberCheckControlMessage' + i]);
+        if (n !== null && n > 0 && n < 65534) ids.push(n);
+    });
+    return ids;
+}
+/* Bouton BC du commodo gauche : bit 0x40 de
+ * body.Light/IndicatorSteeringColumn (operationColumnStalks),
+ * actif tant que tenu (Cluster functions / Button-Tester).
+ * Diagnostic seulement pour l'instant : aucune page BC maison
+ * tant qu'Alex n'a pas valide la detection garé. */
+function decodeStalk(v) {
+    var h = holder(v, 'operationColumnStalks') || v;
+    var n = h && typeof h === 'object' ? num(h.operationColumnStalks) : num(h);
+    if (n === null || n < 0 || n > 255) return null;
+    return { byte: n, bc: (n & 0x40) !== 0 };
+}
+
 /* Media texte reel (0.4.0, fusion sources 0.4.1) : HmiMediaState/HMI_CID playerMetadata
  * (toutes sources) et MediaPlayer/CarPlayMedia currentItemMetadata
  * (CarPlay), manifestes communautaires exacts, interfaces optionnelles.
@@ -464,6 +510,9 @@ function createState(opts) {
         lane: null, laneAt: 0, tank: null, tankAt: 0, temps: null, tempsAt: 0,
         assist: null, assistAt: 0, assistLong: null, assistLongAt: 0,
         assistFasus: null, assistFasusAt: 0, media: null, mediaAt: 0,
+        laneAssist: null, laneAssistAt: 0, ccIds: [], ccOpen: false,
+        ccOpenFor: [], ccCloseAt: null, ccAt: 0,
+        stalkByte: null, bcHeld: false, bcCount: 0, bcAt: 0,
         raw: {}, counts: {}, sub: {}
     };
     function note(key, value) {
@@ -534,6 +583,34 @@ function createState(opts) {
                     }
                     /* HMI vide transitoire : ne pas effacer un titre
                      * CarPlay frais, le timeout media s'en charge. */
+                }
+                else if (key === 'laneAssist') {
+                    var vla = decodeLaneAssist(value);
+                    if (vla) { s.laneAssist = vla.state ? vla : null; s.laneAssistAt = now; }
+                }
+                else if (key === 'checkControl') {
+                    var ids = decodeCheckControl(value);
+                    if (ids) {
+                        var freshIds = ids.filter(function (n) { return s.ccIds.indexOf(n) < 0; });
+                        s.ccIds = ids; s.ccAt = now;
+                        if (freshIds.length) {
+                            s.ccOpenFor = freshIds; s.ccOpen = true;
+                            /* 275 reste liste apres son pop-up (communaute) :
+                             * fenetre fermee apres 12 s si toujours liste. */
+                            s.ccCloseAt = freshIds.every(function (n) { return n === 275; })
+                                ? now + 12000 : null;
+                        } else if (s.ccOpen && !s.ccOpenFor.some(function (n) {
+                                return ids.indexOf(n) >= 0; })) {
+                            s.ccOpen = false; s.ccCloseAt = null; s.ccOpenFor = [];
+                        }
+                    }
+                }
+                else if (key === 'stalk') {
+                    var vst = decodeStalk(value);
+                    if (vst) {
+                        if (vst.bc && !s.bcHeld) { s.bcCount++; s.bcAt = now; }
+                        s.bcHeld = vst.bc; s.stalkByte = vst.byte;
+                    }
                 }
                 else if (key === 'gapCoarse') gap.coarse(holder(value, 'gapVehicleDrivingAhead') || value, now);
                 else if (key === 'gapFine') gap.fine(holder(value, 'frontVehicleGapX') || value, now);
@@ -606,6 +683,19 @@ function createState(opts) {
                 : (fresh(s.assistLongAt, 'assist') && s.assistLong && !s.assistLong.invalid)
                     ? s.assistLong : null;
             var coolantC = temps ? temps.coolantC : null;
+            var laneNow = (settings.showLane !== false && fresh(s.laneAt, 'lane')) ? s.lane : null;
+            /* Lane assist : signal volant BMW d'abord ; repli lignes
+             * camera detectees (etat 'lines', pas 'actif' invente). */
+            var laneAssist = null;
+            if (settings.showLane !== false) {
+                if (fresh(s.laneAssistAt, 'laneAssist') && s.laneAssist) laneAssist = s.laneAssist;
+                else if (laneNow && (laneNow.left || laneNow.right)) {
+                    laneAssist = { state: 'lines', blink: false, handsOn: false,
+                                   left: !!laneNow.left, right: !!laneNow.right, source: 'camera' };
+                }
+            }
+            var ccOpen = s.ccOpen && fresh(s.ccAt, 'checkControl') &&
+                !(s.ccCloseAt !== null && now >= s.ccCloseAt);
             return {
                 demo: false, now: now, speedKmh: speed, rpm: rpm,
                 speedAt: s.speedAt, rpmAt: s.rpmAt, /* 0.6.0 interpolation echantillons reels */
@@ -621,7 +711,9 @@ function createState(opts) {
                 media: fresh(s.mediaAt, 'media') ? s.media : null,
                 moving: speed !== null && speed > MOVING_KMH,
                 signs: signs, light: light,
-                lane: (settings.showLane !== false && fresh(s.laneAt, 'lane')) ? s.lane : null,
+                lane: laneNow, laneAssist: laneAssist,
+                checkControl: { open: !!ccOpen, ids: s.ccIds.slice() },
+                bc: { held: s.bcHeld, count: s.bcCount },
                 gap: settings.showGap === false ? null : gap.now(now, speed),
                 shift: (settings.showShift === false || rpm === null) ? null : {
                     rpm: rpm, at: shiftAt,
@@ -640,7 +732,9 @@ function createState(opts) {
                     temps: s.tempsAt ? now - s.tempsAt : null,
                     assist: Math.max(s.assistLongAt, s.assistFasusAt) ? now - Math.max(s.assistLongAt, s.assistFasusAt) : null,
                     mode: s.modeAt ? now - s.modeAt : null,
-                    media: s.mediaAt ? now - s.mediaAt : null
+                    media: s.mediaAt ? now - s.mediaAt : null,
+                    laneAssist: s.laneAssistAt ? now - s.laneAssistAt : null,
+                    checkControl: s.ccAt ? now - s.ccAt : null
                 }
             };
         },
@@ -650,6 +744,8 @@ function createState(opts) {
                 speed: s.speed, rpm: s.rpm, signs: s.signs, fused: s.fused,
                 foresight: s.foresight, lightCam: s.lightCam, lane: s.lane,
                 tank: s.tank, temps: s.temps, assist: s.assistLong || s.assistFasus, mode: s.mode, media: s.media,
+                laneAssist: s.laneAssist, ccIds: s.ccIds, ccOpen: s.ccOpen,
+                bc: { held: s.bcHeld, count: s.bcCount, byte: s.stalkByte },
                 gapRaw: gap.raw(), learned: learner.learned(),
                 ages: {
                     speed: s.speedAt ? now - s.speedAt : null,
@@ -663,7 +759,9 @@ function createState(opts) {
                     temps: s.tempsAt ? now - s.tempsAt : null,
                     assist: Math.max(s.assistLongAt, s.assistFasusAt) ? now - Math.max(s.assistLongAt, s.assistFasusAt) : null,
                     mode: s.modeAt ? now - s.modeAt : null,
-                    media: s.mediaAt ? now - s.mediaAt : null
+                    media: s.mediaAt ? now - s.mediaAt : null,
+                    laneAssist: s.laneAssistAt ? now - s.laneAssistAt : null,
+                    checkControl: s.ccAt ? now - s.ccAt : null
                 }
             };
         }
@@ -712,6 +810,8 @@ function demoModel(now) {
         lane: { left: { y: 1.8, deg: 0.4, prob: 0.95, dashed: true },
                 right: { y: -1.7, deg: 0.4, prob: 0.95, dashed: false }, width: 3.5 },
         gap: { gapM: 24, sec: 1.7, relKmh: -4 },
+        laneAssist: { state: 'active', blink: false, handsOn: false, source: 'demo' },
+        checkControl: { open: false, ids: [] }, bc: { held: false, count: 0 },
         shift: { rpm: rpm, at: 5800, level: clamp((rpm - 2500) / 3300, 0, 1.15), flash: rpm >= 5800 },
         ages: {}
     };
@@ -738,6 +838,7 @@ module.exports = {
     decodeCameraSigns: decodeCameraSigns, decodeFusedSigns: decodeFusedSigns,
     decodeForesight: decodeForesight, decodeCameraLight: decodeCameraLight,
     cameraLightColour: cameraLightColour, decodeLane: decodeLane,
-    decodeMode: decodeMode, decodeMedia: decodeMedia, createGap: createGap, createLightLearner: createLightLearner,
+    decodeMode: decodeMode, decodeMedia: decodeMedia,
+    decodeLaneAssist: decodeLaneAssist, decodeCheckControl: decodeCheckControl, decodeStalk: decodeStalk, createGap: createGap, createLightLearner: createLightLearner,
     createState: createState, demoModel: demoModel, canApply: canApply
 };

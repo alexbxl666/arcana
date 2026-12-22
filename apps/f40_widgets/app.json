@@ -328,8 +328,18 @@
    "_optional": "feu camera KAFAS (codes appris sur la voiture)"
   },
   "de.bmw.infotainment.KombiIF": {
-   "_optional": "carburant et autonomie des jauges",
-   "statusRangeTankStatus": "rs"
+   "_optional": "carburant/autonomie des jauges, liste Check Control natif (cutout pop-up)",
+   "statusRangeTankStatus": "rs",
+   "statusMenuCCMessage": "rs"
+  },
+  "de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated": {
+   "_optional": "lane assist : symbole volant BMW (actif/standby/warning/mains)",
+   "displaySteeringWheel": "s"
+  },
+  "de.bmw.body.Light": {
+   "_instances": "1",
+   "_optional": "bouton BC commodo gauche (detection diagnostic seulement)",
+   "IndicatorSteeringColumn": "s"
   },
   "de.bmw.infotainment.vehicle.CDS": {
    "_optional": "regime et temperatures : sans eux, pas de shift lights",
@@ -365,5 +375,5 @@
  "startType": "autostart",
  "title": "F40 Widgets",
  "vendor": "Alex",
- "version": "0.7.1"
+ "version": "0.7.4"
 }

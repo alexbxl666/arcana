@@ -493,7 +493,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.7.1', 'version app.json 0.7.1 M fidele maquette, non publiee');
+eq(appJson.version, '0.7.4', 'version app.json 0.7.4 formes geometriques photo du haut, non publiee');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -510,7 +510,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.7.1'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.7.4'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -550,8 +550,8 @@ eq(appJson.signals['de.bmw.dass.driverassistanceapplications.TrafficSignDisplayC
 ok(!!appJson.signals['de.bmw.infotainment.fasus.FASuS']._optional,
    'FASuS optionnelle repli SET (0.3.9)');
 var setOps = draw.overlayOps(Object.assign({}, photoModel, { assist: assist }), presets.byId('id8_road'));
-ok(setOps.some(function (op) { return op.k === 'text' && op.s === 'SET 50'; }),
-   'SET 50 dessine sous digital vitesse (0.3.9)');
+ok(setOps.some(function (op) { return op.k === 'text' && op.s === '50' && op.c === '#e9eef3' && op.y < 272; }),
+   'consigne 50 blanc perle, pictogramme BMW regulateur premium sobre (Alex 23h25)');
 ok(photoOps.some(function (op) { return op.k === 'rect' && /^#02040a[0-9a-f]{2}$/.test(op.c); }),
    'panneaux lateraux fumes semi-transparents degrade (0.3.9)');
 var mediaState = core.createState({});
@@ -575,7 +575,7 @@ ok(fs.readFileSync(path.join(app,'cluster_client.js'),'utf8').indexOf('others_fp
 /* 0.5.0 fx uniforms Perplexity audite : 7 petits effects, maj legere */
 var fx = require(path.join(app, 'fx'));
 ok(fx.FX_STAGE === 2 && fx.layers(2).length === 7 && fx.layers(0).length === 0, 'fx 7 layers effect stage2, repli stage0');
-ok(fx.uniforms(0, 4000, 2).length <= 31 && JSON.stringify(fx.uniforms(0, 4000, 2)).length < 2000, 'fx uniforms centaines octets, pas image');
+ok(fx.uniforms(0, 4000, 2).length <= 33 && JSON.stringify(fx.uniforms(0, 4000, 2)).length < 2000, 'fx uniforms centaines octets, pas image');
 ok(fx.digitSegments('888', 556, 272, {x:312,y:264}).every(function(a){return a.length<=10;}), 'fx segments chiffres <=10');
 ok(overlay.TICK_MS === 16, 'tick fx 16 ms interpolation regime (0.5.9)');
 ok(fx.BAND_FS.indexOf('smoothstep(u_cut - 11.0, u_cut + 11.0, y)') >= 0, 'fade bande regime 22 px, pas de marche (0.5.1)');
@@ -587,21 +587,21 @@ eq(JSON.stringify(fx.SPEED_SCALE_M), JSON.stringify(id8.SPEED_SCALE_M), 'echelle
 eq(JSON.stringify(fx.SCALE_Y_M), JSON.stringify(id8.SCALE_Y_M), 'positions M fx=id8 synchrones');
 ok(fx.SPEED_SCALE_M.indexOf(90) >= 0 && fx.SPEED_SCALE_M.indexOf(80) < 0 &&
    fx.SPEED_SCALE_M[8] === 330, 'echelle M maquette validee 90/330 (0.7.1)');
-eq(id8.scaleY(90, id8.SPEED_SCALE_M, id8.SCALE_Y_M), 407.5, 'trait M 90 pile sur 90');
-eq(id8.scaleY(4, id8.RPM_SCALE_M, id8.SCALE_Y_M), 344, 'trait M regime 4,0 pile sur 4');
+eq(id8.scaleY(90, id8.SPEED_SCALE_M, id8.SCALE_Y_M), 414, 'trait M 90 pile sur 90');
+eq(id8.scaleY(4, id8.RPM_SCALE_M, id8.SCALE_Y_M), 353, 'trait M regime 4,0 pile sur 4');
 var mUni = fx.uniformsFor(132, 4000, 2, 132, 4000, 'm');
 ok(mUni.filter(function (u) { return u[1] === 'u_cut'; }).length === 2, 'uniforms M : 2 cuts bandes');
-ok(fx.digitSegmentsM('888', 569, 277.6, {x:312,y:272}, 0.165, 'right')
+ok(fx.digitSegmentsM('888', 580, 300, {x:320,y:292}, 0.165, 'right')
      .every(function (a) { return a.length <= 10; }), 'segments chiffres M <=10 (shader DIGIT_FS)');
-ok(fx.digitSegmentsM('4,0', 1491, 277.6, {x:1390,y:272}, 0.14, 'center')
+ok(fx.digitSegmentsM('4,0', 1465, 300, {x:1360,y:292}, 0.14, 'center')
      .reduce(function (n, a) { return n + a.length; }, 0) <= 20, 'segments 4,0 M dans 2 layers');
 var mOps = draw.overlayOps(Object.assign({}, photoModel, { speedKmh: 132, rpm: 4000 }),
                            presets.byId('id8_m'));
 var mTexts = mOps.filter(function (op) { return op.k === 'text'; });
-ok(mTexts.some(function (op) { return op.s === 'MANUELLE' && op.x === 1491; }), 'M manuelle centree, aucun D');
+ok(mTexts.some(function (op) { return op.s === 'MANUELLE' && op.x === 1465; }), 'M manuelle centree, aucun D');
 ok(!mTexts.some(function (op) { return /^D[0-9]$/.test(op.s) || op.s === 'READY' || op.s === 'XTRABOOST'; }),
    'M aucun D/READY/XTRABOOST invente');
-ok(mTexts.some(function (op) { return op.s === 'COMFORT' && op.x === 1675 && op.y === 612; }),
+ok(mTexts.some(function (op) { return op.s === 'COMFORT' && op.x === 1585 && op.y === 612; }),
    'M mode reel en bas a droite comme maquette, pas en haut (0.7.1)');
 ok(!mOps.some(function (op) { return op.k === 'poly' && op.c === '#64b2f4'; }),
    'M aucun contour hexagonal bleu Road (0.7.1)');
@@ -670,13 +670,15 @@ var assist90 = core.decodeAssist({ dispXCC: { dispXCCStatus: 'DISP_XCC', functio
     dispSLD: {}, dispRequestedSpeed: { dispRequestedSpeedStatus: 'DISP_REQUESTED_SPEED' },
     valueRequestedSpeed: 90 });
 var set90Ops = draw.overlayOps(Object.assign({}, photoModel, { assist: assist90 }), presets.byId('id8_road'));
-ok(set90Ops.some(function (op) { return op.k === 'text' && op.s === 'SET 90'; }), 'pastille SET 90 (0.5.8)');
-ok(set90Ops.some(function (op) { return op.k === 'poly' && op.pts.length === 3 &&
-    Math.abs(op.pts[0][1] - 412) <= 1 && op.c === '#2fd27a'; }),
-   'fleche verte a hauteur du 90 sur echelle (0.5.8)');
+ok(set90Ops.some(function (op) { return op.k === 'text' && op.s === '90' && op.c === '#e9eef3'; }) &&
+   !set90Ops.some(function (op) { return op.k === 'text' && /SET|LIM/.test(op.s); }),
+   'regulateur vrai pictogramme BMW cadran + 90 blanc perle, pas de pastille SET (Alex 23h25)');
+ok(set90Ops.some(function (op) { return op.k === 'poly' && op.pts.length === 4 &&
+    Math.abs(op.pts[0][1] - 412) <= 4 && op.c === '#6db35f'; }),
+   'repere limite fin vert sauge dans bande vitesse au niveau exact 90 (Alex)');
 var vol90 = draw.overlayOps(Object.assign({}, photoModel, { assist: assist90 }), presets.byId('id8_road'), 'volatile');
-ok(vol90.some(function (op) { return op.k === 'poly' && op.pts.length === 3 && Math.abs(op.pts[0][1] - 412) <= 1; }),
-   'fleche SET aussi en volatile seul (0.5.8)');
+ok(vol90.some(function (op) { return op.k === 'poly' && op.pts.length === 4 && Math.abs(op.pts[0][1] - 412) <= 4 && op.c === '#6db35f'; }),
+   'repere SET aussi en volatile seul, niveau exact (Alex)');
 ok(overlay.VOL_RECTS.some(function (r) { return r.x <= 225 && r.x + r.w >= 410 && r.y <= 98 && r.y + r.h >= 616; }),
    'zone volatile couvre fleche SET toute echelle (0.5.8)');
 var assistState = core.createState({});
@@ -692,9 +694,10 @@ ok(!assistState.model(1400, {}).assist || !assistState.model(1400, {}).assist.cr
 var limStandby = core.decodeAssist({ dispXCC: {}, dispSLD: { dispSLDStatus: 'SLD_STANDBY' },
     dispRequestedSpeed: { dispRequestedSpeedStatus: 'DISP_REQUESTED_SPEED' }, valueRequestedSpeed: 90 });
 var limOps = draw.overlayOps(Object.assign({}, photoModel, { assist: limStandby }), presets.byId('id8_road'));
-ok(limOps.some(function (op) { return op.k === 'text' && op.s === 'LIM 90'; }) &&
-   limOps.some(function (op) { return op.k === 'poly' && op.pts.length === 3 && op.c === '#8f9db2'; }),
-   'limiteur standby LIM 90 fleche grise (0.5.8)');
+ok(limOps.some(function (op) { return op.k === 'text' && op.s === 'LIM' && op.c === '#8b949d'; }) &&
+   limOps.some(function (op) { return op.k === 'text' && op.s === '90' && op.c === '#8b949d'; }) &&
+   limOps.some(function (op) { return op.k === 'poly' && op.pts.length === 4 && op.c === '#8b949d'; }),
+   'limiteur standby comme BMW base : LIM 90 gris, repere gris (Alex)');
 
 /* 0.5.8 debordement Waze sous musique */
 var baseVeil = draw.overlayOps(photoModel, presets.byId('id8_road'), 'static-base');
@@ -757,5 +760,116 @@ var ipMid = overlay.interpStep(ip, 1900, 1100, 1165, 16);
 ok(ipMid > 900 && ipMid < 1900, 'interpolation lineaire sans extrapolation (0.6.0)');
 eq(overlay.hyst(900, 949, 100, 12), 900, 'chiffre regime hysteresis anti-clignotement (0.6.0)');
 eq(overlay.hyst(900, 970, 100, 12), 1000, 'chiffre regime reel des seuil franchi (0.6.0)');
+
+/* Lane assist + barre limite +/- + Check Control + BC (Alex 22h37) */
+eq(core.decodeLaneAssist({ steeringWheelDisplay: 'DISPLAY',
+    steeringWheelColor: 'DISPLAY_ACTIVE_GUIDING' }).state, 'active',
+   'lane assist actif signal volant BMW');
+eq(core.decodeLaneAssist({ steeringWheelDisplay: 'DISPLAY',
+    steeringWheelColor: 'DISPLAY_WARNING', handsOnSymbol: 'DISPLAY' }).handsOn, true,
+   'lane assist warning + mains signal BMW');
+eq(core.decodeLaneAssist({ steeringWheelDisplay: 'NO_DISPLAY' }).state, null,
+   'lane assist non affiche = aucun etat invente');
+var laneState = core.createState({});
+laneState.feed('lane', { laneBoundaryFront: [
+    { pointSegment1: { y: 1.8 }, baseSegment1: { angle: 0 }, existenceProbability: 0.9 },
+    { pointSegment1: { y: -1.7 }, baseSegment1: { angle: 0 }, existenceProbability: 0.9 }],
+    laneBoundaryPropertiesFront: [], laneRecognitionFront: { widthEgoLane: 3.5 } }, 1000);
+var laneModel = laneState.model(1100, {});
+ok(laneModel.laneAssist && laneModel.laneAssist.state === 'lines' &&
+   laneModel.laneAssist.source === 'camera',
+   'lignes camera = repli etiquete, pas actif invente');
+laneState.feed('laneAssist', { steeringWheelDisplay: 'DISPLAY',
+    steeringWheelColor: 'DISPLAY_ACTIVE_GUIDING' }, 1200);
+eq(laneState.model(1300, {}).laneAssist.state, 'active',
+   'signal volant prioritaire sur lignes camera');
+var laneOps = draw.overlayOps(Object.assign({}, photoModel,
+    { laneAssist: { state: 'active', handsOn: false, source: 'lateral' } }),
+    presets.byId('id8_road'), 'volatile');
+ok(laneOps.some(function (op) { return op.k === 'poly' && op.c === '#e9eef3' &&
+        op.pts.some(function (q) { return q[1] < 280; }); }) &&
+   laneOps.filter(function (op) { return op.k === 'rrect' && op.c === '#6db35f' && op.w === 3.5; }).length >= 5 &&
+   !laneOps.some(function (op) { return op.k === 'rrect' && op.x === 878; }),
+   'symbole BMW sortie de voie auto blanc perle, lignes sauge, sans pastille (Alex premium)');
+var laneOpsM = draw.overlayOps(Object.assign({}, photoModel,
+    { laneAssist: { state: 'active', handsOn: false, source: 'lateral' } }),
+    presets.byId('id8_m'), 'volatile');
+ok(laneOpsM.some(function (op) { return op.k === 'poly' && op.c === '#e9eef3' &&
+        op.pts.some(function (q) { return q[1] < 300; }); }),
+   'symbole BMW sortie de voie meme DA ID8 M');
+ok(overlay.VOL_RECTS.some(function (r) { return r.x <= 392 && r.x + r.w >= 620 && r.y <= 240 && r.y + r.h >= 280; }),
+   'zone volatile couvre symboles assistance au-dessus vitesse');
+/* Barre limite fx : +/- volant = setSpeed, niveau exact, couleur */
+var setFx90 = fx.uniformsFor(54, 2000, 2, 54, 2000, 'road',
+    { limiter: 'active', active: true, setSpeed: 90 }).filter(function (u) { return u[1] === 'u_set'; });
+eq(setFx90[0][2].join(','), '412,1,1', 'fx barre LIM active 90 niveau exact vert Road');
+eq(setFx90[1][2].join(','), '0,0,0', 'fx barre limite jamais a droite');
+var setFx100 = fx.uniformsFor(54, 2000, 2, 54, 2000, 'road',
+    { limiter: 'active', active: true, setSpeed: 100 }).filter(function (u) { return u[1] === 'u_set'; });
+ok(setFx100[0][2][0] < 412 && setFx100[0][2][0] > 380,
+   'fx barre limite suit +/- volant (100 au-dessus de 90)');
+var setFxM = fx.uniformsFor(54, 2000, 2, 54, 2000, 'm',
+    { cruise: 'CC', active: true, setSpeed: 90 }).filter(function (u) { return u[1] === 'u_set'; });
+eq(setFxM[0][2].join(','), '414,1,1', 'fx barre SET active 90 niveau exact vert M');
+ok(fx.BAND_FS.indexOf('u_set') >= 0 && fx.BAND_FS_M.indexOf('u_set') >= 0,
+   'barre limite dans les deux shaders bandes');
+/* Petit compteur +/- BMW (correction Alex 23h32) : jamais
+ * l'ecart, seulement la vitesse CIBLE qui monte ou baisse,
+ * agrandie temporairement a gauche sans pastille. */
+var adjUpOps = draw.overlayOps(Object.assign({}, photoModel, {
+    assist: { cruise: null, limiter: 'active', active: true, setSpeed: 91 },
+    assistAdjust: { target: 91 } }), presets.byId('id8_road'), 'volatile');
+ok(adjUpOps.some(function (op) { return op.k === 'text' && op.s === '91' && op.size === 30 && op.c === '#e9eef3' && op.x > 380 && op.x < 620 && op.y < 280; }) &&
+   !adjUpOps.some(function (op) { return op.k === 'text' && /^[+-]\d+$/.test(op.s); }),
+   'cible LIM 91 agrandie a gauche blanc perle, aucun ecart affiche');
+var adjTenOps = draw.overlayOps(Object.assign({}, photoModel, {
+    assist: { cruise: null, limiter: 'active', active: true, setSpeed: 100 },
+    assistAdjust: { target: 100 } }), presets.byId('id8_m'), 'volatile');
+ok(adjTenOps.some(function (op) { return op.k === 'text' && op.s === '100' && op.size === 30 && op.x > 380 && op.x < 650; }) &&
+   !adjTenOps.some(function (op) { return op.k === 'text' && /^[+-]\d+$/.test(op.s); }),
+   'cible 100 agrandie a gauche ID8 M, aucun ecart affiche');
+var adjDownOps = draw.overlayOps(Object.assign({}, photoModel, {
+    assist: { cruise: 'CC', limiter: null, active: true, setSpeed: 99 },
+    assistAdjust: { target: 99 } }), presets.byId('id8_road'), 'volatile');
+ok(adjDownOps.some(function (op) { return op.k === 'text' && op.s === '99' && op.size === 30; }) &&
+   !adjDownOps.some(function (op) { return op.k === 'text' && /^[+-]\d+$/.test(op.s); }) &&
+   !set90Ops.some(function (op) { return op.k === 'text' && /^[+-]\d+$/.test(op.s); }),
+   'cible regulateur 99 en baissant, aucun ecart dans ou hors reglage');
+ok(overlaySrc.indexOf('assistAdjustUntil = t + 1600') >= 0 &&
+   overlaySrc.indexOf('assistSource === lastAssistSource') >= 0 &&
+   overlaySrc.indexOf("'adj' + assistAdjust.target") >= 0 &&
+   overlaySrc.indexOf('assistAdjustDelta') < 0,
+   'cible agrandie expire 1,6 s en volatile, meme fonction/source seulement');
+eq(appJson.signals['de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated']
+    .displaySteeringWheel, 's', 'signal lane assist manifeste communaute');
+/* Check Control natif en cutout, jamais dessine par nous */
+eq(JSON.stringify(core.decodeCheckControl({ numberCheckControlMessage1: 42,
+    numberCheckControlMessage2: 65534, numberCheckControlMessage3: 65535 })), '[42]',
+   'check control ids KombiIF decodes');
+var ccState = core.createState({});
+ccState.feed('checkControl', { numberCheckControlMessage1: 0 }, 1000);
+eq(ccState.model(1100, {}).checkControl.open, false, 'check control aucun = pas de fenetre');
+ccState.feed('checkControl', { numberCheckControlMessage1: 42 }, 2000);
+eq(ccState.model(2100, {}).checkControl.open, true, 'check control nouveau = fenetre native');
+ccState.feed('checkControl', { numberCheckControlMessage1: 0 }, 3000);
+eq(ccState.model(3100, {}).checkControl.open, false, 'check control parti = fenetre fermee');
+ccState.feed('checkControl', { numberCheckControlMessage1: 275 }, 4000);
+eq(ccState.model(4100, {}).checkControl.open, true, 'check control 275 fenetre ouverte');
+eq(ccState.model(4000 + 12001, {}).checkControl.open, false,
+   'check control 275 lasting ferme apres 12 s');
+eq(appJson.signals['de.bmw.infotainment.KombiIF'].statusMenuCCMessage, 'rs',
+   'signal check control manifeste communaute');
+ok(overlay.CC_RECT.x === 740 && overlay.CC_RECT.y === 570,
+   'fenetre check control bas-centre communaute, a tester gare');
+/* BC detection diagnostic seulement */
+eq(core.decodeStalk({ operationColumnStalks: 0x40 }).bc, true, 'BC bit 0x40 commodo');
+var bcState = core.createState({});
+bcState.feed('stalk', { operationColumnStalks: 0 }, 1000);
+bcState.feed('stalk', { operationColumnStalks: 0x40 }, 1100);
+bcState.feed('stalk', { operationColumnStalks: 0x40 }, 1200);
+bcState.feed('stalk', { operationColumnStalks: 0 }, 1300);
+eq(bcState.model(1400, {}).bc.count, 1, 'BC un appui compte une fois, tenu pas recompte');
+eq(appJson.signals['de.bmw.body.Light'].IndicatorSteeringColumn, 's',
+   'signal BC manifeste communaute');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

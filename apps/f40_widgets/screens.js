@@ -137,11 +137,13 @@ function diagOps(d) {
             : 'aucun',
          'age ' + ageText(g.ages.lightCam) + ' · n=' + (g.counts.lightCam || 0) +
          ' · appris vert=' + g.learned.green + ' rouge=' + (g.learned.red || []).join('/')],
-        ['Voie', g.lane
-            ? 'g ' + fmtLine(g.lane.left) + ' · d ' + fmtLine(g.lane.right) +
-              (g.lane.width ? ' · larg ' + g.lane.width.toFixed(1) + ' m' : '')
-            : 'aucune donnee',
-         'age ' + ageText(g.ages.lane) + ' · n=' + (g.counts.lane || 0)],
+        ['Voie / lane assist', (g.lane
+            ? 'g ' + fmtLine(g.lane.left) + ' · d ' + fmtLine(g.lane.right)
+            : 'lignes aucune donnee') +
+            ' · assist ' + (m.laneAssist ? m.laneAssist.state + ' (' + m.laneAssist.source + ')' : 'aucun'),
+         'age voie ' + ageText(g.ages.lane) + ' · volant ' + ageText(g.ages.laneAssist) +
+         ' · n=' + (g.counts.lane || 0) + '/' + (g.counts.laneAssist || 0) +
+         ' · brut ' + clip(g.raw.laneAssist || 'jamais recu', 30)],
         ['Voiture devant', m.gap
             ? Math.round(m.gap.gapM) + ' m' +
               (m.gap.sec !== null ? ' · ' + m.gap.sec.toFixed(1) + ' s' : '')
@@ -215,7 +217,12 @@ function diagOps(d) {
                 ' dans ' + (ov.hostEvent.into || 'aucun') : ' · servi ?'),
         'Waze on cluster : ' + clip(d.waze || 'inconnu', 60),
         'reglages : ' + clip(d.settingsLine || '', 60),
-        '',
+        'Check Control : ' + (g.ccIds && g.ccIds.length ? 'messages ' + g.ccIds.join(',') +
+            (g.ccOpen ? ' (fenetre native ouverte)' : '') : 'aucun') +
+            ' · age ' + ageText(g.ages.checkControl),
+        'Bouton BC : appuis ' + (g.bc ? g.bc.count : 0) +
+            (g.bc && g.bc.held ? ' · TENU' : '') +
+            ' · octet commodo ' + (g.bc && g.bc.byte !== null && g.bc.byte !== undefined ? g.bc.byte : '--'),
         'Abonnements signaux :'
     ];
     Object.keys(g.sub || {}).sort().forEach(function (k) {

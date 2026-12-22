@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.7.1';
+var VERSION = '0.7.4';
 
 mgu.run({
     async start(ctx) {
@@ -85,8 +85,19 @@ mgu.run({
             statusEngineTemperature: function (v) { state.feed('temps', v, Date.now()); }
         }, 'temperatures', { pollMs: 30000 }); /* 0.5.3 jauge lente, moins de polls synchrones */
         watch('de.bmw.infotainment.KombiIF', {
-            statusRangeTankStatus: function (v) { state.feed('tank', v, Date.now()); }
-        }, 'carburant+autonomie', { pollMs: 15000 });
+            statusRangeTankStatus: function (v) { state.feed('tank', v, Date.now()); },
+            statusMenuCCMessage: function (v) { state.feed('checkControl', v, Date.now()); }
+        }, 'carburant+autonomie+checkcontrol', { pollMs: 15000 });
+        /* Lane assist : symbole volant BMW (etat lateral reel).
+         * Optionnel : absent = repli lignes camera, rien invente. */
+        watch('de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated', {
+            displaySteeringWheel: function (v) { state.feed('laneAssist', v, Date.now()); }
+        }, 'lane assist volant');
+        /* Bouton BC commodo : detection Diagnostic seulement,
+         * aucune page maison avant validation garee d'Alex. */
+        watch('de.bmw.body.Light', {
+            IndicatorSteeringColumn: function (v) { state.feed('stalk', v, Date.now()); }
+        }, 'bouton BC commodo');
         watch('de.bmw.dass.GapVehicleAhead', {
             GapVehicleDrivingAhead: function (v) { state.feed('gapCoarse', v, Date.now()); },
             DataFrontVehicle: function (v) { state.feed('gapFine', v, Date.now()); }

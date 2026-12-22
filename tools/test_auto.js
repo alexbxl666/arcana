@@ -12,7 +12,7 @@ function eq(a, b, m) { assert.strictEqual(a, b, m); n++; }
 var manual = JSON.parse(fs.readFileSync(__dirname + '/../apps/f40_widgets/app.json', 'utf8'));
 var auto = JSON.parse(fs.readFileSync(__dirname + '/../apps/f40_widgets_auto/app.json', 'utf8'));
 eq(manual.id, 'f40_widgets', 'manuelle id intact');
-eq(manual.version, '0.7.0', 'manuelle 0.7.0 ID8 M, auto separee intacte');
+eq(manual.version, '0.7.4', 'manuelle 0.7.4 ID8 M fidele, auto separee intacte');
 ok(!manual.signals['de.bmw.infrastructure.VehicleInformation'], 'manuelle sans signal boite ajoute');
 eq(auto.id, 'f40_widgets_auto', 'auto id separe');
 eq(auto.version, '0.1.1', 'auto version');

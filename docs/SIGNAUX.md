@@ -12,7 +12,7 @@
 | Voiture devant | `de.bmw.dass.GapVehicleAhead` / `GapVehicleDrivingAhead` + `DataFrontVehicle` | mètres entiers ; fin `frontVehicleGapX`/16 m préféré ; temps de suivi dès 12 km/h | 2,5 s |
 | Carburant / autonomie | `de.bmw.infotainment.KombiIF` / `statusRangeTankStatus` (`rs`, interface `_optional`) | champs choisis par nom (variables selon voiture) : autonomie km, niveau litres ; jauge = litres / réservoir réglable 42 L standard F40 ou 50 L grand réservoir | 180 s (poll 15 s) |
 | Huile / refroidissement | `de.bmw.infotainment.vehicle.CDS` / `statusEngineTemperature` (`rs`) | `temperatureEngineOilDrive` et `temperatureEngineDrive`, brut −48 °C, 255 invalide ; jauge huile 50→150 °C | 60 s (poll 2 s) |
-| Régulateur / limiteur SET | `TrafficSignDisplayControl` / `displayDriverAssistanceLongitudinal` (`s`), repli `FASuS.displayDriverAssistenceSystemLongitudinalGuidance` (`s`, interface `_optional`) | `dispXCC`/`dispSLD`, consigne `valueRequestedSpeed` seulement si statut d'affichage présent ; pastille SET/LIM verte si actif, grise standby | 10 s |
+| Régulateur / limiteur SET | `TrafficSignDisplayControl` / `displayDriverAssistanceLongitudinal` (`s`), repli `FASuS.displayDriverAssistenceSystemLongitudinalGuidance` (`s`, interface `_optional`) | `dispXCC`/`dispSLD`, consigne `valueRequestedSpeed` seulement si statut d'affichage présent ; symboles BMW au-dessus de la vitesse, verts si actif, gris standby, sans pastille | 10 s |
 | État voiture | `de.bmw.infrastructure.VehicleCondition` / `VehicleCondition` | kit `awake` : laisser dormir la voiture verrouillée | — |
 
 Mode de conduite réel depuis 0.3.9 : `FES.statusFESVehicleDynamicSwitchHMI`
@@ -32,3 +32,11 @@ Toutes les interfaces sauf la vitesse sont `_optional`. Aucun champ en
 brutes et âges sont visibles sur l'écran Diagnostic.
 
 Média texte depuis 0.4.0, sources fusionnées en 0.4.1 : `HmiMediaState/HMI_CID playerMetadata` et `MediaPlayer/CarPlayMedia currentItemMetadata`, déclarés `rs`, optionnels, titre/chanteur seulement, aucune pochette ni progression demandée.
+
+Lane assist (local, non publie) : `DisplayDriverAssistanceLateralCoordinated.displaySteeringWheel` (`s`, optionnel, manifeste Cluster functions) — `DISPLAY_ACTIVE_GUIDING` vert actif, `DISPLAY_WARNING` orange, affiche sinon gris standby, `handsOnSymbol=DISPLAY` rouge MAINS. Repli : lignes camera `LaneBoundaries` fraiches = etat `lines` etiquete source camera, jamais presente comme guidage actif. Sans signal ni lignes : rien dessine.
+
+Assistance comme BMW de base (Alex : epure) : petits symboles seuls au-dessus du digital vitesse, sans pastille ni fond - symbole compteur (barre oblique regulateur, LIM limiteur) + consigne `valueRequestedSpeed`, puis volant lane assist ; vert BMW `#76d626` si actif, gris standby, rouge warning/mains. Fin repere de consigne contenu dans la bande vitesse gauche au niveau exact de l'echelle (shader fx `u_set` + repli image). Les +/- au volant changent la consigne BMW, le repere suit a chaque valeur recue (uniform deduplique, aucun redessin fond).
+
+Check Control (local, non publie) : `KombiIF.statusMenuCCMessage` (`rs`) — nouveau message liste = cutout bas-centre `740,570,580x150` (rect communaute My-Cluster, approximatif) pour laisser passer le pop-up BMW natif, jamais un message dessine par nous. Message 275 lasting : fenetre fermee apres 12 s.
+
+Bouton BC (local, non publie) : `body.Light.IndicatorSteeringColumn` (`s`, instance 1), bit `0x40` de `operationColumnStalks`. Detection + compteur Diagnostic seulement, aucune page BC maison avant validation garee.
