@@ -15,8 +15,14 @@ Lecture seule, aucun VIN, aucune télémétrie, aucun réseau, aucun codage
 de calculateur. Voir `COMPATIBILITY.md` pour l'audit complet et
 `docs/SIGNAUX.md` pour le détail des signaux.
 
-## État : version 0.2.6 ID8 Road, installation 0.2.5 refusée sur l'unité d'Alex, 0.2.6 à réessayer garé
+## État : version 0.2.7 ID8 Road, galerie écran central corrigée, à tester garé
 
+0.2.7 : correctif galerie noire constatée en voiture sur 0.2.6
+installée — `draw.replayKit` appelait `cv.convex()`, présent sur le
+Canvas compteur mais absent du Recorder écran central du kit
+(seulement `quad()` 4 points) : crash à chaque frame de galerie,
+titre et barre seuls. Repli en éventail de quads dégénérés quand
+`convex` est absent, test de non-régression sur faux Recorder.
 0.2.6 : correctif d'installation urgent — le signal FES, déclaré à
 tort en broadcast, a fait refuser la 0.2.5 sur l'unité d'Alex
 (`statusFESVehicleDynamicSwitchHMI` absent, `_optional` ne protège que

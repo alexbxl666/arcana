@@ -372,7 +372,18 @@ function replayKit(cv, list, dx, dy) {
         else if (op.k === 'circle') cv.circle(op.x + dx, op.y + dy, op.r, op.c);
         else if (op.k === 'arc') cv.arc(op.x + dx, op.y + dy, op.r0, op.r1, op.a0, op.a1, op.c);
         else if (op.k === 'line') cv.line(op.x1 + dx, op.y1 + dy, op.x2 + dx, op.y2 + dy, op.lw, op.c);
-        else if (op.k === 'poly') cv.convex(op.pts.map(function (pt) { return [pt[0] + dx, pt[1] + dy]; }), op.c);
+        else if (op.k === 'poly') {
+            var pts = op.pts.map(function (pt) { return [pt[0] + dx, pt[1] + dy]; });
+            if (cv.convex) cv.convex(pts, op.c);
+            else if (cv.quad) {
+                /* Recorder ecran central du kit : pas de convex(), seulement
+                 * quad() 4 points. Eventail de triangles degeneres, sinon
+                 * crash a chaque frame de galerie (ecran noir 0.2.6). */
+                for (var pi = 1; pi + 1 < pts.length; pi++) {
+                    cv.quad([pts[0], pts[pi], pts[pi + 1], pts[pi + 1]], op.c);
+                }
+            }
+        }
         else if (op.k === 'spoly') {
             var n = op.closed ? op.pts.length : op.pts.length - 1;
             for (var i2 = 0; i2 < n; i2++) {

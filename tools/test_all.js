@@ -180,6 +180,19 @@ eq(items.length, presets.PRESETS.length + 1, 'galerie complete');
 var g = screens.galleryOps({ items: items, page: 0, selectedId: 'id8_road',
     activeId: 'id8_road', favourites: ['id8_road'], moving: false, message: '', demoOn: false }, demo);
 ok(g.length > 100, 'galerie dessinee');
+/* 0.2.7 : le Recorder ecran central du kit n'a pas convex() (seulement
+ * le Canvas compteur) - replayKit doit retomber sur quad(), sinon crash
+ * a chaque frame et galerie noire (constate en voiture sur 0.2.6) */
+var recCalls = { quad: 0, text: 0 };
+var fakeRecorder = {
+    fillRect: function () {}, roundRect: function () {}, strokeRoundRect: function () {},
+    circle: function () {}, arc: function () {}, line: function () {},
+    quad: function (pts) { recCalls.quad++; eq(pts.length, 4, 'quad Recorder 4 points'); },
+    text: function () { recCalls.text++; }
+};
+draw.replayKit(fakeRecorder, g, 0, 0);
+ok(recCalls.quad > 10, 'galerie rejouee sur Recorder sans convex (quad x' + recCalls.quad + ')');
+ok(recCalls.text > 5, 'textes galerie rejoues sur Recorder');
 var d = screens.diagOps({ version: 'v0.1.0', presetName: 'ID8 Road', model: m,
     diag: st.diag(1500), overlay: { ready: true, shown: true, targets: 'map:1088x480,panel:1920x720',
     backend: 'id7', connects: 1, lastFrameAgeMs: 100, lastError: '' },
@@ -332,7 +345,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.2.6', 'version app.json 0.2.6');
+eq(appJson.version, '0.2.7', 'version app.json 0.2.7');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 ok(!appJson.signals['de.bmw.infotainment.drivingexcitement.FES'],
@@ -348,7 +361,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.2.6'") >= 0,
-   'version main.js 0.2.6');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.2.7'") >= 0,
+   'version main.js 0.2.7');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');
