@@ -86,11 +86,15 @@ var RPM_SEG_YELLOW = [[1717.5, 169.8], [1745, 218.5], [1739.8, 218.5], [1712.3, 
 var RPM_SEG_RED = [[1682.8, 108.3], [1710.3, 157], [1705.1, 157], [1677.6, 108.3]];
 
 /* Petit tour interieur v10 : 3 polygones (ombre, bande sombre, trait clair). */
-var CONTOUR_A = [[295.8, 73], [182, 279.9], [379.7, 613], [700, 582], [1220, 582], [1540.3, 613],
+/* 0.4.7 bas d'avant 0.4.6 : cotes droits, seule petite montee
+ * centrale en deux barres courtes comme le natif (x760->830,
+ * plateau 830-1090 releve de 24 px, x1090->1160), pas de pente
+ * des les cotes, infos dessous pas reexposees. */
+var CONTOUR_A = [[295.8, 73], [182, 279.9], [379.7, 613], [760, 613], [830, 589], [1090, 589], [1160, 613], [1540.3, 613],
                  [1738, 279.9], [1624.2, 73]];
-var CONTOUR_B = [[304.1, 87], [198.1, 279.7], [387.7, 599], [700, 568], [1220, 568], [1532.3, 599],
+var CONTOUR_B = [[304.1, 87], [198.1, 279.7], [387.7, 599], [760, 599], [830, 575], [1090, 575], [1160, 599], [1532.3, 599],
                  [1721.9, 279.7], [1615.9, 87]];
-var CONTOUR_C = [[298.7, 78], [187.7, 279.8], [382.6, 608], [700, 577], [1220, 577], [1537.4, 608],
+var CONTOUR_C = [[298.7, 78], [187.7, 279.8], [382.6, 608], [760, 608], [830, 584], [1090, 584], [1160, 608], [1537.4, 608],
                  [1732.3, 279.8], [1621.3, 78]];
 
 /* Chiffres vectoriels v10 (police v6 d'Alex) : polylignes normalisees. */
@@ -490,7 +494,7 @@ function id8Ops(model, preset, part) {
      * sombre bleu aussi ; avant degrade bleu -> rouge a droite) */
     if (!dyn) { /* 0.4.5 contour/halos statiques, jamais par frame */
     strokeSeg(o, [238.5, 70], [1681.5, 70], 3, '#4aa6ee');
-    strokePath(o, [[378,616],[700,585],[1220,585],[1542,616]], 3, '#4aa6ee', false); /* 0.4.6 bas remonte centre comme natif */
+    strokePath(o, [[378,616],[760,616],[830,592],[1090,592],[1160,616],[1542,616]], 3, '#4aa6ee', false); /* 0.4.7 bas droit + petite montee centrale deux barres */
     strokePath(o, CONTOUR_A, 6, '#02040a', true);
     strokePath(o, CONTOUR_B, 15, '#093254', true);
     strokePath(o, CONTOUR_C, 10, '#64b2f438', true);

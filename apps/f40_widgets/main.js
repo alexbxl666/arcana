@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.4.6';
+var VERSION = '0.4.7';
 
 mgu.run({
     async start(ctx) {
@@ -276,7 +276,7 @@ mgu.run({
         }
 
         var lastPersistCheck = 0, loopCount = 0;
-        /* 0.4.6 anti-latence : galerie/diagnostic 1/s seulement.
+        /* 0.4.7 anti-latence : galerie/diagnostic 1/s seulement.
          * L'aperçu galerie rejoue les ~1290 ops ID8 sur le même thread
          * que l'overlay compteur ; à 3/s il volait le CPU du régime. */
         ctx.loop('MAIN', 1, function () {
