@@ -243,7 +243,7 @@ ok(!repo.apps.build.network || repo.apps.build.network.length === 0, 'aucun rese
 ok(id8.scaleY(87, id8.SPEED_SCALE, id8.SPEED_Y) > id8.SPEED_Y[3] &&
    id8.scaleY(87, id8.SPEED_SCALE, id8.SPEED_Y) < id8.SPEED_Y[2], 'trait 87 entre 60 et 90');
 eq(id8.scaleY(130, id8.SPEED_SCALE, id8.SPEED_Y), 346, 'trait 130 pile sur 130');
-eq(id8.scaleY(4, id8.RPM_SCALE, id8.RPM_Y), 346, 'trait regime 4,0 pile sur 4 (v11)');
+eq(id8.scaleY(4, id8.RPM_SCALE, id8.RPM_Y), 346, 'trait regime 4,0 pile sur 4 (v12)');
 ok(id8.scaleY(200, id8.SPEED_SCALE, id8.SPEED_Y) < id8.scaleY(100, id8.SPEED_SCALE, id8.SPEED_Y),
    'remplissage monte avec la vitesse');
 eq(id8.nearestIndex(87, id8.SPEED_SCALE), 3, 'valeur proche 90 en blanc');
@@ -264,12 +264,20 @@ go.list.forEach(function (op) { (op.pts || []).forEach(function (pt) { gxs.push(
 ok(Math.abs(Math.max.apply(null, gxs) - 520.5) < 1 && Math.abs(Math.min.apply(null, gys) - 280) < 1,
    'digital 87 ancre comme v10 (520,5 / 280 / h63)');
 eq(id8.SPEED_Y[8], 98.5, 'echelle 320 a la hauteur v10');
-eq(id8.RPM_Y[0], 605.5, 'regime 0 a la hauteur v11');
-/* 0.2.2 v11 : chevron droit miroir exact du gauche, angle supplementaire */
-ok(id8.OUT_R.length === id8.OUT_L.length && id8.IN_R.length === id8.IN_L.length &&
-   id8.OUT_R.every(function (pt, i) { return pt[0] === 1920 - id8.OUT_L[i][0] && pt[1] === id8.OUT_L[i][1]; }) &&
+eq(id8.RPM_Y[0], 605.5, 'regime 0 a la hauteur v12');
+/* 0.2.3 v12 : deux angles seulement par cote (3 sommets par bord,
+ * diagonales droites sans pli), miroir exact gauche/droite */
+ok(id8.OUT_L.length === 3 && id8.IN_L.length === 3 &&
+   id8.OUT_R.length === 3 && id8.IN_R.length === 3,
+   'chevrons v12 deux angles, aucun pli intermediaire');
+ok(id8.OUT_R.every(function (pt, i) { return pt[0] === 1920 - id8.OUT_L[i][0] && pt[1] === id8.OUT_L[i][1]; }) &&
    id8.IN_R.every(function (pt, i) { return pt[0] === 1920 - id8.IN_L[i][0] && pt[1] === id8.IN_L[i][1]; }),
-   'chevrons symetriques v11 (miroir 1920-x)');
+   'chevrons symetriques v12 (miroir 1920-x)');
+/* logo M v12 reduit taille d'origine : bbox 85x32 (v11 : 115,5x44,2) */
+var mxs = [], mys = [];
+id8.LOGO_M.forEach(function (poly) { poly.forEach(function (pt) { mxs.push(pt[0]); mys.push(pt[1]); }); });
+eq(Math.max.apply(null, mxs) - Math.min.apply(null, mxs), 85, 'logo M largeur 85 (v12)');
+eq(Math.max.apply(null, mys) - Math.min.apply(null, mys), 32, 'logo M hauteur 32 (v12)');
 eq(core.decodeMode({ actualValueModeDrivingExperience: 5 }), 'COMFORT', 'mode FES comfort');
 eq(core.decodeMode({ actualValueModeDrivingExperience: 99 }), null, 'mode inconnu = null');
 var layouts = JSON.parse(fs.readFileSync(path.join(app, 'cluster-map-layouts.json'), 'utf8'));
@@ -298,8 +306,8 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.2.2', 'version app.json 0.2.2');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.2.2'") >= 0,
-   'version main.js 0.2.2');
+eq(appJson.version, '0.2.3', 'version app.json 0.2.3');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.2.3'") >= 0,
+   'version main.js 0.2.3');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

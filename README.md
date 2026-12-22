@@ -15,10 +15,14 @@ Lecture seule, aucun VIN, aucune télémétrie, aucun réseau, aucun codage
 de calculateur. Voir `COMPATIBILITY.md` pour l'audit complet et
 `docs/SIGNAUX.md` pour le détail des signaux.
 
-## État : version 0.2.2 ID8 Road testée hors voiture, pas encore testée en voiture
+## État : version 0.2.3 ID8 Road testée hors voiture, pas encore testée en voiture
 
-0.2.2 : angle supplémentaire du chevron droit en miroir exact du gauche
-(maquette v11 ; logo M inchangé, réduction à venir en v12).
+0.2.3 : maquette v12 — chevrons à deux angles seulement par côté
+(entrée haute en angle droit, diagonales droites sans pli ; la 0.2.2
+avait recopié le pli en trop des deux côtés), logo M réduit à la
+taille d'origine (85×32), barre lumineuse extérieure bleue/rouge le
+long des chevrons renforcée d'après la photo d'origine d'Alex.
+0.2.2 : angle supplémentaire du chevron droit en miroir du gauche (v11).
 0.2.1 : carte Waze plein hexagone (host 1632×720 à (144,0), derrière
 les bandes opaques, jusqu'aux pointes des chevrons ; avant 1120×524) et
 packaging du layout corrigé (`cluster-map-layouts.json` copié à côté du

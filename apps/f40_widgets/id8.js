@@ -1,8 +1,13 @@
 'use strict';
 /**
  * id8.js - ID8 Road, portage fidele de la maquette v10 validee par Alex
- * le 2026-12-22, angle supplementaire du chevron droit en miroir du
- * gauche repris de la v11 (0.2.2). Logo M inchange (v10).
+ * le 2026-12-22, corrige en v12 (0.2.3) : chevrons a deux angles
+ * seulement par cote (entree haute en angle droit, diagonale droite
+ * unique jusqu'a la pointe, aucun pli intermediaire - la v11 avait
+ * recopie le pli en trop des deux cotes), logo M reduit a la taille
+ * d'origine (85x32 au lieu de 115,5x44,2). Barre lumineuse exterieure
+ * bleue/rouge le long des chevrons renforcee d'apres la photo
+ * d'origine d'Alex (trait plein 7 px + halo, au lieu de 2,5 px).
  *
  * Les chiffres ne sont PAS dessines avec la police du kit : ce sont les
  * polygones vectoriels de la v10 (table GLYPHS ci-dessous, reprise de la
@@ -26,7 +31,7 @@ var draw = require('./draw');
 var SPEED_SCALE = [0, 30, 60, 90, 130, 160, 190, 260, 320];
 var SPEED_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5];
 var RPM_SCALE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-var RPM_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5]; /* v11 = SPEED_Y */
+var RPM_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5]; /* = SPEED_Y */
 /* Carte hebergee plein hexagone (0.2.1) : le rectangle 1632x720 centre
  * (meme geometrie que le layout f40_widgets/road, 1:1 sans deformation)
  * passe DERRIERE notre layer (hosted juste sous l'ancre, PROTOCOL.md
@@ -41,27 +46,25 @@ var MAP_LAYOUT = 'f40_widgets/road';
  * regime aligne a gauche, centre vertical sur le trait de graduation. */
 var SPEED_LABEL_X = [276, 241.5, 204, 168, 132, 103.5, 130.5, 166.5, 205.5];
 var RPM_LABEL_X = [1644, 1679, 1716, 1752, 1788, 1816.5, 1789.5, 1753.5, 1714.5];
-var SPEED_TICKS = [[302.4, 315.9], [259.8, 273.3], [222.7, 236.2], [193.5, 207],
-                   [159.8, 173.3], [123, 136.5], [156, 169.5], [190.7, 204.2], [225.4, 238.9]];
-var RPM_TICKS = [[1617.6, 1604.1], [1660.2, 1646.7], [1697.3, 1683.8], [1726.5, 1713],
-                 [1760.2, 1746.7], [1797, 1783.5], [1764, 1750.5], [1729.3, 1715.8], [1694.6, 1681.1]];
+var SPEED_TICKS = [[303.2, 316.7], [265.8, 279.3], [230.9, 244.4], [196.1, 209.6],
+                   [159.5, 173], [123, 136.5], [156, 169.5], [190.7, 204.2], [225.4, 238.9]];
+var RPM_TICKS = [[1616.8, 1603.3], [1654.2, 1640.7], [1689.1, 1675.6], [1723.9, 1710.4],
+                 [1760.5, 1747], [1797, 1783.5], [1764, 1750.5], [1729.3, 1715.8], [1694.6, 1681.1]];
 
-var OUT_L = [[238.5, 70], [120, 280], [163.5, 358], [193.5, 418], [228, 493], [276, 568], [306, 616]];
-var IN_L = [[294, 70], [178.5, 280], [214.5, 358], [265.5, 433], [333, 553], [355.5, 586], [378, 616]];
-/* v11 : miroir exact du gauche (x' = 1920 - x), angle supplementaire inclus */
-var OUT_R = [[1681.5, 70], [1800, 280], [1756.5, 358], [1726.5, 418], [1692, 493], [1644, 568], [1614, 616]];
-var IN_R = [[1626, 70], [1741.5, 280], [1705.5, 358], [1654.5, 433], [1587, 553], [1564.5, 586], [1542, 616]];
+/* v12 : deux angles seulement par cote, diagonales droites non pliees,
+ * miroir exact gauche/droite (x' = 1920 - x) */
+var OUT_L = [[238.5, 70], [120, 280], [306, 616]];
+var IN_L = [[294, 70], [178.5, 280], [378, 616]];
+var OUT_R = [[1681.5, 70], [1800, 280], [1614, 616]];
+var IN_R = [[1626, 70], [1741.5, 280], [1542, 616]];
 
 /* Petit tour interieur v10 : 3 polygones (ombre, bande sombre, trait clair). */
-var CONTOUR_A = [[295.8, 73], [181.9, 280.1], [217.1, 356.5], [268.1, 431.4], [335.6, 551.4],
-                 [357.9, 584.3], [379.5, 613], [1540.5, 613], [1562.1, 584.3], [1584.4, 551.4],
-                 [1651.9, 431.4], [1702.9, 356.5], [1738.1, 280.1], [1624.2, 73]];
-var CONTOUR_B = [[304.1, 87], [197.5, 280.7], [229.3, 349.6], [280, 424], [347.5, 544],
-                 [369.3, 576.1], [386.5, 599], [1533.5, 599], [1550.7, 576.1], [1572.5, 544],
-                 [1640, 424], [1690.7, 349.6], [1722.5, 280.7], [1615.9, 87]];
-var CONTOUR_C = [[298.7, 78], [187.5, 280.3], [221.5, 354], [272.3, 428.8], [339.8, 548.8],
-                 [362, 581.3], [382, 608], [1538, 608], [1558, 581.3], [1580.2, 548.8],
-                 [1647.7, 428.8], [1698.5, 354], [1732.5, 280.3], [1621.3, 78]];
+var CONTOUR_A = [[295.8, 73], [182, 279.9], [379.7, 613], [1540.3, 613],
+                 [1738, 279.9], [1624.2, 73]];
+var CONTOUR_B = [[304.1, 87], [198.1, 279.7], [387.7, 599], [1532.3, 599],
+                 [1721.9, 279.7], [1615.9, 87]];
+var CONTOUR_C = [[298.7, 78], [187.7, 279.8], [382.6, 608], [1537.4, 608],
+                 [1732.3, 279.8], [1621.3, 78]];
 
 /* Chiffres vectoriels v10 (police v6 d'Alex) : polylignes normalisees. */
 var GLYPHS = {
@@ -320,14 +323,15 @@ function gaugeLabels(o, side) {
     }
 }
 
-/* Logo M v10 : 4 polygones noirs bordes de gris, bas gauche. */
+/* Logo M v12 : 4 polygones noirs bordes de gris, bas gauche, taille
+ * d'origine 85x32 (x 51,5..136,5, y 595..627), reduit depuis v10. */
 var LOGO_M = [
-    [[21, 627], [30.5, 627], [46.7, 582.8], [37.2, 582.8]],
-    [[36, 627], [45.5, 627], [61.7, 582.8], [52.1, 582.8]],
-    [[50.9, 627], [60.5, 627], [76.6, 582.8], [67.1, 582.8]],
-    [[68.6, 627], [84.8, 582.8], [95.7, 582.8], [102.6, 604.9], [125.6, 582.8],
-     [136.5, 582.8], [120.4, 627], [109.5, 627], [119.8, 598.8], [100.8, 617.2],
-     [95.4, 617.2], [89.9, 598.8], [79.5, 627]]
+    [[51.5, 627], [58.5, 627], [70.4, 595], [63.4, 595]],
+    [[62.5, 627], [69.6, 627], [81.5, 595], [74.4, 595]],
+    [[73.6, 627], [80.6, 627], [92.5, 595], [85.5, 595]],
+    [[86.6, 627], [98.5, 595], [106.5, 595], [111.6, 611], [128.5, 595],
+     [136.5, 595], [124.6, 627], [116.6, 627], [124.2, 606.6], [110.3, 619.9],
+     [106.3, 619.9], [102.2, 606.6], [94.6, 627]]
 ];
 function logoM(o) {
     LOGO_M.forEach(function (pts) {
@@ -386,11 +390,14 @@ function id8Ops(model, preset) {
     strokePath(o, CONTOUR_C, 10, null, true, function (x) { return glow(x) + '38'; });
     strokePath(o, CONTOUR_C, 4, null, true, glow);
 
-    /* bord externe lumineux des chevrons (halo + trait) */
-    strokePath(o, OUT_L, 9, '#62bcff38', false);
-    strokePath(o, OUT_L, 2.5, '#62bcff', false);
-    strokePath(o, OUT_R, 9, '#ff3b4e38', false);
-    strokePath(o, OUT_R, 2.5, '#ff3b4e', false);
+    /* barre lumineuse exterieure des chevrons, entre chiffres d'echelle
+     * et bande : sur la photo d'origine d'Alex c'est une vraie barre
+     * bleue brillante (rouge a droite), pas un filet. Halo large +
+     * trait plein 7 px centre sur le bord externe. */
+    strokePath(o, OUT_L, 16, '#62bcff33', false);
+    strokePath(o, OUT_L, 7, '#62bcff', false);
+    strokePath(o, OUT_R, 16, '#ff3b4e33', false);
+    strokePath(o, OUT_R, 7, '#ff3b4e', false);
 
     /* graduations + trait blanc a la hauteur exacte de la valeur */
     for (i = 0; i < SPEED_SCALE.length; i++) {
@@ -491,6 +498,6 @@ module.exports = {
     nearestIndex: nearestIndex, glyphText: glyphText, GLYPHS: GLYPHS,
     SPEED_SCALE: SPEED_SCALE, SPEED_Y: SPEED_Y,
     RPM_SCALE: RPM_SCALE, RPM_Y: RPM_Y, MAP_RECT: MAP_RECT, MAP_LAYOUT: MAP_LAYOUT,
-    OUT_L: OUT_L, IN_L: IN_L, OUT_R: OUT_R, IN_R: IN_R,
+    OUT_L: OUT_L, IN_L: IN_L, OUT_R: OUT_R, IN_R: IN_R, LOGO_M: LOGO_M,
     DESIGNS: [{ id: 'id8_road', variant: 'road' }, { id: 'id8_m', variant: 'm', planned: true }]
 };
