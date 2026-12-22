@@ -554,6 +554,20 @@ function id8Ops(model, preset) {
         o.circle(458, 421, 7, aCol);
         o.text(aTxt, 474, 430, 22, aCol, { font: 'bold' });
     }
+    /* Media texte discret (0.4.0) : visible aussi Waze allume,
+     * petit encadre bas centre dans la tuile basse, sans cacher
+     * carte ni instruments. Titre + chanteur reels seulement. */
+    if (model.media && (model.media.title || model.media.artist)) {
+        var mTitle = String(model.media.title || model.media.artist);
+        var mArtist = model.media.title ? String(model.media.artist || '') : '';
+        if (mTitle.length > 42) mTitle = mTitle.slice(0, 41) + '…';
+        if (mArtist.length > 48) mArtist = mArtist.slice(0, 47) + '…';
+        o.rrect(700, 542, 520, 68, 18, '#02040ab8');
+        o.circle(738, 576, 17, '#123a5c');
+        o.circle(733, 584, 6, '#8fd0ff'); o.line(739, 584, 739, 562, 4, '#8fd0ff'); o.line(739, 562, 750, 568, 4, '#8fd0ff');
+        o.text(mTitle, 768, mArtist ? 574 : 586, 27, '#ffffff', { font: 'bold' });
+        if (mArtist) o.text(mArtist, 768, 600, 22, '#aebdd2');
+    }
     if (model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
     if (model.shift && model.shift.flash) {
         o.text('SHIFT', 960, 596, 40, '#e22739', { align: 'center', font: 'bold' });

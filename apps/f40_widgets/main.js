@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.3.9';
+var VERSION = '0.4.0';
 
 mgu.run({
     async start(ctx) {
@@ -36,7 +36,7 @@ mgu.run({
         /* ---------- signaux : champs (watch) et broadcasts (proxy+on) ---------- */
         function watch(iface, handlers, label, opts) {
             state.setSub(label, 'en cours');
-            return ctx.signals.watch(iface, '1', handlers, log, opts || {})
+            return ctx.signals.watch(iface, (opts && opts.instance) || '1', handlers, log, opts || {})
                 .then(function (s) {
                     state.setSub(label, s.error ? 'refuse : ' + s.error : 'abonne');
                     if (s.error) log.warn(label + ' : ' + s.error);
@@ -107,6 +107,14 @@ mgu.run({
         watch('de.bmw.infotainment.drivingexcitement.FES', {
             statusFESVehicleDynamicSwitchHMI: function (v) { state.feed('mode', v, Date.now()); }
         }, 'mode conduite', { pollMs: 2000 });
+        /* Media texte titre/chanteur (0.4.0), manifeste exact
+         * communautaire, optionnel, sans pochette/progression. */
+        watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', {
+            playerMetadata: function (v) { state.feed('mediaHmi', v, Date.now()); }
+        }, 'media titre/chanteur', { instance: 'HMI_CID', pollMs: 2000 });
+        watch('de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer', {
+            currentItemMetadata: function (v) { state.feed('mediaCarplay', v, Date.now()); }
+        }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 2000 });
         broadcast('de.bmw.environmentalmodel.LaneBoundaries',
             [{ name: 'LaneBoundaries', key: 'lane' }], 'voie');
         /* etat voiture : laisser dormir la voiture verrouillee (kit awake) */

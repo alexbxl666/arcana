@@ -30,7 +30,7 @@
 
 var TIMEOUTS = {
     speed: 3000, rpm: 3000, signs: 3500, fused: 6000, foresight: 6000,
-    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000, mode: 300000
+    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000, mode: 300000, media: 900000
 };
 var MOVING_KMH = 3;          // au-dessus : plus aucun changement de design
 var SIGN_TYPES = { 5: 'limit', 20: 'stop', 21: 'giveway' };
@@ -397,6 +397,53 @@ function decodeAssist(v, source) {
     return out;
 }
 
+/* Media texte reel (0.4.0) : HmiMediaState/HMI_CID playerMetadata
+ * (toutes sources) et MediaPlayer/CarPlayMedia currentItemMetadata
+ * (CarPlay), manifestes communautaires exacts, interfaces optionnelles.
+ * Titre + chanteur seulement, aucune pochette demandee. */
+function mediaText(v) {
+    var x = v, i, keys, k;
+    for (i = 0; i < 3 && x && typeof x === 'object' && !Array.isArray(x); i++) {
+        keys = Object.keys(x); k = null;
+        keys.forEach(function (q) { if (!k && typeof x[q] === 'string') k = q; });
+        if (k) { x = x[k]; break; }
+        if (!keys.length) break;
+        x = x[keys[0]];
+    }
+    if (typeof x !== 'string' && typeof x !== 'number') return '';
+    return String(x).replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '')
+        .replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+function mediaRole(v) {
+    var raw = v && typeof v === 'object' ? (v.name !== undefined ? v.name : v.value) : v;
+    var t = String(raw === undefined || raw === null ? '' : raw).toUpperCase();
+    if (t === '3' || /(^|_)TITLE$/.test(t)) return 'title';
+    if (t === '5' || /(^|_)ARTIST$/.test(t)) return 'artist';
+    if (t === '7' || /(^|_)ALBUM$/.test(t)) return 'album';
+    return null;
+}
+function decodeMedia(v, source) {
+    var out = { title: '', artist: '', source: source || 'hmi' };
+    if (source === 'carplay') {
+        var list = Array.isArray(v) ? v : holder(v, 'currentItemMetadata');
+        if (!Array.isArray(list)) return null;
+        list.forEach(function (e) {
+            var r = e && mediaRole(e.key);
+            if ((r === 'title' || r === 'artist') && !out[r]) out[r] = mediaText(e.value);
+        });
+    } else {
+        var d = holder(v, 'firstLineText') || holder(v, 'secondLineText') || v;
+        if (!d || typeof d !== 'object') return null;
+        [['firstLineText', 'firstLineType', 'title'],
+         ['secondLineText', 'secondLineType', 'artist']].forEach(function (line) {
+            var role = mediaRole(d[line[1]]) || line[2];
+            var txt = mediaText(d[line[0]]);
+            if (txt && (role === 'title' || role === 'artist') && !out[role]) out[role] = txt;
+        });
+    }
+    return out.title || out.artist ? out : null;
+}
+
 /* ---------------- etat complet ---------------- */
 
 function createState(opts) {
@@ -409,7 +456,7 @@ function createState(opts) {
         signs: null, signsAt: 0, fused: null, fusedAt: 0,
         foresight: null, foresightAt: 0, lightCam: null, lightCamAt: 0,
         lane: null, laneAt: 0, tank: null, tankAt: 0, temps: null, tempsAt: 0,
-        assist: null, assistAt: 0,
+        assist: null, assistAt: 0, media: null, mediaAt: 0,
         raw: {}, counts: {}, sub: {}
     };
     function note(key, value) {
@@ -448,6 +495,11 @@ function createState(opts) {
                     if (v9 && (key === 'assist' || !s.assist || now - s.assistAt > TIMEOUTS.assist)) {
                         s.assist = v9; s.assistAt = now;
                     }
+                }
+                else if (key === 'mediaHmi' || key === 'mediaCarplay') {
+                    var vm2 = decodeMedia(value, key === 'mediaCarplay' ? 'carplay' : 'hmi');
+                    if (vm2) { s.media = vm2; s.mediaAt = now; }
+                    else if (key === 'mediaHmi') { s.media = null; s.mediaAt = 0; }
                 }
                 else if (key === 'gapCoarse') gap.coarse(holder(value, 'gapVehicleDrivingAhead') || value, now);
                 else if (key === 'gapFine') gap.fine(holder(value, 'frontVehicleGapX') || value, now);
@@ -527,6 +579,7 @@ function createState(opts) {
                 rangeKm: tank ? tank.rangeKm : null, tempC: coolantC,
                 neutral: false, street: null,
                 assist: fresh(s.assistAt, 'assist') ? s.assist : null,
+                media: fresh(s.mediaAt, 'media') ? s.media : null,
                 moving: speed !== null && speed > MOVING_KMH,
                 signs: signs, light: light,
                 lane: (settings.showLane !== false && fresh(s.laneAt, 'lane')) ? s.lane : null,
@@ -547,7 +600,8 @@ function createState(opts) {
                     tank: s.tankAt ? now - s.tankAt : null,
                     temps: s.tempsAt ? now - s.tempsAt : null,
                     assist: s.assistAt ? now - s.assistAt : null,
-                    mode: s.modeAt ? now - s.modeAt : null
+                    mode: s.modeAt ? now - s.modeAt : null,
+                    media: s.mediaAt ? now - s.mediaAt : null
                 }
             };
         },
@@ -556,7 +610,7 @@ function createState(opts) {
                 sub: s.sub, counts: s.counts, raw: s.raw,
                 speed: s.speed, rpm: s.rpm, signs: s.signs, fused: s.fused,
                 foresight: s.foresight, lightCam: s.lightCam, lane: s.lane,
-                tank: s.tank, temps: s.temps, assist: s.assist, mode: s.mode,
+                tank: s.tank, temps: s.temps, assist: s.assist, mode: s.mode, media: s.media,
                 gapRaw: gap.raw(), learned: learner.learned(),
                 ages: {
                     speed: s.speedAt ? now - s.speedAt : null,
@@ -569,7 +623,8 @@ function createState(opts) {
                     tank: s.tankAt ? now - s.tankAt : null,
                     temps: s.tempsAt ? now - s.tempsAt : null,
                     assist: s.assistAt ? now - s.assistAt : null,
-                    mode: s.modeAt ? now - s.modeAt : null
+                    mode: s.modeAt ? now - s.modeAt : null,
+                    media: s.mediaAt ? now - s.mediaAt : null
                 }
             };
         }
@@ -608,6 +663,7 @@ function demoModel(now) {
         coolantC: 92, rangeKm: 625, tempC: 92,
         neutral: true, street: null,
         assist: { cruise: 'CC', limiter: null, active: true, setSpeed: 50, source: 'demo' },
+        media: { title: 'Titre demo', artist: 'Chanteur demo', source: 'demo' },
         signs: [
             { kind: 'limit', value: 50, distM: 80 },
             { kind: 'stop', value: null, distM: 120 },
@@ -643,6 +699,6 @@ module.exports = {
     decodeCameraSigns: decodeCameraSigns, decodeFusedSigns: decodeFusedSigns,
     decodeForesight: decodeForesight, decodeCameraLight: decodeCameraLight,
     cameraLightColour: cameraLightColour, decodeLane: decodeLane,
-    decodeMode: decodeMode, createGap: createGap, createLightLearner: createLightLearner,
+    decodeMode: decodeMode, decodeMedia: decodeMedia, createGap: createGap, createLightLearner: createLightLearner,
     createState: createState, demoModel: demoModel, canApply: canApply
 };

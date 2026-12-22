@@ -59,6 +59,7 @@ function scene() {
         neutral: true, street: 'Allée Christian de Duve',
         signs: [{ kind: 'limit', value: 50, distM: null }],
         assist: { cruise: 'CC', limiter: null, active: true, setSpeed: 50 },
+        media: { title: 'Titre de la chanson', artist: 'Chanteur', source: 'demo' },
         light: null, lane: null, gap: null, shift: null, ages: {}
     };
 }
@@ -70,12 +71,12 @@ var rects = {
 function fallbackOps() {
     var o = draw.ops();
     o.rect(0, 0, 1920, 720, '#02040a');
-    o.rect(288, 86, 1344, 500, '#0d1626');
-    o.line(288, 430, 1632, 300, 14, '#24344d');
-    o.line(620, 586, 980, 86, 11, '#24344d');
-    o.line(1250, 586, 1080, 86, 11, '#24344d');
-    o.line(288, 220, 1632, 470, 8, '#1c2a42');
-    o.line(960, 586, 960, 180, 9, '#0e5a6e');
+    o.rect(288, 86, 1344, 500, '#14233c');
+    o.line(288, 430, 1632, 300, 14, '#38557e');
+    o.line(620, 586, 980, 86, 11, '#38557e');
+    o.line(1250, 586, 1080, 86, 11, '#38557e');
+    o.line(288, 220, 1632, 470, 8, '#2b456b');
+    o.line(960, 586, 960, 180, 9, '#12809b');
     return o.list;
 }
 Object.keys(rects).forEach(function (name) {

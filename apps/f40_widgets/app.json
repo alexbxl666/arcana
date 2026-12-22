@@ -343,6 +343,16 @@
    "_optional": "regulateur/limiteur SET (repli)",
    "displayDriverAssistenceSystemLongitudinalGuidance": "s"
   },
+  "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+   "_instances": "CarPlayMedia",
+   "_optional": "media texte titre/chanteur CarPlay, sans pochette",
+   "currentItemMetadata": "rs"
+  },
+  "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
+   "_instances": "HMI_CID",
+   "_optional": "media texte titre/chanteur toutes sources, sans pochette",
+   "playerMetadata": "rs"
+  },
   "de.bmw.infotainment.drivingexcitement.FES": {
    "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO",
    "statusFESVehicleDynamicSwitchHMI": "rs"
@@ -351,5 +361,5 @@
  "startType": "autostart",
  "title": "F40 Widgets",
  "vendor": "Alex",
- "version": "0.3.9"
+ "version": "0.4.0"
 }

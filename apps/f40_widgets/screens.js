@@ -164,6 +164,13 @@ function diagOps(d) {
             : 'aucun (ou signal absent)',
          'age ' + ageText(g.ages.assist) + ' · n=' + ((g.counts.assist || 0) + (g.counts.assistFasus || 0)) +
          ' · brut ' + clip(g.raw.assist || g.raw.assistFasus || 'jamais recu', 34)],
+        ['Media', m.media && (m.media.title || m.media.artist)
+            ? (m.media.title || '') + (m.media.artist ? ' - ' + m.media.artist : '') +
+              ' (' + (m.media.source || '?') + ')'
+            : 'aucun titre/chanteur (signal absent ou rien en lecture)',
+         'age ' + ageText(g.ages.media) + ' · n=' +
+         ((g.counts.mediaHmi || 0) + (g.counts.mediaCarplay || 0)) +
+         ' · brut ' + clip(g.raw.mediaHmi || g.raw.mediaCarplay || 'jamais recu', 34)],
         ['Huile / refroid.', (m.oilC === null || m.oilC === undefined)
             && (m.coolantC === null || m.coolantC === undefined)
             ? 'aucune donnee CDS (jauge vide)'

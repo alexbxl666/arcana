@@ -252,9 +252,9 @@ ok(tileBytes > 5 * 1024 * 1024 && tileBytes < 7.25 * 1024 * 1024,
    Math.round(tileBytes / 104857.6) / 10 + ' Mo, plafond partage 16 Mo)');
 ok(overlay.TILES.length >= 4, 'tuiles ciblees instruments/digitaux/barres');
 ok(overlay.TILE_SCALE === 1, 'aucune demi-resolution (qualite 0.3.3 effondree)');
-ok(overlay.MASK_FS.indexOf('662') < 0 && overlay.MASK_FS.indexOf('discard') < 0 &&
+ok(overlay.MASK_FS.indexOf('662') < 0 && overlay.MASK_FS.indexOf('distance(p, vec2(583.5, 670.0)) < 49.0') >= 0 &&
    fs.readFileSync(path.join(app, 'overlay.js'), 'utf8').indexOf('w: 1920, h: 640') >= 0,
-   'backdrop arrete a 640, voyants natifs non coupes, aucune encoche (0.3.9)');
+   'backdrop 640 + encoche panneau natif bas entier (0.4.0)');
 var bottomTile = overlay.TILES.filter(function (t) { return t.y === 536; })[0];
 ok(bottomTile && bottomTile.x === 608 && bottomTile.x + bottomTile.w === 1312,
    'tuile basse centre jointive aux zones laterales, contour continu (0.3.7)');
@@ -494,7 +494,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.3.9', 'version app.json 0.3.9');
+eq(appJson.version, '0.4.0', 'version app.json 0.4.0');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -511,8 +511,8 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.9'") >= 0,
-   'version main.js 0.3.9');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.4.0'") >= 0,
+   'version main.js 0.4.0');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
 eq(appJson.signals['de.bmw.infotainment.KombiIF'].statusRangeTankStatus, 'rs',
@@ -557,4 +557,30 @@ ok(photoOps.some(function (op) { return op.k === 'rect' && /^#02040a[0-9a-f]{2}$
    'panneaux lateraux fumes semi-transparents degrade (0.3.9)');
 ok(overlay.MASK_FS.indexOf('lineDist') >= 0 && overlay.MASK_FS.indexOf('288.0') >= 0 && overlay.MASK_FS.indexOf('1632.0') >= 0,
    'fond carte propre large sans producteur (0.3.9)');
+
+var mediaHmi = core.decodeMedia({ firstLineText: 'Titre', firstLineType: 'TITLE',
+    secondLineText: 'Chanteur', secondLineType: 'ARTIST' }, 'hmi');
+ok(mediaHmi.title === 'Titre' && mediaHmi.artist === 'Chanteur',
+   'media HMI titre/chanteur decode (0.4.0)');
+var mediaCp = core.decodeMedia([{ key: 3, value: 'Song' }, { key: 5, value: 'Singer' },
+    { key: 17, value: '/cover.jpg' }], 'carplay');
+ok(mediaCp.title === 'Song' && mediaCp.artist === 'Singer',
+   'media CarPlay titre/chanteur decode, pochette ignoree (0.4.0)');
+eq(appJson.signals['de.bmw.infotainment.hmi.hmimediastate.HmiMediaState'].playerMetadata,
+   'rs', 'media HMI manifeste exact communaute (0.4.0)');
+eq(appJson.signals['de.bmw.infotainment.hmi.hmimediastate.HmiMediaState']._instances,
+   'HMI_CID', 'media HMI instance HMI_CID (0.4.0)');
+eq(appJson.signals['de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer'].currentItemMetadata,
+   'rs', 'media CarPlay manifeste exact communaute (0.4.0)');
+eq(appJson.signals['de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer']._instances,
+   'CarPlayMedia', 'media CarPlay instance (0.4.0)');
+ok(!!appJson.signals['de.bmw.infotainment.hmi.hmimediastate.HmiMediaState']._optional &&
+   !!appJson.signals['de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer']._optional,
+   'media optionnel, pas de pochette/progression demandes (0.4.0)');
+var mediaOps = draw.overlayOps(Object.assign({}, photoModel, { media: mediaHmi }),
+    presets.byId('id8_road'));
+ok(mediaOps.some(function (op) { return op.k === 'text' && op.s === 'Titre' && op.y === 574; }) &&
+   mediaOps.some(function (op) { return op.k === 'text' && op.s === 'Chanteur' && op.y === 600; }),
+   'media petit encadre bas centre, visible avec Waze (0.4.0)');
+ok(overlay.MASK_FS.indexOf('0.38') >= 0, 'fond carte sans Waze plus lisible (0.4.0)');
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');
