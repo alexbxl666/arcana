@@ -65,6 +65,26 @@
    "type": "choice"
   },
   {
+   "default": "COMFORT",
+   "key": "driveMode",
+   "label": "Mode affiche (manuel, aucun signal FES demande)",
+   "options": [
+    [
+     "COMFORT",
+     "COMFORT"
+    ],
+    [
+     "SPORT",
+     "SPORT"
+    ],
+    [
+     "ECO PRO",
+     "ECO PRO"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
    "default": "off",
    "key": "demo",
    "label": "Mode demo (uniquement gare, etiquete DEMO)",
@@ -272,8 +292,7 @@
   },
   "de.bmw.environmentalmodel.LaneBoundaries": {
    "_broadcasts": [
-    "LaneBoundaries",
-    "LaneChange"
+    "LaneBoundaries"
    ],
    "_instances": "1",
    "_optional": "lignes de voie camera"
@@ -302,17 +321,10 @@
   "de.bmw.infrastructure.VehicleCondition": {
    "VehicleCondition": "s",
    "_optional": "etat voiture pour laisser dormir la voiture verrouillee"
-  },
-  "de.bmw.infotainment.drivingexcitement.FES": {
-   "_broadcasts": [
-    "statusFESVehicleDynamicSwitchHMI"
-   ],
-   "_instances": "1",
-   "_optional": "mode de conduite COMFORT/SPORT/ECO PRO"
   }
  },
  "startType": "autostart",
  "title": "F40 Widgets",
  "vendor": "Alex",
- "version": "0.2.5"
+ "version": "0.2.6"
 }

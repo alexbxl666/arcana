@@ -332,8 +332,23 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.2.5', 'version app.json 0.2.5');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.2.5'") >= 0,
-   'version main.js 0.2.5');
+eq(appJson.version, '0.2.6', 'version app.json 0.2.6');
+/* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
+ * absent, _optional ne protege que l'interface absente) */
+ok(!appJson.signals['de.bmw.infotainment.drivingexcitement.FES'],
+   'aucun signal FES au manifeste (0.2.6)');
+ok(JSON.stringify(appJson.signals).indexOf('statusFESVehicleDynamicSwitchHMI') < 0,
+   'aucun membre FES au manifeste (0.2.6)');
+eq(JSON.stringify(appJson.signals['de.bmw.environmentalmodel.LaneBoundaries']._broadcasts),
+   '["LaneBoundaries"]', 'LaneChange inutilise retire du manifeste (0.2.6)');
+var driveModeSetting = appJson.settings.filter(function (x) { return x.key === 'driveMode'; })[0];
+ok(driveModeSetting && driveModeSetting.default === 'COMFORT',
+   'mode affiche manuel, COMFORT par defaut (0.2.6)');
+var stMode = core.createState({});
+eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
+eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
+eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.2.6'") >= 0,
+   'version main.js 0.2.6');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

@@ -12,6 +12,11 @@
 | Voiture devant | `de.bmw.dass.GapVehicleAhead` / `GapVehicleDrivingAhead` + `DataFrontVehicle` | mètres entiers ; fin `frontVehicleGapX`/16 m préféré ; temps de suivi dès 12 km/h | 2,5 s |
 | État voiture | `de.bmw.infrastructure.VehicleCondition` / `VehicleCondition` | kit `awake` : laisser dormir la voiture verrouillée | — |
 
+Mode de conduite : aucun signal demandé depuis 0.2.6. Le FES déclaré
+en broadcast a fait refuser l'installation 0.2.5 sur l'unité d'Alex
+(membre absent ; `_optional` ne protège que l'interface absente).
+Mode affiché = réglage manuel `driveMode`, COMFORT par défaut.
+
 Toutes les interfaces sauf la vitesse sont `_optional`. Aucun champ en
 écriture (`w`), aucun VIN, aucune position, aucun réseau. Les valeurs
 brutes et âges sont visibles sur l'écran Diagnostic.

@@ -15,8 +15,17 @@ Lecture seule, aucun VIN, aucune télémétrie, aucun réseau, aucun codage
 de calculateur. Voir `COMPATIBILITY.md` pour l'audit complet et
 `docs/SIGNAUX.md` pour le détail des signaux.
 
-## État : version 0.2.5 ID8 Road testée hors voiture, pas encore testée en voiture
+## État : version 0.2.6 ID8 Road, installation 0.2.5 refusée sur l'unité d'Alex, 0.2.6 à réessayer garé
 
+0.2.6 : correctif d'installation urgent — le signal FES, déclaré à
+tort en broadcast, a fait refuser la 0.2.5 sur l'unité d'Alex
+(`statusFESVehicleDynamicSwitchHMI` absent, `_optional` ne protège que
+l'interface absente, pas le membre). FES retiré du manifeste et du
+code, mode affiché en réglage manuel (COMFORT par défaut, SPORT /
+ECO PRO au choix dans les réglages). Audit du manifeste : tous les
+autres membres sont copiés tels quels des manifestes communautaires
+qui s'installent ; `LaneChange`, déclaré mais jamais utilisé, retiré
+aussi pour réduire la surface de refus.
 0.2.5 : maquette v14 — petit tour intérieur bleu lumineux sur tout le
 tour, y compris à droite et en bas (avant dégradé bleu → rouge,
 l'original est bleu partout), segment jaune entre 6 et 7 le long de la

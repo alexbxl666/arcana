@@ -423,7 +423,8 @@ function createState(opts) {
             var shiftAt = isNum(settings.shiftRpm) ? settings.shiftRpm : 5800;
             return {
                 demo: false, now: now, speedKmh: speed, rpm: rpm,
-                mode: fresh(s.modeAt, 'fused') ? s.mode : null,
+                mode: (settings.driveMode === 'SPORT' || settings.driveMode === 'ECO PRO')
+                    ? settings.driveMode : 'COMFORT',
                 fuel: null, oil: null, rangeKm: null, tempC: null,
                 neutral: false, street: null,
                 moving: speed !== null && speed > MOVING_KMH,
@@ -466,7 +467,9 @@ function createState(opts) {
     };
 }
 
-/* Mode de conduite FES (optionnel) : codes 1-3 Sport, 4-6 Comfort,
+/* Ancien decodage FES, conserve pour reference/tests, plus aucun
+ * signal FES demande depuis 0.2.6 (refus d'installation sur l'unite
+ * d'Alex) : codes 1-3 Sport, 4-6 Comfort,
  * 7-9 Eco Pro, 10 Adaptive. Inconnu = null, l'affichage retombe COMFORT. */
 function decodeMode(v) {
     var h = holder(v, 'actualValueModeDrivingExperience') || v;

@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.2.5';
+var VERSION = '0.2.6';
 
 mgu.run({
     async start(ctx) {
@@ -91,8 +91,10 @@ mgu.run({
             [{ name: 'TrafficSignRecognition', key: 'fused' }], 'fusion limitation');
         broadcast('de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy',
             [{ name: 'RecognitionTrafficLightCamera', key: 'lightCam' }], 'feu camera');
-        broadcast('de.bmw.infotainment.drivingexcitement.FES',
-            [{ name: 'statusFESVehicleDynamicSwitchHMI', key: 'mode' }], 'mode de conduite');
+        /* Pas de signal FES : declare en broadcast, il a fait refuser
+         * l'installation 0.2.5 sur l'unite d'Alex (membre absent,
+         * _optional ne protege que l'interface absente). Mode affiche
+         * = reglage manuel driveMode, COMFORT par defaut. */
         broadcast('de.bmw.environmentalmodel.LaneBoundaries',
             [{ name: 'LaneBoundaries', key: 'lane' }], 'voie');
         /* etat voiture : laisser dormir la voiture verrouillee (kit awake) */
@@ -115,7 +117,8 @@ mgu.run({
                 showLane: settings.get('lane') !== 'off',
                 showGap: settings.get('gap') !== 'off',
                 showShift: settings.get('shift') !== 'off',
-                shiftRpm: settings.get('shiftRpm')
+                shiftRpm: settings.get('shiftRpm'),
+                driveMode: settings.get('driveMode')
             };
         }
         function activeId() {
@@ -210,7 +213,7 @@ mgu.run({
         }
         /* Reglages modifies en roulant : on refuse tout sauf off/demo off. */
         var lastSettings = {};
-        ['preset', 'signs', 'light', 'lightCodes', 'lane', 'gap', 'shift', 'shiftRpm']
+        ['preset', 'driveMode', 'signs', 'light', 'lightCodes', 'lane', 'gap', 'shift', 'shiftRpm']
             .forEach(function (k) { lastSettings[k] = settings.get(k); });
         settings.onChange(function (k, v) {
             if (lastSettings[k] === undefined) return;
