@@ -422,8 +422,8 @@ function id8Ops(model, preset) {
      * mais jamais a travers les instruments ni les slots natifs lateraux. */
     o.poly([[297, 70], [430, 70], [430, 616], [354, 616], [178.5, 280]], '#02040af2');
     o.poly([[1623, 70], [1490, 70], [1490, 616], [1566, 616], [1741.5, 280]], '#02040af2');
-    o.poly([[430, 230], [576, 280], [576, 380], [430, 430]], '#02040af2');
-    o.poly([[1490, 230], [1344, 280], [1344, 380], [1490, 430]], '#02040af2');
+    o.poly([[430, 208], [624, 252], [624, 408], [430, 452]], '#02040af2');
+    o.poly([[1490, 208], [1296, 252], [1296, 408], [1490, 452]], '#02040af2');
 
     /* bandes : degrade fonce au-dessus, clair/vif en dessous de la valeur */
     bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);

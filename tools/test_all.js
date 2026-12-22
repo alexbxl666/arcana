@@ -221,17 +221,26 @@ ok(/pixel memory/.test(cc.lastError), 'cause layer refuse conservee');
 cc._event({ ev: 'error', op: 'frame', ref: 1, reason: 'no such layer' });
 ok(/pixel memory/.test(cc.lastError), 'no such layer secondaire necrase pas la cause');
 eq(cc.status().layersFailed, 1, 'tuile refusee marquee');
-var tileBytes = overlay.TILES.reduce(function (a, t) { return a + (t.w / overlay.TILE_SCALE) * (t.h / overlay.TILE_SCALE) * 8; }, 0);
-ok(tileBytes < 3 * 1024 * 1024, 'tuiles demi-resolution memoire pixel < 3 Mo (' +
-   Math.round(tileBytes / 104857.6) / 10 + ' Mo)');
-ok(overlay.TILES.length >= 4, 'layer decoupe en tuiles');
-eq(overlay.TILES.reduce(function (a, t) { return a + t.w; }, 0), 1920,
-   'tuiles couvrent tout le panel (masque hexagone/N natif)');
+var tileBytes = overlay.TILES.reduce(function (a, t) { return a + t.w * t.h * 8; }, 0);
+ok(tileBytes > 5 * 1024 * 1024 && tileBytes < 6.75 * 1024 * 1024,
+   'tuiles ciblees pleine resolution memoire pixel ~6,6 Mo (' +
+   Math.round(tileBytes / 104857.6) / 10 + ' Mo, plafond partage 16 Mo)');
+ok(overlay.TILES.length >= 6, 'tuiles ciblees instruments/digitaux/barres');
+ok(overlay.TILE_SCALE === 1, 'aucune demi-resolution (qualite 0.3.3 effondree)');
+ok(overlay.MASK_FS.indexOf('discard') >= 0 &&
+   overlay.MASK_FS.indexOf('118.0') >= 0,
+   'masque effect fenetre carte + bande haute native, zero memoire pixel');
+var diffA = Buffer.alloc(1920 * 720 * 4), diffB = Buffer.from(diffA);
+diffB[((300 * 1920) + 1500) * 4] = 255;
+var blockRects = overlay.tileDiffRects(diffA, diffB, 1920, overlay.TILES[1]);
+eq(blockRects.length, 1, 'diff par blocs : un seul bloc modifie');
+ok(blockRects[0].w <= 32 && blockRects[0].h <= 16,
+   'diff par blocs borne 32x16 (pas renvoi complet)');
 var ds = overlay.downsample2(Buffer.from([0,0,0,255, 40,40,40,255, 80,80,80,255, 120,120,120,255]), 2, 2);
 eq(ds[0], 60, 'downsample2 moyenne 2x2');
 cc.layers[0].failed = false;
 eq(cc.status().lastError, '', 'erreur layer resolue absente du diagnostic (0.3.1)');
-/* 0.3.2 : PROTOCOL.md layer image, sampling = nearest|bilinear only.
+/* 0.3.3 : PROTOCOL.md layer image, sampling = nearest|bilinear only.
  * 'linear' refuse en voiture (tuiles 0/4) : normalise en bilinear,
  * valeur inconnue en nearest, jamais envoye tel quel. */
 var ccS = new client.ClusterClient('f40_widgets');
@@ -252,7 +261,7 @@ ccS.setLayers([
 ccS.layers.forEach(function (l) { ccS._makeLayer(l); });
 eq(sentLayers.map(function (m) { return m.sampling; }).join(','),
    'bilinear,bilinear,nearest,nearest',
-   'sampling normalise nearest|bilinear (0.3.2)');
+   'sampling normalise nearest|bilinear (0.3.3)');
 ok(sentLayers.every(function (m) {
     return m.op === 'layer' && m.target === 'panel' && m.kind === 'image' &&
         m['class'] === 'overlay' && m.z >= -1000 && m.z <= 1000 &&
@@ -261,10 +270,21 @@ ok(sentLayers.every(function (m) {
         m.opacity >= 0 && m.opacity <= 1 && m.fps === 8 &&
         m.exclusive === 0 && m.contend === 0 && m.guide_hold === 0 &&
         m.yield === 1;
-}), 'autres champs layer valides PROTOCOL.md (0.3.2)');
+}), 'autres champs layer valides PROTOCOL.md (0.3.3)');
 ok(fs.readFileSync(path.join(app, 'overlay.js'), 'utf8')
-    .indexOf("sampling: 'bilinear'") >= 0,
-   'tuiles overlay sampling bilinear (0.3.2)');
+    .indexOf("sampling: 'nearest'") >= 0,
+   'tuiles overlay pleine resolution sampling nearest (0.3.3)');
+var ccE = new client.ClusterClient('f40_widgets');
+var sentEffect = [];
+ccE._send = function (buf) {
+    sentEffect.push(JSON.parse(buf.slice(5).toString('utf8'))); return true;
+};
+ccE.setLayers([{ target: 'panel', kind: 'effect', x: 0, y: 0, w: 1920, h: 720,
+                 klass: 'overlay', z: 70, fs: overlay.MASK_FS }]);
+ccE._makeLayer(ccE.layers[0]);
+ok(sentEffect[0].kind === 'effect' && sentEffect[0].fs === overlay.MASK_FS &&
+   sentEffect[0].iw === undefined && sentEffect[0].sampling === undefined,
+   'layer effect masque sans champs image');
 /* 0.3.0 : socket bloque, chaque tuile garde sa frame (photo 0.2.9 :
  * tuile droite perdue, Waze sur le compte-tours) */
 var cc2 = new client.ClusterClient('f40_widgets');
@@ -423,7 +443,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.3.2', 'version app.json 0.3.2');
+eq(appJson.version, '0.3.3', 'version app.json 0.3.3');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 ok(!appJson.signals['de.bmw.infotainment.drivingexcitement.FES'],
@@ -439,7 +459,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.2'") >= 0,
-   'version main.js 0.3.2');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.3'") >= 0,
+   'version main.js 0.3.3');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

@@ -2,35 +2,59 @@
 /**
  * overlay.js - boucle d'affichage compteur, fail-safe.
  *
- * - Un seul layer image cluster-render, cible 'panel' (tout le compteur, sur
- *   les jauges, SOUS les voyants), classe 'overlay', jamais 'exclusive',
- *   jamais 'contend' : les pop-ups BMW et le Check Control gardent la main.
- * - Le layer ne couvre que x 560..1360 : les arcs M, la limitation bas
- *   gauche, N/temperature bas droite ne sont physiquement pas touches.
- * - Rien a montrer, donnee perimee, erreur de dessin, watchdog : le layer
- *   est cache immediatement. Un layer cache ne demande aucun slot.
- * - Frequence bornee : 8 images/s max, et seulement si les pixels changent ;
- *   envoi par rectangle modifie uniquement (budget upload partage).
+ * - Masque effect + tuiles image ciblees pleine resolution, cible
+ *   'panel', classe 'overlay' SOUS les voyants, jamais 'exclusive',
+ *   jamais 'contend'.
+ * - Rien a montrer, donnee perimee, erreur de dessin, watchdog : tout
+ *   est cache immediatement.
+ * - Redessin seulement si la signature visible change, envoi des seuls
+ *   blocs modifies par tuile (budget upload partage).
  */
 var draw = require('./draw');
 var id8 = require('./id8');
 var ClusterClient = require('./cluster_client').ClusterClient;
 
-/* Tuiles image couvrant tout le panel en 4 bandes, pour masquer la
- * carte hors hexagone et les elements natifs bas (N photo 0.3.0), mais
- * en demi-resolution interne (iw/ih = w/2,h/2, sampling bilinear) :
- * memoire pixel service somme iw*ih*8 = ~2,8 Mo, contre ~8,1 Mo en
- * 0.3.0 qui declenchait encore "pixel memory is full" (plafond 16 Mo
- * partage avec Maps/HUD). Rendu affiche plein panel, leger lissage. */
-var TILE_SCALE = 2;
+/* 0.3.3, refonte apres photo voiture 0.3.2 (qualite effondree en
+ * demi-resolution, image figee, natif visible au centre) :
+ * - un layer EFFECT plein panel, shader opaque hors hexagone et dans
+ *   la bande haute native, transparent dans la fenetre carte : zero
+ *   memoire pixel, masque le compteur natif sans couvrir les voyants
+ *   (dessines par le KOMBI au-dessus de la classe overlay) ;
+ * - tuiles image CIBLEES pleine resolution (iw=w, ih=h, nearest) sur
+ *   les instruments, digitaux, signes et barre basse seulement :
+ *   somme iw*ih*8 = ~6,6 Mo, sous le plafond partage 16 Mo avec marge
+ *   (plein panel 11 Mo refuse en 0.2.8, bandes 8,1 Mo encore pleines
+ *   en 0.3.0 avec carte/HUD/autres apps). */
+var MASK_FS = [
+    'precision mediump float;',
+    'varying vec2 v_uv;',
+    'void main() {',
+    '  vec2 p = vec2(v_uv.x * 1920.0, v_uv.y * 720.0);',
+    '  float xl = p.y < 280.0 ? 297.0 - (p.y - 70.0) * 0.5643',
+    '                         : 178.5 + (p.y - 280.0) * 0.5223;',
+    '  float xr = p.y < 280.0 ? 1623.0 + (p.y - 70.0) * 0.5643',
+    '                         : 1741.5 - (p.y - 280.0) * 0.5223;',
+    '  bool contour = (abs(p.y - 70.0) < 3.0 && p.x > 238.0 && p.x < 1682.0)',
+    '      || (abs(p.y - 616.0) < 3.0 && p.x > 378.0 && p.x < 1542.0)',
+    '      || (p.y >= 70.0 && p.y <= 616.0 &&',
+    '          (abs(p.x - xl) < 4.0 || abs(p.x - xr) < 4.0));',
+    '  if (contour) { gl_FragColor = vec4(0.39, 0.70, 0.96, 1.0); return; }',
+    '  bool window_ = p.y >= 118.0 && p.y <= 616.0 && p.x >= xl && p.x <= xr;',
+    '  if (window_) discard;',
+    '  gl_FragColor = vec4(0.008, 0.016, 0.039, 1.0);',
+    '}'
+].join('\n');
 var TILES = [
-    { x: 0, y: 0, w: 480, h: 720 },
-    { x: 480, y: 0, w: 480, h: 720 },
-    { x: 960, y: 0, w: 480, h: 720 },
-    { x: 1440, y: 0, w: 480, h: 720 }
+    { x: 0,    y: 64,  w: 448, h: 656 },   /* instrument gauche + bas gauche */
+    { x: 1472, y: 64,  w: 448, h: 656 },   /* instrument droit + bas droit */
+    { x: 448,  y: 208, w: 176, h: 208 },   /* digital vitesse + masque natif */
+    { x: 1296, y: 208, w: 176, h: 208 },   /* digital regime + masque natif */
+    { x: 576,  y: 544, w: 768, h: 176 },   /* SHIFT/distance + barre basse */
+    { x: 768,  y: 96,  w: 512, h: 128 }    /* panneaux / feu / demo */
 ];
-var TICK_MS = 125;          // 8/s max
-var WATCHDOG_MS = 2000;     // pas de frame fraiche depuis 2 s -> cache
+var TILE_SCALE = 1;
+var TICK_MS = 160;          // ~6/s max, seulement si la signature change
+var WATCHDOG_MS = 2000;     // pas de tick frais depuis 2 s -> cache
 
 function loadCanvas() {
     try { return require('./kit/canvas').Canvas; } catch (e) { return null; }
@@ -64,7 +88,37 @@ function extractRect(buf, w, r) {
     return out;
 }
 
-/* Demi-resolution : moyenne 2x2 (alpha compris), rect pair garanti. */
+/* Rectangles modifies par blocs 32x16 dans une tuile : le diff global
+ * englobant envoyait presque tout le panel a chaque changement de
+ * vitesse/regime (photo 0.3.2 : upload sature, image figee). Ici seuls
+ * les blocs reellement differents partent, fusionnes par ligne. */
+function tileDiffRects(a, b, w, t) {
+    if (!a) return [{ x: 0, y: 0, w: t.w, h: t.h }];
+    var rects = [], BW = 32, BH = 16;
+    for (var by = 0; by < t.h; by += BH) {
+        var bh = Math.min(BH, t.h - by), run = -1;
+        for (var bx = 0; bx <= t.w; bx += BW) {
+            var changed = false;
+            if (bx < t.w) {
+                var bw = Math.min(BW, t.w - bx);
+                outer: for (var y = 0; y < bh; y++) {
+                    var row = ((t.y + by + y) * w + t.x + bx) * 4;
+                    for (var x = 0; x < bw * 4; x++) {
+                        if (a[row + x] !== b[row + x]) { changed = true; break outer; }
+                    }
+                }
+            }
+            if (changed && run < 0) run = bx;
+            if (!changed && run >= 0) {
+                rects.push({ x: run, y: by, w: bx - run, h: bh });
+                run = -1;
+            }
+        }
+    }
+    return rects;
+}
+
+/* Demi-resolution : conserve pour compatibilite tests, plus utilise. */
 function downsample2(buf, w, h) {
     var ow = Math.floor(w / 2), oh = Math.floor(h / 2);
     var out = Buffer.alloc(ow * oh * 4);
@@ -99,31 +153,35 @@ function startOverlay(opts) {
     var timer = null;
     var stopped = false;
     var layerState = '';
-    var lastRpmTenth = null, lastSpeedInt = null;
+    var lastSignature = null, framesSent = 0, lastTickAt = 0;
 
     client.on('ready', function (hello) {
         log.info('cluster-render pret : ' + (hello && hello.targets || 'cibles inconnues'));
-        lastSent = null;       // forcer un renvoi complet apres reconnexion
+        lastSent = null; lastSignature = null; // renvoi complet apres reconnexion
     });
-    client.on('down', function () { shown = false; lastSent = null; });
+    client.on('down', function () { shown = false; lastSent = null; lastSignature = null; });
     client.on('serviceError', function (msg) {
         log.warn('cluster-render : ' + msg);
         /* Layer refuse : ne plus pretendre affiche ni heberger la carte ;
          * le client recree la tuile refusee apres 5 s. */
         var st = client.status ? client.status() : {};
-        if (st.layersFailed) { shown = false; lastSent = null; }
+        if (st.layersFailed) { shown = false; lastSent = null; lastSignature = null; }
     });
-    client.on('layerRetry', function () { lastSent = null; });
+    client.on('layerRetry', function () { lastSent = null; lastSignature = null; });
     client.on('layer', function (ev) { layerState = String(ev.state || ev.reason || ''); });
 
-    var tileOpts = TILES.map(function (t, ti) {
-        return { target: 'panel', x: t.x, y: t.y, w: t.w, h: t.h,
-                 iw: t.w / TILE_SCALE, ih: t.h / TILE_SCALE,
-                 klass: 'overlay', z: 80 + ti, opacity: 1, fps: 8,
-                 sampling: 'bilinear' };
-    });
-    if (client.setLayers) client.setLayers(tileOpts);
-    else client.setLayer(tileOpts[0]);
+    /* Masque effect d'abord (ancre basse : la carte hebergee passe
+     * dessous, les tuiles instruments au-dessus), puis tuiles image
+     * pleine resolution. Refs : masque 1, tuiles 2..7. */
+    var layerOpts = [{ target: 'panel', kind: 'effect', x: 0, y: 0,
+                       w: 1920, h: 720, klass: 'overlay', z: 70, fs: MASK_FS }]
+        .concat(TILES.map(function (t, ti) {
+            return { target: 'panel', x: t.x, y: t.y, w: t.w, h: t.h,
+                     iw: t.w, ih: t.h, klass: 'overlay', z: 80 + ti,
+                     opacity: 1, fps: 8, sampling: 'nearest' };
+        }));
+    if (client.setLayers) client.setLayers(layerOpts);
+    else client.setLayer(layerOpts[1]);
     client.connect();
 
     function hide(why) {
@@ -143,54 +201,54 @@ function startOverlay(opts) {
             var model = opts.getModel();
             var preset = opts.getPreset();
             if (!model || !preset) { hide('pas de modele'); return; }
-            var list = draw.overlayOps(model, preset);
-            if (!list) { hide('rien a montrer'); return; }
-            /* Photo 0.3.0 : digital regime reste a 0,0 alors que le
-             * diagnostic lisait 897 tr/min (tuile droite perimee apres
-             * refus/recreation layer). Tout changement du dixieme de
-             * regime ou de la vitesse entiere force un renvoi complet
-             * des tuiles, pas seulement le rectangle different. */
-            var rpmTenth = model.rpm === null || model.rpm === undefined
-                ? null : Math.round(model.rpm / 100);
+            /* Signature quantifiee : aucun redessin ni envoi si rien de
+             * visible ne change. Le renvoi complet force a chaque
+             * dixieme de regime (0.3.1) saturait l'upload partage
+             * (5500 Ko/s) : image figee, 0,0 au ralenti (photo 0.3.2). */
             var speedInt = model.speedKmh === null || model.speedKmh === undefined
                 ? null : Math.round(model.speedKmh);
-            if (rpmTenth !== lastRpmTenth || speedInt !== lastSpeedInt) {
-                lastSent = null;
-                lastRpmTenth = rpmTenth; lastSpeedInt = speedInt;
-            }
+            var rpmTenth = model.rpm === null || model.rpm === undefined
+                ? null : Math.round(model.rpm / 100);
+            var signature = [preset.id, speedInt, rpmTenth,
+                Math.floor((model.now || t) / 60000), model.mode || '',
+                model.demo ? 1 : 0, model.neutral ? 1 : 0,
+                model.rangeKm, model.tempC, model.street || '',
+                model.fuel, model.oil,
+                JSON.stringify(model.signs || []),
+                JSON.stringify(model.light || null),
+                model.gap ? Math.round(model.gap.gapM) : '',
+                model.shift ? model.shift.level + ':' +
+                    (model.shift.flash ? Math.floor(t / 320) % 2 : 0) : ''
+            ].join('|');
+            lastTickAt = t;
+            if (signature === lastSignature && shown && lastSent) return;
+            var qmodel = Object.assign({}, model, {
+                speedKmh: speedInt, rpm: rpmTenth === null ? null : rpmTenth * 100
+            });
+            var list = draw.overlayOps(qmodel, preset);
+            if (!list) { hide('rien a montrer'); return; }
             canvas.clear([0, 0, 0, 0]);
             draw.replayKit(canvas, list, -zone.x, -zone.y);
             var buf = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
-            var rect = diffRect(lastSent, buf, zone.w, zone.h);
-            if (rect) {
-                var sent = true, anyTile = false, i, t, ix, iy, ix1, iy1, sub;
-                for (i = 0; i < TILES.length; i++) {
-                    t = TILES[i];
-                    ix = Math.max(rect.x, t.x); iy = Math.max(rect.y, t.y);
-                    ix1 = Math.min(rect.x + rect.w, t.x + t.w);
-                    iy1 = Math.min(rect.y + rect.h, t.y + t.h);
-                    if (ix1 <= ix || iy1 <= iy) continue;
-                    /* aligner sur la grille demi-resolution */
-                    ix = t.x + Math.floor((ix - t.x) / TILE_SCALE) * TILE_SCALE;
-                    iy = t.y + Math.floor((iy - t.y) / TILE_SCALE) * TILE_SCALE;
-                    ix1 = Math.min(t.x + t.w,
-                        t.x + Math.ceil((ix1 - t.x) / TILE_SCALE) * TILE_SCALE);
-                    iy1 = Math.min(t.y + t.h,
-                        t.y + Math.ceil((iy1 - t.y) / TILE_SCALE) * TILE_SCALE);
-                    sub = { x: (ix - t.x) / TILE_SCALE, y: (iy - t.y) / TILE_SCALE,
-                            w: (ix1 - ix) / TILE_SCALE, h: (iy1 - iy) / TILE_SCALE };
-                    anyTile = true;
-                    if (!client.pixels([sub],
-                            downsample2(extractRect(buf, zone.w,
-                                { x: ix, y: iy, w: ix1 - ix, h: iy1 - iy }),
-                                ix1 - ix, iy1 - iy), i + 1)) {
-                        sent = false;
-                    }
-                }
-                if (!anyTile || !sent) { lastSent = null; hide('cluster-render pas pret'); return; }
-                lastSent = Buffer.from(buf);
+            var sent = true, anyRect = false;
+            for (var i = 0; i < TILES.length; i++) {
+                var tile = TILES[i];
+                var rects = tileDiffRects(lastSent, buf, zone.w, tile);
+                if (!rects.length) continue;
+                var parts = rects.map(function (r) {
+                    return extractRect(buf, zone.w,
+                        { x: tile.x + r.x, y: tile.y + r.y, w: r.w, h: r.h });
+                });
+                anyRect = true;
+                if (!client.pixels(rects, Buffer.concat(parts), i + 2)) sent = false;
             }
-            lastFrameAt = t;
+            if (!sent) {
+                lastSent = null; lastSignature = null;
+                hide('cluster-render pas pret'); return;
+            }
+            lastSent = Buffer.from(buf);
+            lastSignature = signature;
+            if (anyRect) { lastFrameAt = now(); framesSent++; }
             if (!shown) {
                 client.setVisible(true); shown = true;
                 var cst = client.status ? client.status() : {};
@@ -213,7 +271,7 @@ function startOverlay(opts) {
             }
         }
         /* watchdog : si aucune frame fraiche n'a pu partir, on cache */
-        if (shown && t - lastFrameAt > WATCHDOG_MS) hide('watchdog');
+        if (shown && lastTickAt && t - lastTickAt > WATCHDOG_MS) hide('watchdog');
     }
     timer = setInterval(tick, TICK_MS);
     tick();
@@ -234,6 +292,7 @@ function startOverlay(opts) {
                 layersTotal: cs.layersTotal, layersFailed: cs.layersFailed,
                 targets: cs.hello && cs.hello.targets || null,
                 backend: cs.hello && cs.hello.backend || null,
+                framesSent: framesSent,
                 lastFrameAgeMs: lastFrameAt && isFinite(now() - lastFrameAt) ? Math.max(0, now() - lastFrameAt) : null
             };
         },
@@ -242,5 +301,6 @@ function startOverlay(opts) {
 }
 
 module.exports = { startOverlay: startOverlay, diffRect: diffRect, TILES: TILES,
-                   TILE_SCALE: TILE_SCALE, downsample2: downsample2,
+                   TILE_SCALE: TILE_SCALE, MASK_FS: MASK_FS, tileDiffRects: tileDiffRects,
+                   downsample2: downsample2,
                    extractRect: extractRect, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS };

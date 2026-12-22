@@ -218,14 +218,23 @@ ClusterClient.prototype._makeLayer = function (l) {
     var sampling = o.sampling === 'bilinear' || o.sampling === 'linear'
         ? 'bilinear' : 'nearest';
     l.visible = false; l.failed = false;
-    this._send(jsonMessage({
-        op: 'layer', ref: l.ref, target: o.target || 'panel', kind: 'image',
+    var msg = {
+        op: 'layer', ref: l.ref, target: o.target || 'panel',
+        kind: o.kind || 'image',
         'class': o.klass || 'overlay', z: o.z || 10,
-        x: o.x, y: o.y, w: o.w, h: o.h, iw: o.iw || o.w, ih: o.ih || o.h,
-        visible: 0, opacity: o.opacity === undefined ? 1 : o.opacity,
-        fps: o.fps || 10, sampling: sampling,
+        x: o.x, y: o.y, w: o.w, h: o.h, visible: 0,
         exclusive: 0, contend: 0, guide_hold: 0, yield: 1
-    }));
+    };
+    if (msg.kind === 'effect') {
+        /* Masque plein panel sans memoire pixel (0.3.3) : un shader
+         * opaque hors hexagone, transparent dans la fenetre carte. */
+        msg.fs = o.fs;
+    } else {
+        msg.iw = o.iw || o.w; msg.ih = o.ih || o.h;
+        msg.opacity = o.opacity === undefined ? 1 : o.opacity;
+        msg.fps = o.fps || 10; msg.sampling = sampling;
+    }
+    this._send(jsonMessage(msg));
     this.emit('layerMade', l.ref);
 };
 /* Tuile refusee : marquee, puis recreee seule apres 5 s (la memoire

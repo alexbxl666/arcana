@@ -160,7 +160,7 @@ function diagOps(d) {
             (ov.layerState ? ' (' + ov.layerState + ')' : ''),
         'cibles : ' + (ov.targets || '?') + ' · backend ' + (ov.backend || '?'),
         'reconnexions : ' + (ov.connects || 0) +
-            ' · derniere frame ' + ageText(ov.lastFrameAgeMs),
+            ' · frames ' + (ov.framesSent || 0) + ' · derniere ' + ageText(ov.lastFrameAgeMs),
         'erreur : ' + clip(ov.lastError || 'aucune', 60),
         'Waze on cluster : ' + clip(d.waze || 'inconnu', 60),
         'reglages : ' + clip(d.settingsLine || '', 60),

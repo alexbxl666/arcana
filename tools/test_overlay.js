@@ -32,7 +32,7 @@ FakeClient.prototype.connect = function () { this.emit('ready', { targets: 'pane
 FakeClient.prototype.setVisible = function (v) { this.vis.push(v); };
 FakeClient.prototype.dropLayer = function () {};
 FakeClient.prototype.close = function () {};
-FakeClient.prototype.pixels = function (rects, px, ref) { this.frames++; this.lastRects = rects; this.lastRef = ref; return true; };
+FakeClient.prototype.pixels = function (rects, px, ref) { this.frames++; this.lastRects = rects; this.lastRef = ref; this.lastBytes = px.length; return true; };
 FakeClient.prototype.hostMap = function (r, l) { this.hosted = [r, l]; };
 FakeClient.prototype.unhostMap = function () { this.hosted = null; };
 FakeClient.prototype.status = function () {
@@ -50,10 +50,13 @@ var ov = startOverlay({
     Canvas: FakeCanvas, client: fc
 });
 assert.strictEqual(fc.layer.target, 'panel');
-assert.ok(fc.layers.length >= 4, 'tuiles panel ID8');
-assert.strictEqual(fc.layers[0].x, 0, 'tuile gauche au bord');
-assert.ok(fc.layers.every(function (t) { return t.w < 1920; }),
-    'aucune tuile plein panel (memoire pixel)');
+assert.strictEqual(fc.layers[0].kind, 'effect', 'masque effect plein panel');
+assert.ok(fc.layers[0].fs.indexOf('discard') >= 0, 'masque fenetre carte');
+assert.ok(fc.layers.length >= 7, 'masque + tuiles ciblees ID8');
+assert.strictEqual(fc.layers[1].x, 0, 'tuile gauche au bord');
+assert.ok(fc.layers.slice(1).every(function (t) {
+    return t.w < 1920 && t.iw === t.w && t.ih === t.h && t.sampling === 'nearest';
+}), 'tuiles ciblees pleine resolution, aucune demi-resolution');
 assert.strictEqual(fc.layer.klass, 'overlay');
 assert.ok(fc.frames >= 1 && fc.vis.indexOf(true) >= 0, 'frame envoyee, layer affiche');
 assert.ok(fc.hosted && fc.hosted[1] === 'f40_widgets/road', 'carte hebergee layout road');
@@ -72,9 +75,15 @@ ov._tick();
 model = { demo: false, now: 8100, speedKmh: 0, rpm: 897, signs: [], light: null,
           lane: null, gap: null, shift: null, mode: 'COMFORT' };
 ov._tick();
-assert.strictEqual(fc.lastRef, 4, 'tuile droite renvoyee apres 897 tr/min');
-assert.deepStrictEqual(fc.lastRects[0], { x: 0, y: 0, w: 240, h: 360 },
-    'renvoi complet demi-resolution (0,9 pas 0,0)');
+assert.ok(fc.lastRef >= 2, 'tuile image renvoyee apres 897 tr/min');
+assert.ok(fc.lastBytes < 200000,
+    'diff par blocs, pas de renvoi complet (upload non sature)');
+var framesBefore = fc.frames;
+ov._tick();
+assert.strictEqual(fc.frames, framesBefore,
+    'signature inchangee = aucun redessin/envoi (pas image figee forcee)');
+assert.ok(ov.status().framesSent >= 1 && ov.status().lastFrameAgeMs !== null,
+    'diagnostic frames envoyees + age reel');
 off = true; ov._tick();
 assert.strictEqual(fc.vis[fc.vis.length - 1], false, 'off = cache immediat');
 assert.strictEqual(fc.hosted, null, 'off = unhost carte');
