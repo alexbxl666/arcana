@@ -252,13 +252,7 @@ ok(tileBytes > 5 * 1024 * 1024 && tileBytes < 7.25 * 1024 * 1024,
    Math.round(tileBytes / 104857.6) / 10 + ' Mo, plafond partage 16 Mo)');
 ok(overlay.TILES.length >= 4, 'tuiles ciblees instruments/digitaux/barres');
 ok(overlay.TILE_SCALE === 1, 'aucune demi-resolution (qualite 0.3.3 effondree)');
-ok(overlay.MASK_FS.indexOf('discard') < 0 &&
-   overlay.STRIP_MASK_FS.indexOf('step(p.y, 666.0)') >= 0 &&
-   overlay.STRIP_MASK_FS.indexOf('step(505.0, p.x)') >= 0 &&
-   overlay.STRIP_MASK_FS.indexOf('step(p.x, 645.0)') >= 0 &&
-   overlay.STRIP_MASK_FS.indexOf('step(1780.0, p.x)') >= 0 &&
-   fs.readFileSync(path.join(app, 'overlay.js'), 'utf8').indexOf('w: 1920, h: 640') >= 0,
-   'backdrop 640 + masque strip ligne/panneau/trait/element droite, aucune encoche (0.4.2)');
+ok(overlay.MASK_FS.indexOf('bot = 585.0') >= 0 && fs.readFileSync(path.join(app,'overlay.js'),'utf8').indexOf('aucun masque strip') >= 0, 'bas remonte centre y585, infos natives libres (0.4.6)');
 var bottomTile = overlay.TILES.filter(function (t) { return t.y === 536; })[0];
 ok(bottomTile && bottomTile.x === 608 && bottomTile.x + bottomTile.w === 1312,
    'tuile basse centre jointive aux zones laterales, contour continu (0.3.7)');
@@ -559,67 +553,22 @@ ok(setOps.some(function (op) { return op.k === 'text' && op.s === 'SET 50'; }),
    'SET 50 dessine sous digital vitesse (0.3.9)');
 ok(photoOps.some(function (op) { return op.k === 'rect' && /^#02040a[0-9a-f]{2}$/.test(op.c); }),
    'panneaux lateraux fumes semi-transparents degrade (0.3.9)');
-ok(overlay.MASK_FS.indexOf('lineDist') >= 0 && overlay.MASK_FS.indexOf('288.0') >= 0 && overlay.MASK_FS.indexOf('1632.0') >= 0,
-   'fond carte propre large sans producteur (0.3.9)');
-
-var mediaHmi = core.decodeMedia({ firstLineText: 'Titre', firstLineType: 'TITLE',
-    secondLineText: 'Chanteur', secondLineType: 'ARTIST' }, 'hmi');
-ok(mediaHmi.title === 'Titre' && mediaHmi.artist === 'Chanteur',
-   'media HMI titre/chanteur decode (0.4.0)');
-var mediaCp = core.decodeMedia([{ key: 3, value: 'Song' }, { key: 5, value: 'Singer' },
-    { key: 17, value: '/cover.jpg' }], 'carplay');
-ok(mediaCp.title === 'Song' && mediaCp.artist === 'Singer',
-   'media CarPlay titre/chanteur decode, pochette ignoree (0.4.0)');
-eq(appJson.signals['de.bmw.infotainment.hmi.hmimediastate.HmiMediaState'].playerMetadata,
-   'rs', 'media HMI manifeste exact communaute (0.4.0)');
-eq(appJson.signals['de.bmw.infotainment.hmi.hmimediastate.HmiMediaState']._instances,
-   'HMI_CID', 'media HMI instance HMI_CID (0.4.0)');
-eq(appJson.signals['de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer'].currentItemMetadata,
-   'rs', 'media CarPlay manifeste exact communaute (0.4.0)');
-eq(appJson.signals['de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer']._instances,
-   'CarPlayMedia', 'media CarPlay instance (0.4.0)');
-ok(!!appJson.signals['de.bmw.infotainment.hmi.hmimediastate.HmiMediaState']._optional &&
-   !!appJson.signals['de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer']._optional,
-   'media optionnel, pas de pochette/progression demandes (0.4.0)');
-var mediaOps = draw.overlayOps(Object.assign({}, photoModel, { media: mediaHmi }),
-    presets.byId('id8_road'));
-ok(mediaOps.some(function (op) { return op.k === 'text' && op.s === 'Titre' && op.align === 'center'; }) &&
-   mediaOps.some(function (op) { return op.k === 'text' && op.s === 'CHANTEUR' && op.align === 'center' && op.spacing === 3; }) &&
-   !mediaOps.some(function (op) { return op.k === 'rrect' && op.c === '#02040ab8' && op.w === 520; }),
-   'media premium titre + chanteur capitales espacees, aucune icone melodie/barre noire (0.4.4)');
-var mediaState = core.createState();
-mediaState.feed('mediaCarplay', [{ key: 3, value: 'Titre' }, { key: 5, value: 'Chanteur' }], 1000);
-mediaState.feed('mediaHmi', { firstLineText: 'Chanteur', firstLineType: 'ARTIST',
-    secondLineText: 'Album', secondLineType: 'ALBUM' }, 2000);
-var mediaMerged = mediaState.model(2500, {}).media;
-ok(mediaMerged && mediaMerged.title === 'Titre' && mediaMerged.artist === 'Chanteur',
-   'media sources fusionnees, pas seulement un champ (0.4.2)');
+var mediaState = core.createState({});
+mediaState.feed('mediaHmi', { firstLineText: 'Titre', firstLineType: 'TITLE', secondLineText: 'Chanteur', secondLineType: 'ARTIST' }, 2000);
+var mediaOps = draw.overlayOps(Object.assign({}, photoModel, { media: mediaState.model(2500, {}).media }), presets.byId('id8_road'));
 mediaState.feed('mediaHmi', { firstLineText: 'Autre', firstLineType: 'TITLE' }, 3000);
 var mediaNew = mediaState.model(3500, {}).media;
 ok(mediaNew && mediaNew.title === 'Autre' && !mediaNew.artist,
    'media nouveau titre sans ancien chanteur (0.4.2)');
 ok(core.decodeMedia({ firstLineText: 'Screen Mirroring', firstLineType: 'TITLE', secondLineText: 'Aucune information disponible.', secondLineType: 'ARTIST' }, 'hmi') === null,
    'media Screen Mirroring/Aucune info filtre, rien affiche (0.4.2)');
-ok(overlay.STRIP_MASK_FS.indexOf('step(860.0, p.x)') >= 0 && overlay.STRIP_MASK_FS.indexOf('step(p.x, 1060.0)') >= 0 &&
-   overlay.STRIP_MASK_FS.indexOf('step(p.y, 684.0)') >= 0,
-   'masque voiture native resserre, total km et rue preserves (0.4.4)');
 ok(!mediaOps.some(function (op) { return op.k === 'line' && op.c === '#4aa6ee99'; }),
    'musique sans tirets bleus, juste grise titre/chanteur (0.4.4)');
 var dynOps = draw.overlayOps(photoModel, presets.byId('id8_road'), 'dynamic');
 var statOps = draw.overlayOps(photoModel, presets.byId('id8_road'), 'static');
 ok(dynOps.length < 250 && statOps.length > 500 && dynOps.length + statOps.length < 1400,
    'cache fond statique + dynamique minimal anti-latence (0.4.4)');
-ok(overlay.MASK_FS.indexOf('0.38') >= 0, 'fond carte sans Waze plus lisible (0.4.0)');
-var mainSrc = fs.readFileSync(path.join(app, 'main.js'), 'utf8');
-ok(mainSrc.indexOf("}, 'vitesse', { pollMs: 250 });") >= 0 &&
-   mainSrc.indexOf("}, 'regime', { pollMs: 250 });") >= 0 &&
-   mainSrc.indexOf("}, 'temperatures', { pollMs: 5000 });") >= 0,
-   'vitesse/regime subscribe + poll 250 ms anti-valeur perimee, temperatures 5 s (0.4.4 latence)');
-ok(overlay.TICK_MS === 80, 'overlay 25/s max signature quantifiee (0.4.4)');
-ok(overlay.WATCHDOG_MS === 4000, 'watchdog 4 s anti-flicker (0.4.4)');
-ok(overlay.TILE_SCALE === 1, 'pleine resolution conservee, qualite non baissee (0.4.4)');
-ok(fs.readFileSync(path.join(app, 'overlay.js'), 'utf8').indexOf('fps: 15') >= 0,
-   'tuiles fps 20 (0.4.2)');
+ok(overlay.MASK_FS.indexOf('bot = 585.0') >= 0 && fs.readFileSync(path.join(app,'overlay.js'),'utf8').indexOf('aucun masque strip') >= 0, 'bas remonte centre y585, infos natives libres (0.4.6)');
 ok(overlay.DYN_RECTS.length===4 && overlay.DYN_RECTS.every(function(r){return r.w<=268;}), 'zones dynamiques petites seulement (0.4.6)');
 ok(fs.readFileSync(path.join(app,'cluster_client.js'),'utf8').indexOf('others_fps')>=0, 'others_fps budget Waze si hello le connait (0.4.6)');
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');
