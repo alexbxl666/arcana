@@ -120,7 +120,7 @@ var STRIP_MASK_FS = [
 var TILES = [
     { x: 0,    y: 40,  w: 608, h: 600 },
     { x: 1312, y: 40,  w: 608, h: 600 },
-    { x: 608,  y: 40,  w: 704, h: 160 },
+    { x: 608,  y: 40,  w: 704, h: 220 }, /* 0.5.9 trou tuile feu/distance : feu y88-224 + distance y250 dans la tuile (avant trou centre y200-440) */
     { x: 608,  y: 440, w: 704, h: 200 } /* 0.5.1 etendue haut : titre musique y452 dans une tuile (trou centre 200-536 = titre cache 0.5.0) */
 ];
 var TILE_SCALE = 1;
@@ -142,7 +142,7 @@ var CUTOUT_RECTS = [
 var DYN_RECTS = [{x:140,y:60,w:250,h:570},{x:340,y:240,w:268,h:160},{x:1530,y:60,w:250,h:570},{x:1312,y:240,w:268,h:160}];
 function copyRect(dst, src, W, r){ for(var y=0;y<r.h;y++){ var i=((r.y+y)*W+r.x)*4; dst.set(src.subarray(i,i+r.w*4), i); } }
 var VOL_RECTS = [{x:430,y:396,w:140,h:52},{x:620,y:70,w:700,h:190},{x:840,y:496,w:240,h:84},{x:200,y:80,w:220,h:540}]; /* 0.5.3 volatile; 0.5.8 + fleche SET echelle */
-var TICK_MS = 33; // 0.5.1 fx uniforms tick 33 ms : fade regime lisse, ~centaines d'octets/maj
+var TICK_MS = 16; // 0.5.9 interpolation regime tick 16 ms (Perplexity audite) : fade exponentiel 55 ms inchange, uniforms dedupes
 var WATCHDOG_MS = 4000;     // pas de tick frais depuis 2 s -> cache
 
 function loadCanvas() {
@@ -173,6 +173,22 @@ function extractRect(buf, w, r) {
     for (var y = 0; y < r.h; y++) {
         var src = ((r.y + y) * w + r.x) * 4;
         buf.copy(out, y * r.w * 4, src, src + r.w * 4);
+    }
+    return out;
+}
+/* 0.5.9 fond/frames par tranches cote allocations : un seul buffer
+ * pour tous les rects d'une tuile, au lieu d'un extractRect par rect
+ * + Buffer.concat (GC/RSS). Memes octets, meme ordre. */
+function packRects(buf, w, rects) {
+    var total = 0, i, y;
+    for (i = 0; i < rects.length; i++) total += rects[i].w * rects[i].h * 4;
+    var out = Buffer.alloc(total), off = 0;
+    for (i = 0; i < rects.length; i++) {
+        var r = rects[i];
+        for (y = 0; y < r.h; y++) {
+            var src = ((r.y + y) * w + r.x) * 4;
+            buf.copy(out, off, src, src + r.w * 4); off += r.w * 4;
+        }
     }
     return out;
 }
@@ -363,7 +379,7 @@ function startOverlay(opts) {
             var useFx = fxStage > 0 && preset.kind === 'id8' &&
                 typeof client.uniform === 'function' && speedInt !== null && rpmBand !== null;
             if (useFx) {
-                fx.uniforms(dispSpeed, Math.round(dispRpm / 20) * 20, fxStage).forEach(function (u) {
+                fx.uniforms(dispSpeed, Math.round(dispRpm / 10) * 10, fxStage) /* 0.5.9 quantif 10 tr/min, tick 16 */.forEach(function (u) {
                     var key = u[0] + u[1], val = u[2].join(' ');
                     if (fxLast[key] === val) return;
                     if (client.uniform(7 + u[0], u[1], u[2], u[3])) {
@@ -472,11 +488,10 @@ function startOverlay(opts) {
                             .forEach(function (r) { vrects.push({ x: x0 - vt.x + r.x, y: y0 - vt.y + r.y, w: r.w, h: r.h }); });
                     });
                     if (!vrects.length) continue;
-                    var vparts = vrects.map(function (r) {
-                        return extractRect(buf, zone.w, { x: vt.x + r.x, y: vt.y + r.y, w: r.w, h: r.h });
-                    });
                     anyRect = true;
-                    if (!client.pixels(vrects, Buffer.concat(vparts), i + 2)) sent = false;
+                    if (!client.pixels(vrects, packRects(buf, zone.w, vrects.map(function (r) {
+                        return { x: vt.x + r.x, y: vt.y + r.y, w: r.w, h: r.h };
+                    })), i + 2)) sent = false;
                     continue;
                 }
                 if (staticHit && lastSent && i >= 2 && !volOnly) continue;
@@ -493,12 +508,10 @@ function startOverlay(opts) {
                     });
                 } else rects = tileDiffRects(lastSent, buf, zone.w, tile);
                 if (!rects.length) continue;
-                var parts = rects.map(function (r) {
-                    return extractRect(buf, zone.w,
-                        { x: tile.x + r.x, y: tile.y + r.y, w: r.w, h: r.h });
-                });
                 anyRect = true;
-                if (!client.pixels(rects, Buffer.concat(parts), i + 2)) sent = false;
+                if (!client.pixels(rects, packRects(buf, zone.w, rects.map(function (r) {
+                    return { x: tile.x + r.x, y: tile.y + r.y, w: r.w, h: r.h };
+                })), i + 2)) sent = false;
             }
             if (!sent) {
                 /* transitoire : garder la derniere frame affichee,
@@ -595,4 +608,4 @@ module.exports = { startOverlay: startOverlay, diffRect: diffRect, TILES: TILES,
                    TILE_SCALE: TILE_SCALE, MASK_FS: MASK_FS, STRIP_MASK_FS: STRIP_MASK_FS,
                    tileDiffRects: tileDiffRects, DYN_RECTS: DYN_RECTS, VOL_RECTS: VOL_RECTS, CUTOUT_RECTS: CUTOUT_RECTS,
                    downsample2: downsample2,
-                   extractRect: extractRect, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS };
+                   extractRect: extractRect, packRects: packRects, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS };

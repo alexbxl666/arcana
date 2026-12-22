@@ -69,7 +69,7 @@ assert.ok(fc.layers.slice(1, 5).every(function (t) {
 assert.strictEqual(fc.layer.klass, 'content');
 assert.ok(fc.frames >= 1 && fc.vis.indexOf(true) >= 0, 'frame envoyee, layer affiche');
 assert.ok(fc.uniforms >= 1 && ov.status().fxStage === 2 && ov.status().fxSent >= 1, 'fx uniforms envoyes, diagnostic fx2');
-assert.ok(fc.hosted && fc.hosted[1] === 'f40_widgets/road', 'carte hebergee layout road');
+assert.ok(fc.hosted && fc.hosted[1] === 'f40_widgets/road_center', 'carte hebergee layout road_center centre (0.5.9)');
 assert.deepStrictEqual(fc.hosted[0], { x: 288, y: 86, w: 1344, h: 530 },
     'Waze descend jusqu a la ligne bleue basse y616 gauche/droite (0.5.8)');
 assert.ok(Array.isArray(fc.cutouts) && fc.cutouts.length === 5 &&

@@ -47,13 +47,16 @@ var RPM_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5]; /* = SPEED_Y */
  * 0.5.7 (Alex) : Waze descend jusqu'a la ligne bleue basse
  * y616 a gauche et a droite aussi, sans s'arreter au plateau de
  * la montee centrale y592 et sans bouger la hauteur du compteur.
- * Host 1344x530 a (288,86), layout assorti 1:1, safe area
- * inchangee (fleche non deplacee) ; le centre sous la montee est
+ * Host 1344x530 a (288,86), layout assorti 1:1. 0.5.9 bonhomme
+ * Waze a droite (Alex) : safe area etroite 8x380 centree x668
+ * (astuce Maps on cluster MAP_ALONE, force la fleche au milieu
+ * ecran x960) + nouveau nom road_center pour ne pas reutiliser
+ * l'ancien layout de session ; le centre sous la montee est
  * rouvert sur le natif par les cutouts overlay.js. Panneaux
  * lateraux semi-transparents en degrade vers le centre par-dessus
  * la carte, digitaux lisibles sur voile fume local. */
 var MAP_RECT = { x: 288, y: 86, w: 1344, h: 530 };
-var MAP_LAYOUT = 'f40_widgets/road';
+var MAP_LAYOUT = 'f40_widgets/road_center';
 
 /* Ancres des etiquettes d'echelle v10 : vitesse alignee a droite,
  * regime aligne a gauche, centre vertical sur le trait de graduation. */

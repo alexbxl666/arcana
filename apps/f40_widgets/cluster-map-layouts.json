@@ -2,13 +2,13 @@
  "version": 1,
  "layouts": [
   {
-   "name": "road",
+   "name": "road_center",
    "w": 1344,
    "h": 530,
    "safe": {
-    "w": 640,
+    "w": 8,
     "h": 380,
-    "x": 352,
+    "x": 668,
     "y": 60
    }
   }

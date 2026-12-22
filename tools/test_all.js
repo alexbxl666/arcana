@@ -248,7 +248,7 @@ cc._event({ ev: 'error', op: 'frame', ref: 1, reason: 'no such layer' });
 ok(/pixel memory/.test(cc.lastError), 'no such layer secondaire necrase pas la cause');
 eq(cc.status().layersFailed, 1, 'tuile refusee marquee');
 var tileBytes = overlay.TILES.reduce(function (a, t) { return a + t.w * t.h * 8; }, 0);
-ok(tileBytes > 5 * 1024 * 1024 && tileBytes < 7.75 * 1024 * 1024,
+ok(tileBytes > 5 * 1024 * 1024 && tileBytes < 7.95 * 1024 * 1024,
    'tuiles ciblees pleine resolution memoire pixel ~6,6 Mo (' +
    Math.round(tileBytes / 104857.6) / 10 + ' Mo, plafond partage 16 Mo)');
 ok(overlay.TILES.length >= 4, 'tuiles ciblees instruments/digitaux/barres');
@@ -467,8 +467,8 @@ stRealMode.feed('mode', { actualValueModeDrivingExperience: 2 }, 1000);
 eq(stRealMode.model(2000, { driveMode: 'COMFORT' }).mode, 'SPORT',
    'mode reel voiture ecrase repli manuel (0.3.9)');
 var layouts = JSON.parse(fs.readFileSync(path.join(app, 'cluster-map-layouts.json'), 'utf8'));
-eq(layouts.layouts[0].name, 'road', 'layout carte road declare');
-eq(id8.MAP_LAYOUT, 'f40_widgets/road', 'host layout id coherent');
+eq(layouts.layouts[0].name, 'road_center', 'layout carte road_center declare (0.5.9)');
+eq(id8.MAP_LAYOUT, 'f40_widgets/road_center', 'host layout id coherent (0.5.9)');
 /* 0.2.1 : carte plein hexagone, rectangle host = geometrie du layout
  * (1:1, aucune deformation), centre sur le panel, derriere les bandes */
 eq(id8.MAP_RECT.x, 288, 'carte large derriere digitaux x288 (0.3.9)');
@@ -493,7 +493,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.5.8', 'version app.json 0.5.8');
+eq(appJson.version, '0.5.9', 'version app.json 0.5.9');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -510,7 +510,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.5.8'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.5.9'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -577,7 +577,7 @@ var fx = require(path.join(app, 'fx'));
 ok(fx.FX_STAGE === 2 && fx.layers(2).length === 7 && fx.layers(0).length === 0, 'fx 7 layers effect stage2, repli stage0');
 ok(fx.uniforms(0, 4000, 2).length <= 31 && JSON.stringify(fx.uniforms(0, 4000, 2)).length < 2000, 'fx uniforms centaines octets, pas image');
 ok(fx.digitSegments('888', 556, 272, {x:312,y:264}).every(function(a){return a.length<=10;}), 'fx segments chiffres <=10');
-ok(overlay.TICK_MS === 33, 'tick fx 33 ms fade lisse (0.5.1)');
+ok(overlay.TICK_MS === 16, 'tick fx 16 ms interpolation regime (0.5.9)');
 ok(fx.BAND_FS.indexOf('smoothstep(u_cut - 11.0, u_cut + 11.0, y)') >= 0, 'fade bande regime 22 px, pas de marche (0.5.1)');
 ok(overlay.STRIP_MASK_FS.indexOf('0.45') < 0 && overlay.MASK_FS.indexOf('riseY') >= 0, 'plus de voile grise, montee centrale restauree (0.5.3)');
 var mediaTitleOp = mediaOps.filter(function (op) { return op.k === 'text' && op.s === 'Titre'; })[0];
@@ -678,5 +678,19 @@ ok(alphaAt(baseVeil, 700, 608) > 0.65 && alphaAt(baseVeil, 1220, 608) > 0.65,
    'Waze fondu sous musique milieu gauche/droite bas (0.5.8)');
 ok(alphaAt(baseVeil, 960, 520) < 0.25, 'fondu bas progressif, pas de bloc noir sous musique (0.5.8)');
 ok(alphaAt(baseVeil, 460, 608) < 0.65, 'cotes Waze jusqua ligne bleue conserves hors centre (0.5.8)');
+
+/* 0.5.9 Waze centre + audit Perplexity */
+eq(safe.w, 8, 'safe area etroite force fleche Waze au milieu (0.5.9)');
+eq(id8.MAP_RECT.x + safe.x + safe.w / 2, 960, 'localisation Waze centree x960 ecran (0.5.9)');
+ok(overlay.TILES[2].y + overlay.TILES[2].h >= 260,
+   'tuile haute centre couvre feu + distance y250, plus de trou (0.5.9)');
+ok(overlay.TILES[3].y <= 496 && overlay.TILES[3].y + overlay.TILES[3].h >= 580 &&
+   overlay.VOL_RECTS.some(function (r) { return r.x <= 840 && r.y <= 496 && r.x + r.w >= 1080 && r.y + r.h >= 580; }),
+   'SHIFT + distance voiture dans tuile basse et zone volatile (0.5.9)');
+var packBuf = Buffer.alloc(1920 * 720 * 4);
+packBuf[((100 * 1920) + 700) * 4] = 77; packBuf[((500 * 1920) + 960) * 4] = 99;
+var packed = overlay.packRects(packBuf, 1920, [{x:700,y:100,w:2,h:1},{x:960,y:500,w:1,h:1}]);
+ok(packed.length === 12 && packed[0] === 77 && packed[8] === 99,
+   'packRects un seul buffer memes octets (0.5.9 RSS/GC)');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');
