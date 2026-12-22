@@ -410,7 +410,6 @@ function id8Ops(model, preset) {
 
     /* noir hors cadre hexagonal, centre transparent pour la carte hebergee */
     o.rect(0, 0, 1920, 70, '#02040a');
-    o.rect(0, 616, 1920, 104, '#02040a');
     o.poly([[0, 70], [297, 70], [178.5, 280], [0, 280]], '#02040a');
     o.poly([[0, 280], [178.5, 280], [354, 616], [0, 616]], '#02040a');
     o.poly([[1623, 70], [1920, 70], [1920, 280], [1741.5, 280]], '#02040a');
@@ -420,10 +419,10 @@ function id8Ops(model, preset) {
      * a x 576/1344 de la 0.3.0 qui rendait Waze rectangulaire. La carte
      * reste visible dans l'hexagone autour des digitaux, comme l'original,
      * mais jamais a travers les instruments ni les slots natifs lateraux. */
-    o.poly([[297, 70], [430, 70], [430, 616], [354, 616], [178.5, 280]], '#02040af2');
-    o.poly([[1623, 70], [1490, 70], [1490, 616], [1566, 616], [1741.5, 280]], '#02040af2');
-    o.poly([[430, 208], [624, 252], [624, 408], [430, 452]], '#02040af2');
-    o.poly([[1490, 208], [1296, 252], [1296, 408], [1490, 452]], '#02040af2');
+    o.poly([[297, 70], [430, 70], [430, 616], [354, 616], [178.5, 280]], '#02040a');
+    o.poly([[1623, 70], [1490, 70], [1490, 616], [1566, 616], [1741.5, 280]], '#02040a');
+    o.poly([[430, 208], [624, 252], [624, 408], [430, 452]], '#02040a');
+    o.poly([[1490, 208], [1296, 252], [1296, 408], [1490, 452]], '#02040a');
 
     /* bandes : degrade fonce au-dessus, clair/vif en dessous de la valeur */
     bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);
@@ -492,7 +491,7 @@ function id8Ops(model, preset) {
     glyphText(o, rpmK.toFixed(1).replace('.', ','), 1570.5, 286, 60, '#ffffff',
               { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
     o.text('MANUELLE', 1564.5, 377.5, 28, '#8f9db2', { align: 'right', spacing: 1 });
-    o.text(model.mode || 'COMFORT', 1459.5, 116.5, 28, '#8f9db2', { spacing: 2 });
+    o.text(model.mode || 'COMFORT', 1480, 116.5, 28, '#8f9db2', { spacing: 2 });
 
     /* jauges essence / huile exactes v10 */
     gauge(o, GAUGE_L, GAUGE_TIP_L, model.fuel);
@@ -515,34 +514,10 @@ function id8Ops(model, preset) {
                { align: 'center', font: 'bold' });
     }
 
-    /* barre basse v10 : logo M, heure, autonomie, limitation, rue, N, temperature */
+    /* 0.3.4 voie concurrents : strip native KOMBI 646-720 laissee
+     * libre (heure, autonomie, limitation, rue, rapport/N, temperature
+     * natifs, boites noires absentes). Logo M garde au-dessus de 646. */
     logoM(o);
-    var bottomGlyph = { ratio: 0.95, sw: 0.2, gap: 0.158 };
-    glyphText(o, parisHHMM(model.now || Date.now()), 20.5, 679, 27, '#e6e9ef', bottomGlyph);
-    if (model.rangeKm !== null && model.rangeKm !== undefined) {
-        pumpIcon(o, 261, 677.5, '#e6e9ef', '#02040a');
-        glyphText(o, String(Math.round(model.rangeKm)), 411.1, 679, 27, '#e6e9ef',
-                  { align: 'right', ratio: 0.95, sw: 0.2, gap: 0.158 });
-        o.text('km', 421.1, 706, 20, '#e6e9ef');
-    }
-    var limit = null;
-    (model.signs || []).forEach(function (s) {
-        if (s.kind === 'limit' && limit === null) limit = s.value;
-    });
-    if (limit !== null && limit !== undefined) limitSign(o, limit);
-    if (model.street) {
-        /* la police du kit n'a pas les accents : texte sans accent plutot
-         * qu'un glyphe de remplacement */
-        o.text(String(model.street).replace(/[éèê]/g, 'e').replace(/[àâ]/g, 'a'),
-               653.5, 686, 26, '#e6e9ef');
-    }
-    if (model.neutral) glyphText(o, 'N', 1597.5, 679, 27, '#e6e9ef', bottomGlyph);
-    if (model.tempC !== null && model.tempC !== undefined) {
-        var temp = (model.tempC > 0 ? '+' : '') + model.tempC.toFixed(1).replace('.', ',');
-        glyphText(o, temp, 1826, 679, 27, '#e6e9ef',
-                  { align: 'right', ratio: 0.95, sw: 0.2, gap: 0.158 });
-        o.text('°C', 1834, 706, 20, '#e6e9ef');
-    }
     if (model.demo) {
         o.rrect(900, 82, 120, 34, 8, '#ffb02ee8');
         o.text('DEMO', 960, 107, 24, '#111111', { align: 'center', font: 'bold' });

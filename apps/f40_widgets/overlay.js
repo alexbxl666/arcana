@@ -2,9 +2,11 @@
 /**
  * overlay.js - boucle d'affichage compteur, fail-safe.
  *
- * - Masque effect + tuiles image ciblees pleine resolution, cible
- *   'panel', classe 'overlay' SOUS les voyants, jamais 'exclusive',
- *   jamais 'contend'.
+ * - Voie concurrents (0.3.4) : backdrop effect content exclusive+contend
+ *   opaque jusqu'a y=646 + bande noire 646-662, strip native KOMBI
+ *   646-720 laissee libre (supprime les boites noires rapport/mode,
+ *   prouve Cluster Layouts/My-Cluster/Cluster-3D), tuiles image content
+ *   pleine resolution opaques au-dessus de la carte hebergee.
  * - Rien a montrer, donnee perimee, erreur de dessin, watchdog : tout
  *   est cache immediatement.
  * - Redessin seulement si la signature visible change, envoi des seuls
@@ -25,32 +27,31 @@ var ClusterClient = require('./cluster_client').ClusterClient;
  *   somme iw*ih*8 = ~6,6 Mo, sous le plafond partage 16 Mo avec marge
  *   (plein panel 11 Mo refuse en 0.2.8, bandes 8,1 Mo encore pleines
  *   en 0.3.0 avec carte/HUD/autres apps). */
+/* Backdrop opaque plein panel jusqu'a 646, bande noire 646-662 avec
+ * encoche centrale (modele concurrents) : aucun discard, la carte
+ * hebergee passe juste au-dessus de l'ancre exclusive, les tuiles
+ * instruments opaques la decouper en hexagone. Sans carte live, le
+ * backdrop couvre le natif central au lieu de le laisser voir. */
 var MASK_FS = [
     'precision mediump float;',
     'varying vec2 v_uv;',
     'void main() {',
-    '  vec2 p = vec2(v_uv.x * 1920.0, v_uv.y * 720.0);',
-    '  float xl = p.y < 280.0 ? 297.0 - (p.y - 70.0) * 0.5643',
-    '                         : 178.5 + (p.y - 280.0) * 0.5223;',
-    '  float xr = p.y < 280.0 ? 1623.0 + (p.y - 70.0) * 0.5643',
-    '                         : 1741.5 - (p.y - 280.0) * 0.5223;',
-    '  bool contour = (abs(p.y - 70.0) < 3.0 && p.x > 238.0 && p.x < 1682.0)',
-    '      || (abs(p.y - 616.0) < 3.0 && p.x > 378.0 && p.x < 1542.0)',
-    '      || (p.y >= 70.0 && p.y <= 616.0 &&',
-    '          (abs(p.x - xl) < 4.0 || abs(p.x - xr) < 4.0));',
-    '  if (contour) { gl_FragColor = vec4(0.39, 0.70, 0.96, 1.0); return; }',
-    '  bool window_ = p.y >= 118.0 && p.y <= 616.0 && p.x >= xl && p.x <= xr;',
-    '  if (window_) discard;',
+    '  vec2 p = vec2(v_uv.x * 1920.0, v_uv.y * 662.0);',
+    '  if (p.y >= 646.0 && p.x >= 1196.0 && p.x <= 1424.0 && p.y >= 658.0) discard;',
     '  gl_FragColor = vec4(0.008, 0.016, 0.039, 1.0);',
     '}'
 ].join('\n');
+/* Tuiles pleine resolution couvrant toutes les ops ID8 jusqu'a 646 :
+ * instruments, digitaux jusqu'aux pointes des wedges (464), haut
+ * centre (panneaux/feu/demo/contour), bas centre (shift/distance).
+ * Somme iw*ih*8 ~6,8 Mo, plafond partage 16 Mo. */
 var TILES = [
-    { x: 0,    y: 64,  w: 448, h: 656 },   /* instrument gauche + bas gauche */
-    { x: 1472, y: 64,  w: 448, h: 656 },   /* instrument droit + bas droit */
-    { x: 448,  y: 208, w: 176, h: 208 },   /* digital vitesse + masque natif */
-    { x: 1296, y: 208, w: 176, h: 208 },   /* digital regime + masque natif */
-    { x: 576,  y: 544, w: 768, h: 176 },   /* SHIFT/distance + barre basse */
-    { x: 768,  y: 96,  w: 512, h: 128 }    /* panneaux / feu / demo */
+    { x: 0,    y: 48,  w: 448,  h: 598 },
+    { x: 1472, y: 48,  w: 448,  h: 598 },
+    { x: 448,  y: 208, w: 176,  h: 256 },
+    { x: 1296, y: 208, w: 176,  h: 256 },
+    { x: 448,  y: 48,  w: 1024, h: 128 },
+    { x: 512,  y: 544, w: 896,  h: 102 }
 ];
 var TILE_SCALE = 1;
 var TICK_MS = 160;          // ~6/s max, seulement si la signature change
@@ -153,31 +154,34 @@ function startOverlay(opts) {
     var timer = null;
     var stopped = false;
     var layerState = '';
-    var lastSignature = null, framesSent = 0, lastTickAt = 0;
+    var lastSignature = null, framesSent = 0, lastTickAt = 0, watchdogTimer = null;
 
     client.on('ready', function (hello) {
         log.info('cluster-render pret : ' + (hello && hello.targets || 'cibles inconnues'));
         lastSent = null; lastSignature = null; // renvoi complet apres reconnexion
     });
     client.on('down', function () { shown = false; lastSent = null; lastSignature = null; });
-    client.on('serviceError', function (msg) {
+    client.on('serviceError', function (msg, ev) {
         log.warn('cluster-render : ' + msg);
-        /* Layer refuse : ne plus pretendre affiche ni heberger la carte ;
-         * le client recree la tuile refusee apres 5 s. */
         var st = client.status ? client.status() : {};
-        if (st.layersFailed) { shown = false; lastSent = null; lastSignature = null; }
+        if (st.layersFailed || (ev && ev.op === 'frame')) {
+            shown = false; lastSent = null; lastSignature = null;
+        }
+    });
+    client.on('hosting', function (ev) {
+        log.info('hosting carte : ' + ev.state + (ev.reason ? ' ' + ev.reason : ''));
     });
     client.on('layerRetry', function () { lastSent = null; lastSignature = null; });
     client.on('layer', function (ev) { layerState = String(ev.state || ev.reason || ''); });
 
-    /* Masque effect d'abord (ancre basse : la carte hebergee passe
-     * dessous, les tuiles instruments au-dessus), puis tuiles image
-     * pleine resolution. Refs : masque 1, tuiles 2..7. */
+    /* Backdrop content exclusive+contend d'abord (ancre : carte juste
+     * au-dessus), tuiles content au-dessus de la carte. Refs 1..7. */
     var layerOpts = [{ target: 'panel', kind: 'effect', x: 0, y: 0,
-                       w: 1920, h: 720, klass: 'overlay', z: 70, fs: MASK_FS }]
+                       w: 1920, h: 662, klass: 'content', z: 0,
+                       exclusive: 1, contend: 1, fs: MASK_FS }]
         .concat(TILES.map(function (t, ti) {
             return { target: 'panel', x: t.x, y: t.y, w: t.w, h: t.h,
-                     iw: t.w, ih: t.h, klass: 'overlay', z: 80 + ti,
+                     iw: t.w, ih: t.h, klass: 'content', z: 10 + ti,
                      opacity: 1, fps: 8, sampling: 'nearest' };
         }));
     if (client.setLayers) client.setLayers(layerOpts);
@@ -185,7 +189,7 @@ function startOverlay(opts) {
     client.connect();
 
     function hide(why) {
-        if (client.unhostMap) client.unhostMap();
+        if (shown && client.unhostMap) client.unhostMap();
         if (shown) {
             client.setVisible(false);
             shown = false;
@@ -212,16 +216,25 @@ function startOverlay(opts) {
             var signature = [preset.id, speedInt, rpmTenth,
                 Math.floor((model.now || t) / 60000), model.mode || '',
                 model.demo ? 1 : 0, model.neutral ? 1 : 0,
-                model.rangeKm, model.tempC, model.street || '',
-                model.fuel, model.oil,
-                JSON.stringify(model.signs || []),
+                model.rangeKm == null ? '' : Math.round(model.rangeKm),
+                model.tempC == null ? '' : Math.round(model.tempC * 10),
+                model.street || '',
+                model.fuel == null ? '' : Math.round(model.fuel * 5),
+                model.oil == null ? '' : Math.round(model.oil * 5),
+                JSON.stringify((model.signs || []).map(function (sg) {
+                    return [sg.kind, sg.value, sg.distM == null ? '' : Math.round(sg.distM)];
+                })),
                 JSON.stringify(model.light || null),
                 model.gap ? Math.round(model.gap.gapM) : '',
-                model.shift ? model.shift.level + ':' +
-                    (model.shift.flash ? Math.floor(t / 320) % 2 : 0) : ''
+                model.shift && model.shift.flash ? Math.floor(t / 320) % 2 : 0
             ].join('|');
             lastTickAt = t;
             if (signature === lastSignature && shown && lastSent) return;
+            /* Backpressure : ne pas produire de diff tant que la FIFO
+             * n'est pas videe, sinon diffs perimes empiles. La signature
+             * reste sale, prochain tick avec valeurs fraiches. */
+            var cst0 = client.status ? client.status() : {};
+            if (cst0.pendingBytes > 0) return;
             var qmodel = Object.assign({}, model, {
                 speedKmh: speedInt, rpm: rpmTenth === null ? null : rpmTenth * 100
             });
@@ -270,16 +283,20 @@ function startOverlay(opts) {
                 }, 10000);
             }
         }
-        /* watchdog : si aucune frame fraiche n'a pu partir, on cache */
-        if (shown && lastTickAt && t - lastTickAt > WATCHDOG_MS) hide('watchdog');
     }
     timer = setInterval(tick, TICK_MS);
+    watchdogTimer = setInterval(function () {
+        if (!stopped && shown && lastTickAt && now() - lastTickAt > WATCHDOG_MS) {
+            hide('watchdog tick bloque');
+        }
+    }, 1000);
     tick();
 
     return {
         stop: function () {
             stopped = true;
             if (timer) clearInterval(timer);
+            if (watchdogTimer) clearInterval(watchdogTimer);
             try { if (client.unhostMap) client.unhostMap(); client.setVisible(false); client.dropLayer(); client.close(); } catch (e) {}
             shown = false;
         },
@@ -293,6 +310,13 @@ function startOverlay(opts) {
                 targets: cs.hello && cs.hello.targets || null,
                 backend: cs.hello && cs.hello.backend || null,
                 framesSent: framesSent,
+                pendingBytes: cs.pendingBytes || 0,
+                pendingMessages: cs.pendingMessages || 0,
+                blocked: !!cs.blocked,
+                hosting: cs.hosting || null,
+                hostSent: !!cs.hostSent,
+                hostLayers: !!cs.hostLayers, hostLayout: !!cs.hostLayout,
+                budget: cs.budget || null,
                 lastFrameAgeMs: lastFrameAt && isFinite(now() - lastFrameAt) ? Math.max(0, now() - lastFrameAt) : null
             };
         },

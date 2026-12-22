@@ -36,7 +36,7 @@ FakeClient.prototype.pixels = function (rects, px, ref) { this.frames++; this.la
 FakeClient.prototype.hostMap = function (r, l) { this.hosted = [r, l]; };
 FakeClient.prototype.unhostMap = function () { this.hosted = null; };
 FakeClient.prototype.status = function () {
-    return { ready: true, connects: 1, lastError: '',
+    return { ready: true, connects: 1, lastError: '', pendingBytes: 0, pendingMessages: 0,
              hello: { targets: 'panel:1920x720', backend: 'id7' } };
 };
 
@@ -51,13 +51,15 @@ var ov = startOverlay({
 });
 assert.strictEqual(fc.layer.target, 'panel');
 assert.strictEqual(fc.layers[0].kind, 'effect', 'masque effect plein panel');
-assert.ok(fc.layers[0].fs.indexOf('discard') >= 0, 'masque fenetre carte');
+assert.ok(fc.layers[0].fs.indexOf('646.0') >= 0, 'backdrop jusqua 646 strip native');
+assert.strictEqual(fc.layers[0].exclusive, 1, 'backdrop exclusive');
+assert.strictEqual(fc.layers[0].contend, 1, 'backdrop contend');
 assert.ok(fc.layers.length >= 7, 'masque + tuiles ciblees ID8');
 assert.strictEqual(fc.layers[1].x, 0, 'tuile gauche au bord');
 assert.ok(fc.layers.slice(1).every(function (t) {
     return t.w < 1920 && t.iw === t.w && t.ih === t.h && t.sampling === 'nearest';
 }), 'tuiles ciblees pleine resolution, aucune demi-resolution');
-assert.strictEqual(fc.layer.klass, 'overlay');
+assert.strictEqual(fc.layer.klass, 'content');
 assert.ok(fc.frames >= 1 && fc.vis.indexOf(true) >= 0, 'frame envoyee, layer affiche');
 assert.ok(fc.hosted && fc.hosted[1] === 'f40_widgets/road', 'carte hebergee layout road');
 assert.deepStrictEqual(fc.hosted[0], { x: 144, y: 70, w: 1632, h: 546 },

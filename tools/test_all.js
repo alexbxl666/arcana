@@ -222,14 +222,15 @@ cc._event({ ev: 'error', op: 'frame', ref: 1, reason: 'no such layer' });
 ok(/pixel memory/.test(cc.lastError), 'no such layer secondaire necrase pas la cause');
 eq(cc.status().layersFailed, 1, 'tuile refusee marquee');
 var tileBytes = overlay.TILES.reduce(function (a, t) { return a + t.w * t.h * 8; }, 0);
-ok(tileBytes > 5 * 1024 * 1024 && tileBytes < 6.75 * 1024 * 1024,
+ok(tileBytes > 5 * 1024 * 1024 && tileBytes < 7.25 * 1024 * 1024,
    'tuiles ciblees pleine resolution memoire pixel ~6,6 Mo (' +
    Math.round(tileBytes / 104857.6) / 10 + ' Mo, plafond partage 16 Mo)');
 ok(overlay.TILES.length >= 6, 'tuiles ciblees instruments/digitaux/barres');
 ok(overlay.TILE_SCALE === 1, 'aucune demi-resolution (qualite 0.3.3 effondree)');
-ok(overlay.MASK_FS.indexOf('discard') >= 0 &&
-   overlay.MASK_FS.indexOf('118.0') >= 0,
-   'masque effect fenetre carte + bande haute native, zero memoire pixel');
+ok(overlay.MASK_FS.indexOf('646.0') >= 0 && overlay.MASK_FS.indexOf('662.0') >= 0,
+   'backdrop opaque jusqua 646 + bande 646-662, strip native libre (0.3.4)');
+ok(overlay.TILES.every(function (t) { return t.y + t.h <= 646; }),
+   'aucune tuile sur la strip native 646-720 (0.3.4)');
 var diffA = Buffer.alloc(1920 * 720 * 4), diffB = Buffer.from(diffA);
 diffB[((300 * 1920) + 1500) * 4] = 255;
 var blockRects = overlay.tileDiffRects(diffA, diffB, 1920, overlay.TILES[1]);
@@ -239,7 +240,8 @@ ok(blockRects[0].w <= 32 && blockRects[0].h <= 16,
 var ds = overlay.downsample2(Buffer.from([0,0,0,255, 40,40,40,255, 80,80,80,255, 120,120,120,255]), 2, 2);
 eq(ds[0], 60, 'downsample2 moyenne 2x2');
 cc.layers[0].failed = false;
-eq(cc.status().lastError, '', 'erreur layer resolue absente du diagnostic (0.3.1)');
+ok(/pixel memory/.test(cc.status().lastError),
+   'erreur service conservee au diagnostic, jamais masquee (0.3.4)');
 /* 0.3.3 : PROTOCOL.md layer image, sampling = nearest|bilinear only.
  * 'linear' refuse en voiture (tuiles 0/4) : normalise en bilinear,
  * valeur inconnue en nearest, jamais envoye tel quel. */
@@ -250,13 +252,13 @@ ccS._send = function (buf) {
 };
 ccS.setLayers([
     { target: 'panel', x: 0, y: 0, w: 480, h: 720, iw: 240, ih: 360,
-      klass: 'overlay', z: 80, opacity: 1, fps: 8, sampling: 'linear' },
+      klass: 'content', z: 10, opacity: 1, fps: 8, sampling: 'linear' },
     { target: 'panel', x: 480, y: 0, w: 480, h: 720, iw: 240, ih: 360,
-      klass: 'overlay', z: 81, opacity: 1, fps: 8, sampling: 'bilinear' },
+      klass: 'content', z: 11, opacity: 1, fps: 8, sampling: 'bilinear' },
     { target: 'panel', x: 960, y: 0, w: 480, h: 720, iw: 240, ih: 360,
-      klass: 'overlay', z: 82, opacity: 1, fps: 8, sampling: 'trilinear' },
+      klass: 'content', z: 12, opacity: 1, fps: 8, sampling: 'trilinear' },
     { target: 'panel', x: 1440, y: 0, w: 480, h: 720, iw: 240, ih: 360,
-      klass: 'overlay', z: 83, opacity: 1, fps: 8 }
+      klass: 'content', z: 13, opacity: 1, fps: 8 }
 ]);
 ccS.layers.forEach(function (l) { ccS._makeLayer(l); });
 eq(sentLayers.map(function (m) { return m.sampling; }).join(','),
@@ -264,12 +266,12 @@ eq(sentLayers.map(function (m) { return m.sampling; }).join(','),
    'sampling normalise nearest|bilinear (0.3.3)');
 ok(sentLayers.every(function (m) {
     return m.op === 'layer' && m.target === 'panel' && m.kind === 'image' &&
-        m['class'] === 'overlay' && m.z >= -1000 && m.z <= 1000 &&
+        m['class'] === 'content' && m.z >= -1000 && m.z <= 1000 &&
         m.x >= 0 && m.y >= 0 && m.x + m.w <= 1920 && m.y + m.h <= 720 &&
         m.iw === 240 && m.ih === 360 && m.visible === 0 &&
         m.opacity >= 0 && m.opacity <= 1 && m.fps === 8 &&
-        m.exclusive === 0 && m.contend === 0 && m.guide_hold === 0 &&
-        m.yield === 1;
+        m.exclusive === 0 && m.contend === 0 &&
+        m.guide_hold === undefined && m.yield === undefined;
 }), 'autres champs layer valides PROTOCOL.md (0.3.3)');
 ok(fs.readFileSync(path.join(app, 'overlay.js'), 'utf8')
     .indexOf("sampling: 'nearest'") >= 0,
@@ -280,22 +282,33 @@ ccE._send = function (buf) {
     sentEffect.push(JSON.parse(buf.slice(5).toString('utf8'))); return true;
 };
 ccE.setLayers([{ target: 'panel', kind: 'effect', x: 0, y: 0, w: 1920, h: 720,
-                 klass: 'overlay', z: 70, fs: overlay.MASK_FS }]);
+                 klass: 'content', z: 0, exclusive: 1, contend: 1, fs: overlay.MASK_FS }]);
 ccE._makeLayer(ccE.layers[0]);
 ok(sentEffect[0].kind === 'effect' && sentEffect[0].fs === overlay.MASK_FS &&
-   sentEffect[0].iw === undefined && sentEffect[0].sampling === undefined,
-   'layer effect masque sans champs image');
+   sentEffect[0].iw === undefined && sentEffect[0].sampling === undefined &&
+   sentEffect[0]['class'] === 'content' && sentEffect[0].exclusive === 1 &&
+   sentEffect[0].contend === 1,
+   'backdrop effect content exclusive+contend (voie Cluster-3D 0.3.4)');
 /* 0.3.0 : socket bloque, chaque tuile garde sa frame (photo 0.2.9 :
  * tuile droite perdue, Waze sur le compte-tours) */
 var cc2 = new client.ClusterClient('f40_widgets');
 cc2.setLayers([0,1,2,3,4].map(function (i) {
     return { target: 'panel', x: i * 100, y: 0, w: 100, h: 100 }; }));
-cc2.ready = true; cc2.blocked = true;
+cc2.ready = true;
+var written = [];
+cc2.sock = { write: function (b) { written.push(b); return written.length > 1; },
+             once: function (ev, fn) { this._drain = fn; } };
 for (var ti = 1; ti <= 5; ti++) {
     ok(cc2.pixels([{ x: 0, y: 0, w: 1, h: 1 }], Buffer.alloc(4), ti),
-       'tuile ' + ti + ' mise en attente');
+       'tuile ' + ti + ' en file FIFO');
+    ok(cc2.pixels([{ x: 0, y: 0, w: 1, h: 1 }], Buffer.alloc(4), ti),
+       'diff tuile ' + ti + ' en file FIFO sans ecraser');
 }
-eq(cc2.pendingOrder.length, 5, '5 tuiles en attente, aucune ecrasee');
+eq(cc2.outQueue.length, 9, 'FIFO : 1 ecrite bloquee + 9 en attente, aucun diff ecrase');
+ok(cc2.pendingBytes > 0 && cc2.status().pendingMessages === 9,
+   'diagnostic file pendingBytes/messages');
+cc2.sock._drain();
+eq(cc2.outQueue.length, 0, 'drain vide la FIFO entierement');
 eq(id8.parisHHMM(Date.UTC(2026, 11, 22, 14, 13)), '15:13',
    'heure Paris hiver UTC+1 (photo 0.2.9)');
 eq(id8.parisHHMM(Date.UTC(2026, 6, 22, 13, 13)), '15:13',
@@ -443,7 +456,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.3.3', 'version app.json 0.3.3');
+eq(appJson.version, '0.3.4', 'version app.json 0.3.4');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 ok(!appJson.signals['de.bmw.infotainment.drivingexcitement.FES'],
@@ -459,7 +472,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.3'") >= 0,
-   'version main.js 0.3.3');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.4'") >= 0,
+   'version main.js 0.3.4');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

@@ -162,6 +162,13 @@ function diagOps(d) {
         'reconnexions : ' + (ov.connects || 0) +
             ' · frames ' + (ov.framesSent || 0) + ' · derniere ' + ageText(ov.lastFrameAgeMs),
         'erreur : ' + clip(ov.lastError || 'aucune', 60),
+        'file : ' + (ov.pendingMessages || 0) + ' msg · ' +
+            Math.round((ov.pendingBytes || 0) / 1024) + ' Ko' +
+            (ov.blocked ? ' · BLOQUEE' : ''),
+        'host : ' + (ov.hostSent ? 'envoye' : 'non envoye') +
+            ' · ' + (ov.hosting ? ov.hosting.state +
+                (ov.hosting.reason ? ' ' + ov.hosting.reason : '') : 'hosting ?') +
+            ' · layout ' + (ov.hostLayout ? 'oui' : 'non'),
         'Waze on cluster : ' + clip(d.waze || 'inconnu', 60),
         'reglages : ' + clip(d.settingsLine || '', 60),
         '',

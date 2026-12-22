@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.3.3';
+var VERSION = '0.3.4';
 
 mgu.run({
     async start(ctx) {
@@ -237,8 +237,10 @@ mgu.run({
             } catch (e) { return 'status.json absent (Maps on cluster pas en cours ?)'; }
         }
 
-        var lastPersistCheck = 0;
+        var lastPersistCheck = 0, loopCount = 0;
         ctx.loop('MAIN', 6, function () {
+            loopCount++;
+            if (view.mode === 'diag' && loopCount % 3) return;
             var now = Date.now();
             if (now - lastPersistCheck > 5000) {
                 lastPersistCheck = now;
