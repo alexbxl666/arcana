@@ -15,6 +15,10 @@ iDrive 7, HUD d'origine**. Version actuelle : **0.6.1**.
 
 ## À quoi ça ressemble
 
+Exemple de rendu avec Waze en grand au centre (simulation, pas une photo) :
+
+![ID8 Road — exemple avec Waze](previews/id8-road-waze-exemple.svg)
+
 Rendus de la maquette ID8 Road v14 (ville et autoroute) :
 
 ![ID8 Road — rendu ville](previews/perplexity-v14-ville.svg)
