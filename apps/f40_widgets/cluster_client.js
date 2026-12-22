@@ -87,12 +87,21 @@ ClusterClient.prototype._open = function () {
     sock.on('connect', function () {
         self.connects++;
         self._send(jsonMessage({ op: 'hello', app: self.app, proto: 1 }));
+        /* Pas de hello sous 3 s = connexion morte : on coupe pour
+         * relancer le backoff au lieu d'attendre pour toujours. */
+        self.helloTimer = setTimeout(function () {
+            if (!self.ready && self.sock === sock) {
+                self.lastError = 'pas de hello cluster-render sous 3 s';
+                try { sock.destroy(); } catch (e) {}
+            }
+        }, 3000);
     });
     sock.on('data', function (chunk) {
         try { self._data(chunk); } catch (e) { self._fail(e); }
     });
     sock.on('error', function (e) { self.lastError = String(e && e.message || e); });
     sock.on('close', function () {
+        if (self.helloTimer) { clearTimeout(self.helloTimer); self.helloTimer = null; }
         if (self.sock === sock) self.sock = null;
         var wasReady = self.ready;
         self.ready = false;
@@ -139,25 +148,30 @@ ClusterClient.prototype._data = function (chunk) {
     }
 };
 ClusterClient.prototype._event = function (ev) {
-    if (!ev || !ev.op) return;
-    if (ev.op === 'hello') {
+    /* Service -> client : le champ est `ev`, pas `op` (PROTOCOL.md,
+     * "Every JSON message has ev"). Lire ev.op laissait ready=false
+     * pour toujours : socket connecte, hello recu mais ignore, layer
+     * jamais cree (constate en voiture sur 0.2.7, diagnostic PAS PRET). */
+    if (!ev || !ev.ev) return;
+    if (ev.ev === 'hello') {
         this.hello = ev;
         this.hostLayers = ev.host_layers === 1;
         this.hostLayout = ev.host_layout === 1;
+        if (this.helloTimer) { clearTimeout(this.helloTimer); this.helloTimer = null; }
         this.ready = true;
         if (this.hostReq && this.hostLayers) this._sendHost();
         this.backoffIdx = 0;
         if (this.layer) this._makeLayer();   // recreer le layer apres reconnexion
         this.emit('ready', ev);
-    } else if (ev.op === 'error') {
+    } else if (ev.ev === 'error') {
         this.lastError = String(ev.reason || ev.text || 'erreur cluster-render');
         this.emit('serviceError', this.lastError);
-    } else if (ev.op === 'quarantine') {
+    } else if (ev.ev === 'quarantine') {
         this.lastError = 'quarantaine cluster-render : ' + String(ev.reason || '');
         this.emit('serviceError', this.lastError);
-    } else if (ev.op === 'layer') {
+    } else if (ev.ev === 'layer') {
         this.emit('layer', ev);
-    } else if (ev.op === 'target') {
+    } else if (ev.ev === 'target') {
         this.emit('target', ev);
     }
 };

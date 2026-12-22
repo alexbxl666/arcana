@@ -15,9 +15,9 @@ Lecture seule, aucun VIN, aucune télémétrie, aucun réseau, aucun codage
 de calculateur. Voir `COMPATIBILITY.md` pour l'audit complet et
 `docs/SIGNAUX.md` pour le détail des signaux.
 
-## État : version 0.2.7 ID8 Road, galerie écran central corrigée, à tester garé
+## État : version 0.2.8 ID8 Road, hello cluster-render corrigé, à tester garé
 
-0.2.7 : correctif galerie noire constatée en voiture sur 0.2.6
+0.2.8 : correctif hello cluster-render (champ ev, pas op) constaté en voiture sur 0.2.7 ; 0.2.7 : galerie noire 0.2.6
 installée — `draw.replayKit` appelait `cv.convex()`, présent sur le
 Canvas compteur mais absent du Recorder écran central du kit
 (seulement `quad()` 4 points) : crash à chaque frame de galerie,
