@@ -385,7 +385,7 @@ ClusterClient.prototype.status = function () {
         layerVisible: this.layers.some(function (l) { return l.visible && !l.failed; }),
         layersTotal: this.layers.length,
         layersFailed: failed,
-        pendingBytes: this.pendingBytes,
+        pendingBytes: this.pendingBytes + (this.sock && this.sock.writableLength || 0),
         pendingMessages: this.outQueue.length,
         blocked: this.blocked,
         lastFlushAt: this.lastFlushAt,

@@ -61,10 +61,12 @@ async function watch(iface, instance, handlers, log, opts) {
         res.shutdown = () => Promise.resolve().then(() => p.shutdown && p.shutdown()).catch(() => {});
         const fields = Object.keys(handlers || {});
         const inFlight = {};
+        const lastPush = {};
         const fetchAll = () => fields.forEach((f) => {
             if (cfg.fields && cfg.fields[f] && cfg.fields[f].getter && !inFlight[f]) {
                 inFlight[f] = true;
-                p.getValue(f, 1000).then((v) => handlers[f](v)).catch(() => {})
+                const started = Date.now();
+                p.getValue(f, 1000).then((v) => { if (!lastPush[f] || lastPush[f] < started) handlers[f](v); }).catch(() => {})
                     .then(() => { inFlight[f] = false; });
             }
         });
@@ -73,7 +75,7 @@ async function watch(iface, instance, handlers, log, opts) {
         });
         for (const f of fields) {
             try {
-                await nativeTick(() => p.subscribe({ name: f, onReceive: (v) => { try { handlers[f](v); } catch (e) { if (log) log.warn(iface + '.' + f + ': ' + e); } } }));
+                await nativeTick(() => p.subscribe({ name: f, onReceive: (v) => { lastPush[f] = Date.now(); try { handlers[f](v); } catch (e) { if (log) log.warn(iface + '.' + f + ': ' + e); } } }));
             } catch (e) {
                 if (log) log.warn('subscribe ' + iface + '.' + f + ': ' + e);
             }

@@ -571,13 +571,18 @@ function id8Ops(model, preset) {
                     mW + veil[vi][0] * 2, mH + veil[vi][0] * 0.9,
                     24 + veil[vi][0], '#02040a' + veil[vi][1]);
         }
-        o.line(960 - 34, mY + 7, 960 + 34, mY + 7, 3, '#4aa6ee');
-        o.circle(mX + 34, mY + mH / 2 + 5, 6, '#8fd0ff');
-        o.line(mX + 40, mY + mH / 2 + 5, mX + 40, mY + mH / 2 - 14, 4, '#8fd0ff');
-        o.line(mX + 40, mY + mH / 2 - 14, mX + 52, mY + mH / 2 - 9, 4, '#8fd0ff');
-        o.text(mTitle, 972, mArtist ? mY + 36 : mY + 37, 28, '#ffffff',
+        /* premium epure 0.4.3 : aucune icone melodie, titre centre,
+         * chanteur en petites capitales espacees entre deux filets. */
+        o.text(mTitle, 960, mArtist ? mY + 34 : mY + 37, 28, '#ffffff',
                { align: 'center', font: 'bold' });
-        if (mArtist) o.text(mArtist, 972, mY + 63, 21, '#c3d2e6', { align: 'center' });
+        if (mArtist) {
+            var mUp = mArtist.toUpperCase();
+            var mHalf = Math.min(150, 30 + mUp.length * 7);
+            o.line(960 - mHalf - 54, mY + 56, 960 - mHalf - 14, mY + 56, 1.5, '#4aa6ee99');
+            o.line(960 + mHalf + 14, mY + 56, 960 + mHalf + 54, mY + 56, 1.5, '#4aa6ee99');
+            o.text(mUp, 960, mY + 63, 19, '#c3d2e6',
+                   { align: 'center', spacing: 3 });
+        }
     }
     if (model.light) draw.trafficLight(o, model.light, 1248, 156, 120, preset);
     if (model.shift && model.shift.flash) {

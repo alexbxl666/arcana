@@ -86,7 +86,7 @@ var STRIP_MASK_FS = [
     '  float band = step(p.y, 666.0);',
     '  float sign = step(505.0, p.x) * step(p.x, 645.0) * step(p.y, 690.0);',
     '  float right = step(1780.0, p.x) * step(p.y, 690.0);',
-    '  float centre = step(700.0, p.x) * step(p.x, 1180.0);',
+    '  float centre = step(820.0, p.x) * step(p.x, 1120.0) * step(p.y, 674.0);',
     '  if (max(band, max(sign, max(right, centre))) < 0.5) discard;',
     '  gl_FragColor = vec4(vec3(0.004, 0.006, 0.012), 1.0);',
     '}'
@@ -103,8 +103,8 @@ var TILES = [
     { x: 608,  y: 536, w: 704, h: 104 }
 ];
 var TILE_SCALE = 1;
-var TICK_MS = 50;           // 0.4.1 : 20/s max, seulement si la signature change
-var WATCHDOG_MS = 2000;     // pas de tick frais depuis 2 s -> cache
+var TICK_MS = 40;           // 0.4.1 : 20/s max, seulement si la signature change
+var WATCHDOG_MS = 4000;     // pas de tick frais depuis 2 s -> cache
 
 function loadCanvas() {
     try { return require('./kit/canvas').Canvas; } catch (e) { return null; }
@@ -214,9 +214,12 @@ function startOverlay(opts) {
     client.on('serviceError', function (msg, ev) {
         log.warn('cluster-render : ' + msg);
         var st = client.status ? client.status() : {};
-        if (st.layersFailed || (ev && ev.op === 'frame')) {
+        /* 0.4.3 anti-flicker : erreur frame transitoire = renvoi
+         * complet au prochain tick, compteur garde affiche ; seul un
+         * layer refuse cache (fail-safe). */
+        if (st.layersFailed) {
             shown = false; lastSent = null; lastSignature = null;
-        }
+        } else { lastSent = null; lastSignature = null; }
     });
     client.on('hosting', function (ev) {
         log.info('hosting carte : ' + ev.state + (ev.reason ? ' ' + ev.reason : ''));
@@ -269,7 +272,7 @@ function startOverlay(opts) {
              * durable) ; grand saut = snap immediat. */
             var dtMs = dispAt ? Math.min(250, Math.max(1, t - dispAt)) : 50;
             dispAt = t;
-            var alpha = 1 - Math.exp(-dtMs / 35);
+            var alpha = 1 - Math.exp(-dtMs / 20);
             function smooth(cur, target, snap) {
                 if (target === null || target === undefined) return null;
                 if (cur === null || Math.abs(target - cur) > snap) return target;
@@ -277,9 +280,9 @@ function startOverlay(opts) {
                 return Math.abs(target - v) < snap * 0.004 ? target : v;
             }
             dispSpeed = smooth(dispSpeed, model.speedKmh, 25);
-            dispRpm = smooth(dispRpm, model.rpm, 1500);
+            dispRpm = smooth(dispRpm, model.rpm, 800);
             var speedInt = dispSpeed === null ? null : Math.round(dispSpeed);
-            var rpmBand = dispRpm === null ? null : Math.round(dispRpm / 25);
+            var rpmBand = dispRpm === null ? null : Math.round(dispRpm / 50);
             var rpmTenth = rpmBand;
             var signature = [preset.id, speedInt, rpmTenth,
                 Math.floor((model.now || t) / 60000), model.mode || '',
@@ -306,9 +309,9 @@ function startOverlay(opts) {
              * n'est pas videe, sinon diffs perimes empiles. La signature
              * reste sale, prochain tick avec valeurs fraiches. */
             var cst0 = client.status ? client.status() : {};
-            if (cst0.pendingBytes > 96 * 1024) return; // anti-latence: jamais de frames perimees empilees
+            if (cst0.pendingBytes > 32 * 1024) return; // anti-latence: jamais de frames perimees empilees
             var qmodel = Object.assign({}, model, {
-                speedKmh: speedInt, rpm: rpmBand === null ? null : rpmBand * 25
+                speedKmh: speedInt, rpm: rpmBand === null ? null : rpmBand * 50
             });
             var list = draw.overlayOps(qmodel, preset);
             if (!list) { hide('rien a montrer'); return; }
@@ -328,8 +331,9 @@ function startOverlay(opts) {
                 if (!client.pixels(rects, Buffer.concat(parts), i + 2)) sent = false;
             }
             if (!sent) {
-                lastSent = null; lastSignature = null;
-                hide('cluster-render pas pret'); return;
+                /* transitoire : garder la derniere frame affichee,
+                 * renvoi complet au prochain tick (pas de flicker) */
+                lastSent = null; lastSignature = null; return;
             }
             lastSent = Buffer.from(buf);
             lastSignature = signature;
@@ -344,15 +348,17 @@ function startOverlay(opts) {
             errors = 0;
         } catch (e) {
             errors++;
-            hide('erreur de dessin');
+            /* garder la derniere frame si erreur isolee ; cacher
+             * seulement si les erreurs persistent (valeur perimee) */
+            if (errors >= 25) hide('erreurs de dessin persistantes');
             if (errors <= 3) log.warn('overlay : ' + (e && e.stack || e));
-            /* anti boucle de crash : apres 5 erreurs, on attend 10 s */
-            if (errors >= 5 && timer) {
+            /* anti boucle de crash : apres 25 erreurs, pause courte 1 s (pas 10 s de flicker) */
+            if (errors >= 25 && timer) {
                 clearInterval(timer);
                 timer = setTimeout(function () {
                     errors = 0;
                     if (!stopped) timer = setInterval(tick, TICK_MS);
-                }, 10000);
+                }, 1000);
             }
         }
     }
