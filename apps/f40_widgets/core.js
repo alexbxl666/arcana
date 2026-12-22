@@ -466,6 +466,13 @@ function createState(opts) {
     };
     function note(key, value) {
         s.counts[key] = (s.counts[key] || 0) + 1;
+        /* 0.5.2 : ne jamais JSON.stringify les metadonnees media
+         * completes (pochette possible) a chaque poll, ca bloquait
+         * le thread ~toutes les 2 s. Brut media non journalise. */
+        if (key === 'mediaHmi' || key === 'mediaCarplay') {
+            s.raw[key] = 'media recu (brut non journalise)';
+            return;
+        }
         try {
             var t = JSON.stringify(value);
             s.raw[key] = t && t.length > 420 ? t.slice(0, 420) + '...' : t;

@@ -408,6 +408,61 @@ function parisHHMM(ms) {
     return ('0' + local.getUTCHours()).slice(-2) + ':' +
            ('0' + local.getUTCMinutes()).slice(-2);
 }
+/* 0.5.2 accents musique : l'atlas de police du kit n'a aucun glyphe
+ * accentue (113 glyphes, fallback '?' : Yame affiche YAM? en voiture).
+ * On dessine la lettre de base + l'accent en trait par-dessus, position
+ * estimee par largeurs proportionnelles approchees. */
+var ACCENTS = {
+    '\u00e0':'a`','\u00e1':'a\'','\u00e2':'a^','\u00e3':'a~','\u00e4':'a"','\u00e5':'a\u00b0',
+    '\u00e8':'e`','\u00e9':'e\'','\u00ea':'e^','\u00eb':'e"',
+    '\u00ec':'i`','\u00ed':'i\'','\u00ee':'i^','\u00ef':'i"',
+    '\u00f2':'o`','\u00f3':'o\'','\u00f4':'o^','\u00f5':'o~','\u00f6':'o"','\u00f8':'o/',
+    '\u00f9':'u`','\u00fa':'u\'','\u00fb':'u^','\u00fc':'u"',
+    '\u00fd':'y\'','\u00ff':'y"','\u00f1':'n~','\u00e7':'c,',
+    '\u00c0':'A`','\u00c1':'A\'','\u00c2':'A^','\u00c3':'A~','\u00c4':'A"','\u00c5':'A\u00b0',
+    '\u00c8':'E`','\u00c9':'E\'','\u00ca':'E^','\u00cb':'E"',
+    '\u00cc':'I`','\u00cd':'I\'','\u00ce':'I^','\u00cf':'I"',
+    '\u00d2':'O`','\u00d3':'O\'','\u00d4':'O^','\u00d5':'O~','\u00d6':'O"','\u00d8':'O/',
+    '\u00d9':'U`','\u00da':'U\'','\u00db':'U^','\u00dc':'U"',
+    '\u00dd':'Y\'','\u0178':'Y"','\u00d1':'N~','\u00c7':'C,',
+    '\u00e6':'ae','\u00c6':'AE','\u0153':'oe','\u0152':'OE','\u00df':'ss'
+};
+function charW(ch, size, spacing) {
+    var f = ch === ' ' ? 0.32 : 'iljI|'.indexOf(ch) >= 0 ? 0.30 :
+        'ftr'.indexOf(ch) >= 0 ? 0.38 : ch === 'm' ? 0.86 : ch === 'w' ? 0.80 :
+        ch === 'M' ? 0.90 : ch === 'W' ? 0.98 : ch >= '0' && ch <= '9' ? 0.57 :
+        ch >= 'A' && ch <= 'Z' ? 0.69 : 0.56;
+    return size * f + (spacing || 0);
+}
+function textAccents(o, str, cx, baseline, size, c, opts) {
+    opts = opts || {};
+    var plain = '', marks = [], i, ch, rep;
+    for (i = 0; i < str.length; i++) {
+        ch = str[i]; rep = ACCENTS[ch];
+        if (rep && rep.length === 2 && '`\'^"~/,'.indexOf(rep[1]) >= 0) {
+            marks.push({ at: plain.length, kind: rep[1] });
+            plain += rep[0];
+        } else plain += rep || ch;
+    }
+    o.text(plain, cx, baseline, size, c, opts);
+    if (!marks.length) return;
+    var total = 0;
+    for (i = 0; i < plain.length; i++) total += charW(plain[i], size, opts.spacing);
+    total -= (opts.spacing || 0);
+    marks.forEach(function (m) {
+        var x = cx - total / 2, j;
+        for (j = 0; j < m.at; j++) x += charW(plain[j], size, opts.spacing);
+        x += charW(plain[m.at], size, 0) / 2;
+        var top = baseline - size * 0.74, lw = Math.max(2, size * 0.09), d = size * 0.16;
+        if (m.kind === "'") strokeSeg(o, [x - d * 0.6, top - d * 0.4], [x + d * 0.6, top - d * 1.5], lw, c, 0);
+        else if (m.kind === '`') strokeSeg(o, [x - d * 0.6, top - d * 1.5], [x + d * 0.6, top - d * 0.4], lw, c, 0);
+        else if (m.kind === '^') { strokeSeg(o, [x - d, top - d * 0.4], [x, top - d * 1.5], lw, c, 0); strokeSeg(o, [x, top - d * 1.5], [x + d, top - d * 0.4], lw, c, 0); }
+        else if (m.kind === '"') { o.circle(x - d * 0.7, top - d, lw * 0.75, c); o.circle(x + d * 0.7, top - d, lw * 0.75, c); }
+        else if (m.kind === '~') strokeSeg(o, [x - d, top - d * 0.9], [x + d, top - d * 0.9], lw, c, 0);
+        else if (m.kind === '/') strokeSeg(o, [x - d, baseline], [x + d, baseline - size * 0.72], lw, c, 0);
+        else if (m.kind === ',') strokeSeg(o, [x, baseline + size * 0.04], [x - d * 0.7, baseline + size * 0.24], lw, c, 0);
+    });
+}
 function drawMedia(o, model) {
     /* Media texte epure 0.4.1 : visible aussi Waze allume, titre +
      * chanteur centres sur voile fume degrade (bords fondus, aucune
@@ -419,12 +474,11 @@ function drawMedia(o, model) {
         if (mArtist.length > 46) mArtist = mArtist.slice(0, 45) + '…';
         var mW = Math.max(380, Math.min(780,
             Math.max(mTitle.length * 16.5, mArtist.length * 12.5) + 110));
-        /* 0.5.1 titre cache en 0.5.0 : le titre (y~504-532) tombait
-         * dans le trou entre tuiles centre (200-536), seul le chanteur
-         * dans la tuile basse passait. Musique remontee + tuile basse
-         * centre etendue vers le haut (overlay TILES y440) : titre +
-         * chanteur entiers dans une tuile, au-dessus de la montee. */
-        var mX = 960 - mW / 2, mY = mArtist ? 452 : 464, mH = mArtist ? 76 : 54;
+        /* 0.5.2 musique redescendue juste au-dessus de la ligne du
+         * bas (y616) : en 0.5.1 a y452 elle etait au niveau du
+         * bonhomme GPS (photo Alex). La tuile basse centre etendue
+         * (overlay TILES y440-640) couvre titre + chanteur entiers. */
+        var mX = 960 - mW / 2, mY = mArtist ? 498 : 516, mH = mArtist ? 76 : 54;
         var veil = [[30, '08'], [22, '14'], [14, '22'], [7, '32'], [0, '44']];
         for (var vi = 0; vi < veil.length; vi++) {
             o.rrect(mX - veil[vi][0], mY - veil[vi][0] * 0.45,
@@ -433,11 +487,11 @@ function drawMedia(o, model) {
         }
         /* premium epure 0.4.3 : aucune icone melodie, titre centre,
          * chanteur en petites capitales espacees, aucun tiret (Alex 0.4.4). */
-        o.text(mTitle, 960, mArtist ? mY + 34 : mY + 37, 28, '#ffffff',
+        textAccents(o, mTitle, 960, mArtist ? mY + 34 : mY + 37, 28, '#ffffff',
                { align: 'center', font: 'bold' });
         if (mArtist) {
             var mUp = mArtist.toUpperCase();
-            o.text(mUp, 960, mY + 63, 19, '#c3d2e6',
+            textAccents(o, mUp, 960, mY + 63, 19, '#c3d2e6',
                    { align: 'center', spacing: 3 });
         }
     }
@@ -500,7 +554,7 @@ function id8Ops(model, preset, part, fxStage) {
      * sombre bleu aussi ; avant degrade bleu -> rouge a droite) */
     if (!dyn) { /* 0.4.5 contour/halos statiques, jamais par frame */
     strokeSeg(o, [238.5, 70], [1681.5, 70], 3, '#4aa6ee');
-    strokePath(o, [[378,616],[760,616],[830,592],[1090,592],[1160,616],[1542,616]], 3, '#4aa6ee', false); /* 0.4.7 bas droit + petite montee centrale deux barres */
+    strokePath(o, [[378,616],[1542,616]], 3, '#4aa6ee', false); /* 0.5.2 ligne basse droite, deux fleches de la montee supprimees (photo Alex 0.5.1) */
     /* 0.5.1 deux barres bleues pas jolies (zoom Alex au-dessus
      * d'Epagny Metz-Tessy) : les contours A/B/C fermes tracaient
      * 3 rails paralleles le long du bas et de la montee. Contours

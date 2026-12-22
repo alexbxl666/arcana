@@ -252,7 +252,7 @@ ok(tileBytes > 5 * 1024 * 1024 && tileBytes < 7.75 * 1024 * 1024,
    Math.round(tileBytes / 104857.6) / 10 + ' Mo, plafond partage 16 Mo)');
 ok(overlay.TILES.length >= 4, 'tuiles ciblees instruments/digitaux/barres');
 ok(overlay.TILE_SCALE === 1, 'aucune demi-resolution (qualite 0.3.3 effondree)');
-ok(overlay.MASK_FS.indexOf('bot = 640.0') >= 0 && overlay.MASK_FS.indexOf('585') < 0 && overlay.MASK_FS.indexOf('rise') >= 0 && overlay.STRIP_MASK_FS.indexOf('centreWin') >= 0, 'bas redescendu y640 + montee centrale transparente natif dessous (0.5.0)');
+ok(overlay.MASK_FS.indexOf('p.y > 640.0') >= 0 && overlay.MASK_FS.indexOf('585') < 0 && overlay.MASK_FS.indexOf('rise') < 0 && overlay.STRIP_MASK_FS.indexOf('centreWin') >= 0, 'bas redescendu y640 ligne droite sans fleches (0.5.2)');
 var bottomTile = overlay.TILES.filter(function (t) { return t.y === 440; })[0]; /* 0.5.1 tuile basse etendue, titre musique dedans */
 ok(bottomTile && bottomTile.x === 608 && bottomTile.x + bottomTile.w === 1312,
    'tuile basse centre jointive aux zones laterales, contour continu (0.3.7)');
@@ -492,7 +492,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.5.1', 'version app.json 0.5.1');
+eq(appJson.version, '0.5.2', 'version app.json 0.5.2');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -509,7 +509,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.5.1'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.5.2'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -568,7 +568,7 @@ var dynOps = draw.overlayOps(photoModel, presets.byId('id8_road'), 'dynamic');
 var statOps = draw.overlayOps(photoModel, presets.byId('id8_road'), 'static');
 ok(dynOps.length < 250 && statOps.length > 500 && dynOps.length + statOps.length < 1400,
    'cache fond statique + dynamique minimal anti-latence (0.4.4)');
-ok(overlay.MASK_FS.indexOf('bot = 640.0') >= 0 && overlay.MASK_FS.indexOf('585') < 0 && overlay.MASK_FS.indexOf('rise') >= 0 && overlay.STRIP_MASK_FS.indexOf('centreWin') >= 0, 'bas redescendu y640 + montee centrale transparente natif dessous (0.5.0)');
+ok(overlay.MASK_FS.indexOf('p.y > 640.0') >= 0 && overlay.MASK_FS.indexOf('585') < 0 && overlay.MASK_FS.indexOf('rise') < 0 && overlay.STRIP_MASK_FS.indexOf('centreWin') >= 0, 'bas redescendu y640 ligne droite sans fleches (0.5.2)');
 ok(overlay.DYN_RECTS.length===4 && overlay.DYN_RECTS.every(function(r){return r.w<=268;}), 'zones dynamiques petites seulement (0.4.6)');
 ok(fs.readFileSync(path.join(app,'cluster_client.js'),'utf8').indexOf('others_fps')>=0, 'others_fps budget Waze si hello le connait (0.4.6)');
 /* 0.5.0 fx uniforms Perplexity audite : 7 petits effects, maj legere */
@@ -578,9 +578,27 @@ ok(fx.uniforms(0, 4000, 2).length <= 31 && JSON.stringify(fx.uniforms(0, 4000, 2
 ok(fx.digitSegments('888', 556, 272, {x:312,y:264}).every(function(a){return a.length<=10;}), 'fx segments chiffres <=10');
 ok(overlay.TICK_MS === 33, 'tick fx 33 ms fade lisse (0.5.1)');
 ok(fx.BAND_FS.indexOf('smoothstep(u_cut - 11.0, u_cut + 11.0, y)') >= 0, 'fade bande regime 22 px, pas de marche (0.5.1)');
-ok(overlay.STRIP_MASK_FS.indexOf('0.45') >= 0, 'fenetre centrale fumee, natif grise integre (0.5.1)');
+ok(overlay.STRIP_MASK_FS.indexOf('0.45') < 0 && overlay.MASK_FS.indexOf('rise') < 0, 'plus de voile grise ni montee trapeze, ligne droite (0.5.2)');
 var mediaTitleOp = mediaOps.filter(function (op) { return op.k === 'text' && op.s === 'Titre'; })[0];
 var mediaArtistOp = mediaOps.filter(function (op) { return op.k === 'text' && op.s === 'CHANTEUR'; })[0];
-ok(mediaTitleOp && mediaArtistOp && mediaTitleOp.y < mediaArtistOp.y && mediaTitleOp.y > 440 && mediaArtistOp.y < 592,
-   'musique titre+chanteur visibles dans tuile basse, au-dessus montee (0.5.1)');
+ok(mediaTitleOp && mediaArtistOp && mediaTitleOp.y < mediaArtistOp.y && mediaTitleOp.y > 500 && mediaArtistOp.y > 540 && mediaArtistOp.y < 592,
+   'musique redescendue juste au-dessus ligne basse, pas au bonhomme GPS (0.5.2)');
+/* 0.5.2 accents + coupure 2 s */
+var accentOps = draw.overlayOps(Object.assign({}, photoModel,
+    { media: { title: 'Encore une fois', artist: 'Orelsan et Yam\u00e9', source: 'carplay' } }),
+    presets.byId('id8_road'));
+ok(accentOps.some(function (op) { return op.k === 'text' && op.s === 'ORELSAN ET YAME'; }) &&
+   !accentOps.some(function (op) { return op.k === 'text' && op.s.indexOf('?') >= 0; }),
+   'accents musique : Yame en lettre de base, pas YAM? (0.5.2)');
+ok(accentOps.some(function (op) { return op.k === 'poly' && op.c === '#c3d2e6'; }),
+   'accent aigu dessine en trait au-dessus du E (0.5.2)');
+var overlaySrc = fs.readFileSync(path.join(app, 'overlay.js'), 'utf8');
+ok(overlaySrc.indexOf("model.media.title || ''") >= 0 &&
+   overlaySrc.indexOf('JSON.stringify(model.media') < 0,
+   'signature media sans source, plus de redessin fond toutes les 2 s (0.5.2)');
+var mainSrc = fs.readFileSync(path.join(app, 'main.js'), 'utf8');
+ok(mainSrc.indexOf('pollMs: 2000') < 0 && mainSrc.indexOf('pollMs: 7300') >= 0,
+   'polls media/mode desynchronises, plus de coupure 2 s (0.5.2)');
+ok(id8Src.indexOf('[[378,616],[1542,616]]') >= 0,
+   'ligne basse droite sans fleches montee (0.5.2)');
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

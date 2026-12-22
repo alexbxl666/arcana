@@ -54,7 +54,7 @@ var ov = startOverlay({
 assert.strictEqual(fc.layer.target, 'panel');
 assert.strictEqual(fc.layers[0].kind, 'effect', 'masque effect plein panel');
 assert.strictEqual(fc.layers[0].h, 640, 'backdrop arrete a 640, strip/voyants natifs libres');
-assert.ok(fc.layers[0].fs.indexOf('bot = 640.0') >= 0 && fc.layers[0].fs.indexOf('rise') >= 0, 'hexagone redescendu y640, montee centrale transparente (0.4.9)');
+assert.ok(fc.layers[0].fs.indexOf('p.y > 640.0') >= 0 && fc.layers[0].fs.indexOf('rise') < 0, 'hexagone redescendu y640 ligne droite sans fleches (0.5.2)');
 assert.ok(fc.layers.some(function(l){return l.y===636 && l.kind==='effect';}), 'masque strip restaure y636 (0.4.7)');
 assert.strictEqual(fc.layers[0].exclusive, 1, 'backdrop exclusive');
 assert.strictEqual(fc.layers[0].contend, 1, 'backdrop contend');

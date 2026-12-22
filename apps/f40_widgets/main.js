@@ -14,7 +14,7 @@ var presets = require('./presets');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.5.1';
+var VERSION = '0.5.2';
 
 mgu.run({
     async start(ctx) {
@@ -111,15 +111,15 @@ mgu.run({
          * Repli reglage manuel si aucun signal. */
         watch('de.bmw.infotainment.drivingexcitement.FES', {
             statusFESVehicleDynamicSwitchHMI: function (v) { state.feed('mode', v, Date.now()); }
-        }, 'mode conduite', { pollMs: 2000 });
+        }, 'mode conduite', { pollMs: 6100 }); /* 0.5.2 polls desynchronises, plus de coupure 2 s */
         /* Media texte titre/chanteur (0.4.1), manifeste exact
          * communautaire, optionnel, sans pochette/progression. */
         watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', {
             playerMetadata: function (v) { state.feed('mediaHmi', v, Date.now()); }
-        }, 'media titre/chanteur', { instance: 'HMI_CID', pollMs: 2000 });
+        }, 'media titre/chanteur', { instance: 'HMI_CID', pollMs: 5000 });
         watch('de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer', {
             currentItemMetadata: function (v) { state.feed('mediaCarplay', v, Date.now()); }
-        }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 2000 });
+        }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 7300 });
         broadcast('de.bmw.environmentalmodel.LaneBoundaries',
             [{ name: 'LaneBoundaries', key: 'lane' }], 'voie');
         /* etat voiture : laisser dormir la voiture verrouillee (kit awake) */
@@ -286,7 +286,7 @@ mgu.run({
             var paintSig = view.mode === 'diag' ? 'diag|' + Math.floor(now / 1000)
                 : ['gal', view.page, view.selectedId, view.message, activeId(),
                    favourites.join(','), settings.get('demo')].join('|');
-            if (paintSig === lastPaintSig && now - lastPaintAt < 5000) return;
+            if (paintSig === lastPaintSig && now - lastPaintAt < 30000) return; /* 0.5.2 galerie statique, pas de repaint periodique */
             lastPaintSig = paintSig; lastPaintAt = now;
             if (now - lastPersistCheck > 5000) {
                 lastPersistCheck = now;

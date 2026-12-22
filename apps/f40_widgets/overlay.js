@@ -54,15 +54,10 @@ var MASK_FS = [
     '}',
     'void main() {',
     '  vec2 p = v_uv * vec2(1920.0, 640.0);',
-    /* 0.4.9 montee centrale TRANSPARENTE (photo Alex 0.4.8 : bloc noir
-     * sous la montee, total km natif coupe) : sous le contour de la
-     * petite montee (x760-830 diag. vers y592, plateau 830-1090,
-     * diag. 1090-1160), discard = l'image native dessous passe
-     * (total km, rue, voiture native). Hors montee, opaque y640. */
-    '  float bot = 640.0;',
-    '  float rise = 616.0 - 24.0 * clamp((p.x - 760.0) / 70.0, 0.0, 1.0) * clamp((1160.0 - p.x) / 70.0, 0.0, 1.0);',
-    '  if (p.x > 760.0 && p.x < 1160.0) bot = rise;',
-    '  if (p.y > bot) discard;',
+    /* 0.5.2 ligne basse droite sans fleches (photo Alex 0.5.1) :
+     * plus de montee centrale ni de fenetre trapeze, backdrop opaque
+     * uniforme jusqu'a y640, strip native dessous (total km, rue). */
+    '  if (p.y > 640.0) discard;',
     '  vec3 col = vec3(0.008, 0.016, 0.039);',
     '  float win = step(288.0, p.x) * step(p.x, 1632.0) * step(86.0, p.y) * step(p.y, 586.0);',
     '  vec3 mapCol = mix(vec3(0.055, 0.085, 0.13), vec3(0.02, 0.04, 0.075), v_uv.y);',
@@ -100,11 +95,9 @@ var STRIP_MASK_FS = [
     '  float band = step(p.y, 666.0) * (1.0 - centreWin);',
     '  float sign = step(505.0, p.x) * step(p.x, 645.0) * step(p.y, 690.0);',
     '  float right = step(1780.0, p.x) * step(p.y, 690.0);',
-    /* 0.5.1 bas natif grise pas top (voiture native grise en pleine
-     * fenetre transparente, photo Alex) : voile fume alpha 0.45 sur
-     * la fenetre centrale seulement, le natif dessous reste lisible
-     * (total km, rue) mais integre, plus de gris brut ni bloc noir. */
-    '  if (centreWin > 0.5) { gl_FragColor = vec4(vec3(0.004, 0.008, 0.02), 0.45); return; }',
+    /* 0.5.2 plus de voile fume central (natif grise pas top, photo
+     * Alex 0.5.1) : centre discard, total km/rue natifs nets dessous. */
+    '  if (centreWin > 0.5) discard;',
     '  if (max(band, max(sign, right)) < 0.5) discard;',
     '  gl_FragColor = vec4(vec3(0.004, 0.006, 0.012), 1.0);',
     '}'
@@ -364,7 +357,12 @@ function startOverlay(opts) {
                 model.gap ? Math.round(model.gap.gapM) : '',
                 model.shift && model.shift.flash ? 1 : 0,
                 JSON.stringify(model.assist || null),
-                JSON.stringify(model.media || null)
+                /* 0.5.2 coupure ~2 s en grosse acceleration : la source
+                 * media alternait hmi/carplay a chaque poll 2 s, la
+                 * signature changeait et le fond statique etait
+                 * redessine (~1,15 s de tick, Diagnostic 0.5.1).
+                 * Signature = titre+chanteur seulement, sans source. */
+                model.media ? (model.media.title || '') + '\n' + (model.media.artist || '') : ''
             ].join('|');
             lastTickAt = t;
             if (signature === lastSignature && shown && lastSent) return;
