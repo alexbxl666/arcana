@@ -4,10 +4,13 @@
  * le 2026-12-22, corrige en v12 (0.2.3) : chevrons a deux angles
  * seulement par cote (entree haute en angle droit, diagonale droite
  * unique jusqu'a la pointe, aucun pli intermediaire - la v11 avait
- * recopie le pli en trop des deux cotes), logo M reduit a la taille
- * d'origine (85x32 au lieu de 115,5x44,2). Barre lumineuse exterieure
- * bleue/rouge le long des chevrons renforcee d'apres la photo
- * d'origine d'Alex (trait plein 7 px + halo, au lieu de 2,5 px).
+ * recopie le pli en trop des deux cotes). En v13 (0.2.4) : barres
+ * lumineuses exterieures bleue/rouge pleines entre chiffres d'echelle
+ * et bande (polygones exacts v13, ~13,7 px perpendiculaires + halo
+ * 17/22/30), bande sombre decalee vers l'interieur, graduations
+ * raccourcies v13. Logo M compresse horizontalement a 70x32
+ * (x 66,5..136,5, y 595..627, mesure sur la photo d'origine ;
+ * la v13 l'avait laisse a 85x32, compression appliquee cote code).
  *
  * Les chiffres ne sont PAS dessines avec la police du kit : ce sont les
  * polygones vectoriels de la v10 (table GLYPHS ci-dessous, reprise de la
@@ -46,10 +49,11 @@ var MAP_LAYOUT = 'f40_widgets/road';
  * regime aligne a gauche, centre vertical sur le trait de graduation. */
 var SPEED_LABEL_X = [276, 241.5, 204, 168, 132, 103.5, 130.5, 166.5, 205.5];
 var RPM_LABEL_X = [1644, 1679, 1716, 1752, 1788, 1816.5, 1789.5, 1753.5, 1714.5];
-var SPEED_TICKS = [[303.2, 316.7], [265.8, 279.3], [230.9, 244.4], [196.1, 209.6],
-                   [159.5, 173], [123, 136.5], [156, 169.5], [190.7, 204.2], [225.4, 238.9]];
-var RPM_TICKS = [[1616.8, 1603.3], [1654.2, 1640.7], [1689.1, 1675.6], [1723.9, 1710.4],
-                 [1760.5, 1747], [1797, 1783.5], [1764, 1750.5], [1729.3, 1715.8], [1694.6, 1681.1]];
+/* graduations v13 : raccourcies, sur la bande sombre decalee */
+var SPEED_TICKS = [[317.4, 325.7], [280.1, 288.3], [245.2, 253.4], [210.3, 218.6],
+                   [173.8, 182], [137.2, 145.5], [170.3, 178.5], [205, 213.2], [239.7, 247.9]];
+var RPM_TICKS = [[1602.6, 1594.3], [1639.9, 1631.7], [1674.8, 1666.6], [1709.7, 1701.4],
+                 [1746.2, 1738], [1782.8, 1774.5], [1749.7, 1741.5], [1715, 1706.8], [1680.3, 1672.1]];
 
 /* v12 : deux angles seulement par cote, diagonales droites non pliees,
  * miroir exact gauche/droite (x' = 1920 - x) */
@@ -57,6 +61,16 @@ var OUT_L = [[238.5, 70], [120, 280], [306, 616]];
 var IN_L = [[294, 70], [178.5, 280], [378, 616]];
 var OUT_R = [[1681.5, 70], [1800, 280], [1614, 616]];
 var IN_R = [[1626, 70], [1741.5, 280], [1542, 616]];
+
+/* v13 : bande sombre decalee vers l'interieur (bord externe lt/rt),
+ * barres lumineuses exterieures pleines entre chiffres et bande,
+ * halos centres sur la barre. Miroir exact gauche/droite. */
+var OUT_LT = [[264, 70], [145.5, 280], [331.5, 616]];
+var OUT_RT = [[1656, 70], [1774.5, 280], [1588.5, 616]];
+var BAR_L = [[238.5, 70], [120, 280], [306, 616], [321.8, 616], [135.8, 280], [254.2, 70]];
+var BAR_R = [[1681.5, 70], [1800, 280], [1614, 616], [1598.2, 616], [1784.2, 280], [1665.8, 70]];
+var HALO_L = [[246.4, 70], [127.9, 280], [313.9, 616]];
+var HALO_R = [[1673.6, 70], [1792.1, 280], [1606.1, 616]];
 
 /* Petit tour interieur v10 : 3 polygones (ombre, bande sombre, trait clair). */
 var CONTOUR_A = [[295.8, 73], [182, 279.9], [379.7, 613], [1540.3, 613],
@@ -196,7 +210,7 @@ function chainX(chain, y) {
 }
 /* Bande laterale remplie en quads entre bord externe et interne, coupee a
  * la valeur, degrade vertical interpole par tranche (couleurs v10). */
-function bandFill(o, outer, inner, cut, gradAbove, gradBelow) {
+function bandFill(o, outer, inner, cut, gradAbove, gradBelow, outerBelow) {
     var y0 = 70, y1 = 616, step = 16;
     for (var y = y0; y < y1; y += step) {
         var yb = Math.min(y1, y + step);
@@ -205,8 +219,9 @@ function bandFill(o, outer, inner, cut, gradAbove, gradBelow) {
         for (var i = 0; i + 1 < cuts.length; i++) {
             var ya = cuts[i], yc = cuts[i + 1], ym = (ya + yc) / 2;
             var g = ym >= cut ? gradBelow : gradAbove;
-            o.poly([[chainX(outer, ya), ya], [chainX(inner, ya), ya],
-                    [chainX(inner, yc), yc], [chainX(outer, yc), yc]],
+            var out = ym >= cut && outerBelow ? outerBelow : outer;
+            o.poly([[chainX(out, ya), ya], [chainX(inner, ya), ya],
+                    [chainX(inner, yc), yc], [chainX(out, yc), yc]],
                    mixHex(g[0], g[1], (ym - y0) / (y1 - y0)));
         }
     }
@@ -323,15 +338,16 @@ function gaugeLabels(o, side) {
     }
 }
 
-/* Logo M v12 : 4 polygones noirs bordes de gris, bas gauche, taille
- * d'origine 85x32 (x 51,5..136,5, y 595..627), reduit depuis v10. */
+/* Logo M : 4 polygones noirs bordes de gris, bas gauche. Compresse
+ * horizontalement a 70x32 (x 66,5..136,5, y 595..627), mesure sur la
+ * photo d'origine d'Alex (v12/v13 : 85x32, trop large d'environ 20 %). */
 var LOGO_M = [
-    [[51.5, 627], [58.5, 627], [70.4, 595], [63.4, 595]],
-    [[62.5, 627], [69.6, 627], [81.5, 595], [74.4, 595]],
-    [[73.6, 627], [80.6, 627], [92.5, 595], [85.5, 595]],
-    [[86.6, 627], [98.5, 595], [106.5, 595], [111.6, 611], [128.5, 595],
-     [136.5, 595], [124.6, 627], [116.6, 627], [124.2, 606.6], [110.3, 619.9],
-     [106.3, 619.9], [102.2, 606.6], [94.6, 627]]
+    [[66.5, 627], [72.3, 627], [82.1, 595], [76.3, 595]],
+    [[75.6, 627], [81.4, 627], [91.2, 595], [85.4, 595]],
+    [[84.7, 627], [90.5, 627], [100.3, 595], [94.5, 595]],
+    [[95.4, 627], [105.2, 595], [111.8, 595], [116, 611], [129.9, 595],
+     [136.5, 595], [126.7, 627], [120.1, 627], [126.4, 606.6], [114.9, 619.9],
+     [111.6, 619.9], [108.3, 606.6], [102, 627]]
 ];
 function logoM(o) {
     LOGO_M.forEach(function (pts) {
@@ -372,8 +388,8 @@ function id8Ops(model, preset) {
     o.poly([[1741.5, 280], [1920, 280], [1920, 616], [1566, 616]], '#02040a');
 
     /* bandes : degrade fonce au-dessus, clair/vif en dessous de la valeur */
-    bandFill(o, OUT_L, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff']);
-    bandFill(o, OUT_R, IN_R, ry, ['#360a13', '#480d19'], ['#f12a40', '#e01530']);
+    bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);
+    bandFill(o, OUT_RT, IN_R, ry, ['#360a13', '#480d19'], ['#f12a40', '#e01530'], OUT_R);
 
     /* cadre + petit tour interieur bleu -> rouge (degrade horizontal v10) */
     strokeSeg(o, [238.5, 70], [1681.5, 70], 3, '#4aa6ee');
@@ -390,14 +406,19 @@ function id8Ops(model, preset) {
     strokePath(o, CONTOUR_C, 10, null, true, function (x) { return glow(x) + '38'; });
     strokePath(o, CONTOUR_C, 4, null, true, glow);
 
-    /* barre lumineuse exterieure des chevrons, entre chiffres d'echelle
-     * et bande : sur la photo d'origine d'Alex c'est une vraie barre
-     * bleue brillante (rouge a droite), pas un filet. Halo large +
-     * trait plein 7 px centre sur le bord externe. */
-    strokePath(o, OUT_L, 16, '#62bcff33', false);
-    strokePath(o, OUT_L, 7, '#62bcff', false);
-    strokePath(o, OUT_R, 16, '#ff3b4e33', false);
-    strokePath(o, OUT_R, 7, '#ff3b4e', false);
+    /* barres lumineuses exterieures v13, entre chiffres d'echelle et
+     * bande : polygones pleins exacts (~13,7 px perpendiculaires),
+     * halos 30/22/17 en opacites .09/.16/.28 comme la maquette.
+     * Polygone concave decoupe en deux quads convexes (haut/bas). */
+    [[HALO_L, '#5aa6f4'], [HALO_R, '#ff2b40']].forEach(function (h) {
+        strokePath(o, h[0], 30, h[1] + '17', false);
+        strokePath(o, h[0], 22, h[1] + '29', false);
+        strokePath(o, h[0], 17, h[1] + '47', false);
+    });
+    o.poly([BAR_L[0], BAR_L[1], BAR_L[4], BAR_L[5]], '#5aa6f4');
+    o.poly([BAR_L[1], BAR_L[2], BAR_L[3], BAR_L[4]], '#5aa6f4');
+    o.poly([BAR_R[0], BAR_R[1], BAR_R[4], BAR_R[5]], '#ff2b40');
+    o.poly([BAR_R[1], BAR_R[2], BAR_R[3], BAR_R[4]], '#ff2b40');
 
     /* graduations + trait blanc a la hauteur exacte de la valeur */
     for (i = 0; i < SPEED_SCALE.length; i++) {
@@ -499,5 +520,7 @@ module.exports = {
     SPEED_SCALE: SPEED_SCALE, SPEED_Y: SPEED_Y,
     RPM_SCALE: RPM_SCALE, RPM_Y: RPM_Y, MAP_RECT: MAP_RECT, MAP_LAYOUT: MAP_LAYOUT,
     OUT_L: OUT_L, IN_L: IN_L, OUT_R: OUT_R, IN_R: IN_R, LOGO_M: LOGO_M,
+    OUT_LT: OUT_LT, OUT_RT: OUT_RT, BAR_L: BAR_L, BAR_R: BAR_R,
+    HALO_L: HALO_L, HALO_R: HALO_R,
     DESIGNS: [{ id: 'id8_road', variant: 'road' }, { id: 'id8_m', variant: 'm', planned: true }]
 };

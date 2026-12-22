@@ -273,11 +273,20 @@ ok(id8.OUT_L.length === 3 && id8.IN_L.length === 3 &&
 ok(id8.OUT_R.every(function (pt, i) { return pt[0] === 1920 - id8.OUT_L[i][0] && pt[1] === id8.OUT_L[i][1]; }) &&
    id8.IN_R.every(function (pt, i) { return pt[0] === 1920 - id8.IN_L[i][0] && pt[1] === id8.IN_L[i][1]; }),
    'chevrons symetriques v12 (miroir 1920-x)');
-/* logo M v12 reduit taille d'origine : bbox 85x32 (v11 : 115,5x44,2) */
+/* logo M compresse taille d'origine : bbox 70x32 (v12/v13 : 85x32) */
 var mxs = [], mys = [];
 id8.LOGO_M.forEach(function (poly) { poly.forEach(function (pt) { mxs.push(pt[0]); mys.push(pt[1]); }); });
-eq(Math.max.apply(null, mxs) - Math.min.apply(null, mxs), 85, 'logo M largeur 85 (v12)');
-eq(Math.max.apply(null, mys) - Math.min.apply(null, mys), 32, 'logo M hauteur 32 (v12)');
+eq(Math.max.apply(null, mxs) - Math.min.apply(null, mxs), 70, 'logo M largeur 70 (compresse)');
+eq(Math.max.apply(null, mys) - Math.min.apply(null, mys), 32, 'logo M hauteur 32');
+eq(Math.min.apply(null, mxs), 66.5, 'logo M x min 66,5');
+eq(Math.max.apply(null, mxs), 136.5, 'logo M ancrage droit 136,5');
+/* 0.2.4 v13 : barres exterieures pleines miroir, bande sombre decalee */
+ok(id8.BAR_R.every(function (pt, i) { return Math.abs(pt[0] - (1920 - id8.BAR_L[i][0])) < 0.01 && pt[1] === id8.BAR_L[i][1]; }) &&
+   id8.HALO_R.every(function (pt, i) { return Math.abs(pt[0] - (1920 - id8.HALO_L[i][0])) < 0.01 && pt[1] === id8.HALO_L[i][1]; }),
+   'barres exterieures v13 symetriques (miroir 1920-x)');
+ok(Math.abs(id8.BAR_L[5][0] - id8.BAR_L[0][0] - 15.7) < 0.01, 'barre bleue largeur horizontale 15,7 (v13)');
+eq(id8.OUT_LT[0][0], 264, 'bande sombre gauche decalee v13');
+eq(id8.OUT_RT[0][0], 1656, 'bande sombre droite decalee v13');
 eq(core.decodeMode({ actualValueModeDrivingExperience: 5 }), 'COMFORT', 'mode FES comfort');
 eq(core.decodeMode({ actualValueModeDrivingExperience: 99 }), null, 'mode inconnu = null');
 var layouts = JSON.parse(fs.readFileSync(path.join(app, 'cluster-map-layouts.json'), 'utf8'));
@@ -306,8 +315,8 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.2.3', 'version app.json 0.2.3');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.2.3'") >= 0,
-   'version main.js 0.2.3');
+eq(appJson.version, '0.2.4', 'version app.json 0.2.4');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.2.4'") >= 0,
+   'version main.js 0.2.4');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

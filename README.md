@@ -15,8 +15,13 @@ Lecture seule, aucun VIN, aucune télémétrie, aucun réseau, aucun codage
 de calculateur. Voir `COMPATIBILITY.md` pour l'audit complet et
 `docs/SIGNAUX.md` pour le détail des signaux.
 
-## État : version 0.2.3 ID8 Road testée hors voiture, pas encore testée en voiture
+## État : version 0.2.4 ID8 Road testée hors voiture, pas encore testée en voiture
 
+0.2.4 : maquette v13 — barres lumineuses extérieures bleue/rouge
+pleines entre chiffres d'échelle et bande (polygones exacts, halos
+17/22/30), bande sombre décalée vers l'intérieur, graduations
+raccourcies ; logo M compressé à 70×32 (mesuré sur la photo
+d'origine ; la v13 l'avait laissé à 85×32).
 0.2.3 : maquette v12 — chevrons à deux angles seulement par côté
 (entrée haute en angle droit, diagonales droites sans pli ; la 0.2.2
 avait recopié le pli en trop des deux côtés), logo M réduit à la
