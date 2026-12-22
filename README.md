@@ -15,7 +15,14 @@ Lecture seule, aucun VIN, aucune télémétrie, aucun réseau, aucun codage
 de calculateur. Voir `COMPATIBILITY.md` pour l'audit complet et
 `docs/SIGNAUX.md` pour le détail des signaux.
 
-## État : version 0.2.0 ID8 Road testée hors voiture, pas encore testée en voiture
+## État : version 0.2.1 ID8 Road testée hors voiture, pas encore testée en voiture
+
+0.2.1 : carte Waze plein hexagone (host 1632×720 à (144,0), derrière
+les bandes opaques, jusqu'aux pointes des chevrons ; avant 1120×524) et
+packaging du layout corrigé (`cluster-map-layouts.json` copié à côté du
+`package.json` du package et listé dans ses `files`, mécanisme catalogue
+waze-on-cluster). Le layout s'applique à la prochaine connexion du
+téléphone : reconnecter l'iPhone après installation/mise à jour.
 
 Le kit MGU App Kit (MIT, commit épinglé dans `tools/vendor_kit.sh`) est
 intégré dans `kit/` avec sa licence. Tests hors voiture verts le

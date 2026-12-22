@@ -200,3 +200,29 @@ Conséquences appliquées dans notre `app.json` :
   inventés) ; visibles en démo étiquetée. Mode de conduite FES optionnel.
 - Non prouvé en voiture : installation, host carte, position Waze,
   voyants/pop-ups par-dessus, signaux KAFAS. Premier test garé obligatoire.
+
+## ID8 Road 0.2.1 (2026-12-22)
+
+- Carte plein hexagone : host 1632×720 à (144,0) au lieu de 1120×524 à
+  (400,78). Même géométrie que le layout `f40_widgets/road` (1:1, aucune
+  déformation), safe area 1000×520 centrée panel. La carte hébergée est
+  dessinée juste sous notre layer (PROTOCOL.md « Hosting from layers ») :
+  bandes, noir hors cadre et barre basse opaques la découpent en
+  hexagone jusqu'aux pointes des chevrons, instruments par-dessus.
+- Packaging layout corrigé : mécanisme vérifié dans la doc locale
+  waze-on-cluster (README « Map layouts », `patch/layouts.js`) — une app
+  déclare `cluster-map-layouts.json` à côté de son `package.json`
+  installé, listé dans ses `files` ; patchd le catalogue depuis le
+  dossier `source/` installé. `kit/tools/build.py` copie donc désormais
+  le fichier à la racine du package (à côté du `package.json` généré,
+  pas dans `javascript/`) et liste toutes les entrées de premier niveau
+  dans `files`. Avant, le fichier restait dans le dépôt et n'entrait pas
+  dans le package : layout non catalogué, repli carte par défaut.
+- Le catalogue s'applique à la prochaine connexion du téléphone :
+  reconnecter l'iPhone (CarPlay) après installation/mise à jour, puis
+  tester garé. Si le téléphone était connecté avant, la session en cours
+  peut servir le layout depuis `woc/panel` en attendant.
+- Toujours non prouvé en voiture : host_layers/host_layout de son
+  cluster-render 0.10.1, catalogage effectif, position réelle de Waze,
+  voyants/pop-ups. Premier test garé obligatoire, photo compteur +
+  Diagnostic.

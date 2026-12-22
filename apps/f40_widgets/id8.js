@@ -26,7 +26,14 @@ var SPEED_SCALE = [0, 30, 60, 90, 130, 160, 190, 260, 320];
 var SPEED_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5];
 var RPM_SCALE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 var RPM_Y = [608.5, 545.5, 481, 418, 352, 289, 227.5, 166, 103];
-var MAP_RECT = { x: 400, y: 78, w: 1120, h: 524 };
+/* Carte hebergee plein hexagone (0.2.1) : le rectangle 1632x720 centre
+ * (meme geometrie que le layout f40_widgets/road, 1:1 sans deformation)
+ * passe DERRIERE notre layer (hosted juste sous l'ancre, PROTOCOL.md
+ * "Hosting from layers") : bandes, noir hors cadre et barre basse,
+ * opaques, le decouper visuellement en hexagone jusqu'aux pointes des
+ * chevrons (x 144..1776, pointes a 120/1800), instruments par-dessus.
+ * Avant : 1120x524 a (400,78), bords verticaux visibles. */
+var MAP_RECT = { x: 144, y: 0, w: 1632, h: 720 };
 var MAP_LAYOUT = 'f40_widgets/road';
 
 /* Ancres des etiquettes d'echelle v10 : vitesse alignee a droite,

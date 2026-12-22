@@ -418,7 +418,21 @@ def build(app_id, language='en'):
     # the uplink's allowed apps from this)
     if spec.get('internet'):
         pkg['mguInternet'] = True
+    # cluster map layouts (waze-on-cluster README "Map layouts"): an app
+    # declares them in cluster-map-layouts.json BESIDE its package.json,
+    # listed in that package.json's "files"; patchd catalogues them from
+    # the installed source/ folder. Copy it to the package root (not
+    # javascript/) and list every top-level entry in "files" so nothing
+    # else is dropped from the OAP package.
+    layouts_src = os.path.join(APPS, app_id, 'cluster-map-layouts.json')
+    if os.path.exists(layouts_src):
+        pkg['files'] = ['config', 'rhmiData', 'package.json', 'npm-shrinkwrap.json',
+                        'permissions.json', 'javascript', 'manifest.json',
+                        'cluster-map-layouts.json']
     json.dump(pkg, open(os.path.join(src, 'package.json'), 'w', encoding='utf-8', newline='\n'), indent=2)
+    if os.path.exists(layouts_src):
+        shutil.copy(layouts_src, os.path.join(src, 'cluster-map-layouts.json'))
+        print('  cluster-map-layouts.json (package root, beside package.json)')
     json.dump(manifest, open(os.path.join(src, 'manifest.json'), 'w', encoding='utf-8', newline='\n'), indent=2)
     shutil.copy(os.path.join(KIT, 'platform', 'permissions.json'), os.path.join(src, 'permissions.json'))
     json.dump({'name': app_id, 'version': ver, 'lockfileVersion': 1}, open(os.path.join(src, 'npm-shrinkwrap.json'), 'w', encoding='utf-8', newline='\n'))

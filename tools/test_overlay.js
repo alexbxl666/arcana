@@ -54,6 +54,8 @@ assert.strictEqual(fc.layer.w, 1920, 'largeur panel');
 assert.strictEqual(fc.layer.klass, 'overlay');
 assert.ok(fc.frames >= 1 && fc.vis.indexOf(true) >= 0, 'frame envoyee, layer affiche');
 assert.ok(fc.hosted && fc.hosted[1] === 'f40_widgets/road', 'carte hebergee layout road');
+assert.deepStrictEqual(fc.hosted[0], { x: 144, y: 0, w: 1632, h: 720 },
+    'carte plein hexagone 1632x720 a (144,0)');
 model = { demo: false, now: 0, speedKmh: 0, rpm: null, signs: [], light: null,
           lane: null, gap: null, shift: null };
 ov._tick();

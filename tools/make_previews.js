@@ -32,7 +32,7 @@ for (var page = 0; page < screens.pageCount(items); page++) {
 }
 var st = core.createState({});
 st.feed('speed', { speedVehicleCentreOfGravity: 0 }, 1000);
-var d = screens.diagOps({ version: 'v0.2.0', presetName: 'ID8 Road',
+var d = screens.diagOps({ version: 'v0.2.1', presetName: 'ID8 Road',
     model: st.model(1000, {}), diag: st.diag(1000),
     overlay: { ready: false, shown: false, targets: null, backend: null, connects: 0,
                lastFrameAgeMs: null, lastError: 'exemple hors voiture' },

@@ -270,5 +270,31 @@ eq(core.decodeMode({ actualValueModeDrivingExperience: 99 }), null, 'mode inconn
 var layouts = JSON.parse(fs.readFileSync(path.join(app, 'cluster-map-layouts.json'), 'utf8'));
 eq(layouts.layouts[0].name, 'road', 'layout carte road declare');
 eq(id8.MAP_LAYOUT, 'f40_widgets/road', 'host layout id coherent');
+/* 0.2.1 : carte plein hexagone, rectangle host = geometrie du layout
+ * (1:1, aucune deformation), centre sur le panel, derriere les bandes */
+eq(id8.MAP_RECT.x, 144, 'carte x 144 (pointe chevron gauche 120)');
+eq(id8.MAP_RECT.y, 0, 'carte y 0 (derriere barre haute opaque)');
+eq(id8.MAP_RECT.w, layouts.layouts[0].w, 'largeur host = largeur layout');
+eq(id8.MAP_RECT.h, layouts.layouts[0].h, 'hauteur host = hauteur layout');
+eq(id8.MAP_RECT.x + id8.MAP_RECT.w, 1776, 'carte jusqua 1776 (pointe droite 1800)');
+eq(id8.MAP_RECT.x + id8.MAP_RECT.w / 2, 960, 'carte centree panel');
+ok(layouts.layouts[0].w % 4 === 0 && layouts.layouts[0].h % 2 === 0,
+   'layout w multiple de 4, h pair (regles catalogue)');
+var safe = layouts.layouts[0].safe;
+ok(safe.x >= 0 && safe.y >= 0 && safe.x + safe.w <= layouts.layouts[0].w &&
+   safe.y + safe.h <= layouts.layouts[0].h && safe.w >= 8 && safe.h >= 16,
+   'safe area dans le layout');
+eq(id8.MAP_RECT.x + safe.x + safe.w / 2, 960, 'safe area centree panel (fleche/itineraire)');
+/* packaging : build.py copie le fichier a cote de package.json et le
+ * liste dans "files" (mecanisme catalogue waze-on-cluster) */
+var buildPy = fs.readFileSync(path.join(root, 'kit', 'tools', 'build.py'), 'utf8');
+ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
+   'build copie cluster-map-layouts.json a la racine du package');
+ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
+   'build liste cluster-map-layouts.json dans files');
+var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
+eq(appJson.version, '0.2.1', 'version app.json 0.2.1');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.2.1'") >= 0,
+   'version main.js 0.2.1');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');
