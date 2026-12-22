@@ -42,14 +42,13 @@ var SPEED_SCALE = [0, 30, 60, 90, 130, 160, 190, 260, 320];
 var SPEED_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5];
 var RPM_SCALE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 var RPM_Y = [605.5, 538, 475, 412, 346, 280, 221.5, 160, 98.5]; /* = SPEED_Y */
-/* Carte hebergee plein hexagone (0.2.1) : le rectangle 1632x720 centre
- * (meme geometrie que le layout f40_widgets/road, 1:1 sans deformation)
- * passe DERRIERE notre layer (hosted juste sous l'ancre, PROTOCOL.md
- * "Hosting from layers") : bandes, noir hors cadre et barre basse,
- * opaques, le decouper visuellement en hexagone jusqu'aux pointes des
- * chevrons (x 144..1776, pointes a 120/1800), instruments par-dessus.
- * Avant : 1120x524 a (400,78), bords verticaux visibles. */
-var MAP_RECT = { x: 144, y: 0, w: 1632, h: 720 };
+/* Carte hebergee dans l'hexagone (0.3.1) : rectangle 1632x546 a
+ * (144,70), meme geometrie que le layout f40_widgets/road, 1:1 sans
+ * deformation, derriere nos tuiles. Elle ne passe plus sous les barres
+ * haute/basse (photo 0.3.0 : rectangle droit couvrant la barre basse) ;
+ * les masques opaques hors contour la decouper en hexagone jusqu'aux
+ * pointes des chevrons (x 144..1776, pointes a 120/1800). */
+var MAP_RECT = { x: 144, y: 70, w: 1632, h: 546 };
 var MAP_LAYOUT = 'f40_widgets/road';
 
 /* Ancres des etiquettes d'echelle v10 : vitesse alignee a droite,
@@ -416,13 +415,15 @@ function id8Ops(model, preset) {
     o.poly([[0, 280], [178.5, 280], [354, 616], [0, 616]], '#02040a');
     o.poly([[1623, 70], [1920, 70], [1920, 280], [1741.5, 280]], '#02040a');
     o.poly([[1741.5, 280], [1920, 280], [1920, 616], [1566, 616]], '#02040a');
-    /* Panneaux instruments opaques (0.3.0) : la carte hebergee passe sous
-     * l'ancre, mais restait visible a travers les zones transparentes des
-     * tuiles gauche/droite (photo 0.2.9 : Waze sur le compte-tours).
-     * Fume quasi opaque jusqu'au bord des tuiles laterales (x 576/1344) :
-     * la carte ne vit qu'au centre, instruments lisibles par-dessus. */
-    o.poly([[297, 70], [576, 70], [576, 616], [354, 616], [178.5, 280]], '#02040ae6');
-    o.poly([[1623, 70], [1344, 70], [1344, 616], [1566, 616], [1741.5, 280]], '#02040ae6');
+    /* Panneaux instruments opaques (0.3.1) : fond suivant le contour
+     * interieur + dosseret digital incline, plus le bord vertical droit
+     * a x 576/1344 de la 0.3.0 qui rendait Waze rectangulaire. La carte
+     * reste visible dans l'hexagone autour des digitaux, comme l'original,
+     * mais jamais a travers les instruments ni les slots natifs lateraux. */
+    o.poly([[297, 70], [430, 70], [430, 616], [354, 616], [178.5, 280]], '#02040af2');
+    o.poly([[1623, 70], [1490, 70], [1490, 616], [1566, 616], [1741.5, 280]], '#02040af2');
+    o.poly([[430, 230], [576, 280], [576, 380], [430, 430]], '#02040af2');
+    o.poly([[1490, 230], [1344, 280], [1344, 380], [1490, 430]], '#02040af2');
 
     /* bandes : degrade fonce au-dessus, clair/vif en dessous de la valeur */
     bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);

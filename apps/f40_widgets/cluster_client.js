@@ -214,9 +214,9 @@ ClusterClient.prototype._makeLayer = function (l) {
     this._send(jsonMessage({
         op: 'layer', ref: l.ref, target: o.target || 'panel', kind: 'image',
         'class': o.klass || 'overlay', z: o.z || 10,
-        x: o.x, y: o.y, w: o.w, h: o.h, iw: o.w, ih: o.h,
+        x: o.x, y: o.y, w: o.w, h: o.h, iw: o.iw || o.w, ih: o.ih || o.h,
         visible: 0, opacity: o.opacity === undefined ? 1 : o.opacity,
-        fps: o.fps || 10, sampling: 'nearest',
+        fps: o.fps || 10, sampling: o.sampling || 'nearest',
         exclusive: 0, contend: 0, guide_hold: 0, yield: 1
     }));
     this.emit('layerMade', l.ref);
@@ -226,8 +226,12 @@ ClusterClient.prototype._makeLayer = function (l) {
  * (leur ref serait "ref in use"). */
 ClusterClient.prototype._layerRefused = function (ref) {
     var self = this, any = false;
+    /* Sans ref, ne pas marquer toutes les tuiles : les recreer alors
+     * qu'elles existent donne "ref in use"/memoire pleine et des tuiles
+     * perimees (regime 0,0 photo 0.3.0). */
+    if (!ref) return;
     this.layers.forEach(function (l) {
-        if (!ref || l.ref === ref) { l.failed = true; l.visible = false; any = true; }
+        if (l.ref === ref) { l.failed = true; l.visible = false; any = true; }
     });
     if (!any || this.layerRetryTimer || this.closed) return;
     this.layerRetryTimer = setTimeout(function () {
@@ -312,12 +316,17 @@ ClusterClient.prototype._drainSoon = function () {
     });
 };
 ClusterClient.prototype.status = function () {
+    var failed = this.layers.filter(function (l) { return l.failed; }).length;
     return {
-        ready: this.ready, connects: this.connects, lastError: this.lastError,
+        ready: this.ready, connects: this.connects,
+        /* Diagnostic coherent (photo 0.3.0 : tuiles 5/5 mais erreur
+         * memoire pleine perimee) : une erreur layer resolue par la
+         * recreation ne s'affiche plus quand toutes les tuiles vivent. */
+        lastError: (failed || !this.ready) ? this.lastError : '',
         firstError: this.firstError, hello: this.hello,
         layerVisible: this.layers.some(function (l) { return l.visible && !l.failed; }),
         layersTotal: this.layers.length,
-        layersFailed: this.layers.filter(function (l) { return l.failed; }).length
+        layersFailed: failed
     };
 };
 

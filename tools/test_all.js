@@ -221,10 +221,16 @@ ok(/pixel memory/.test(cc.lastError), 'cause layer refuse conservee');
 cc._event({ ev: 'error', op: 'frame', ref: 1, reason: 'no such layer' });
 ok(/pixel memory/.test(cc.lastError), 'no such layer secondaire necrase pas la cause');
 eq(cc.status().layersFailed, 1, 'tuile refusee marquee');
-var tileBytes = overlay.TILES.reduce(function (a, t) { return a + t.w * t.h * 8; }, 0);
-ok(tileBytes < 8.5 * 1024 * 1024, 'tuiles memoire pixel < 8,5 Mo (' +
+var tileBytes = overlay.TILES.reduce(function (a, t) { return a + (t.w / overlay.TILE_SCALE) * (t.h / overlay.TILE_SCALE) * 8; }, 0);
+ok(tileBytes < 3 * 1024 * 1024, 'tuiles demi-resolution memoire pixel < 3 Mo (' +
    Math.round(tileBytes / 104857.6) / 10 + ' Mo)');
 ok(overlay.TILES.length >= 4, 'layer decoupe en tuiles');
+eq(overlay.TILES.reduce(function (a, t) { return a + t.w; }, 0), 1920,
+   'tuiles couvrent tout le panel (masque hexagone/N natif)');
+var ds = overlay.downsample2(Buffer.from([0,0,0,255, 40,40,40,255, 80,80,80,255, 120,120,120,255]), 2, 2);
+eq(ds[0], 60, 'downsample2 moyenne 2x2');
+cc.layers[0].failed = false;
+eq(cc.status().lastError, '', 'erreur layer resolue absente du diagnostic (0.3.1)');
 /* 0.3.0 : socket bloque, chaque tuile garde sa frame (photo 0.2.9 :
  * tuile droite perdue, Waze sur le compte-tours) */
 var cc2 = new client.ClusterClient('f40_widgets');
@@ -362,7 +368,8 @@ eq(id8.MAP_LAYOUT, 'f40_widgets/road', 'host layout id coherent');
 /* 0.2.1 : carte plein hexagone, rectangle host = geometrie du layout
  * (1:1, aucune deformation), centre sur le panel, derriere les bandes */
 eq(id8.MAP_RECT.x, 144, 'carte x 144 (pointe chevron gauche 120)');
-eq(id8.MAP_RECT.y, 0, 'carte y 0 (derriere barre haute opaque)');
+eq(id8.MAP_RECT.y, 70, 'carte y 70 (sous barre haute, 0.3.1)');
+eq(id8.MAP_RECT.y + id8.MAP_RECT.h, 616, 'carte finit a 616 (barre basse visible)');
 eq(id8.MAP_RECT.w, layouts.layouts[0].w, 'largeur host = largeur layout');
 eq(id8.MAP_RECT.h, layouts.layouts[0].h, 'hauteur host = hauteur layout');
 eq(id8.MAP_RECT.x + id8.MAP_RECT.w, 1776, 'carte jusqua 1776 (pointe droite 1800)');
@@ -382,7 +389,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.3.0', 'version app.json 0.3.0');
+eq(appJson.version, '0.3.1', 'version app.json 0.3.1');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 ok(!appJson.signals['de.bmw.infotainment.drivingexcitement.FES'],
@@ -398,7 +405,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.0'") >= 0,
-   'version main.js 0.3.0');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.3.1'") >= 0,
+   'version main.js 0.3.1');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');

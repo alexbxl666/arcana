@@ -16,15 +16,18 @@ var draw = require('./draw');
 var id8 = require('./id8');
 var ClusterClient = require('./cluster_client').ClusterClient;
 
-/* Tuiles image couvrant les instruments, centre libre pour la carte.
- * Memoire pixel service : somme iw*ih*8, ~8,1 Mo contre 11 Mo plein
- * panel refuse en voiture (0.2.8). Centre bas = SHIFT/distance. */
+/* Tuiles image couvrant tout le panel en 4 bandes, pour masquer la
+ * carte hors hexagone et les elements natifs bas (N photo 0.3.0), mais
+ * en demi-resolution interne (iw/ih = w/2,h/2, sampling linear) :
+ * memoire pixel service somme iw*ih*8 = ~2,8 Mo, contre ~8,1 Mo en
+ * 0.3.0 qui declenchait encore "pixel memory is full" (plafond 16 Mo
+ * partage avec Maps/HUD). Rendu affiche plein panel, leger lissage. */
+var TILE_SCALE = 2;
 var TILES = [
-    { x: 0, y: 0, w: 576, h: 720 },
-    { x: 1344, y: 0, w: 576, h: 720 },
-    { x: 576, y: 0, w: 768, h: 70 },
-    { x: 576, y: 616, w: 768, h: 104 },
-    { x: 760, y: 496, w: 400, h: 120 }
+    { x: 0, y: 0, w: 480, h: 720 },
+    { x: 480, y: 0, w: 480, h: 720 },
+    { x: 960, y: 0, w: 480, h: 720 },
+    { x: 1440, y: 0, w: 480, h: 720 }
 ];
 var TICK_MS = 125;          // 8/s max
 var WATCHDOG_MS = 2000;     // pas de frame fraiche depuis 2 s -> cache
@@ -61,6 +64,23 @@ function extractRect(buf, w, r) {
     return out;
 }
 
+/* Demi-resolution : moyenne 2x2 (alpha compris), rect pair garanti. */
+function downsample2(buf, w, h) {
+    var ow = Math.floor(w / 2), oh = Math.floor(h / 2);
+    var out = Buffer.alloc(ow * oh * 4);
+    for (var y = 0; y < oh; y++) {
+        for (var x = 0; x < ow; x++) {
+            var o = (y * ow + x) * 4;
+            for (var c = 0; c < 4; c++) {
+                var a = ((y * 2) * w + x * 2) * 4 + c;
+                out[o + c] = (buf[a] + buf[a + 4] + buf[a + w * 4] +
+                              buf[a + w * 4 + 4]) >> 2;
+            }
+        }
+    }
+    return out;
+}
+
 /**
  * startOverlay({ log, getModel, getPreset, isOff, now, Canvas, client })
  * getModel() -> modele core ; getPreset() -> preset actif ; isOff() -> bool.
@@ -79,6 +99,7 @@ function startOverlay(opts) {
     var timer = null;
     var stopped = false;
     var layerState = '';
+    var lastRpmTenth = null, lastSpeedInt = null;
 
     client.on('ready', function (hello) {
         log.info('cluster-render pret : ' + (hello && hello.targets || 'cibles inconnues'));
@@ -97,7 +118,9 @@ function startOverlay(opts) {
 
     var tileOpts = TILES.map(function (t, ti) {
         return { target: 'panel', x: t.x, y: t.y, w: t.w, h: t.h,
-                 klass: 'overlay', z: 20 + ti, opacity: 1, fps: 8 };
+                 iw: t.w / TILE_SCALE, ih: t.h / TILE_SCALE,
+                 klass: 'overlay', z: 80 + ti, opacity: 1, fps: 8,
+                 sampling: 'linear' };
     });
     if (client.setLayers) client.setLayers(tileOpts);
     else client.setLayer(tileOpts[0]);
@@ -122,6 +145,19 @@ function startOverlay(opts) {
             if (!model || !preset) { hide('pas de modele'); return; }
             var list = draw.overlayOps(model, preset);
             if (!list) { hide('rien a montrer'); return; }
+            /* Photo 0.3.0 : digital regime reste a 0,0 alors que le
+             * diagnostic lisait 897 tr/min (tuile droite perimee apres
+             * refus/recreation layer). Tout changement du dixieme de
+             * regime ou de la vitesse entiere force un renvoi complet
+             * des tuiles, pas seulement le rectangle different. */
+            var rpmTenth = model.rpm === null || model.rpm === undefined
+                ? null : Math.round(model.rpm / 100);
+            var speedInt = model.speedKmh === null || model.speedKmh === undefined
+                ? null : Math.round(model.speedKmh);
+            if (rpmTenth !== lastRpmTenth || speedInt !== lastSpeedInt) {
+                lastSent = null;
+                lastRpmTenth = rpmTenth; lastSpeedInt = speedInt;
+            }
             canvas.clear([0, 0, 0, 0]);
             draw.replayKit(canvas, list, -zone.x, -zone.y);
             var buf = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
@@ -134,11 +170,20 @@ function startOverlay(opts) {
                     ix1 = Math.min(rect.x + rect.w, t.x + t.w);
                     iy1 = Math.min(rect.y + rect.h, t.y + t.h);
                     if (ix1 <= ix || iy1 <= iy) continue;
-                    sub = { x: ix - t.x, y: iy - t.y, w: ix1 - ix, h: iy1 - iy };
+                    /* aligner sur la grille demi-resolution */
+                    ix = t.x + Math.floor((ix - t.x) / TILE_SCALE) * TILE_SCALE;
+                    iy = t.y + Math.floor((iy - t.y) / TILE_SCALE) * TILE_SCALE;
+                    ix1 = Math.min(t.x + t.w,
+                        t.x + Math.ceil((ix1 - t.x) / TILE_SCALE) * TILE_SCALE);
+                    iy1 = Math.min(t.y + t.h,
+                        t.y + Math.ceil((iy1 - t.y) / TILE_SCALE) * TILE_SCALE);
+                    sub = { x: (ix - t.x) / TILE_SCALE, y: (iy - t.y) / TILE_SCALE,
+                            w: (ix1 - ix) / TILE_SCALE, h: (iy1 - iy) / TILE_SCALE };
                     anyTile = true;
                     if (!client.pixels([sub],
-                            extractRect(buf, zone.w,
-                                { x: ix, y: iy, w: sub.w, h: sub.h }), i + 1)) {
+                            downsample2(extractRect(buf, zone.w,
+                                { x: ix, y: iy, w: ix1 - ix, h: iy1 - iy }),
+                                ix1 - ix, iy1 - iy), i + 1)) {
                         sent = false;
                     }
                 }
@@ -197,4 +242,5 @@ function startOverlay(opts) {
 }
 
 module.exports = { startOverlay: startOverlay, diffRect: diffRect, TILES: TILES,
+                   TILE_SCALE: TILE_SCALE, downsample2: downsample2,
                    extractRect: extractRect, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS };

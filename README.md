@@ -15,8 +15,9 @@ Lecture seule, aucun VIN, aucune télémétrie, aucun réseau, aucun codage
 de calculateur. Voir `COMPATIBILITY.md` pour l'audit complet et
 `docs/SIGNAUX.md` pour le détail des signaux.
 
-## État : version 0.3.0 ID8 Road, layer en tuiles (mémoire pixel), à tester garé
+## État : version 0.3.1 ID8 Road, tuiles demi-résolution, à tester garé
 
+0.3.1 : photo voiture 0.3.0 (instruments affichés, heure correcte, mais régime digital resté à 0,0 pour 897 tr/min au diagnostic, Waze rectangulaire, erreur mémoire pixel périmée) — tuiles 4 bandes pleine hauteur en demi-résolution interne (~2,8 Mo de mémoire pixel, masque hexagonal complet, z relevé pour le N natif), renvoi complet des tuiles à chaque changement du dixième de régime, carte hébergée 1632×546 entre les barres haute/basse, diagnostic sans erreur périmée quand toutes les tuiles vivent. Reconnecter l’iPhone après mise à jour pour appliquer le nouveau layout carte.
 0.3.0 : layer plein panel 1920x720 refusé en voiture (11 Mo de mémoire pixel service, plafond 16 Mo partagé) découpé en 5 tuiles instruments (~8,1 Mo, centre libre), première erreur service préservée au lieu du « no such layer » secondaire, tuile refusée recréée après 5 s ; 0.2.8 : correctif hello cluster-render (champ ev, pas op) constaté en voiture sur 0.2.7 ; 0.2.7 : galerie noire 0.2.6
 installée — `draw.replayKit` appelait `cv.convex()`, présent sur le
 Canvas compteur mais absent du Recorder écran central du kit

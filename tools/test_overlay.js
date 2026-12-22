@@ -32,7 +32,7 @@ FakeClient.prototype.connect = function () { this.emit('ready', { targets: 'pane
 FakeClient.prototype.setVisible = function (v) { this.vis.push(v); };
 FakeClient.prototype.dropLayer = function () {};
 FakeClient.prototype.close = function () {};
-FakeClient.prototype.pixels = function () { this.frames++; return true; };
+FakeClient.prototype.pixels = function (rects, px, ref) { this.frames++; this.lastRects = rects; this.lastRef = ref; return true; };
 FakeClient.prototype.hostMap = function (r, l) { this.hosted = [r, l]; };
 FakeClient.prototype.unhostMap = function () { this.hosted = null; };
 FakeClient.prototype.status = function () {
@@ -57,14 +57,24 @@ assert.ok(fc.layers.every(function (t) { return t.w < 1920; }),
 assert.strictEqual(fc.layer.klass, 'overlay');
 assert.ok(fc.frames >= 1 && fc.vis.indexOf(true) >= 0, 'frame envoyee, layer affiche');
 assert.ok(fc.hosted && fc.hosted[1] === 'f40_widgets/road', 'carte hebergee layout road');
-assert.deepStrictEqual(fc.hosted[0], { x: 144, y: 0, w: 1632, h: 720 },
-    'carte plein hexagone 1632x720 a (144,0)');
+assert.deepStrictEqual(fc.hosted[0], { x: 144, y: 70, w: 1632, h: 546 },
+    'carte hexagone 1632x546 a (144,70)');
 model = { demo: false, now: 0, speedKmh: 0, rpm: null, signs: [], light: null,
           lane: null, gap: null, shift: null };
 ov._tick();
 assert.strictEqual(fc.vis[fc.vis.length - 1], false, 'rien a montrer = cache');
 model = core.demoModel(7000); ov._tick();
 assert.strictEqual(fc.vis[fc.vis.length - 1], true, 'reaffiche quand donnees reviennent');
+/* 0.3.1 : changement du dixieme de regime = renvoi complet tuile droite */
+model = { demo: false, now: 8000, speedKmh: 0, rpm: 0, signs: [], light: null,
+          lane: null, gap: null, shift: null, mode: 'COMFORT' };
+ov._tick();
+model = { demo: false, now: 8100, speedKmh: 0, rpm: 897, signs: [], light: null,
+          lane: null, gap: null, shift: null, mode: 'COMFORT' };
+ov._tick();
+assert.strictEqual(fc.lastRef, 4, 'tuile droite renvoyee apres 897 tr/min');
+assert.deepStrictEqual(fc.lastRects[0], { x: 0, y: 0, w: 240, h: 360 },
+    'renvoi complet demi-resolution (0,9 pas 0,0)');
 off = true; ov._tick();
 assert.strictEqual(fc.vis[fc.vis.length - 1], false, 'off = cache immediat');
 assert.strictEqual(fc.hosted, null, 'off = unhost carte');
