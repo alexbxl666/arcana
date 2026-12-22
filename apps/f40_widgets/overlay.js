@@ -95,9 +95,9 @@ function startOverlay(opts) {
     client.on('layerRetry', function () { lastSent = null; });
     client.on('layer', function (ev) { layerState = String(ev.state || ev.reason || ''); });
 
-    var tileOpts = TILES.map(function (t) {
+    var tileOpts = TILES.map(function (t, ti) {
         return { target: 'panel', x: t.x, y: t.y, w: t.w, h: t.h,
-                 klass: 'overlay', z: 10, opacity: 1, fps: 8 };
+                 klass: 'overlay', z: 20 + ti, opacity: 1, fps: 8 };
     });
     if (client.setLayers) client.setLayers(tileOpts);
     else client.setLayer(tileOpts[0]);
@@ -127,7 +127,7 @@ function startOverlay(opts) {
             var buf = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
             var rect = diffRect(lastSent, buf, zone.w, zone.h);
             if (rect) {
-                var sent = false, i, t, ix, iy, ix1, iy1, sub;
+                var sent = true, anyTile = false, i, t, ix, iy, ix1, iy1, sub;
                 for (i = 0; i < TILES.length; i++) {
                     t = TILES[i];
                     ix = Math.max(rect.x, t.x); iy = Math.max(rect.y, t.y);
@@ -135,13 +135,14 @@ function startOverlay(opts) {
                     iy1 = Math.min(rect.y + rect.h, t.y + t.h);
                     if (ix1 <= ix || iy1 <= iy) continue;
                     sub = { x: ix - t.x, y: iy - t.y, w: ix1 - ix, h: iy1 - iy };
-                    if (client.pixels([sub],
+                    anyTile = true;
+                    if (!client.pixels([sub],
                             extractRect(buf, zone.w,
                                 { x: ix, y: iy, w: sub.w, h: sub.h }), i + 1)) {
-                        sent = true;
+                        sent = false;
                     }
                 }
-                if (!sent) { hide('cluster-render pas pret'); return; }
+                if (!anyTile || !sent) { lastSent = null; hide('cluster-render pas pret'); return; }
                 lastSent = Buffer.from(buf);
             }
             lastFrameAt = t;
@@ -188,7 +189,7 @@ function startOverlay(opts) {
                 layersTotal: cs.layersTotal, layersFailed: cs.layersFailed,
                 targets: cs.hello && cs.hello.targets || null,
                 backend: cs.hello && cs.hello.backend || null,
-                lastFrameAgeMs: lastFrameAt ? now() - lastFrameAt : null
+                lastFrameAgeMs: lastFrameAt && isFinite(now() - lastFrameAt) ? Math.max(0, now() - lastFrameAt) : null
             };
         },
         _tick: tick, _client: client

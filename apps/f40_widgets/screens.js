@@ -95,7 +95,7 @@ function clip(s, n) {
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
 }
 function ageText(ms) {
-    if (ms === null || ms === undefined) return 'jamais';
+    if (ms === null || ms === undefined || !isFinite(ms)) return 'jamais';
     if (ms < 1000) return ms + ' ms';
     return (ms / 1000).toFixed(1) + ' s';
 }

@@ -60,7 +60,8 @@ function ClusterClient(app, socketPath) {
     this.firstError = '';       // 1re erreur service (la cause, pas ses suites)
     this.layerRetryTimer = null;
     this.frameId = 1;
-    this.pendingFrame = null;   // une seule frame en attente
+    this.pendingFrames = {};    // derniere frame en attente PAR tuile (ref)
+    this.pendingOrder = [];
     this.blocked = false;
     this.lastError = '';
     this.connects = 0;
@@ -110,7 +111,7 @@ ClusterClient.prototype._open = function () {
         var wasReady = self.ready;
         self.ready = false;
         self.blocked = false;
-        self.pendingFrame = null;
+        self.pendingFrames = {}; self.pendingOrder = [];
         if (wasReady) self.emit('down');
         self._retry(null);
     });
@@ -282,20 +283,33 @@ ClusterClient.prototype.pixels = function (rects, pixels, ref) {
     var l = ref ? this.layers[ref - 1] : this.layer;
     if (!this.ready || !l || l.failed) return false;
     var msg = frameMessage(l.ref, this.frameId++, rects, pixels);
-    if (this.blocked) { this.pendingFrame = msg; return true; }
-    var self = this;
-    var ok = this._send(msg);
-    if (ok && this.blocked && this.sock) {
-        this.sock.once('drain', function () {
-            self.blocked = false;
-            if (self.pendingFrame) {
-                var p = self.pendingFrame;
-                self.pendingFrame = null;
-                self._send(p);
-            }
-        });
+    /* Socket bloque : garder la derniere frame de CHAQUE tuile. L'ancien
+     * pending unique ecrasait les tuiles entre elles : en 0.2.9 la tuile
+     * droite opaque n'est jamais arrivee, Waze couvrait le compte-tours. */
+    if (this.blocked) {
+        if (!this.pendingFrames[l.ref]) this.pendingOrder.push(l.ref);
+        this.pendingFrames[l.ref] = msg;
+        return true;
     }
+    var ok = this._send(msg);
+    if (ok && this.blocked) this._drainSoon();
     return ok;
+};
+ClusterClient.prototype._drainSoon = function () {
+    if (!this.sock || this.drainArmed) return;
+    var self = this;
+    this.drainArmed = true;
+    this.sock.once('drain', function () {
+        self.drainArmed = false;
+        self.blocked = false;
+        while (self.pendingOrder.length && !self.blocked) {
+            var ref = self.pendingOrder.shift();
+            var m = self.pendingFrames[ref];
+            delete self.pendingFrames[ref];
+            if (m) self._send(m);
+        }
+        if (self.blocked && self.pendingOrder.length) self._drainSoon();
+    });
 };
 ClusterClient.prototype.status = function () {
     return {

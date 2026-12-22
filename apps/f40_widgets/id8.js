@@ -384,6 +384,21 @@ function limitSign(o, value) {
               { align: 'center', ratio: 0.8, sw: 0.2, gap: 0.12 });
 }
 
+/* Heure locale voiture (Europe/Paris) : l'unite tourne en UTC, getHours
+ * donnait 14:13 pour 15:13 en voiture (photo 0.2.9). Regle DST UE :
+ * dernier dimanche de mars 01:00 UTC -> +2, dernier dimanche
+ * d'octobre 01:00 UTC -> +1. */
+function parisHHMM(ms) {
+    var d = new Date(ms), y = d.getUTCFullYear();
+    function lastSunday(month) {
+        var last = new Date(Date.UTC(y, month + 1, 0));
+        return Date.UTC(y, month, last.getUTCDate() - last.getUTCDay(), 1);
+    }
+    var offset = (ms >= lastSunday(2) && ms < lastSunday(9)) ? 2 : 1;
+    var local = new Date(ms + offset * 3600000);
+    return ('0' + local.getUTCHours()).slice(-2) + ':' +
+           ('0' + local.getUTCMinutes()).slice(-2);
+}
 function id8Ops(model, preset) {
     if (!model || model.speedKmh === null || model.speedKmh === undefined ||
         model.rpm === null || model.rpm === undefined) return null;
@@ -401,6 +416,13 @@ function id8Ops(model, preset) {
     o.poly([[0, 280], [178.5, 280], [354, 616], [0, 616]], '#02040a');
     o.poly([[1623, 70], [1920, 70], [1920, 280], [1741.5, 280]], '#02040a');
     o.poly([[1741.5, 280], [1920, 280], [1920, 616], [1566, 616]], '#02040a');
+    /* Panneaux instruments opaques (0.3.0) : la carte hebergee passe sous
+     * l'ancre, mais restait visible a travers les zones transparentes des
+     * tuiles gauche/droite (photo 0.2.9 : Waze sur le compte-tours).
+     * Fume quasi opaque jusqu'au bord des tuiles laterales (x 576/1344) :
+     * la carte ne vit qu'au centre, instruments lisibles par-dessus. */
+    o.poly([[297, 70], [576, 70], [576, 616], [354, 616], [178.5, 280]], '#02040ae6');
+    o.poly([[1623, 70], [1344, 70], [1344, 616], [1566, 616], [1741.5, 280]], '#02040ae6');
 
     /* bandes : degrade fonce au-dessus, clair/vif en dessous de la valeur */
     bandFill(o, OUT_LT, IN_L, sy, ['#08203f', '#0c2a52'], ['#b2e8ff', '#72c6ff'], OUT_L);
@@ -495,9 +517,7 @@ function id8Ops(model, preset) {
     /* barre basse v10 : logo M, heure, autonomie, limitation, rue, N, temperature */
     logoM(o);
     var bottomGlyph = { ratio: 0.95, sw: 0.2, gap: 0.158 };
-    var d = new Date(model.now || Date.now());
-    var hh = ('0' + d.getHours()).slice(-2), mm = ('0' + d.getMinutes()).slice(-2);
-    glyphText(o, hh + ':' + mm, 20.5, 679, 27, '#e6e9ef', bottomGlyph);
+    glyphText(o, parisHHMM(model.now || Date.now()), 20.5, 679, 27, '#e6e9ef', bottomGlyph);
     if (model.rangeKm !== null && model.rangeKm !== undefined) {
         pumpIcon(o, 261, 677.5, '#e6e9ef', '#02040a');
         glyphText(o, String(Math.round(model.rangeKm)), 411.1, 679, 27, '#e6e9ef',
@@ -538,5 +558,5 @@ module.exports = {
     OUT_LT: OUT_LT, OUT_RT: OUT_RT, BAR_L: BAR_L, BAR_R: BAR_R,
     HALO_L: HALO_L, HALO_R: HALO_R,
     RPM_SEG_YELLOW: RPM_SEG_YELLOW, RPM_SEG_RED: RPM_SEG_RED,
-    DESIGNS: [{ id: 'id8_road', variant: 'road' }, { id: 'id8_m', variant: 'm', planned: true }]
+    parisHHMM: parisHHMM, DESIGNS: [{ id: 'id8_road', variant: 'road' }, { id: 'id8_m', variant: 'm', planned: true }]
 };
