@@ -493,7 +493,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.7.0', 'version app.json 0.7.0');
+eq(appJson.version, '0.7.1', 'version app.json 0.7.1 M fidele maquette, non publiee');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -510,7 +510,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.7.0'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.7.1'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -585,9 +585,9 @@ ok(fx.layersFor(2, 'm').length === 7 && fx.layersFor(2, 'road').length === 7 &&
    'fx M : 7 layers, shader M, Road inchange');
 eq(JSON.stringify(fx.SPEED_SCALE_M), JSON.stringify(id8.SPEED_SCALE_M), 'echelle M fx=id8 synchrone');
 eq(JSON.stringify(fx.SCALE_Y_M), JSON.stringify(id8.SCALE_Y_M), 'positions M fx=id8 synchrones');
-ok(fx.SPEED_SCALE_M.indexOf(80) >= 0 && fx.SPEED_SCALE_M.indexOf(90) < 0 &&
-   fx.SPEED_SCALE_M[8] === 330, 'echelle M photo 80/330, pas 90 maquette');
-eq(id8.scaleY(80, id8.SPEED_SCALE_M, id8.SCALE_Y_M), 407.5, 'trait M 80 pile sur 80');
+ok(fx.SPEED_SCALE_M.indexOf(90) >= 0 && fx.SPEED_SCALE_M.indexOf(80) < 0 &&
+   fx.SPEED_SCALE_M[8] === 330, 'echelle M maquette validee 90/330 (0.7.1)');
+eq(id8.scaleY(90, id8.SPEED_SCALE_M, id8.SCALE_Y_M), 407.5, 'trait M 90 pile sur 90');
 eq(id8.scaleY(4, id8.RPM_SCALE_M, id8.SCALE_Y_M), 344, 'trait M regime 4,0 pile sur 4');
 var mUni = fx.uniformsFor(132, 4000, 2, 132, 4000, 'm');
 ok(mUni.filter(function (u) { return u[1] === 'u_cut'; }).length === 2, 'uniforms M : 2 cuts bandes');
@@ -601,9 +601,13 @@ var mTexts = mOps.filter(function (op) { return op.k === 'text'; });
 ok(mTexts.some(function (op) { return op.s === 'MANUELLE' && op.x === 1491; }), 'M manuelle centree, aucun D');
 ok(!mTexts.some(function (op) { return /^D[0-9]$/.test(op.s) || op.s === 'READY' || op.s === 'XTRABOOST'; }),
    'M aucun D/READY/XTRABOOST invente');
-ok(mTexts.some(function (op) { return op.s === 'COMFORT'; }), 'M mode conduite reel a la place de READY');
+ok(mTexts.some(function (op) { return op.s === 'COMFORT' && op.x === 1675 && op.y === 612; }),
+   'M mode reel en bas a droite comme maquette, pas en haut (0.7.1)');
+ok(!mOps.some(function (op) { return op.k === 'poly' && op.c === '#64b2f4'; }),
+   'M aucun contour hexagonal bleu Road (0.7.1)');
 var mStatic = draw.overlayOps(photoModel, presets.byId('id8_m'), 'static-base', 2);
-ok(mStatic.length > 500, 'M fond statique complet (bandes sombres en tuile)');
+ok(mStatic.length > 500 && !mStatic.some(function (op) { return op.k === 'rect' && op.c.length > 7; }),
+   'M fond statique panneaux facettes, zero rectangle degrade Road (0.7.1)');
 var mDyn = draw.overlayOps(photoModel, presets.byId('id8_m'), 'dynamic', 0);
 ok(mDyn.length > 0 && mDyn.length < 400, 'M repli image dynamique borne si fx refuse');
 ok(presets.byId('id8_m').variant === 'm' && presets.byId('id8_road').variant === 'road',

@@ -244,7 +244,7 @@ var BAND_FS_M = [
 ].join('\n');
 
 /* Echelles M (positions mesurees sur la photo, valeurs en km/h). */
-var SPEED_SCALE_M = [0, 30, 60, 80, 120, 150, 210, 270, 330]; /* audit Muse : 80 photo, pas 90 maquette */
+var SPEED_SCALE_M = [0, 30, 60, 90, 120, 150, 210, 270, 330]; /* maquette validee : 90 (photo illisible la) */
 var RPM_SCALE_M = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 var SCALE_Y_M = [598, 534.5, 471, 407.5, 344, 280.5, 221, 161.5, 102];
 

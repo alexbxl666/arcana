@@ -96,11 +96,12 @@ var RPM_SEG_RED = [[1682.8, 108.3], [1710.3, 157], [1705.1, 157], [1677.6, 108.3
 /* ID8 M 0.7.0 (maquette Perplexity validee par Alex, fragment fx_m.js
  * audite) : memes cadre/contour/jauges/logo/musique/panneaux que le
  * Road (moteur commun), bandes et digitaux M. Echelle gauche aux
- * valeurs de la photo (80, pas le 90 de la maquette), positions
+ * valeurs de la maquette validee (90 ; la photo de reference est
+ * illisible/garbled a cet endroit, suite logique 60-90-120), positions
  * SCALE_Y_M mesurees par Perplexity. READY de la photo remplace par
  * le mode de conduite reel, aucun etat invente, aucun D : MANUELLE.
  * Doit rester synchrone avec fx.js SPEED_SCALE_M/SCALE_Y_M (test). */
-var SPEED_SCALE_M = [0, 30, 60, 80, 120, 150, 210, 270, 330];
+var SPEED_SCALE_M = [0, 30, 60, 90, 120, 150, 210, 270, 330];
 var RPM_SCALE_M = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 var SCALE_Y_M = [598, 534.5, 471, 407.5, 344, 280.5, 221, 161.5, 102];
 var IN_M_L = [[331.5, 70], [200.5, 301], [375, 616]];
@@ -414,6 +415,105 @@ function limitSign(o, value) {
               { align: 'center', ratio: 0.8, sw: 0.2, gap: 0.12 });
 }
 
+
+/* --- ID8 M fidele maquette Perplexity validee (0.7.1 locale) ---
+ * La 0.7.0 avait garde cadre/contour/jauges Road : apercu rejete par
+ * Alex ("c'est pas la meme chose"). Ici : panneaux lateraux noirs
+ * facettes coupant la carte en diagonale, aucun contour hexagonal
+ * bleu, mode en bas a droite, jauges courtes de la maquette. */
+function polyFan(o, pts, c, cx, cy) {
+    for (var i = 0; i < pts.length; i++) {
+        o.poly([[cx, cy], pts[i], pts[(i + 1) % pts.length]], c);
+    }
+}
+var GLYPHS_M_ID8 = {
+    '0': [['H',0,1,0],['H',0,1,1],['V',0,0,1],['V',1,0,1]],
+    '1': [['H',0,1,0],['V',1,0,1]],
+    '2': [['H',0,1,0],['V',1,0,0.5],['H',0,1,0.5],['V',0,0.5,1],['H',0,1,1]],
+    '3': [['H',0,1,0],['V',1,0,1],['H',0.3,1,0.5],['H',0,1,1]],
+    '4': [['V',0,0,0.62],['H',0,1,0.62],['V',0.72,0,1]],
+    '5': [['H',0,1,0],['V',0,0,0.5],['H',0,1,0.5],['V',1,0.5,1],['H',0,1,1]],
+    '6': [['H',0,1,0],['V',0,0,1],['H',0,1,0.5],['V',1,0.5,1],['H',0,1,1]],
+    '7': [['H',0,1,0],['D',1,0.42]],
+    '8': [['H',0,1,0],['H',0,1,1],['V',0,0,1],['V',1,0,1],['H',0,1,0.5]],
+    '9': [['H',0,1,0],['V',0,0,0.5],['H',0,1,0.5],['V',1,0,1],['H',0,1,1]]
+};
+/* Repli image des digitaux M : meme table que fx.digitSegmentsM,
+ * montants epais pleins (pas les glyphes Road carres de la 0.7.0). */
+function digitMText(o, str, x, top, align) {
+    var HM = 63.5, WM = 76, TV = 0.31 * HM, TH = 0.2 * HM;
+    var gap = WM * (align === 'center' ? 0.14 : 0.165), total = 0, i;
+    function adv(ch) { return ch === '1' ? WM * 0.57 : ch === ',' ? WM * 0.26 : WM; }
+    for (i = 0; i < str.length; i++) total += adv(str[i]) + (i ? gap : 0);
+    var cx = align === 'center' ? x - total / 2 : x - total;
+    for (i = 0; i < str.length; i++) {
+        var ch = str[i], w = adv(ch);
+        if (ch === ',') {
+            o.poly([[cx + w * 0.35, top + HM - TH * 1.25], [cx + w * 0.85, top + HM - TH * 1.25],
+                    [cx + w * 0.55, top + HM + TH * 0.9], [cx + w * 0.05, top + HM + TH * 0.9]], '#ffffff');
+        } else {
+            (GLYPHS_M_ID8[ch] || []).forEach(function (sg) {
+                if (sg[0] === 'H') {
+                    strokeSeg(o, [cx + sg[1] * (w - TV), top + sg[3] * (HM - TH) + TH / 2],
+                              [cx + sg[2] * (w - TV) + TV, top + sg[3] * (HM - TH) + TH / 2], TH, '#ffffff', 0);
+                } else if (sg[0] === 'V') {
+                    var xc = cx + sg[1] * (w - TV) + TV / 2;
+                    strokeSeg(o, [xc, top + sg[2] * (HM - TH)], [xc, top + sg[3] * (HM - TH) + TH], TV, '#ffffff', 0);
+                } else {
+                    strokeSeg(o, [cx + sg[1] * (w - TV) + TV / 2, top],
+                              [cx + sg[2] * (w - TV) + TV / 2, top + HM], TV * 0.8, '#ffffff', 0);
+                }
+            });
+        }
+        cx += w + gap;
+    }
+}
+function gaugeM(o, side, frac) {
+    var known = frac !== null && frac !== undefined;
+    var top = side === 'L' ? [322, 390] : [1628, 390];
+    var bot = side === 'L' ? [422, 554] : [1560, 554];
+    strokeSeg(o, [top[0] - 14, top[1] - 4], [bot[0] - 14, bot[1] + 6], 1.6, '#dfe4ec', 0);
+    for (var i = 0; i < 5; i++) {
+        var t0 = i / 5, t1 = (i + 1) / 5 - 0.018;
+        var x0 = top[0] + (bot[0] - top[0]) * t0, y0 = top[1] + (bot[1] - top[1]) * t0;
+        var x1 = top[0] + (bot[0] - top[0]) * t1, y1 = top[1] + (bot[1] - top[1]) * t1;
+        var filled = known && frac >= (4 - i) / 5;
+        var c = !filled ? (known ? '#2c333d' : '#1d232c') :
+                i === 4 ? '#7d838d' : i === 3 ? '#c9ced6' : '#ffffff';
+        o.poly([[x0 - 9, y0], [x0 + 9, y0], [x1 + 9, y1], [x1 - 9, y1]], c);
+    }
+    o.poly([[bot[0] - 9, bot[1] - 8], [bot[0] + 9, bot[1] - 8],
+            [bot[0] + 9, bot[1]], [bot[0] - 9, bot[1]]], known ? '#ee2236' : '#5a2028');
+    var g = { ratio: 0.95, sw: 0.2, gap: 0.12 };
+    if (side === 'L') {
+        glyphText(o, '1', 352, 392, 20, '#ffffff', g);
+        glyphText(o, '1/2', 386, 472, 20, '#ffffff', g);
+        glyphText(o, '0', 448, 538, 20, '#ffffff', g);
+        o.rrect(410, 508, 9, 15, 1.5, '#ffffff');
+        o.rect(412, 511, 5, 4, '#02040a');
+        o.poly([[422, 514], [430, 518], [422, 522]], '#ffffff');
+    } else {
+        glyphText(o, '1', 1592, 392, 20, '#ffffff', g);
+        glyphText(o, '1/2', 1518, 472, 20, '#ffffff', g);
+        glyphText(o, '0', 1472, 538, 20, '#ffffff', g);
+        o.rrect(1542, 502, 6, 22, 3, '#ffffff');
+        o.circle(1545, 528, 6, '#ffffff');
+    }
+}
+function panelsM(o) {
+    /* panneau gauche noir facette, bord carte diagonal */
+    polyFan(o, [[331,70],[640,70],[705,115],[608,260],[470,600],[375,616],[200,301]], '#02040a', 430, 320);
+    o.poly([[322,95],[468,95],[418,252],[282,252]], '#081426');
+    o.poly([[492,95],[608,95],[662,142],[562,252],[442,252]], '#0a1a30');
+    strokePath(o, [[640,70],[705,115],[608,260],[470,600]], 2, '#33465e', false);
+    /* panneau droit noir facette, pointe haute, bord carte diagonal
+     * (coude x1315/y440 : reste dans les tuiles existantes) */
+    polyFan(o, [[1450,105],[1580,70],[1717,311],[1545,616],[1215,600],[1315,440],[1380,260]], '#02040a', 1470, 340);
+    o.poly([[1455,125],[1592,288],[1248,585]], '#071222');
+    polyFan(o, [[1360,258],[1662,258],[1562,600],[1278,600]], '#02040a', 1470, 430);
+    strokePath(o, [[1450,105],[1380,260],[1315,440],[1215,600]], 2, '#33465e', false);
+}
+
 /* Heure locale voiture (Europe/Paris) : l'unite tourne en UTC, getHours
  * donnait 14:13 pour 15:13 en voiture (photo 0.2.9). Regle DST UE :
  * dernier dimanche de mars 01:00 UTC -> +2, dernier dimanche
@@ -531,9 +631,10 @@ function assistOps(o, model, variant) {
     var txt = (model.assist.limiter ? 'LIM' : 'SET') +
         (model.assist.setSpeed !== null && model.assist.setSpeed !== undefined
             ? ' ' + Math.round(model.assist.setSpeed) : '');
-    o.rrect(438, 404, 118, 34, 17, '#02040ab8');
-    o.circle(458, 421, 7, col);
-    o.text(txt, 474, 430, 22, col, { font: 'bold' });
+    var pillX = variant === 'm' ? 455 : 438, pillY = variant === 'm' ? 388 : 404;
+    o.rrect(pillX, pillY, 118, 34, 17, '#02040ab8');
+    o.circle(pillX + 20, pillY + 17, 7, col);
+    o.text(txt, pillX + 36, pillY + 26, 22, col, { font: 'bold' });
     if (model.assist.setSpeed !== null && model.assist.setSpeed !== undefined) {
         var isM = variant === 'm';
         var ay = isM ? scaleY(clamp(model.assist.setSpeed, 0, 330), SPEED_SCALE_M, SCALE_Y_M)
@@ -604,14 +705,15 @@ function id8Ops(model, preset, part, fxStage) {
      * tranches verticales alpha decroissante, carte visible derriere
      * les digitaux comme la reference, aucun bord rectangle dur.
      * Voile local plus dense derriere digitaux/jauges pour lisibilite. */
-    for (var gx = 0; !dyn && gx < 78; gx++) {
+    if (!dyn && isM) panelsM(o);
+    for (var gx = 0; !dyn && !isM && gx < 78; gx++) {
         var gt = gx / 77;
         var ga = 0.94 - 0.82 * gt * gt * (3 - 2 * gt);
         var ghex = '#02040a' + ('0' + Math.round(ga * 255).toString(16)).slice(-2);
         o.rect(288 + gx * 4, 70, 4, 546, ghex);
         o.rect(1628 - gx * 4, 70, 4, 546, ghex);
     }
-    for (var vx = 0; !dyn && vx < 60; vx++) {
+    for (var vx = 0; !dyn && !isM && vx < 60; vx++) {
         var va = 0.38 * Math.sin(Math.PI * (vx + 0.5) / 60);
         var vhex = '#02040a' + ('0' + Math.round(va * 255).toString(16)).slice(-2);
         o.rect(360 + vx * 4, 220, 4, 300, vhex);
@@ -628,7 +730,7 @@ function id8Ops(model, preset, part, fxStage) {
     var veilCols = [[520, 40, 0.18], [560, 40, 0.42], [600, 40, 0.68], [640, 40, 0.88],
                     [680, 560, 1], [1240, 40, 0.88], [1280, 40, 0.68], [1320, 40, 0.42],
                     [1360, 40, 0.18]];
-    for (var by = 0; !dyn && by < 10; by++) {
+    for (var by = 0; !dyn && !isM && by < 10; by++) {
         var bt = (by + 0.5) / 10;
         for (var bx = 0; bx < veilCols.length; bx++) {
             var ba = 0.84 * Math.pow(bt, 1.5) * veilCols[bx][2];
@@ -646,10 +748,8 @@ function id8Ops(model, preset, part, fxStage) {
          * rainure incluse. Repli image fxStage 0 : remplissage vif
          * sous la valeur par-dessus le fond sombre. */
         if (!dyn) {
-            bandFill(o, OUT_L, IN_M_L, 617, ['#0a1c33', '#0d2748'], ['#0a1c33', '#0d2748']);
-            bandFill(o, OUT_R, IN_M_R, 617, ['#2b0d12', '#3d1016'], ['#2b0d12', '#3d1016']);
-            strokePath(o, [[249.5, 70], [131, 280], [317, 616]], 4, '#1d4f8f8c', false);
-            strokePath(o, [[1663, 70], [1781.5, 280], [1595.5, 616]], 2.4, '#5e141499', false);
+            bandFill(o, OUT_L, IN_M_L, 617, ['#050d1a', '#081426'], ['#050d1a', '#081426']);
+            bandFill(o, OUT_R, IN_M_R, 617, ['#160408', '#20060a'], ['#160408', '#20060a']);
         }
         if (!stat && !fxStage && (!dyn || dynL)) bandFill(o, OUT_L, IN_M_L, sy, ['#0a1c33', '#0d2748'], ['#7ad2f6', '#366fbc']);
         if (!stat && !fxStage && (!dyn || dynR)) bandFill(o, OUT_R, IN_M_R, ry, ['#2b0d12', '#3d1016'], ['#f2554c', '#902323']);
@@ -661,7 +761,24 @@ function id8Ops(model, preset, part, fxStage) {
     /* cadre + petit tour interieur bleu lumineux sur tout le tour
      * (v14 : meme bleu et meme epaisseur a droite et en bas, liseré
      * sombre bleu aussi ; avant degrade bleu -> rouge a droite) */
-    if (!dyn) { /* 0.4.5 contour/halos statiques, jamais par frame */
+    if (!dyn && isM) {
+    /* M : aucun contour hexagonal Road. Traits de la maquette :
+     * haut fin gris/rouge sombre, bas fin + montee centrale,
+     * liseres exterieurs bleu/rouge, liseré cyan interieur droit,
+     * tirets blancs 6-8, segments bas bleu/cyan. */
+    strokeSeg(o, [300, 72], [660, 72], 2, '#5a6b80');
+    strokeSeg(o, [1300, 72], [1685, 72], 2, '#5e1a20');
+    strokePath(o, [[375,602],[760,602],[830,588],[1090,588],[1160,602],[1300,602]], 2, '#5a6b80', false);
+    strokeSeg(o, [315, 612], [465, 612], 5, '#2f7fc4');
+    strokeSeg(o, [1300, 596], [1585, 596], 6, '#63c7ee');
+    strokeSeg(o, [1300, 608], [1600, 608], 4, '#8f1f24');
+    strokePath(o, OUT_L, 5, '#3f9be0', false);
+    strokePath(o, IN_M_L, 2, '#7d93ad', false);
+    strokePath(o, OUT_R, 5, '#c1272f', false);
+    strokePath(o, IN_M_R, 6, '#63c7ee', false);
+    strokeSeg(o, [chainX(OUT_R, 190) - 14, 190], [chainX(OUT_R, 150) - 14, 150], 4, '#e8edf4', 0);
+    strokeSeg(o, [chainX(OUT_R, 140) - 14, 140], [chainX(OUT_R, 108) - 14, 108], 4, '#e8edf4', 0);
+    } else if (!dyn) { /* 0.4.5 contour/halos statiques, jamais par frame */
     strokeSeg(o, [238.5, 70], [1681.5, 70], 3, '#4aa6ee');
     strokePath(o, [[378,616],[760,616],[830,592],[1090,592],[1160,616],[1542,616]], 3, '#4aa6ee', false); /* 0.5.3 montee centrale d'avant 0.5.1 restauree, UN seul trait cyan : pas de fleches/rails paralleles */
     /* 0.5.1 deux barres bleues pas jolies (zoom Alex au-dessus
@@ -691,14 +808,8 @@ function id8Ops(model, preset, part, fxStage) {
 
     /* segments regime v14 / original : jaune 6-7, rouge 7-8, le long
      * de la barre rouge exterieure, toujours visibles */
-    if (isM) {
-        /* jaune 6-7 / rouge 7-8 aux hauteurs M (221/161,5/102) */
-        strokeSeg(o, [chainX(HALO_R, 221), 221], [chainX(HALO_R, 161.5), 161.5], 5, '#e8d64c', 0);
-        strokeSeg(o, [chainX(HALO_R, 161.5), 161.5], [chainX(HALO_R, 102), 102], 5, '#ff2b40', 0);
-    } else {
-        o.poly(RPM_SEG_YELLOW, '#e8d64c');
-        o.poly(RPM_SEG_RED, '#ff2b40');
-    }
+    o.poly(RPM_SEG_YELLOW, '#e8d64c');
+    o.poly(RPM_SEG_RED, '#ff2b40');
 
     }
     /* graduations + trait blanc a la hauteur exacte de la valeur */
@@ -728,14 +839,18 @@ function id8Ops(model, preset, part, fxStage) {
     var scaleGlyph = { ratio: 1.05, sw: 0.2, gap: 0.14 };
     for (i = 0; i < sScale.length; i++) {
         if (dyn && (!dynL || i !== nearS)) continue;
-        glyphText(o, String(sScale[i]), isM ? chainX(OUT_L, sY[i]) - 16 : SPEED_LABEL_X[i], sY[i] - 10.875, 21.75,
+        glyphText(o, String(sScale[i]), isM ? chainX(OUT_L, sY[i]) - 26 : SPEED_LABEL_X[i],
+                  sY[i] - (isM ? 13.5 : 10.875), isM ? 27 : 21.75,
                   !stat && i === nearS ? '#ffffff' : '#8e9db3',
-                  { align: 'right', ratio: 1.05, sw: 0.2, gap: 0.14 });
+                  { align: 'right', ratio: isM ? 0.95 : 1.05, sw: 0.2, gap: 0.14 });
     }
     for (i = 0; i < rScale.length; i++) {
+        if (isM && rScale[i] === 0) continue; /* maquette : pas de 0 a droite, COMFORT en bas */
         if (dyn && (!dynR || i !== nearR)) continue;
-        glyphText(o, String(rScale[i]), isM ? chainX(OUT_R, rY[i]) + 16 : RPM_LABEL_X[i], rY[i] - 10.875, 21.75,
-                  !stat && i === nearR ? '#ffffff' : '#b08e96', scaleGlyph);
+        glyphText(o, String(rScale[i]), isM ? chainX(OUT_R, rY[i]) + 26 : RPM_LABEL_X[i],
+                  rY[i] - (isM ? 13.5 : 10.875), isM ? 27 : 21.75,
+                  !stat && i === nearR ? '#ffffff' : '#b08e96',
+                  isM ? { ratio: 0.95, sw: 0.2, gap: 0.14 } : scaleGlyph);
     }
     if (!dyn) o.text('km/h', 252, 62, 18, '#8aa3c4');
     if (!dyn) o.text('1/min x 1000', 1668, 62, 18, '#c7a1a8', { align: 'right' });
@@ -744,12 +859,10 @@ function id8Ops(model, preset, part, fxStage) {
     if (isM) {
         /* digitaux M (fx stage2 : segments Perplexity) ; repli image
          * aux memes ancres 569/1491, top 277,6, h 63,5 */
-        if (!stat && !(fxStage >= 2) && (!dyn || dynL)) glyphText(o, String(Math.round(speed)), 569, 277.6, 63.5, '#ffffff',
-                  { align: 'right', ratio: 1.2, sw: 0.2, gap: 0.165 });
-        if (!dyn) o.text('km/h', 569, 372, 17, '#8f9db2', { align: 'right' });
-        if (!stat && !(fxStage >= 2) && (!dyn || dynR)) glyphText(o, rpmK.toFixed(1).replace('.', ','), 1491, 277.6, 63.5, '#ffffff',
-                  { align: 'center', ratio: 1.2, sw: 0.2, gap: 0.14 });
-        if (!dyn) o.text('MANUELLE', 1491, 372, 26, '#8f9db2', { align: 'center', spacing: 1 });
+        if (!stat && !(fxStage >= 2) && (!dyn || dynL)) digitMText(o, String(Math.round(speed)), 569, 277.6, 'right');
+        if (!dyn) o.text('km/h', 430, 368, 20, '#8f9db2');
+        if (!stat && !(fxStage >= 2) && (!dyn || dynR)) digitMText(o, rpmK.toFixed(1).replace('.', ','), 1491, 277.6, 'center');
+        if (!dyn) o.text('MANUELLE', 1491, 368, 24, '#c7d2e0', { align: 'center', spacing: 2 });
     } else {
         if (!stat && !(fxStage >= 2) && (!dyn || dynL)) glyphText(o, String(Math.round(speed)), 556, 272, 76, '#ffffff',
                   { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
@@ -758,16 +871,22 @@ function id8Ops(model, preset, part, fxStage) {
                   { align: 'right', ratio: 0.9, sw: 0.21, gap: 0.12 });
         if (!dyn) o.text('MANUELLE', 1552, 386, 26, '#8f9db2', { align: 'right', spacing: 1 });
     }
-    if (!dyn) o.text(model.mode || 'COMFORT', 1560, 132, 26,
+    if (!dyn && isM) o.text(model.mode || 'COMFORT', 1675, 612, 30,
+           model.mode === 'SPORT' ? '#ff5a6a' : model.mode === 'ECO PRO' ? '#4ac8ee' : '#ffffff',
+           { font: 'bold', spacing: 1 });
+    else if (!dyn) o.text(model.mode || 'COMFORT', 1560, 132, 26,
            model.mode === 'SPORT' ? '#ff5a6a' : model.mode === 'ECO PRO' ? '#4ac8ee' : '#8f9db2',
            { align: 'right', spacing: 2 });
 
     if (dyn) { return o.list; } /* 0.4.5 dynamique minimal, musique statique */
     /* jauges essence / huile exactes v10 */
-    gauge(o, GAUGE_L, GAUGE_TIP_L, model.fuel);
-    gaugeLabels(o, 'L');
-    gauge(o, GAUGE_R, GAUGE_TIP_R, model.oil);
-    gaugeLabels(o, 'R');
+    if (isM) { gaugeM(o, 'L', model.fuel); gaugeM(o, 'R', model.oil); }
+    else {
+        gauge(o, GAUGE_L, GAUGE_TIP_L, model.fuel);
+        gaugeLabels(o, 'L');
+        gauge(o, GAUGE_R, GAUGE_TIP_R, model.oil);
+        gaugeLabels(o, 'R');
+    }
     /* 0.3.8 : aucun texte litres/temperature (mal positionnes,
      * Alex) ; jauges visuelles propres seulement. Valeurs au
      * Diagnostic. */
