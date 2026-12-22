@@ -1,0 +1,57 @@
+'use strict';
+/* Tests version automatique separee : rapport reel seulement, manuelle intacte. */
+var assert = require('assert');
+var fs = require('fs');
+var core = require('../apps/f40_widgets_auto/core');
+var id8 = require('../apps/f40_widgets_auto/id8');
+var presets = require('../apps/f40_widgets_auto/presets');
+var n = 0;
+function ok(c, m) { assert.ok(c, m); n++; }
+function eq(a, b, m) { assert.strictEqual(a, b, m); n++; }
+
+var manual = JSON.parse(fs.readFileSync(__dirname + '/../apps/f40_widgets/app.json', 'utf8'));
+var auto = JSON.parse(fs.readFileSync(__dirname + '/../apps/f40_widgets_auto/app.json', 'utf8'));
+eq(manual.id, 'f40_widgets', 'manuelle id intact');
+eq(manual.version, '0.6.1', 'manuelle 0.6.1 intacte');
+ok(!manual.signals['de.bmw.infrastructure.VehicleInformation'], 'manuelle sans signal boite ajoute');
+eq(auto.id, 'f40_widgets_auto', 'auto id separe');
+eq(auto.version, '0.1.0', 'auto version');
+eq(auto.signals['de.bmw.infrastructure.VehicleInformation'].statusGearboxDrive, 's', 'auto statusGearboxDrive');
+eq(auto.signals['de.bmw.infrastructure.VehicleInformation'].DataPowerTrain2, 's', 'auto DataPowerTrain2');
+eq(auto.settings.filter(function (s) { return s.key === 'shift'; })[0].default, 'off', 'shift auto off par defaut');
+eq(presets.DEFAULT_ID, 'id8_road_auto', 'preset auto');
+
+eq(core.gearLabel(core.decodeGearbox({ statusActualGearDrive: 'G3', statusActualStageDrive: 'D' })), 'D3', 'G3/D');
+eq(core.gearLabel(core.decodeGearbox({ statusActualGearDrive: 6, statusActualStageDrive: 4 })), 'D4', 'nombres filaires');
+eq(core.gearLabel(core.decodeGearbox({ statusActualGearDrive: 'R', statusActualStageDrive: 'R' })), 'R', 'R');
+eq(core.gearLabel(core.decodeGearbox({ statusActualGearDrive: 'N_OR_P', statusActualStageDrive: 'P' })), 'P', 'P distingue de N');
+eq(core.gearLabel(core.decodeGearbox({ statusActualStageDrive: 'D' })), 'D', 'D sans rapport connu, pas invente');
+eq(core.gearLabel(core.decodeGearSelection({ statusGearSelectionDrive: '_7' })), 'D7', 'selection _7');
+eq(core.gearLabel(core.decodeGearSelection({ statusGearSelectionDrive: 3 })), 'P', 'selection P');
+eq(core.gearLabel(core.decodeGearSelection({ statusGearSelectionDrive: 'NP' })), '', 'NP ambigu = rien');
+eq(core.decodeGearbox({}), null, 'vide = null');
+eq(core.gearLabel(null), '', 'absent = vide');
+
+var st = core.createState({});
+st.feed('speed', { speedVehicleCentreOfGravity: 0 }, 1000);
+st.feed('rpm', { actualValueRPMEngineCrankshaft: 3600 }, 1000);
+eq(st.model(1000, {}).gearLabel, '', 'aucun rapport avant signal');
+st.feed('gearSel', { statusGearSelectionDrive: '_2' }, 1100);
+eq(st.model(1100, {}).gearLabel, 'D2', 'repli selection');
+st.feed('gear', { statusActualGearDrive: 'G5', statusActualStageDrive: 'D' }, 1200);
+eq(st.model(1200, {}).gearLabel, 'D5', 'gearbox prioritaire');
+eq(st.model(1200 + core.TIMEOUTS.gear + 1, {}).gearLabel, '', 'rapport perime efface');
+eq(st.diag(1200).gear.stage, 'D', 'diag rapport');
+
+var model = core.demoModel(0);
+eq(model.gearLabel, 'D4', 'demo D4 etiquete DEMO');
+var texts = id8.id8Ops(model, presets.PRESETS[0], 'static', 0)
+    .filter(function (o) { return o.k === 'text'; }).map(function (o) { return o.s; });
+ok(texts.indexOf('D4') >= 0, 'D4 dessine');
+ok(texts.indexOf('MANUELLE') < 0, 'plus de MANUELLE en auto');
+model.gearLabel = '';
+texts = id8.id8Ops(model, presets.PRESETS[0], 'static', 0)
+    .filter(function (o) { return o.k === 'text'; }).map(function (o) { return o.s; });
+ok(!texts.some(function (t) { return /^D\d$/.test(t); }), 'aucun D invente sans signal');
+
+console.log('test_auto.js OK — ' + n + ' assertions');

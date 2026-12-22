@@ -7,7 +7,21 @@ Le code est public, sous licence MIT — lisez-le, essayez-le, remontez les
 bugs, proposez des améliorations.
 
 Développé et testé garé sur une **BMW 118i F40 de 2021, boîte manuelle,
-iDrive 7, HUD d'origine**. Version actuelle : **0.6.1**.
+iDrive 7, HUD d'origine**. Version manuelle actuelle : **0.6.1**.
+
+## Manuelle ou automatique ?
+
+Deux applications **séparées** dans la même source du Store, pour ne jamais
+saboter la version manuelle testée :
+
+- **[Boîte manuelle — F40 Widgets 0.6.1](#boîte-manuelle--f40-widgets)** :
+  libellé `MANUELLE`, aucun rapport D inventé.
+- **[Boîte automatique — F40 Widgets Auto 0.1.0](#boîte-automatique--f40-widgets-auto)** :
+  rapport `P` / `R` / `N` / `D1`, `D2`… **réel seulement**, lu depuis le
+  signal de boîte de la voiture. Aucun rapport deviné depuis le régime et
+  la vitesse : signal absent ou périmé = aucun rapport précis affiché.
+
+Installez **une seule** des deux, celle de votre boîte.
 
 > Projet communautaire, non affilié à BMW AG. À installer et tester
 > **voiture garée**, sur votre propre voiture et à vos risques. Le retour
@@ -24,6 +38,8 @@ Rendus de la maquette ID8 Road v14 (ville et autoroute) :
 ![ID8 Road — rendu ville](previews/perplexity-v14-ville.svg)
 
 ![ID8 Road — rendu autoroute](previews/perplexity-v14-autoroute.svg)
+
+## Boîte manuelle — F40 Widgets
 
 ## Ce que ça fait
 
@@ -58,6 +74,32 @@ manuelle :
 - galerie sur l'écran central : **BMW d'origine (off)** + **ID8 Road**,
   avec page Diagnostic lisible en photo.
 
+## Boîte automatique — F40 Widgets Auto
+
+Même compteur ID8 Road, même Waze en grand au centre, mêmes panneaux, feu
+réel, régulateur/limiteur, musique et bas transparent — dans une
+**application séparée** (`apps/f40_widgets_auto/`), avec son propre
+manifeste. La version manuelle ci-dessus reste intacte.
+
+Différences :
+
+- libellé de rapport **`P` / `R` / `N` / `D1`, `D2`…** à la place de
+  `MANUELLE`, uniquement depuis les signaux réels
+  `VehicleInformation.statusGearboxDrive` et, en repli,
+  `DataPowerTrain2` ;
+- **aucun rapport deviné** : pas d'estimation régime/vitesse, pas de faux
+  `D3`/`D4`. Si seul `D` est connu, seul `D` s'affiche ; si le signal est
+  absent ou périmé, aucun rapport précis ne s'affiche ;
+- shift lights **désactivés par défaut** en automatique ;
+- rapport visible dans la page **Diagnostic** (valeur, âge, brut) pour les
+  retours d'essai.
+
+Version **0.1.0** : tests hors voiture verts, **pas encore testée sur une
+vraie F40 automatique**. Premier essai **garé** : installer **F40 Widgets
+Auto**, vérifier `P` puis `R`/`N`/`D` à l'arrêt, photo compteur +
+Diagnostic, retour BMW d'origine vérifié. Retours bienvenus en issue
+GitHub — **sans jamais envoyer votre VIN**.
+
 ## Bientôt : ID8 M
 
 Une deuxième vue **ID8 M**, sur la même base, est prévue et pourra se
@@ -84,18 +126,21 @@ cluster-render et Maps on cluster installés (Waze/Maps dans le combiné).
 1. Dans la voiture, ouvrir le **Store**.
 2. **Settings → Add source** → `alexbxl666/f40-cluster-widgets`,
    branche **main** (pas Releases).
-3. Installer **F40 Widgets**, redémarrer l'unité si le Store le demande.
-4. Ouvrir **F40 Widgets** sur l'écran central, choisir **ID8 Road**,
+3. Installer **F40 Widgets** (manuelle) **ou F40 Widgets Auto**
+   (automatique), redémarrer l'unité si le Store le demande.
+4. Ouvrir l'application installée sur l'écran central, choisir **ID8 Road**
+   (ou **ID8 Road Automatique**),
    puis reconnecter l'iPhone/CarPlay pour appliquer le layout carte.
 5. **Tester garé d'abord** : photo du compteur, page Diagnostic,
    coups de gaz à l'arrêt, retour **BMW d'origine (off)** vérifié.
    Ne roulez pas avec tant que le test garé n'est pas propre sur votre
    voiture.
 
-Compatibilité : prouvée sur la F40 manuelle de développement ci-dessus.
-Sur une autre F40 ou une autre configuration (automatique, options
-différentes), ce n'est pas garanti : les signaux panneaux/feu/voie
-dépendent de ce que votre voiture publie réellement. Voir
+Compatibilité : manuelle prouvée sur la F40 de développement ci-dessus.
+Automatique 0.1.0 pas encore prouvée sur une vraie F40 automatique.
+Sur une autre configuration, ce n'est pas garanti : les signaux
+panneaux/feu/voie/rapport dépendent de ce que votre voiture publie
+réellement. Voir
 `COMPATIBILITY.md` pour l'audit complet et `docs/SIGNAUX.md` pour le
 détail des signaux.
 
@@ -131,7 +176,8 @@ possible, sans promesse de délai — c'est un projet communautaire gratuit.
 
 ```
 mgu-repo.json                 source repo-tree lue par le Store
-apps/f40_widgets/
+apps/f40_widgets/             MANUELLE 0.6.1 (intacte)
+apps/f40_widgets_auto/        AUTOMATIQUE 0.1.0, app séparée, même base
   app.json                    manifeste, signaux (_optional), réglages
   main.js                     galerie/diagnostic, abonnements, verrous
   presets.js                  galerie : ID8 Road (ID8 M ensuite)
@@ -157,9 +203,11 @@ NOTICE.md                     attributions et licences tierces
 ```sh
 node tools/test_all.js
 node tools/test_overlay.js
+node tools/test_auto.js
 ```
 
-Tests hors voiture verts pour la 0.6.1 (10 472 assertions). Le package
+Tests hors voiture verts : manuelle 0.6.1 (10 472 assertions), overlay,
+automatique (28 assertions rapport réel / manuelle intacte). Le package
 se valide ensuite par l'installation Store sur l'unité (build sur place).
 
 ## Licence et copyright
