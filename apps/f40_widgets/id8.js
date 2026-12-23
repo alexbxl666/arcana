@@ -16,7 +16,7 @@
  * est bleu partout), segment jaune entre 6 et 7 le long de la barre
  * rouge exterieure (polygone exact v14) et petit segment rouge entre
  * 7 et 8 vu sur la photo d'origine (meme geometrie decalee d'un
- * intervalle, non ajoute par Perplexity). Logo M code inchange 70x32
+ * intervalle, non ajoute dans la maquette). Logo M code inchange 70x32
  * (la v14 l'a laisse a 85x32).
  *
  * Les chiffres ne sont PAS dessines avec la police du kit : ce sont les
@@ -93,12 +93,12 @@ var HALO_R = [[1673.6, 70], [1792.1, 280], [1606.1, 616]];
 var RPM_SEG_YELLOW = [[1717.5, 169.8], [1745, 218.5], [1739.8, 218.5], [1712.3, 169.8]];
 var RPM_SEG_RED = [[1682.8, 108.3], [1710.3, 157], [1705.1, 157], [1677.6, 108.3]];
 
-/* ID8 M 0.7.0 (maquette Perplexity validee par Alex, fragment fx_m.js
+/* ID8 M 0.7.0 (maquette validee par Alex, fragment fx_m.js
  * audite) : memes cadre/contour/jauges/logo/musique/panneaux que le
  * Road (moteur commun), bandes et digitaux M. Echelle gauche aux
  * valeurs de la maquette validee (90 ; la photo de reference est
  * illisible/garbled a cet endroit, suite logique 60-90-120), positions
- * SCALE_Y_M mesurees par Perplexity. READY de la photo remplace par
+ * SCALE_Y_M mesurees sur la maquette. READY de la photo remplace par
  * le mode de conduite reel, aucun etat invente, aucun D : MANUELLE.
  * Doit rester synchrone avec fx.js SPEED_SCALE_M/SCALE_Y_M (test). */
 var SPEED_SCALE_M = [0, 30, 60, 90, 120, 150, 210, 270, 330];
@@ -795,7 +795,7 @@ function id8Ops(model, preset, part, fxStage) {
         }).slice(0, 3);
         for (i = 0; i < vsigns.length; i++) draw.sign(o, vsigns[i], 664 + i * 78, 142, 64, preset);
         if (!baseOnly) assistOps(o, model, preset && preset.variant);
-        if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 131, 56, preset) /* 0.6.0 feu Perplexity aime par Alex, petit propre */;
+        if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 131, 56, preset) /* 0.6.0 feu valide par Alex, petit propre */;
         laneAssistOps(o, model, preset && preset.variant);
         var vMedia = !!(model.media && (model.media.title || model.media.artist));
         if (model.shift && model.shift.flash) o.text('SHIFT', vMedia && model.gap ? 1030 : 960, vMedia ? 580 : 562, vMedia ? 34 : 40, '#e22739', { align: 'center', font: 'bold' });
@@ -972,7 +972,7 @@ function id8Ops(model, preset, part, fxStage) {
 
     /* digitaux manuelle : aucun rapport D invente, jamais */
     if (isM) {
-        /* digitaux M (fx stage2 : segments Perplexity) ; repli image
+        /* digitaux M (fx stage2 : segments maquette) ; repli image
          * aux memes ancres 580/1465, top 300, h 63,5 (photo) */
         if (!stat && !(fxStage >= 2) && (!dyn || dynL)) digitMText(o, String(Math.round(speed)), 580, 300, 'right');
         if (!dyn) o.text('km/h', 455, 392, 20, '#8f9db2');
@@ -1025,7 +1025,7 @@ function id8Ops(model, preset, part, fxStage) {
      * grise en standby/override, consigne seulement si recue. */
     if (!baseOnly) assistOps(o, model, preset && preset.variant);
     if (stat || (!dyn && !stat)) drawMedia(o, model);
-    if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 131, 56, preset) /* 0.6.0 feu Perplexity aime par Alex, petit propre */;
+    if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 131, 56, preset) /* 0.6.0 feu valide par Alex, petit propre */;
     if (!baseOnly && !stat) laneAssistOps(o, model, preset && preset.variant); /* volatile, pas fond statique */
     var hasMedia = !!(model.media && (model.media.title || model.media.artist));
     if (!baseOnly && model.shift && model.shift.flash) {

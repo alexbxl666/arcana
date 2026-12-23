@@ -572,14 +572,14 @@ ok(dynOps.length < 250 && statOps.length > 500 && dynOps.length + statOps.length
 ok(overlay.MASK_FS.indexOf('p.y > 640.0') >= 0 && overlay.MASK_FS.indexOf('585') < 0 && overlay.MASK_FS.indexOf('riseY') >= 0 && overlay.MASK_FS.indexOf('592.0') >= 0 && overlay.STRIP_MASK_FS.indexOf('centreWin') >= 0, 'montee centrale restauree plateau y592, natif dessous (0.5.3)');
 ok(overlay.DYN_RECTS.length===4 && overlay.DYN_RECTS.every(function(r){return r.w<=268;}), 'zones dynamiques petites seulement (0.4.6)');
 ok(fs.readFileSync(path.join(app,'cluster_client.js'),'utf8').indexOf('others_fps')>=0, 'others_fps budget Waze si hello le connait (0.4.6)');
-/* 0.5.0 fx uniforms Perplexity audite : 7 petits effects, maj legere */
+/* 0.5.0 fx uniforms audites : 7 petits effects, maj legere */
 var fx = require(path.join(app, 'fx'));
 ok(fx.FX_STAGE === 2 && fx.layers(2).length === 7 && fx.layers(0).length === 0, 'fx 7 layers effect stage2, repli stage0');
 ok(fx.uniforms(0, 4000, 2).length <= 33 && JSON.stringify(fx.uniforms(0, 4000, 2)).length < 2000, 'fx uniforms centaines octets, pas image');
 ok(fx.digitSegments('888', 556, 272, {x:312,y:264}).every(function(a){return a.length<=10;}), 'fx segments chiffres <=10');
 ok(overlay.TICK_MS === 16, 'tick fx 16 ms interpolation regime (0.5.9)');
 ok(fx.BAND_FS.indexOf('smoothstep(u_cut - 11.0, u_cut + 11.0, y)') >= 0, 'fade bande regime 22 px, pas de marche (0.5.1)');
-/* 0.7.0 ID8 M manuelle, fragment Perplexity fx_m.js audite */
+/* 0.7.0 ID8 M manuelle, fragment fx_m.js audite */
 ok(fx.layersFor(2, 'm').length === 7 && fx.layersFor(2, 'road').length === 7 &&
    fx.layersFor(2, 'm')[0].fs === fx.BAND_FS_M && fx.layersFor(2, 'road')[0].fs === fx.BAND_FS,
    'fx M : 7 layers, shader M, Road inchange');
@@ -716,7 +716,7 @@ ok(alphaAt(baseVeil, 700, 608) > 0.65 && alphaAt(baseVeil, 1220, 608) > 0.65,
 ok(alphaAt(baseVeil, 960, 520) < 0.25, 'fondu bas progressif, pas de bloc noir sous musique (0.5.8)');
 ok(alphaAt(baseVeil, 460, 608) < 0.65, 'cotes Waze jusqua ligne bleue conserves hors centre (0.5.8)');
 
-/* 0.5.9 Waze centre + audit Perplexity */
+/* 0.5.9 Waze centre + audit technique */
 eq(safe.w, 8, 'safe area etroite force fleche Waze au milieu (0.5.9)');
 eq(id8.MAP_RECT.x + safe.x + safe.w / 2, 960, 'localisation Waze centree x960 ecran (0.5.9)');
 ok(overlay.TILES[2].y + overlay.TILES[2].h >= 260,
@@ -730,11 +730,11 @@ var packed = overlay.packRects(packBuf, 1920, [{x:700,y:100,w:2,h:1},{x:960,y:50
 ok(packed.length === 12 && packed[0] === 77 && packed[8] === 99,
    'packRects un seul buffer memes octets (0.5.9 RSS/GC)');
 
-/* 0.6.0 fusion Perplexity utile + feu reel seulement */
+/* 0.6.0 fusion audit utile + feu reel seulement */
 var lightOps = draw.overlayOps(Object.assign({}, photoModel,
     { light: { colour: 'red', source: 'bmw', distM: 80 } }), presets.byId('id8_road'), 'volatile');
 ok(lightOps.some(function (op) { return op.k === 'circle' && op.x === 1248 && op.y < 131; }),
-   'feu Perplexity petit 1248,131,h56 garde (0.6.0)');
+   'feu petit 1248,131,h56 garde (0.6.0)');
 var lightState = core.createState({});
 lightState.feed('foresight', { dispForesightEvent: 12 }, 1000);
 ok(lightState.model(1100, {}).light && lightState.model(1100, {}).light.colour === 'red',

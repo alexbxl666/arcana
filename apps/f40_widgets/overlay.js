@@ -16,7 +16,7 @@
  *   blocs modifies par tuile (budget upload partage).
  */
 var draw = require('./draw');
-var fx = require('./fx'); /* 0.5.0 effects uniforms regime/vitesse (Perplexity, audite) */
+var fx = require('./fx'); /* 0.5.0 effects uniforms regime/vitesse (audite) */
 var id8 = require('./id8');
 var ClusterClient = require('./cluster_client').ClusterClient;
 
@@ -147,10 +147,10 @@ var VOL_RECTS = [{x:370,y:205,w:270,h:80},{x:620,y:70,w:700,h:190},{x:820,y:496,
  * gare porte ouverte). Cutout seulement quand KombiIF liste
  * un nouveau message ; sinon aucun trou dans le compteur. */
 var CC_RECT = { x: 740, y: 570, w: 580, h: 150 };
-var TICK_MS = 16; // 0.5.9 interpolation regime tick 16 ms (Perplexity audite) : fade exponentiel 55 ms inchange, uniforms dedupes
+var TICK_MS = 16; // 0.5.9 interpolation regime tick 16 ms (audite) : fade exponentiel 55 ms inchange, uniforms dedupes
 var WATCHDOG_MS = 4000;     // pas de tick frais depuis 2 s -> cache
 
-/* 0.6.0 fusion Perplexity 0.5.2 utile : interpolation lineaire entre
+/* 0.6.0 fusion audit 0.5.2 utile : interpolation lineaire entre
  * echantillons reels, jamais extrapolation, saut si trou/ecart. */
 var INTERP_K = 1.3;
 function makeInterp(snap, dead) {

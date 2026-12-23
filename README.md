@@ -35,9 +35,9 @@ Exemple de rendu avec Waze en grand au centre (simulation, pas une photo) :
 
 Rendus de la maquette ID8 Road v14 (ville et autoroute) :
 
-![ID8 Road — rendu ville](previews/perplexity-v14-ville.svg)
+![ID8 Road — rendu ville](previews/id8-road-v14-ville.svg)
 
-![ID8 Road — rendu autoroute](previews/perplexity-v14-autoroute.svg)
+![ID8 Road — rendu autoroute](previews/id8-road-v14-autoroute.svg)
 
 ## Boîte manuelle — F40 Widgets
 

@@ -16,7 +16,7 @@
  * est bleu partout), segment jaune entre 6 et 7 le long de la barre
  * rouge exterieure (polygone exact v14) et petit segment rouge entre
  * 7 et 8 vu sur la photo d'origine (meme geometrie decalee d'un
- * intervalle, non ajoute par Perplexity). Logo M code inchange 70x32
+ * intervalle, non ajoute dans la maquette). Logo M code inchange 70x32
  * (la v14 l'a laisse a 85x32).
  *
  * Les chiffres ne sont PAS dessines avec la police du kit : ce sont les
@@ -560,7 +560,7 @@ function id8Ops(model, preset, part, fxStage) {
         }).slice(0, 3);
         for (i = 0; i < vsigns.length; i++) draw.sign(o, vsigns[i], 664 + i * 78, 142, 64, preset);
         if (!baseOnly) assistOps(o, model);
-        if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 131, 56, preset) /* 0.6.0 feu Perplexity aime par Alex, petit propre */;
+        if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 131, 56, preset) /* 0.6.0 feu valide par Alex, petit propre */;
         var vMedia = !!(model.media && (model.media.title || model.media.artist));
         if (model.shift && model.shift.flash) o.text('SHIFT', vMedia && model.gap ? 1030 : 960, vMedia ? 580 : 562, vMedia ? 34 : 40, '#e22739', { align: 'center', font: 'bold' });
         if (model.gap) o.text(Math.round(model.gap.gapM) + ' m', vMedia && model.shift && model.shift.flash ? 880 : 960, vMedia ? 578 : 530, 30, '#e6e9ef', { align: 'center', font: 'bold' });
@@ -736,7 +736,7 @@ function id8Ops(model, preset, part, fxStage) {
      * grise en standby/override, consigne seulement si recue. */
     if (!baseOnly) assistOps(o, model);
     if (stat || (!dyn && !stat)) drawMedia(o, model);
-    if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 131, 56, preset) /* 0.6.0 feu Perplexity aime par Alex, petit propre */;
+    if (!baseOnly && model.light) draw.trafficLight(o, model.light, 1248, 131, 56, preset) /* 0.6.0 feu valide par Alex, petit propre */;
     var hasMedia = !!(model.media && (model.media.title || model.media.artist));
     if (!baseOnly && model.shift && model.shift.flash) {
         o.text('SHIFT', hasMedia && model.gap ? 1030 : 960, hasMedia ? 580 : 562,

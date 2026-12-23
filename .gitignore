@@ -9,3 +9,8 @@ node_modules/
 
 __pycache__/
 *.pyc
+
+# Notes de travail privees, jamais publiees
+PROMPT-*.md
+PLAN-ID8M-BC-WIDGETS.md
+incoming-*/
