@@ -147,7 +147,28 @@ eq(m.signs.filter(function (s) { return s.kind === 'limit'; }).length, 1, 'pas d
 ok(m.shift && m.shift.flash, 'shift flash a 6000 tr/min');
 var stale = st.model(1000 + 20000, {});
 eq(stale.speedKmh, null, 'vitesse perimee = inconnue, jamais affichee');
-eq(stale.signs.length, 0, 'panneaux perimes disparus');
+eq(stale.signs.filter(function (s) { return s.kind !== 'limit'; }).length, 0,
+   'panneaux courts perimes disparus, limitation courante conservee (0.7.5)');
+/* 0.7.5 regression Alex : panneau 90 depasse, limitation toujours affichee */
+var stLim = core.createState({});
+stLim.feed('speed', { speedVehicleCentreOfGravity: 5760 }, 1000); /* 90 km/h */
+stLim.feed('signs', { trafficSignRecognition: { numberSigns: 1, speedLimitUnit: 1 },
+    trafficSign: [{ type: 5, value: 90, location: { x: 40, y: 0 } }] }, 1000);
+for (var lt = 2000; lt <= 121000; lt += 1000) stLim.feed('speed', { speedVehicleCentreOfGravity: 5760 }, lt);
+ok(stLim.model(31000, {}).signs.some(function (s) { return s.kind === 'limit' && s.value === 90; }),
+   'limitation 90 encore affichee 30 s apres depassement (0.7.5)');
+ok(stLim.model(121000, {}).signs.some(function (s) { return s.kind === 'limit' && s.value === 90; }),
+   'limitation 90 encore affichee 120 s apres depassement (0.7.5)');
+stLim.feed('signs', { trafficSignRecognition: { numberSigns: 1, speedLimitUnit: 1 },
+    trafficSign: [{ type: 5, value: 50, location: { x: 60, y: 0 } }] }, 122000);
+ok(stLim.model(122500, {}).signs.some(function (s) { return s.kind === 'limit' && s.value === 50; }) &&
+   !stLim.model(122500, {}).signs.some(function (s) { return s.value === 90; }),
+   'nouvelle limitation 50 remplace 90 (0.7.5)');
+stLim.feed('fused', { presentClassLimitSpeed: 254, presentWithdrawalLimitSpeed: 1 }, 123000);
+ok(!stLim.model(140000, {}).signs.some(function (s) { return s.kind === 'limit'; }),
+   'fin de limitation explicite efface la limitation courante (0.7.5)');
+eq(stLim.model(1000 + core.LIMIT_HOLD_MS + 300000, {}).signs.length, 0,
+   'limitation bornee dans le temps, jamais eternelle (0.7.5)');
 eq(stale.shift, null, 'pas de shift sans regime frais');
 
 /* demo etiquetee, jamais melangee */
@@ -493,7 +514,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.7.4', 'version app.json 0.7.4 formes geometriques photo du haut, non publiee');
+eq(appJson.version, '0.7.5', 'version app.json 0.7.5 patch panneau + anti-cycle telephone');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -510,7 +531,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.7.4'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.7.5'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');

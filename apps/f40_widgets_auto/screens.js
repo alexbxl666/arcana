@@ -205,6 +205,8 @@ function diagOps(d) {
         'complets ' + (ov.fullResends || 0) + ' · fonds ' + (ov.staticRedraws || 0) +
             ' · RSS max ' + (ov.rssMaxMB || 0) + ' Mo · plafond ' +
             (ov.budget && (ov.budget.cap_kb_per_s) || '?'),
+        'masquages : ' + (ov.hideCount || 0) + ' · affichages ' + (ov.showCount || 0) +
+            (ov.hideReason ? ' · dernier : ' + clip(ov.hideReason, 42) : ''),
         'erreur : ' + clip(ov.lastError || 'aucune', 60),
         'file : ' + (ov.pendingMessages || 0) + ' msg · ' +
             Math.round((ov.pendingBytes || 0) / 1024) + ' Ko' +

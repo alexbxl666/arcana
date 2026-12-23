@@ -16,7 +16,7 @@ saboter la version manuelle testée :
 
 - **[Boîte manuelle — F40 Widgets 0.6.1](#boîte-manuelle--f40-widgets)** :
   libellé `MANUELLE`, aucun rapport D inventé.
-- **[Boîte automatique — F40 Widgets Auto 0.1.1](#boîte-automatique--f40-widgets-auto)** :
+- **[Boîte automatique — F40 Widgets Auto 0.1.2](#boîte-automatique--f40-widgets-auto)** :
   rapport `P` / `R` / `N` / `D1`, `D2`… **réel seulement**, lu depuis le
   signal de boîte de la voiture. Aucun rapport deviné depuis le régime et
   la vitesse : signal absent ou périmé = aucun rapport précis affiché.
@@ -94,7 +94,7 @@ Différences :
 - rapport visible dans la page **Diagnostic** (valeur, âge, brut) pour les
   retours d'essai.
 
-Version **0.1.1** : tests hors voiture verts, **pas encore testée sur une
+Version **0.1.2** : tests hors voiture verts, **pas encore testée sur une
 vraie F40 automatique**. Premier essai **garé** : installer **F40 Widgets
 Auto**, vérifier `P` puis `R`/`N`/`D` à l'arrêt, photo compteur +
 Diagnostic, retour BMW d'origine vérifié. Retours bienvenus en issue
@@ -137,7 +137,7 @@ cluster-render et Maps on cluster installés (Waze/Maps dans le combiné).
    voiture.
 
 Compatibilité : manuelle prouvée sur la F40 de développement ci-dessus.
-Automatique 0.1.1 pas encore prouvée sur une vraie F40 automatique.
+Automatique 0.1.2 pas encore prouvée sur une vraie F40 automatique.
 Sur une autre configuration, ce n'est pas garanti : les signaux
 panneaux/feu/voie/rapport dépendent de ce que votre voiture publie
 réellement. Voir
@@ -177,7 +177,7 @@ possible, sans promesse de délai — c'est un projet communautaire gratuit.
 ```
 mgu-repo.json                 source repo-tree lue par le Store
 apps/f40_widgets/             MANUELLE 0.6.1 (intacte)
-apps/f40_widgets_auto/        AUTOMATIQUE 0.1.1, app séparée, même base
+apps/f40_widgets_auto/        AUTOMATIQUE 0.1.2, app séparée, même base
   app.json                    manifeste, signaux (_optional), réglages
   main.js                     galerie/diagnostic, abonnements, verrous
   presets.js                  galerie : ID8 Road (ID8 M ensuite)

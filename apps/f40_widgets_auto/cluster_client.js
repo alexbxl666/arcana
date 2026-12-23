@@ -20,7 +20,7 @@ var net = require('net');
 var EventEmitter = require('events');
 
 var DEFAULT_PATH = '/dev/shm/cluster-render/render.sock';
-var BACKOFF = [500, 1000, 2000, 4000, 8000];
+var BACKOFF = [500, 1000, 2000, 4000, 8000, 16000, 30000]; /* 0.7.5 anti-boucle reconnexion */
 
 function jsonMessage(obj) {
     var body = Buffer.from(JSON.stringify(obj), 'utf8');
@@ -78,6 +78,7 @@ function ClusterClient(app, socketPath) {
     this.lastFlushAt = 0;
     this.lastError = '';
     this.connects = 0;
+    this.lastReadyAt = 0;
 }
 ClusterClient.prototype = Object.create(EventEmitter.prototype);
 ClusterClient.prototype.constructor = ClusterClient;
@@ -197,7 +198,11 @@ ClusterClient.prototype._event = function (ev) {
         this.cutoutSupported = ev.cutout === 1;
         if (this.helloTimer) { clearTimeout(this.helloTimer); this.helloTimer = null; }
         this.ready = true;
-        this.backoffIdx = 0;
+        /* Reconnexions rapprochees (< 2 min) : le backoff ne repart
+         * pas a zero, sinon un service qui tombe en cycle fait
+         * reconnecter le telephone en boucle. */
+        if (Date.now() - this.lastReadyAt > 120000) this.backoffIdx = 0;
+        this.lastReadyAt = Date.now();
         var self2 = this;
         this.layers.forEach(function (l) { self2._makeLayer(l); });
         if (this.cutouts.length) this._sendCutouts();
@@ -311,7 +316,7 @@ ClusterClient.prototype._layerRefused = function (ref) {
      * perimees (regime 0,0 photo 0.3.0). */
     if (!ref) return;
     this.layers.forEach(function (l) {
-        if (l.ref === ref) { l.failed = true; l.visible = false; any = true; }
+        if (l.ref === ref) { l.failed = true; l.visible = false; any = true; if (ref === 1) self.hostSent = false; }
     });
     if (!any || this.layerRetryTimer || this.closed) return;
     this.layerRetryTimer = setTimeout(function () {
@@ -326,10 +331,16 @@ ClusterClient.prototype._layerRefused = function (ref) {
  * Envoye seulement si le hello annonce host_layers (et host_layout pour
  * le nom de layout) ; sinon garde et envoye a la reconnexion. */
 ClusterClient.prototype.hostMap = function (rect, layout) {
+    var same = this.hostReq && this.hostReq.rect.x === rect.x &&
+        this.hostReq.rect.y === rect.y && this.hostReq.rect.w === rect.w &&
+        this.hostReq.rect.h === rect.h &&
+        (this.hostReq.layout || null) === (layout || null);
+    if (same && this.hostSent) return; /* deja heberge : aucun renvoi, aucune renegociation telephone */
     this.hostReq = { rect: rect, layout: layout || null, noLayoutTried: false };
     if (this.ready && this.hostLayers) this._sendHost();
 };
 ClusterClient.prototype._sendHost = function () {
+    if (this.hostSent) return;
     var r = this.hostReq.rect;
     var msg = { op: 'host', into: 'panel', target: 'map',
                 x: r.x, y: r.y, w: r.w, h: r.h, shown: 1 };

@@ -318,6 +318,7 @@ function startOverlay(opts) {
     var lastSpeedInt = null, lastRpmBand = null; // 0.4.8 dynamique par cote (repli image)
     var fxStage = opts.fxStage === undefined ? fx.FX_STAGE : opts.fxStage;
     var fxLast = {}, fxSent = 0, lastFxAt = 0;
+    var hideReason = '', hideCount = 0, showCount = 0, invalidSince = 0;
     var tickMaxMs = 0, staticRedraws = 0, fullResends = 0, rssMaxMB = 0, lagMaxMs = 0, prevTick = 0;
 
     client.on('ready', function (hello) {
@@ -374,17 +375,19 @@ function startOverlay(opts) {
     else client.setLayer(layerOpts[1]);
     client.connect();
 
-    function hide(why) {
+    function hide(why, force) {
         lastCutoutKey = null;
         lastAssistSet = null; lastAssistFn = ''; lastAssistSource = '';
         assistAdjustUntil = 0;
-        if (shown && client.clearCutouts) client.clearCutouts();
-        if (shown && client.unhostMap) client.unhostMap();
-        if (shown) {
-            client.setVisible(false);
-            shown = false;
-            if (why) log.info('overlay cache : ' + why);
-        }
+        if (!shown) return;
+        /* 0.7.5 : un masquage transitoire ne desheberge plus la carte.
+         * unhost+host renegoce le layout du telephone (deconnexion
+         * CarPlay percue) : reserve a off/arret/peremption durable. */
+        if (client.clearCutouts) client.clearCutouts();
+        if (force && client.unhostMap) client.unhostMap();
+        client.setVisible(false);
+        shown = false; hideCount++; hideReason = why || '';
+        if (why) log.info('overlay cache : ' + why);
     }
     function tick() {
         if (stopped) return;
@@ -394,10 +397,23 @@ function startOverlay(opts) {
         var started = Date.now();
         try {
             if (!canvas) { hide('canvas du kit absent'); return; }
-            if (opts.isOff()) { hide('retour BMW/off'); return; }
+            if (opts.isOff()) { hide('retour BMW/off', true); return; }
             var model = opts.getModel();
             var preset = opts.getPreset();
             if (!model || !preset) { hide('pas de modele'); return; }
+            /* 0.7.5 hysteresis : vitesse/regime brievement perimes
+             * (timeout 3 s deja ecoule) ne masquent plus tout le
+             * compteur ni ne deconnectent le telephone. Au-dela de
+             * 3 s supplementaires, retour BMW durable obligatoire. */
+            if (preset.kind === 'id8' && !model.demo &&
+                    (model.speedKmh === null || model.speedKmh === undefined ||
+                     model.rpm === null || model.rpm === undefined)) {
+                if (!invalidSince) invalidSince = t;
+                if (shown && t - invalidSince < 3000) return;
+                if (shown) hide('vitesse/regime perimes durablement', true);
+                return;
+            }
+            invalidSince = 0;
             /* Signature quantifiee : aucun redessin ni envoi si rien de
              * visible ne change. Le renvoi complet force a chaque
              * dixieme de regime (0.3.1) saturait l'upload partage
@@ -632,7 +648,7 @@ function startOverlay(opts) {
                     lastCutoutKey = model.checkControl && model.checkControl.open ? 'cc' : '';
                     client.setCutouts(lastCutoutKey ? CUTOUT_RECTS.concat([CC_RECT]) : CUTOUT_RECTS);
                 }
-                client.setVisible(true); shown = true;
+                client.setVisible(true); shown = true; showCount++;
                 var cst = client.status ? client.status() : {};
                 if (preset.kind === 'id8' && client.hostMap && !cst.layersFailed) {
                     client.hostMap(id8.MAP_RECT, id8.MAP_LAYOUT);
@@ -683,6 +699,7 @@ function startOverlay(opts) {
             var cs = client.status();
             return {
                 shown: shown, canvasOk: !!canvas, layerState: layerState,
+                hideReason: hideReason, hideCount: hideCount, showCount: showCount,
                 ready: cs.ready, connects: cs.connects, lastError: cs.lastError,
                 layersTotal: cs.layersTotal, layersFailed: cs.layersFailed,
                 targets: cs.hello && cs.hello.targets || null,

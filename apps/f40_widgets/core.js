@@ -33,7 +33,13 @@ var TIMEOUTS = {
     lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000, mode: 300000, media: 900000,
     laneAssist: 900000, checkControl: 900000
 };
-var MOVING_KMH = 3;          // au-dessus : plus aucun changement de design
+var MOVING_KMH = 3;
+/* 0.7.5 (retour voiture Alex) : une limitation vue reste la limitation
+ * courante apres depassement du panneau, comme chez BMW. Bornee :
+ * 240 s ou 6 km parcourus depuis la derniere vue, remplacee par une
+ * nouvelle limitation, effacee par une fin de limitation explicite.
+ * STOP/cedez/prochaine limitation gardent leurs durees courtes. */
+var LIMIT_HOLD_MS = 240000, LIMIT_HOLD_M = 6000;          // au-dessus : plus aucun changement de design
 var SIGN_TYPES = { 5: 'limit', 20: 'stop', 21: 'giveway' };
 
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
@@ -513,6 +519,7 @@ function createState(opts) {
         laneAssist: null, laneAssistAt: 0, ccIds: [], ccOpen: false,
         ccOpenFor: [], ccCloseAt: null, ccAt: 0,
         stalkByte: null, bcHeld: false, bcCount: 0, bcAt: 0,
+        currentLimit: null, odoM: 0, lastSpeedFeedAt: 0,
         raw: {}, counts: {}, sub: {}
     };
     function note(key, value) {
@@ -529,6 +536,11 @@ function createState(opts) {
             s.raw[key] = t && t.length > 420 ? t.slice(0, 420) + '...' : t;
         } catch (e) { s.raw[key] = String(value); }
     }
+    function setLimit(value, now, source) {
+        if (!isNum(value) || value <= 0 || value > 200) return;
+        s.currentLimit = { value: value, at: now, odoM: s.odoM, source: source };
+    }
+    function clearLimit() { s.currentLimit = null; }
     return {
         learner: learner,
         setSub: function (key, status) { s.sub[key] = status; },
@@ -536,10 +548,14 @@ function createState(opts) {
             now = now || now0();
             note(key, value);
             try {
-                if (key === 'speed') { var v1 = decodeSpeed(value); if (v1 !== null) { s.speed = v1; s.speedAt = now; } }
+                if (key === 'speed') { var v1 = decodeSpeed(value); if (v1 !== null) { if (s.speed !== null && s.lastSpeedFeedAt) { var dtS = Math.min(2000, Math.max(0, now - s.lastSpeedFeedAt)); s.odoM += s.speed / 3.6 * dtS / 1000; } s.lastSpeedFeedAt = now; s.speed = v1; s.speedAt = now; } }
                 else if (key === 'rpm') { var v2 = decodeRpm(value); if (v2 !== null) { s.rpm = v2; s.rpmAt = now; } }
-                else if (key === 'signs') { var v3 = decodeCameraSigns(value); if (v3) { s.signs = v3; s.signsAt = now; } }
-                else if (key === 'fused') { var v4 = decodeFusedSigns(value); if (v4) { s.fused = v4; s.fusedAt = now; } }
+                else if (key === 'signs') { var v3 = decodeCameraSigns(value); if (v3) { s.signs = v3; s.signsAt = now;
+                    for (var si = 0; si < v3.length; si++) {
+                        if (v3[si].kind === 'limit_end') { clearLimit(); break; }
+                        if (v3[si].kind === 'limit') { setLimit(v3[si].value, now, 'camera'); break; }
+                    } } }
+                else if (key === 'fused') { var v4 = decodeFusedSigns(value); if (v4) { s.fused = v4; s.fusedAt = now; if (v4.limitEnd) clearLimit(); else if (v4.limit !== null) setLimit(v4.limit, now, 'fused'); } }
                 else if (key === 'foresight') { s.foresight = decodeForesight(value); s.foresightAt = now; }
                 else if (key === 'lightCam') {
                     var v5 = decodeCameraLight(value);
@@ -626,6 +642,14 @@ function createState(opts) {
             var signs = [];
             if (settings.showSigns !== false && fresh(s.signsAt, 'signs') && s.signs) {
                 signs = s.signs.filter(function (x) { return x.kind; }).slice(0, 3);
+            }
+            if (s.currentLimit && (now - s.currentLimit.at > LIMIT_HOLD_MS ||
+                    s.odoM - s.currentLimit.odoM > LIMIT_HOLD_M)) clearLimit();
+            if (settings.showSigns !== false && s.currentLimit &&
+                    !signs.some(function (x) { return x.kind === 'limit' && x.value === s.currentLimit.value; }) &&
+                    !signs.some(function (x) { return x.kind === 'limit_end'; })) {
+                signs.unshift({ kind: 'limit', value: s.currentLimit.value, distM: null, persisted: true });
+                signs = signs.slice(0, 4);
             }
             var fused = fresh(s.fusedAt, 'fused') ? s.fused : null;
             /* La fusion complete la camera : prochaine limitation, fin de
@@ -746,6 +770,7 @@ function createState(opts) {
                 tank: s.tank, temps: s.temps, assist: s.assistLong || s.assistFasus, mode: s.mode, media: s.media,
                 laneAssist: s.laneAssist, ccIds: s.ccIds, ccOpen: s.ccOpen,
                 bc: { held: s.bcHeld, count: s.bcCount, byte: s.stalkByte },
+                currentLimit: s.currentLimit, odoM: Math.round(s.odoM),
                 gapRaw: gap.raw(), learned: learner.learned(),
                 ages: {
                     speed: s.speedAt ? now - s.speedAt : null,
@@ -831,7 +856,7 @@ function canApply(presetId, speedKmh, offId) {
 }
 
 module.exports = {
-    TIMEOUTS: TIMEOUTS, MOVING_KMH: MOVING_KMH,
+    TIMEOUTS: TIMEOUTS, MOVING_KMH: MOVING_KMH, LIMIT_HOLD_MS: LIMIT_HOLD_MS, LIMIT_HOLD_M: LIMIT_HOLD_M,
     num: num, holder: holder, clamp: clamp,
     decodeSpeed: decodeSpeed, decodeRpm: decodeRpm, decodeTank: decodeTank,
     decodeTemps: decodeTemps, decodeAssist: decodeAssist, signKind: signKind,

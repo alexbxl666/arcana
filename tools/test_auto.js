@@ -12,10 +12,10 @@ function eq(a, b, m) { assert.strictEqual(a, b, m); n++; }
 var manual = JSON.parse(fs.readFileSync(__dirname + '/../apps/f40_widgets/app.json', 'utf8'));
 var auto = JSON.parse(fs.readFileSync(__dirname + '/../apps/f40_widgets_auto/app.json', 'utf8'));
 eq(manual.id, 'f40_widgets', 'manuelle id intact');
-eq(manual.version, '0.7.4', 'manuelle 0.7.4 ID8 M fidele, auto separee intacte');
+eq(manual.version, '0.7.5', 'manuelle 0.7.5 patch panneau + anti-cycle');
 ok(!manual.signals['de.bmw.infrastructure.VehicleInformation'], 'manuelle sans signal boite ajoute');
 eq(auto.id, 'f40_widgets_auto', 'auto id separe');
-eq(auto.version, '0.1.1', 'auto version');
+eq(auto.version, '0.1.2', 'auto 0.1.2 meme correctif panneau/anti-cycle');
 eq(id8.MAP_LAYOUT, 'f40_widgets_auto/road_center', 'layout carte namespace auto, pas manuelle');
 ok(require('fs').readFileSync(__dirname + '/../apps/f40_widgets_auto/overlay.js','utf8').indexOf("ClusterClient('f40_widgets_auto')") >= 0, 'client cluster id auto');
 ok(core.TIMEOUTS.gear >= 900000, 'rapport event-only conserve, pas efface en rapport stable');
@@ -57,4 +57,9 @@ texts = id8.id8Ops(model, presets.PRESETS[0], 'static', 0)
     .filter(function (o) { return o.k === 'text'; }).map(function (o) { return o.s; });
 ok(!texts.some(function (t) { return /^D\d$/.test(t); }), 'aucun D invente sans signal');
 
+var stA = core.createState({});
+stA.feed('signs', { trafficSignRecognition: { numberSigns: 1, speedLimitUnit: 1 },
+    trafficSign: [{ type: 5, value: 90, location: { x: 40, y: 0 } }] }, 1000);
+ok(stA.model(121000, {}).signs.some(function (s) { return s.kind === 'limit' && s.value === 90; }),
+   'auto : limitation 90 encore affichee 120 s apres depassement (0.1.2)');
 console.log('test_auto.js OK — ' + n + ' assertions');

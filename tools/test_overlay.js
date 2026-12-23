@@ -82,7 +82,7 @@ assert.ok(Array.isArray(fc.cutouts) && fc.cutouts.length === 5 &&
 model = { demo: false, now: 0, speedKmh: 0, rpm: null, signs: [], light: null,
           lane: null, gap: null, shift: null };
 ov._tick();
-assert.strictEqual(fc.vis[fc.vis.length - 1], false, 'rien a montrer = cache');
+assert.strictEqual(ov.status().shown, true, 'regime brievement absent = hysteresis, pas de masquage/telephone deconnecte (0.7.5)');
 model = core.demoModel(7000); ov._tick();
 assert.strictEqual(fc.vis[fc.vis.length - 1], true, 'reaffiche quand donnees reviennent');
 /* 0.3.1 : changement du dixieme de regime = renvoi complet tuile droite */
@@ -122,8 +122,19 @@ assert.ok(fc.layers[6].fs.indexOf('u_cur') >= 0, 'shader bande M en place');
 presetId = 'id8_road'; ov._tick();
 assert.strictEqual(fc.replaced, 2, 'retour Road recree les layers fx');
 assert.strictEqual(ov.status().fxVariant, 'road', 'diagnostic variante Road');
+/* 0.7.5 anti-cycle : transitoire vitesse/regime ne masque pas,
+ * ne desheberge pas la carte, aucun unhost/rehost telephone */
+off = false; model = core.demoModel(9600); model.demo = false; ov._tick();
+var hostedBefore = fc.hosted;
+model = Object.assign({}, model, { speedKmh: null, rpm: null });
+ov._tick(); ov._tick();
+assert.strictEqual(fc.hosted, hostedBefore, 'transitoire : carte toujours hebergee, pas de cycle unhost/rehost (0.7.5)');
+assert.strictEqual(ov.status().shown, true, 'transitoire bref : compteur garde affiche (hysteresis 0.7.5)');
+model = core.demoModel(9700); model.demo = false; ov._tick();
+assert.strictEqual(fc.hosted, hostedBefore, 'retour signal : aucun rehost (0.7.5)');
 off = true; ov._tick();
 assert.strictEqual(fc.vis[fc.vis.length - 1], false, 'off = cache immediat');
+assert.ok(ov.status().hideCount >= 1 && ov.status().hideReason, 'raison masquage journalisee diagnostic (0.7.5)');
 assert.strictEqual(fc.hosted, null, 'off = unhost carte');
 assert.strictEqual(fc.cutouts, null, 'off = cutouts effaces (0.5.8)');
 ov.stop();

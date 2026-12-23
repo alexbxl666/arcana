@@ -4,7 +4,7 @@
  "iconGlyph": "gauge",
  "id": "f40_widgets_auto",
  "loggingId": "F40A",
- "memoryKB": 131072,
+ "memoryKB": 196608,
  "requires": {
   "cluster-render": "0.8.0",
   "idrive7-renderd": "2.1.7",
@@ -366,5 +366,5 @@
  "startType": "autostart",
  "title": "F40 Widgets Auto",
  "vendor": "Alex",
- "version": "0.1.1"
+ "version": "0.1.2"
 }
