@@ -39,6 +39,31 @@ Rendus de la maquette ID8 Road v14 (ville et autoroute) :
 
 ![ID8 Road — rendu autoroute](previews/id8-road-v14-autoroute.svg)
 
+## Nouveautés 0.7.6 / Auto 0.1.3
+
+Trois corrections issues de retours en conditions réelles :
+
+- **Panneau de limitation persistant** : c'est l'état affiché par BMW
+  qui passe en premier, plus le panneau caméra brut qui disparaissait
+  quelques mètres après le panneau. La limitation reste affichée
+  jusqu'au prochain panneau ou une fin de limitation explicite
+  (bornée à 10 min / 10 km), comme le compteur d'origine.
+- **Limiteur / régulateur lisible** : la cible réelle s'affiche à
+  gauche, au niveau exact de l'échelle — 30, 31, 32, appui long 40 —
+  jamais un incrément « +1 ». Ligne verte épaisse à hauteur exacte de
+  la consigne, qui suit les +/− au volant.
+- **Lane assist honnête** : logo vert uniquement quand le guidage est
+  réellement actif et à partir de 70 km/h. En dessous, ou quand le
+  système est indisponible (pluie, lignes perdues), aucun logo :
+  pas de vert trompeur à basse vitesse.
+
+![Nouveautés 0.7.6 — panneau persistant, cible limiteur et ligne verte, lane assist actif](previews/nouveautes-0.7.6.svg)
+
+*Rendu d'exemple simulé, pas une photo. Tests hors voiture verts
+(21 159 assertions + overlay + automatique) ; premier essai
+**voiture garée**, la version n'est pas présentée comme prouvée en
+roulant tant qu'elle n'a pas été validée garée sur la voiture.*
+
 ## Boîte manuelle — F40 Widgets
 
 ## Ce que ça fait
