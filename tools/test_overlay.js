@@ -142,5 +142,30 @@ assert.strictEqual(fc.vis[fc.vis.length - 1], false, 'off = cache immediat');
 assert.ok(ov.status().hideCount >= 1 && ov.status().hideReason, 'raison masquage journalisee diagnostic (0.7.5)');
 assert.strictEqual(fc.hosted, null, 'off = unhost carte');
 assert.strictEqual(fc.cutouts, null, 'off = cutouts effaces (0.5.8)');
+/* 0.9.0 page BC temporaire Road + watchdog/erreurs */
+off = false; presetId = 'id8_road';
+model = core.demoModel(9800); model.demo = false;
+model.bcPage = { title: 'Musique', lines: ['Titre', 'Artiste'] };
+var framesPage = fc.frames; ov._tick();
+assert.ok(fc.frames > framesPage, 'page BC Road envoyee (volatile)');
+model = core.demoModel(9900); model.demo = false; ov._tick();
+assert.strictEqual(ov.status().shown, true, 'page effacee : compteur garde');
+assert.strictEqual(typeof ov.status().watchdogTrips, 'number', 'watchdog diagnostic');
+assert.strictEqual(ov.status().errors, 0, 'erreurs diagnostic a zero');
 ov.stop();
+/* erreurs persistantes : effacement complet + alerte, pas de fige */
+var fc2 = new FakeClient(), alerts = [];
+var ov2 = startOverlay({
+    log: { info: function () {}, warn: function () {} },
+    getModel: function () { throw new Error('modele casse'); },
+    getPreset: function () { return presets.byId('id8_road'); },
+    isOff: function () { return false; },
+    onAlert: function (m) { alerts.push(m); },
+    Canvas: FakeCanvas, client: fc2
+});
+for (var ei = 0; ei < 6; ei++) ov2._tick();
+assert.ok(alerts.length >= 1, 'alerte ecran central apres erreurs persistantes');
+assert.ok(ov2.status().lastAlert.indexOf('retour BMW') >= 0,
+    'message retour BMW explicite');
+ov2.stop();
 console.log('OK - overlay integration, frames=' + fc.frames);

@@ -228,15 +228,26 @@ function diagOps(d) {
         'Bouton BC : appuis ' + (g.bc ? g.bc.count : 0) +
             (g.bc && g.bc.held ? ' · TENU' : '') +
             ' · octet commodo ' + (g.bc && g.bc.byte !== null && g.bc.byte !== undefined ? g.bc.byte : '--'),
+        'TPMS : ' + (g.tpms && g.tpms.p
+            ? 'AV ' + (g.tpms.p.fl == null ? '--' : g.tpms.p.fl.toFixed(1)) + '/' +
+              (g.tpms.p.fr == null ? '--' : g.tpms.p.fr.toFixed(1)) + ' AR ' +
+              (g.tpms.p.rl == null ? '--' : g.tpms.p.rl.toFixed(1)) + '/' +
+              (g.tpms.p.rr == null ? '--' : g.tpms.p.rr.toFixed(1)) + ' bar'
+            : 'aucune pression recue (Diagnostic d abord, rien invente)') +
+            ' · age ' + ageText(g.ages.tpms) +
+            ' · n=' + ((g.counts.tpmsP || 0) + (g.counts.tpmsTgt || 0) +
+                       (g.counts.tpmsTemp || 0)),
+        'HUD : cible non prouvee sur cette voiture, aucun layer HUD cree ' +
+            '(compte-tours HUD non fait, HUD BMW natif intact)',
         'Abonnements signaux :'
     ];
     Object.keys(g.sub || {}).sort().forEach(function (k) {
         right.push('  ' + k + ' : ' + g.sub[k]);
     });
     y = 104;
-    right.slice(0, 16).forEach(function (line) {
-        o.text(clip(line, 62), 880, y, 23, /PAS PRET|erreur : [^a]/.test(line) ? RED : TEXT);
-        y += 27;
+    right.slice(0, 19).forEach(function (line) {
+        o.text(clip(line, 66), 880, y, 21, /PAS PRET|erreur : [^a]/.test(line) ? RED : TEXT);
+        y += 22;
     });
     o.text('Photo de cet ecran = tout ce qu\'il faut pour corriger un signal. Aucun VIN, rien n\'est envoye.',
            28, H - 16, 23, DIM);

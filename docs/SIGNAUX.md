@@ -40,3 +40,27 @@ Assistance comme BMW de base (Alex : epure) : petits symboles seuls au-dessus du
 Check Control (local, non publie) : `KombiIF.statusMenuCCMessage` (`rs`) — nouveau message liste = cutout bas-centre `740,570,580x150` (rect communaute My-Cluster, approximatif) pour laisser passer le pop-up BMW natif, jamais un message dessine par nous. Message 275 lasting : fenetre fermee apres 12 s.
 
 Bouton BC (local, non publie) : `body.Light.IndicatorSteeringColumn` (`s`, instance 1), bit `0x40` de `operationColumnStalks`. Detection + compteur Diagnostic seulement, aucune page BC maison avant validation garee.
+
+0.9.0 bouton BC : appui court jamais intercepté (BC natif intact).
+Appui long 0,6–2 s et très long ≥ 2 s seulement si le réglage
+`bcActions` est on (défaut off, validation garée d'abord ; un appui
+long peut aussi réinitialiser la valeur BC native affichée).
+Long Couleurs = palette suivante (garé), long Road = page temporaire
+(musique/moteur/pneus/mode, 8 s), très long = Road ↔ Couleurs garé.
+
+0.9.0 TPMS Diagnostic d'abord : `de.bmw.infotainment.vehicle.TPMS`
+(`statusTyrePressure`, `statusTargetTyrePressure`,
+`statusTyreTemperature`, tous `rs`, interface `_optional`,
+déclaration exacte des manifestes communautaires installés).
+Pression 0,1 × brut dans l'unité voiture (bar/psi/kPa convertis en
+bar, ≥ 65532 = aucune donnée), température brut − 40 °C. Page Pneus
+en attente tant qu'aucune pression réelle n'est reçue.
+
+0.9.0 palette par mode : mode réel FES frais seulement (jamais le
+repli manuel), mapping réglable, 3 palettes pré-rendues garées
+(cache borné), application en roulant seulement si déjà pré-rendue.
+
+HUD : aucune cible HUD cluster-render prouvée sur cette voiture,
+aucun layer HUD créé, HUD BMW natif intact (ligne Diagnostic).
+Waze au BC : déshéberger renégocie le layout téléphone, non fiable,
+non implémenté ; bascule Road ↔ Couleurs garée à la place.

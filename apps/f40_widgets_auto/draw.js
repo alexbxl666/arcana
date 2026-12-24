@@ -471,9 +471,34 @@ function toSvg(list, w, h, bg) {
     return out.join('\n');
 }
 
+
+/* Page BC temporaire (0.9.0) : carte droite epuree, auto-effacee
+ * par main.js apres bc.PAGE_MS. Road : sous le digital regime,
+ * vitesse/panneaux/Waze centre/voyants intacts. Couleurs : haut
+ * droite temporaire, centre/bas/voyants jamais couverts durablement.
+ * model.bcPage = { title, lines } deja formate par bc.pageLines
+ * (aucune valeur inventee : '--' si signal absent). */
+var bc = require('./bc');
+function bcPageOps(model, preset) {
+    var page = model && model.bcPage;
+    if (!page) return [];
+    var r = preset && preset.kind === 'couleurs'
+        ? bc.PAGE_RECT_COULEURS : bc.PAGE_RECT;
+    var o = ops();
+    o.rrect(r.x, r.y, r.w, r.h, 18, '#0b1018e6');
+    o.srrect(r.x, r.y, r.w, r.h, 18, 2, alpha('#57b6ff', 0.55));
+    o.text(String(page.title || '').toUpperCase(), r.x + 24, r.y + 42, 24,
+           '#8f9db2', { font: 'bold', spacing: 2 });
+    (page.lines || []).slice(0, 4).forEach(function (line, i) {
+        o.text(String(line), r.x + 24, r.y + 82 + i * 30, i === 0 ? 30 : 26,
+               i === 0 ? '#ffffff' : '#c3d2e6', i === 0 ? { font: 'bold' } : {});
+    });
+    return o.list;
+}
+
 module.exports = {
     ZONE: ZONE, ops: ops, alpha: alpha, card: card, sign: sign,
     trafficLight: trafficLight, laneView: laneView, shiftLights: shiftLights,
-    overlayOps: overlayOps, clusterPreview: clusterPreview,
+    overlayOps: overlayOps, bcPageOps: bcPageOps, clusterPreview: clusterPreview,
     replayKit: replayKit, toSvg: toSvg, distText: distText
 };

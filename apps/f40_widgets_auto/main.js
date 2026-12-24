@@ -12,10 +12,11 @@ var core = require('./core');
 var draw = require('./draw');
 var presets = require('./presets');
 var couleurs = require('./couleurs');
+var bc = require('./bc'); /* 0.9.0 bouton BC : appuis longs, pages */
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.2.1';
+var VERSION = '0.3.0';
 
 mgu.run({
     async start(ctx) {
@@ -132,6 +133,20 @@ mgu.run({
             statusGearboxDrive: function (v) { state.feed('gear', v, Date.now()); },
             DataPowerTrain2: function (v) { state.feed('gearSel', v, Date.now()); }
         }, 'rapport automatique reel'); /* event only, aucun poll/getter communautaire */
+        /* TPMS 0.9.0 : Diagnostic d'abord, interface optionnelle
+         * declaration exacte communautaire (rs). Pressions/cibles/
+         * temperatures seulement si la voiture les envoie, page
+         * Pneus en attente sinon, jamais de valeur inventee. */
+        watch('de.bmw.infotainment.vehicle.TPMS', {
+            statusTyrePressure: function (v) { state.feed('tpmsP', v, Date.now()); },
+            statusTargetTyrePressure: function (v) { state.feed('tpmsTgt', v, Date.now()); },
+            statusTyreTemperature: function (v) { state.feed('tpmsTemp', v, Date.now()); }
+        }, 'pressions pneus TPMS', { pollMs: 30000 });
+        /* Bouton BC commodo : bit 0x40, appui court natif intact,
+         * appuis longs seulement si reglage bcActions on. */
+        watch('de.bmw.body.Light', {
+            IndicatorSteeringColumn: function (v) { state.feed('stalk', v, Date.now()); }
+        }, 'bouton BC commodo');
         broadcast('de.bmw.environmentalmodel.LaneBoundaries',
             [{ name: 'LaneBoundaries', key: 'lane' }], 'voie');
         /* etat voiture : laisser dormir la voiture verrouillee (kit awake) */
@@ -167,9 +182,27 @@ mgu.run({
             return settings.get('demo') === 'on' && !model.moving &&
                 model.speedKmh !== null && model.speedKmh <= core.MOVING_KMH;
         }
+        /* Page BC temporaire (0.9.0) : lignes rafraichies 1/s
+         * maximum, auto-effacee apres bc.PAGE_MS. */
+        var bcPage = null, bcPageUntil = 0, bcPageLinesAt = 0, bcPageId = null;
+        function showBcPage(id) {
+            bcPageId = id;
+            bcPageUntil = Date.now() + bc.PAGE_MS;
+            bcPageLinesAt = 0;
+        }
         function currentModel() {
             var model = state.model(Date.now(), modelSettings());
             if (demoOn(model)) return core.demoModel(Date.now());
+            if (bcPageId && Date.now() < bcPageUntil) {
+                if (Date.now() - bcPageLinesAt >= 1000 || !bcPage) {
+                    bcPageLinesAt = Date.now();
+                    bcPage = bc.pageLines(bcPageId, model, {
+                        paletteName: couleurs.themeName(colourSettings()),
+                        modePaletteOn: settings.get('colourModeAuto') === 'on'
+                    });
+                }
+                model.bcPage = bcPage;
+            } else { bcPageId = null; bcPage = null; }
             if (settings.get('demo') === 'on' && model.moving) {
                 settings.set('demo', 'off');   // la demo ne survit jamais au depart
                 log.info('demo coupee : voiture en mouvement');
@@ -227,6 +260,109 @@ mgu.run({
             if (res.patch) applyColourPatch(res.patch);
             else view.message = '';
         }
+        /* ---------- bouton BC + palette par mode (0.9.0) ---------- */
+        var bcDetector = bc.createDetector();
+        var bcLastAction = 'aucune';
+        var modePaletteApplying = false;
+        function modeMapping() {
+            return {
+                SPORT: settings.get('colourPaletteSport'),
+                COMFORT: settings.get('colourPaletteComfort'),
+                'ECO PRO': settings.get('colourPaletteEco')
+            };
+        }
+        function modePaletteSettings(paletteId) {
+            var pal = couleurs.paletteById(paletteId);
+            var cal = colourSettings();
+            return couleurs.normalize(Object.assign({}, cal, {
+                mode: 'preset', palette: pal.id,
+                thickness: pal.thickness, halo: pal.halo,
+                intensity: pal.intensity
+            }));
+        }
+        /* Palette liee au mode reel : seulement si le signal mode
+         * voiture est frais (jamais le repli manuel), seulement en
+         * mode Couleurs. Gare : pre-rendu borne des 3 palettes
+         * (un par tick) + application. En roulant : application
+         * seulement si deja pre-rendue, sinon differee a l'arret.
+         * Desactivable : reglage colourModeAuto (defaut off). */
+        function modePaletteTick(model) {
+            if (settings.get('colourModeAuto') !== 'on') return;
+            if (activeId() !== 'couleurs') return;
+            var realMode = model.ages && model.ages.mode !== null &&
+                model.ages.mode !== undefined && model.ages.mode <= 300000
+                ? model.mode : null;
+            if (!realMode) return;
+            var mapping = modeMapping();
+            var parkedNow = bc.parked(model.speedKmh);
+            if (parkedNow) {
+                couleurs.preRender(['SPORT', 'COMFORT', 'ECO PRO'].map(
+                    function (m) {
+                        return modePaletteSettings(
+                            couleurs.paletteForMode(m, mapping));
+                    }));
+            }
+            var targetId = couleurs.paletteForMode(realMode, mapping);
+            if (!targetId) return;
+            var cal = colourSettings();
+            if (cal.mode === 'preset' && cal.palette === targetId) return;
+            var target = modePaletteSettings(targetId);
+            if (!parkedNow && !couleurs.isCached(target)) return;
+            if (model.speedKmh === null || model.speedKmh === undefined) return;
+            modePaletteApplying = true;
+            settings.set('colourMode', 'preset');
+            settings.set('colourPalette', targetId);
+            settings.set('colourThickness', target.thickness);
+            settings.set('colourHalo', target.halo);
+            settings.set('colourIntensity', Math.round(target.intensity * 100));
+            modePaletteApplying = false;
+            bcLastAction = 'palette mode ' + realMode + ' -> ' + targetId;
+            log.info(bcLastAction);
+        }
+        function bcAction(event, model) {
+            var preset = presets.byId(activeId());
+            var action = bc.decide(event, {
+                enabled: settings.get('bcActions') === 'on',
+                presetKind: preset ? preset.kind : null,
+                speedKmh: model.speedKmh
+            });
+            if (action === 'none') return;
+            bcLastAction = event + ' -> ' + action;
+            log.info('BC ' + bcLastAction);
+            if (action === 'blocked') {
+                view.message = 'BC : changement de design bloque en roulant ' +
+                    '(ou vitesse inconnue), arrete-toi.';
+                return;
+            }
+            if (action === 'palette-next') {
+                var next = couleurs.nextPalette(colourSettings().palette);
+                if (applyColourPatch({ mode: 'preset', palette: next.id,
+                        thickness: next.thickness, halo: next.halo,
+                        intensity: next.intensity })) {
+                    showBcPage('palette');
+                }
+                return;
+            }
+            if (action === 'page-next') {
+                showBcPage(bc.nextPage(bcPageId));
+                return;
+            }
+            if (action === 'theme-toggle') {
+                apply(activeId() === 'couleurs'
+                    ? presets.DEFAULT_ID : 'couleurs');
+            }
+        }
+        /* Polling 100 ms : etat tenu BC (action au relachement)
+         * + palette par mode. Aucun calcul lourd en roulant. */
+        var bcTimer = setInterval(function () {
+            try {
+                var model = state.model(Date.now(), modelSettings());
+                var event = bcDetector.feed(
+                    !!(model.bc && model.bc.held), Date.now());
+                if (event && event !== 'short') bcAction(event, model);
+                modePaletteTick(model);
+            } catch (e) { log.warn('BC/mode : ' + e); }
+        }, 100);
         var overlay = startOverlay({
             log: log,
             getModel: currentModel,
@@ -234,7 +370,10 @@ mgu.run({
             getColourSettings: colourSettings,
             isOff: function () {
                 return activeId() === presets.OFF_ID || (awake && awake.parked());
-            }
+            },
+            /* Garde anti-ecran-noir : message ecran central quand
+             * l'overlay s'efface tout seul (watchdog/erreurs). */
+            onAlert: function (msg) { view.message = msg; log.warn(msg); }
         });
 
         /* ---------- galerie / diagnostic ---------- */
@@ -399,12 +538,17 @@ mgu.run({
         ['preset', 'driveMode', 'signs', 'light', 'lightCodes', 'lane', 'gap', 'shift', 'shiftRpm',
          'colourMode', 'colourPalette', 'colourFrom', 'colourTo',
          'colourThickness', 'colourHalo', 'colourIntensity',
-         'colourOffsetX', 'colourOffsetY', 'colourScale']
+         'colourOffsetX', 'colourOffsetY', 'colourScale',
+         'colourPaletteSport', 'colourPaletteComfort', 'colourPaletteEco']
             .forEach(function (k) { lastSettings[k] = settings.get(k); });
         settings.onChange(function (k, v) {
             if (lastSettings[k] === undefined) return;
             var model = state.model(Date.now(), modelSettings());
             var colourKey = k.indexOf('colour') === 0 || k === 'preset';
+            /* Palette par mode pre-rendue : seul changement
+             * couleur autorise en roulant, pose par modePaletteTick
+             * apres verification du cache. */
+            if (modePaletteApplying && colourKey) { lastSettings[k] = v; return; }
             if ((model.moving || (colourKey &&
                     (model.speedKmh === null || model.speedKmh === undefined))) &&
                     v !== lastSettings[k]) {
@@ -478,6 +622,8 @@ mgu.run({
                     waze: wazeStatus(),
                     settingsLine: 'show=' + settings.get('show') + ' preset=' + settings.get('preset') +
                         ' demo=' + settings.get('demo') + ' feu=' + settings.get('lightCodes') +
+                        ' bc=' + settings.get('bcActions') + ' (' + bcLastAction + ')' +
+                        ' palMode=' + settings.get('colourModeAuto') +
                         ' shift=' + settings.get('shiftRpm') + ' tr/min'
                 });
             } else {
@@ -496,7 +642,7 @@ mgu.run({
         });
 
         if (ctx.app && ctx.app.on) {
-            ctx.app.on('shutdown', function () { overlay.stop(); persist(); });
+            ctx.app.on('shutdown', function () { clearInterval(bcTimer); overlay.stop(); persist(); });
         }
         log.info('F40 Widgets Auto ' + VERSION + ' demarre, design ' + activeId());
     }

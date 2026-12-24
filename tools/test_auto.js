@@ -12,10 +12,10 @@ function eq(a, b, m) { assert.strictEqual(a, b, m); n++; }
 var manual = JSON.parse(fs.readFileSync(__dirname + '/../apps/f40_widgets/app.json', 'utf8'));
 var auto = JSON.parse(fs.readFileSync(__dirname + '/../apps/f40_widgets_auto/app.json', 'utf8'));
 eq(manual.id, 'f40_widgets', 'manuelle id intact');
-eq(manual.version, '0.8.1', 'manuelle 0.8.1 roulette couleurs');
+eq(manual.version, '0.9.0', 'manuelle 0.9.0 BC/pages/TPMS');
 ok(!manual.signals['de.bmw.infrastructure.VehicleInformation'], 'manuelle sans signal boite ajoute');
 eq(auto.id, 'f40_widgets_auto', 'auto id separe');
-eq(auto.version, '0.2.1', 'auto 0.2.1 roulette couleurs alignee');
+eq(auto.version, '0.3.0', 'auto 0.3.0 BC/pages/TPMS alignee');
 eq(id8.MAP_LAYOUT, 'f40_widgets_auto/road_center', 'layout carte namespace auto, pas manuelle');
 ok(require('fs').readFileSync(__dirname + '/../apps/f40_widgets_auto/overlay.js','utf8').indexOf("ClusterClient('f40_widgets_auto')") >= 0, 'client cluster id auto');
 ok(core.TIMEOUTS.gear >= 900000, 'rapport event-only conserve, pas efface en rapport stable');
@@ -73,4 +73,20 @@ eq(colAuto.render({ palette: 'sunset' }).data[(360 * 1920 + 960) * 4 + 3], 0,
 eq(colAuto.PALETTES[0].stops[7][1], '#7526cb', 'auto Sunset echantillonne aligne');
 eq(colAuto.WHEEL.length, 24, 'auto roulette 24 couleurs');
 eq(colAuto.normalize({}).thickness, 27, 'auto epaisseur defaut 27');
-console.log('auto Couleurs 0.2.1 ok');
+console.log('auto Couleurs 0.3.0 ok');
+
+var bcAuto = require('../apps/f40_widgets_auto/bc');
+eq(bcAuto.decide('long', { enabled: true, presetKind: 'id8', speedKmh: 0 }),
+   'page-next', 'auto BC long Road = page');
+var stBc = core.createState({});
+stBc.feed('stalk', { operationColumnStalks: 0x40 }, 1000);
+eq(stBc.model(1000, {}).bc.held, true, 'auto BC bit 0x40 detecte');
+stBc.feed('tpmsP', { actualValuePressureTyreFLH: 24 }, 1000);
+ok(Math.abs(stBc.model(1000, {}).tpms.p.fl - 2.4) < 0.001, 'auto TPMS Diagnostic');
+var pageAuto = bcAuto.pageLines('moteur', { rpm: 2000, gearLabel: 'D4' });
+ok(pageAuto.lines.join(' ').indexOf('D4') >= 0, 'auto page moteur rapport reel D4');
+ok(auto.signals['de.bmw.body.Light']._optional, 'auto BC signal optionnel');
+ok(auto.signals['de.bmw.infotainment.vehicle.TPMS']._optional, 'auto TPMS optionnel');
+eq(auto.settings.filter(function (x) { return x.key === 'bcActions'; })[0].default,
+   'off', 'auto BC off par defaut');
+console.log('auto BC/TPMS 0.3.0 ok');

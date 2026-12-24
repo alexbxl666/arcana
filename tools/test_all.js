@@ -514,7 +514,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.8.1', 'version app.json 0.8.1 roulette couleurs');
+eq(appJson.version, '0.9.0', 'version app.json 0.8.1 roulette couleurs');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -531,7 +531,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.8.1'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.9.0'") >= 0,
    'version main.js 0.8.1');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -953,7 +953,7 @@ for (var ai = 3; ai < rendu.data.length; ai += 4) {
 }
 ok(alphaMax > 100 && alphaMax <= 255, '0.8.0 alpha bande visible et borne');
 couleurs.render({ palette: 'ice' });
-eq(couleurs.cacheSize(), 1, '0.8.0 une seule palette pre-rendue en cache');
+ok(couleurs.cacheSize() <= 3, '0.9.0 cache palettes borne a 3 (modes pre-rendus)');
 var colOps = screens.couleursOps({ colour: { palette: 'aurora' },
                                    ui: { focus: 'palette:aurora', row: 'from', cursor: 2 },
                                    active: true, moving: false });
@@ -1028,6 +1028,109 @@ ok(solidRendu.data[(376 * 1920 + 80) * 4 + 3] > 0,
    '0.8.1 bande Une couleur presente arceau gauche');
 eq(solidRendu.data[(360 * 1920 + 960) * 4 + 3], 0,
    '0.8.1 centre transparent en Une couleur');
-eq(couleurs.cacheSize(), 1, '0.8.1 toujours une seule palette en cache');
+ok(couleurs.cacheSize() <= 3, '0.9.0 cache toujours borne a 3');
 console.log('roulette Couleurs 0.8.1 ok');
 
+
+/* 0.9.0 bouton BC, pages, TPMS, palette par mode, watchdog */
+var bc = require(path.join(app, 'bc'));
+var det = bc.createDetector();
+eq(det.feed(true, 1000), null, 'BC tenu : rien avant relachement');
+eq(det.feed(false, 1300), 'short', 'BC court 300 ms = natif, jamais intercepte');
+det.feed(true, 2000); eq(det.feed(false, 3000), 'long', 'BC long 1 s');
+det.feed(true, 4000); eq(det.feed(false, 6600), 'veryLong', 'BC tres long 2,6 s, pas aussi long');
+det.feed(true, 10000); eq(det.feed(false, 25000), 'stuck', 'BC bloque >10 s : aucun declenchement');
+eq(bc.decide('short', { enabled: true, presetKind: 'couleurs', speedKmh: 0 }),
+   'none', 'BC court decide none (pages natives intactes)');
+eq(bc.decide('long', { enabled: false, presetKind: 'couleurs', speedKmh: 0 }),
+   'none', 'BC desactive par defaut : rien');
+eq(bc.decide('long', { enabled: true, presetKind: 'couleurs', speedKmh: 0 }),
+   'palette-next', 'BC long Couleurs gare = palette suivante');
+eq(bc.decide('long', { enabled: true, presetKind: 'couleurs', speedKmh: 50 }),
+   'blocked', 'BC long Couleurs en roulant bloque');
+eq(bc.decide('long', { enabled: true, presetKind: 'couleurs', speedKmh: null }),
+   'blocked', 'BC long Couleurs vitesse inconnue bloque');
+eq(bc.decide('long', { enabled: true, presetKind: 'id8', speedKmh: 90 }),
+   'page-next', 'BC long Road = page temporaire, meme en roulant');
+eq(bc.decide('veryLong', { enabled: true, presetKind: 'id8', speedKmh: 0 }),
+   'theme-toggle', 'BC tres long gare = Road/Couleurs');
+eq(bc.decide('veryLong', { enabled: true, presetKind: 'couleurs', speedKmh: 3 }),
+   'theme-toggle', 'BC tres long a 3 km/h autorise');
+eq(bc.decide('veryLong', { enabled: true, presetKind: 'id8', speedKmh: 4 }),
+   'blocked', 'BC tres long >3 km/h bloque');
+eq(bc.decide('veryLong', { enabled: true, presetKind: null, speedKmh: 0 }),
+   'none', 'BC off/BMW origine : rien, retour off toujours ecran central');
+eq(bc.nextPage(null), 'musique', 'pages BC cycle debut');
+eq(bc.nextPage('pneus'), 'mode', 'pages BC cycle');
+eq(couleurs.nextPalette('mono').id, 'sunset', 'palette suivante boucle');
+eq(couleurs.paletteForMode('SPORT', {}), 'm', 'palette SPORT defaut M');
+eq(couleurs.paletteForMode('COMFORT', { COMFORT: 'mono' }), 'mono', 'mapping COMFORT reglable');
+eq(couleurs.paletteForMode('ADAPTIVE', {}), 'ice', 'ADAPTIVE suit COMFORT');
+eq(couleurs.paletteForMode('INCONNU', {}), null, 'mode inconnu : aucune palette inventee');
+couleurs.clearCache();
+eq(couleurs.preRender([{ palette: 'm' }, { palette: 'ice' }, { palette: 'toxic' }]),
+   false, 'pre-rendu borne : un par tick');
+couleurs.preRender([{ palette: 'm' }, { palette: 'ice' }, { palette: 'toxic' }]);
+eq(couleurs.preRender([{ palette: 'm' }, { palette: 'ice' }, { palette: 'toxic' }]),
+   true, 'pre-rendu 3 palettes modes termine gare');
+ok(couleurs.isCached({ palette: 'm' }) && couleurs.cacheSize() === 3,
+   'cache 3 palettes modes, bascule roulant sans calcul');
+var pageMus = bc.pageLines('musique', { media: { title: 'Titre', artist: 'Artiste' } });
+eq(pageMus.lines[0], 'Titre', 'page musique titre reel');
+ok(bc.pageLines('musique', {}).lines.join(' ').indexOf('parole') >= 0,
+   'page musique sans signal : aucune parole, mention honnete');
+var pageMot = bc.pageLines('moteur', { rpm: 2400, oilC: 90, coolantC: 88,
+    fuelLitres: 21.5, rangeKm: 320 });
+ok(pageMot.lines.join(' ').indexOf('MANUELLE') >= 0, 'page moteur MANUELLE, aucun D');
+ok(!/\bD\d\b/.test(pageMot.lines.join(' ')), 'page moteur aucun rapport D invente');
+var tp = core.decodeTpms({ actualValuePressureTyreFLH: 25,
+    actualValuePressureTyreFRH: 65535, actualValuePressureTyreRLH: 2700,
+    actualValuePressureTyreRRH: 380 }, 'p');
+eq(tp.fl, 2.5, 'TPMS bar 25 brut = 2,5');
+eq(tp.fr, null, 'TPMS 65535 = aucune donnee');
+ok(Math.abs(tp.rl - 2.7) < 0.001, 'TPMS kPa converti');
+ok(Math.abs(tp.rr - 38 / 14.5038) < 0.01, 'TPMS psi converti en bar');
+eq(core.decodeTpms({ actualValueTemperatureTyreFLH: 58 }, 'temp').fl, 18,
+   'TPMS temperature brut-40');
+eq(core.decodeTpms({}, 'p'), null, 'TPMS absent = null, rien invente');
+var tpState = core.createState();
+tpState.feed('speed', { speedVehicleCentreOfGravity: 0 }, 1000);
+eq(tpState.model(1000, {}).tpms, null, 'TPMS modele null avant signal');
+ok(bc.pageLines('pneus', tpState.model(1000, {})).lines.join(' ')
+   .indexOf('Aucune pression') >= 0, 'page pneus attente signal explicite');
+tpState.feed('tpmsP', { actualValuePressureTyreFLH: 25,
+    actualValuePressureTyreFRH: 25, actualValuePressureTyreRLH: 27,
+    actualValuePressureTyreRRH: 27 }, 1100);
+eq(tpState.model(1200, {}).tpms.p.fl, 2.5, 'TPMS modele pression reelle');
+ok(bc.pageLines('pneus', tpState.model(1200, {})).lines[0].indexOf('2.5') >= 0,
+   'page pneus valeurs reelles seulement');
+eq(tpState.model(1200 + core.TIMEOUTS.tpms + 1, {}).tpms, null,
+   'TPMS perime efface, pas presente comme reel');
+var pageOps = draw.bcPageOps({ bcPage: pageMus }, { kind: 'id8' });
+ok(pageOps.length >= 4, 'carte page BC dessinee');
+ok(pageOps.every(function (o) { return o.y === undefined || o.y < 640; }),
+   'carte page BC jamais sur strip/voyants bas');
+eq(draw.bcPageOps({}, { kind: 'id8' }).length, 0, 'pas de page = rien dessine');
+eq(overlay.shouldHide(true, 1000, 1000 + overlay.WATCHDOG_MS + 1), true,
+   'watchdog tick fige = effacement');
+eq(overlay.shouldHide(true, 1000, 2000), false, 'watchdog tick frais = garde');
+eq(overlay.shouldHide(false, 1000, 99999), false, 'watchdog cache deja = rien');
+var manifest9 = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
+eq(manifest9.version, '0.9.0', 'manuelle 0.9.0');
+eq(manifest9.signals['de.bmw.infotainment.vehicle.TPMS'].statusTyrePressure, 'rs',
+   'TPMS rs optionnel declare');
+ok(manifest9.signals['de.bmw.infotainment.vehicle.TPMS']._optional,
+   'TPMS interface optionnelle (installation protegee)');
+eq(manifest9.settings.filter(function (x) { return x.key === 'bcActions'; })[0].default,
+   'off', 'BC actions off par defaut, activation apres test gare');
+eq(manifest9.settings.filter(function (x) { return x.key === 'colourModeAuto'; })[0].default,
+   'off', 'palette par mode off par defaut');
+eq(presets.byId('id8_m'), null, 'ID8 M toujours desactive 0.9.0');
+var diagTexts9 = screens.diagOps({ version: 'v0.9.0', presetName: 'ID8 Road',
+    model: tpState.model(1200, {}), diag: tpState.diag(1200),
+    overlay: {}, waze: '', settingsLine: '' })
+    .filter(function (o) { return o.k === 'text'; }).map(function (o) { return o.s; }).join('\n');
+ok(diagTexts9.indexOf('TPMS') >= 0, 'Diagnostic ligne TPMS');
+ok(diagTexts9.indexOf('HUD : cible non prouvee') >= 0,
+   'Diagnostic HUD non prouve, aucun layer HUD');
+console.log('BC/pages/TPMS/mode/watchdog 0.9.0 ok');

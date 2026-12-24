@@ -5,7 +5,7 @@
  * sur photo redressee 1920x720, a calibrer gare). Aucun chiffre
  * redessine, centre/bas/voyants BMW intacts : le calque est 100 %
  * transparent hors bande. Degrade OKLab, zones chiffres attenuees,
- * une seule palette pre-rendue a la fois (cache a 1 entree).
+ * cache borne a 3 rendus (palettes des modes pre-rendues garees).
  */
 /* Palettes echantillonnees sur captures reelles du rendu vise :
  * 8 stops du bas (0) vers le haut (1), epaisseur/halo/intensite
@@ -281,12 +281,31 @@ function protectDigits(data, cal) {
         }
     });
 }
-/* Cache a une seule entree : changer de palette/calibration libere
- * l'ancien rendu (memoire bornee, jamais 6 palettes en RAM). */
-var cache = null;
+/* Cache borne a 3 entrees LRU (0.9.0) : les 3 palettes liees
+ * aux modes de conduite peuvent etre pre-rendues garees, donc
+ * une bascule Comfort/Sport/Eco en roulant ne fait aucun calcul
+ * lourd (simple envoi du rendu deja pret). Jamais plus de 3
+ * rendus en RAM (~5,5 Mo chacun), le plus ancien sort. */
+var CACHE_MAX = 3;
+var cache = [];   /* [{key, cal, data, width, height}], recent en fin */
+function cacheGet(key) {
+    for (var i = 0; i < cache.length; i++) {
+        if (cache[i].key === key) {
+            var hit = cache.splice(i, 1)[0];
+            cache.push(hit);
+            return hit;
+        }
+    }
+    return null;
+}
+function isCached(settings) {
+    var key = keyOf(normalize(settings));
+    return cache.some(function (e) { return e.key === key; });
+}
 function render(settings) {
     var cal = normalize(settings), key = keyOf(cal);
-    if (cache && cache.key === key) return cache;
+    var hit = cacheGet(key);
+    if (hit) return hit;
     var data = new Uint8ClampedArray(W * H * 4);
     var lut = makeLUT(stopsFor(cal));
     ARCS.forEach(function (arc) {
@@ -294,11 +313,39 @@ function render(settings) {
                   tx(arc.center, cal), lut, cal);
     });
     protectDigits(data, cal);
-    cache = { key: key, cal: cal, data: data, width: W, height: H };
-    return cache;
+    var entry = { key: key, cal: cal, data: data, width: W, height: H };
+    cache.push(entry);
+    while (cache.length > CACHE_MAX) cache.shift();
+    return entry;
 }
-function cacheSize() { return cache ? 1 : 0; }
-function clearCache() { cache = null; }
+/* Pre-rendu borne (gare seulement, appele par main.js un rendu
+ * par tick) : retourne true si tout est deja en cache. */
+function preRender(settingsList) {
+    var pending = (settingsList || []).filter(function (st) {
+        return !isCached(st);
+    });
+    if (pending.length) render(pending[0]);
+    return pending.length <= 1;
+}
+function cacheSize() { return cache.length; }
+function clearCache() { cache = []; }
+/* Palette suivante (appui long BC en mode Couleurs, gare). */
+function nextPalette(id) {
+    var i = 0;
+    PALETTES.forEach(function (pal, j) { if (pal.id === id) i = j; });
+    return PALETTES[(i + 1) % PALETTES.length];
+}
+/* Palette liee au mode de conduite reel : mapping reglable
+ * ecran central, repli palette courante si mode inconnu.
+ * ADAPTIVE suit COMFORT. Aucun mode invente : l'appelant ne
+ * passe que le mode signale par la voiture. */
+var MODE_PALETTE_DEFAULTS = { SPORT: 'm', COMFORT: 'ice', 'ECO PRO': 'toxic' };
+function paletteForMode(mode, mapping) {
+    var m = mode === 'ADAPTIVE' ? 'COMFORT' : mode;
+    if (!MODE_PALETTE_DEFAULTS[m]) return null;
+    var id = mapping && mapping[m];
+    return paletteById(id || MODE_PALETTE_DEFAULTS[m]).id;
+}
 /* Segments colores pour apercus (galerie / ecran central / SVG) :
  * memes arceaux et memes couleurs que le rendu compteur. */
 function previewSegments(settings) {
@@ -393,5 +440,8 @@ module.exports = {
     normalize: normalize, stopsFor: stopsFor, themeName: themeName, keyOf: keyOf,
     focusIds: focusIds, defaultUi: defaultUi, inputUi: inputUi,
     render: render, cacheSize: cacheSize, clearCache: clearCache,
+    CACHE_MAX: CACHE_MAX, isCached: isCached, preRender: preRender,
+    nextPalette: nextPalette, paletteForMode: paletteForMode,
+    MODE_PALETTE_DEFAULTS: MODE_PALETTE_DEFAULTS,
     previewSegments: previewSegments, makeLUT: makeLUT, lutHex: lutHex
 };

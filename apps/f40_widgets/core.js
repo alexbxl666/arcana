@@ -30,7 +30,7 @@
 
 var TIMEOUTS = {
     speed: 3000, rpm: 3000, signs: 3500, fused: 6000, foresight: 6000,
-    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000, mode: 300000, media: 900000,
+    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000, mode: 300000, media: 900000, tpms: 600000,
     laneAssist: 900000, checkControl: 900000
 };
 var MOVING_KMH = 3;
@@ -502,6 +502,48 @@ function decodeMedia(v, source) {
     return out.title || out.artist ? out : null;
 }
 
+
+/* Pressions pneus TPMS (0.9.0, Diagnostic d'abord) :
+ * de.bmw.infotainment.vehicle.TPMS, membres rs optionnels,
+ * declaration exacte des manifestes communautaires installes.
+ * statusTyrePressure actualValuePressureTyreFLH/FRH/RLH/RRH :
+ * 0,1 x brut dans l'unite pression de la voiture (bar, psi ou
+ * kPa, plages sans recouvrement), >= 65532 = aucune donnee.
+ * statusTargetTyrePressure targetPressureTyre* : meme echelle.
+ * statusTyreTemperature actualValueTemperatureTyre* : degres
+ * voiture + 40, 65535 = aucune donnee. Rien n'est invente :
+ * champ absent/invalide = null, page Pneus en attente. */
+var TPMS_CORNERS = [['fl', 'FLH'], ['fr', 'FRH'], ['rl', 'RLH'], ['rr', 'RRH']];
+function tpmsBar(raw) {
+    var n = num(raw);
+    if (n === null || n <= 0 || n >= 65532) return null;
+    var v = n * 0.1;
+    if (v >= 0.5 && v <= 6) return v;              /* bar */
+    if (v > 6 && v <= 60) return v / 14.5038;      /* psi -> bar */
+    if (v > 60 && v <= 600) return v * 0.01;       /* kPa -> bar */
+    return null;
+}
+function decodeTpms(v, kind) {
+    if (!v || typeof v !== 'object') return null;
+    var prefix = kind === 'tgt' ? 'targetPressureTyre'
+        : kind === 'temp' ? 'actualValueTemperatureTyre'
+        : 'actualValuePressureTyre';
+    var h = holder(v, prefix + 'FLH') || v;
+    var out = {}, any = false;
+    TPMS_CORNERS.forEach(function (c) {
+        var raw = h[prefix + c[1]];
+        var val;
+        if (kind === 'temp') {
+            var n = num(raw);
+            val = (n === null || n >= 65535) ? null : n - 40;
+            if (val !== null && (val < -40 || val > 150)) val = null;
+        } else val = tpmsBar(raw);
+        out[c[0]] = val;
+        if (val !== null) any = true;
+    });
+    return any ? out : null;
+}
+
 /* ---------------- etat complet ---------------- */
 
 function createState(opts) {
@@ -519,6 +561,7 @@ function createState(opts) {
         laneAssist: null, laneAssistAt: 0, ccIds: [], ccOpen: false,
         ccOpenFor: [], ccCloseAt: null, ccAt: 0,
         stalkByte: null, bcHeld: false, bcCount: 0, bcAt: 0,
+        tpmsP: null, tpmsPAt: 0, tpmsTgt: null, tpmsTgtAt: 0, tpmsTemp: null, tpmsTempAt: 0,
         currentLimit: null, odoM: 0, lastSpeedFeedAt: 0,
         raw: {}, counts: {}, sub: {}
     };
@@ -636,6 +679,10 @@ function createState(opts) {
                         s.bcHeld = vst.bc; s.stalkByte = vst.byte;
                     }
                 }
+                else if (key === 'tpmsP' || key === 'tpmsTgt' || key === 'tpmsTemp') {
+                    var vtp = decodeTpms(value, key === 'tpmsTgt' ? 'tgt' : key === 'tpmsTemp' ? 'temp' : 'p');
+                    if (vtp) { s[key] = vtp; s[key + 'At'] = now; }
+                }
                 else if (key === 'gapCoarse') gap.coarse(holder(value, 'gapVehicleDrivingAhead') || value, now);
                 else if (key === 'gapFine') gap.fine(holder(value, 'frontVehicleGapX') || value, now);
             } catch (e) { /* une valeur inattendue ne doit jamais tuer l'app */ }
@@ -734,6 +781,12 @@ function createState(opts) {
                     s.laneAssist.state === 'active') laneAssist = s.laneAssist;
             var ccOpen = s.ccOpen && fresh(s.ccAt, 'checkControl') &&
                 !(s.ccCloseAt !== null && now >= s.ccCloseAt);
+            var tpms = (fresh(s.tpmsPAt, 'tpms') || fresh(s.tpmsTgtAt, 'tpms') ||
+                    fresh(s.tpmsTempAt, 'tpms')) ? {
+                    p: fresh(s.tpmsPAt, 'tpms') ? s.tpmsP : null,
+                    tgt: fresh(s.tpmsTgtAt, 'tpms') ? s.tpmsTgt : null,
+                    temp: fresh(s.tpmsTempAt, 'tpms') ? s.tpmsTemp : null
+                } : null;
             return {
                 demo: false, now: now, speedKmh: speed, rpm: rpm,
                 speedAt: s.speedAt, rpmAt: s.rpmAt, /* 0.6.0 interpolation echantillons reels */
@@ -747,6 +800,7 @@ function createState(opts) {
                 neutral: false, street: null,
                 assist: assist,
                 media: fresh(s.mediaAt, 'media') ? s.media : null,
+                tpms: tpms,
                 moving: speed !== null && speed > MOVING_KMH,
                 signs: signs, light: light,
                 lane: laneNow, laneAssist: laneAssist,
@@ -771,6 +825,7 @@ function createState(opts) {
                     assist: Math.max(s.assistLongAt, s.assistFasusAt) ? now - Math.max(s.assistLongAt, s.assistFasusAt) : null,
                     mode: s.modeAt ? now - s.modeAt : null,
                     media: s.mediaAt ? now - s.mediaAt : null,
+                    tpms: Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt) ? now - Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt) : null,
                     laneAssist: s.laneAssistAt ? now - s.laneAssistAt : null,
                     checkControl: s.ccAt ? now - s.ccAt : null
                 }
@@ -781,7 +836,7 @@ function createState(opts) {
                 sub: s.sub, counts: s.counts, raw: s.raw,
                 speed: s.speed, rpm: s.rpm, signs: s.signs, fused: s.fused,
                 foresight: s.foresight, lightCam: s.lightCam, lane: s.lane,
-                tank: s.tank, temps: s.temps, assist: s.assistLong || s.assistFasus, mode: s.mode, media: s.media,
+                tank: s.tank, temps: s.temps, tpms: { p: s.tpmsP, tgt: s.tpmsTgt, temp: s.tpmsTemp }, assist: s.assistLong || s.assistFasus, mode: s.mode, media: s.media,
                 laneAssist: s.laneAssist, ccIds: s.ccIds, ccOpen: s.ccOpen,
                 bc: { held: s.bcHeld, count: s.bcCount, byte: s.stalkByte },
                 currentLimit: s.currentLimit, odoM: Math.round(s.odoM),
@@ -799,6 +854,7 @@ function createState(opts) {
                     assist: Math.max(s.assistLongAt, s.assistFasusAt) ? now - Math.max(s.assistLongAt, s.assistFasusAt) : null,
                     mode: s.modeAt ? now - s.modeAt : null,
                     media: s.mediaAt ? now - s.mediaAt : null,
+                    tpms: Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt) ? now - Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt) : null,
                     laneAssist: s.laneAssistAt ? now - s.laneAssistAt : null,
                     checkControl: s.ccAt ? now - s.ccAt : null
                 }
@@ -851,6 +907,7 @@ function demoModel(now) {
         gap: { gapM: 24, sec: 1.7, relKmh: -4 },
         laneAssist: { state: 'active', blink: false, handsOn: false, source: 'demo' },
         checkControl: { open: false, ids: [] }, bc: { held: false, count: 0 },
+        tpms: { p: { fl: 2.5, fr: 2.5, rl: 2.7, rr: 2.7 }, tgt: { fl: 2.5, fr: 2.5, rl: 2.7, rr: 2.7 }, temp: { fl: 18, fr: 18, rl: 19, rr: 19 } },
         shift: { rpm: rpm, at: 5800, level: clamp((rpm - 2500) / 3300, 0, 1.15), flash: rpm >= 5800 },
         ages: {}
     };
@@ -877,7 +934,7 @@ module.exports = {
     decodeCameraSigns: decodeCameraSigns, decodeFusedSigns: decodeFusedSigns,
     decodeForesight: decodeForesight, decodeCameraLight: decodeCameraLight,
     cameraLightColour: cameraLightColour, decodeLane: decodeLane,
-    decodeMode: decodeMode, decodeMedia: decodeMedia,
+    decodeMode: decodeMode, decodeTpms: decodeTpms, decodeMedia: decodeMedia,
     decodeLaneAssist: decodeLaneAssist, decodeCheckControl: decodeCheckControl, decodeStalk: decodeStalk, createGap: createGap, createLightLearner: createLightLearner,
     createState: createState, demoModel: demoModel, canApply: canApply
 };

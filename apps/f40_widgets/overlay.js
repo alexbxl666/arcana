@@ -142,14 +142,16 @@ var CUTOUT_RECTS = [
 /* 0.4.5 zones dynamiques seulement (bandes+digitaux), en coords panel */
 var DYN_RECTS = [{x:140,y:60,w:250,h:570},{x:340,y:240,w:268,h:160},{x:1530,y:60,w:250,h:570},{x:1312,y:240,w:268,h:160}];
 function copyRect(dst, src, W, r){ for(var y=0;y<r.h;y++){ var i=((r.y+y)*W+r.x)*4; dst.set(src.subarray(i,i+r.w*4), i); } }
-var VOL_RECTS = [{x:370,y:205,w:270,h:80},{x:620,y:70,w:700,h:190},{x:820,y:496,w:280,h:92},{x:100,y:70,w:330,h:550}]; /* volatile; symboles assistance au-dessus vitesse + repere SET toute echelle */
+var VOL_RECTS = [{x:370,y:205,w:270,h:80},{x:620,y:70,w:700,h:190},{x:820,y:496,w:280,h:92},{x:100,y:70,w:330,h:550},{x:1330,y:414,w:440,h:196}]; /* + carte page BC temporaire 0.9.0 */ /* volatile; symboles assistance au-dessus vitesse + repere SET toute echelle */
 /* Check Control natif : fenetre pop-up BMW (rect communaute
  * My-Cluster/james10424, mesure approximative photo, a tester
  * gare porte ouverte). Cutout seulement quand KombiIF liste
  * un nouveau message ; sinon aucun trou dans le compteur. */
 var CC_RECT = { x: 740, y: 570, w: 580, h: 150 };
 var TICK_MS = 16; // 0.5.9 interpolation regime tick 16 ms (audite) : fade exponentiel 55 ms inchange, uniforms dedupes
-var WATCHDOG_MS = 4000;     // pas de tick frais depuis 2 s -> cache
+var WATCHDOG_MS = 2500;     /* 0.9.0 garde anti-ecran-noir : pas de
+                             * tick frais depuis 2,5 s -> effacement
+                             * complet + retour BMW (unhost force) */
 
 /* 0.6.0 fusion audit 0.5.2 utile : interpolation lineaire entre
  * echantillons reels, jamais extrapolation, saut si trou/ecart. */
@@ -188,6 +190,14 @@ function hyst(shownVal, raw, step, margin) {
     return cand !== shownVal && Math.abs(raw - shownVal) >= step / 2 + margin ? cand : shownVal;
 }
 
+/* Decision watchdog pure (testee) : affiche + tick perime. */
+function shouldHide(shown, lastTickAt, nowMs) {
+    return !!(shown && lastTickAt && nowMs - lastTickAt > WATCHDOG_MS);
+}
+function pageSigOf(model) {
+    var pg = model && model.bcPage;
+    return pg ? (pg.title || '') + ':' + (pg.lines || []).join('/') : '';
+}
 function loadCanvas() {
     try { return require('./kit/canvas').Canvas; } catch (e) { return null; }
 }
@@ -320,6 +330,11 @@ function startOverlay(opts) {
     var fxStage = opts.fxStage === undefined ? fx.FX_STAGE : opts.fxStage;
     var fxLast = {}, fxSent = 0, lastFxAt = 0;
     var hideReason = '', hideCount = 0, showCount = 0, invalidSince = 0;
+    var watchdogTrips = 0, lastAlert = '', colourFrameSig = null, lastColourSettings = null;
+    function alert(msg) {
+        lastAlert = msg;
+        if (opts.onAlert) { try { opts.onAlert(msg); } catch (e) {} }
+    }
     var tickMaxMs = 0, staticRedraws = 0, fullResends = 0, rssMaxMB = 0, lagMaxMs = 0, prevTick = 0;
 
     client.on('ready', function (hello) {
@@ -341,6 +356,7 @@ function startOverlay(opts) {
          * complet au prochain tick, compteur garde affiche ; seul un
          * layer refuse cache (fail-safe). */
         if (st.layersFailed) {
+            alert('Layers compteur refuses : retour BMW d origine.');
             shown = false; lastSent = null; lastSignature = null; volatileSig = null; lastSpeedInt = null; lastRpmBand = null;
         } else { lastSent = null; lastSignature = null; volatileSig = null; lastSpeedInt = null; lastRpmBand = null; }
     });
@@ -404,7 +420,7 @@ function startOverlay(opts) {
         client.setVisible(false);
         shown = false;
         layerMode = want;
-        colourSig = null;
+        colourSig = null; colourFrameSig = null;
         lastSent = null; lastSignature = null; volatileSig = null;
         staticSig = null; lastSpeedInt = null; lastRpmBand = null; fxLast = {};
         lastCutoutKey = null;
@@ -461,14 +477,23 @@ function startOverlay(opts) {
                 var cset = couleurs.normalize(opts.getColourSettings
                     ? opts.getColourSettings() : {});
                 var csig = couleurs.keyOf(cset);
-                if (csig === colourSig && shown && lastSent) { lastTickAt = t; return; }
+                /* 0.9.0 palette par mode : en roulant, seule une
+                 * palette deja pre-rendue garee (cache) peut
+                 * remplacer l'actuelle, aucun calcul lourd. Sinon
+                 * on garde l'ancien rendu jusqu'a l'arret. */
                 if (colourSig && csig !== colourSig &&
-                        model.speedKmh !== null && model.speedKmh > 3) {
-                    lastTickAt = t; return;
+                        model.speedKmh !== null && model.speedKmh > 3 &&
+                        !couleurs.isCached(cset) && lastColourSettings) {
+                    cset = lastColourSettings; csig = colourSig;
                 }
+                var frameSig = csig + '|' + pageSigOf(model);
+                if (frameSig === colourFrameSig && shown && lastSent) { lastTickAt = t; return; }
                 var rendered = couleurs.render(cset);
                 canvas.clear([0, 0, 0, 0]);
                 canvas.d.set(rendered.data);
+                if (model.bcPage) {
+                    draw.replayKit(canvas, draw.bcPageOps(model, preset), 0, 0);
+                }
                 var cbuf = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
                 var csent = true, cany = false;
                 for (var ci = 0; ci < COULEUR_TILES.length; ci++) {
@@ -480,10 +505,11 @@ function startOverlay(opts) {
                         return { x: ctile.x + r.x, y: ctile.y + r.y, w: r.w, h: r.h };
                     })), ci + 1)) csent = false;
                 }
-                if (!csent) { lastSent = null; colourSig = null; return; }
+                if (!csent) { lastSent = null; colourSig = null; colourFrameSig = null; return; }
                 if (!lastSent || lastSent.length !== cbuf.length) lastSent = Buffer.alloc(cbuf.length);
                 lastSent.set(cbuf);
-                colourSig = csig;
+                colourSig = csig; colourFrameSig = frameSig;
+                lastColourSettings = cset;
                 lastTickAt = t;
                 if (cany) { lastFrameAt = now(); framesSent++; }
                 if (!shown) { client.setVisible(true); shown = true; showCount++; }
@@ -584,7 +610,8 @@ function startOverlay(opts) {
                 (model.laneAssist ? model.laneAssist.state + (model.laneAssist.handsOn ? 'H' : '') +
                     (model.laneAssist.left ? 'L' : '') + (model.laneAssist.right ? 'R' : '') : '') + '|' +
                 (model.checkControl && model.checkControl.open ? 'cc' : '') + '|' +
-                (assistAdjust ? 'adj' + assistAdjust.target : '');
+                (assistAdjust ? 'adj' + assistAdjust.target : '') + '|' +
+                pageSigOf(model);
             var baseSig = [preset.id, model.mode || '',
                 model.demo ? 1 : 0, model.neutral ? 1 : 0,
                 model.fuel == null ? '' : Math.round(model.fuel * 20),
@@ -634,6 +661,7 @@ function startOverlay(opts) {
                     staticBuf.set(canvas.d); /* 0.5.3 buffer reutilise, RSS */
                     staticSig = baseSig;
                     draw.replayKit(canvas, draw.overlayOps(qmodel, preset, 'volatile', useFx ? fxStage : 0) || [], -zone.x, -zone.y);
+                    if (qmodel.bcPage) draw.replayKit(canvas, draw.bcPageOps(qmodel, preset), -zone.x, -zone.y);
                     volatileSig = volSig;
                 } else {
                     staticHit = true;
@@ -651,6 +679,7 @@ function startOverlay(opts) {
                         volOnly = true;
                         VOL_RECTS.forEach(function(r){ copyRect(canvas.d, staticBuf, zone.w, r); });
                         draw.replayKit(canvas, draw.overlayOps(qmodel, preset, 'volatile', useFx ? fxStage : 0) || [], -zone.x, -zone.y);
+                    if (qmodel.bcPage) draw.replayKit(canvas, draw.bcPageOps(qmodel, preset), -zone.x, -zone.y);
                         volatileSig = volSig;
                     }
                 }
@@ -740,12 +769,17 @@ function startOverlay(opts) {
             }
         } catch (e) {
             errors++;
-            /* garder la derniere frame si erreur isolee ; cacher
-             * seulement si les erreurs persistent (valeur perimee) */
-            if (errors >= 25) hide('erreurs de dessin persistantes');
+            /* 0.9.0 garde renforcee : erreur isolee = derniere
+             * frame gardee ; 5 erreurs de suite = effacement
+             * complet + retour BMW force + message ecran central,
+             * jamais un rendu fige presente comme reel. */
+            if (errors >= 5) {
+                hide('erreurs de dessin persistantes', true);
+                alert('Erreur de rendu compteur : retour BMW d origine.');
+            }
             if (errors <= 3) log.warn('overlay : ' + (e && e.stack || e));
-            /* anti boucle de crash : apres 25 erreurs, pause courte 1 s (pas 10 s de flicker) */
-            if (errors >= 25 && timer) {
+            /* anti boucle de crash : pause courte 1 s puis reprise */
+            if (errors >= 5 && timer) {
                 clearInterval(timer);
                 timer = setTimeout(function () {
                     errors = 0;
@@ -756,10 +790,12 @@ function startOverlay(opts) {
     }
     timer = setInterval(tick, TICK_MS);
     watchdogTimer = setInterval(function () {
-        if (!stopped && shown && lastTickAt && now() - lastTickAt > WATCHDOG_MS) {
-            hide('watchdog tick bloque');
+        if (!stopped && shouldHide(shown, lastTickAt, now())) {
+            watchdogTrips++;
+            hide('watchdog tick bloque', true);
+            alert('Rendu compteur fige detecte : retour BMW d origine.');
         }
-    }, 1000);
+    }, 500);
     tick();
 
     return {
@@ -780,7 +816,8 @@ function startOverlay(opts) {
                 layersTotal: cs.layersTotal, layersFailed: cs.layersFailed,
                 targets: cs.hello && cs.hello.targets || null,
                 backend: cs.hello && cs.hello.backend || null,
-                framesSent: framesSent,
+                framesSent: framesSent, watchdogTrips: watchdogTrips,
+                errors: errors, lastAlert: lastAlert,
                 fxStage: fxStage, fxSent: fxSent, layerMode: layerMode,
                 colourSig: colourSig, fxVariant: fxVariant,
                 lastFxAgeMs: lastFxAt ? Math.max(0, now() - lastFxAt) : null,
@@ -808,5 +845,5 @@ module.exports = { startOverlay: startOverlay, diffRect: diffRect, TILES: TILES,
                    COULEUR_TILES: [{ x: 0, y: 40, w: 720, h: 640 }, { x: 1000, y: 40, w: 720, h: 640 }],
                    TILE_SCALE: TILE_SCALE, MASK_FS: MASK_FS, STRIP_MASK_FS: STRIP_MASK_FS,
                    tileDiffRects: tileDiffRects, DYN_RECTS: DYN_RECTS, VOL_RECTS: VOL_RECTS, CUTOUT_RECTS: CUTOUT_RECTS, CC_RECT: CC_RECT,
-                   downsample2: downsample2,
+                   downsample2: downsample2, shouldHide: shouldHide, pageSigOf: pageSigOf,
                    extractRect: extractRect, packRects: packRects, makeInterp: makeInterp, interpStep: interpStep, hyst: hyst, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS };

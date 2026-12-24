@@ -1,6 +1,6 @@
 {
  "cpuLimit": 40,
- "description": "ID8 Road et mode Couleurs gratuits pour F40 manuelle : compteur plein ecran Waze au centre, ou bande coloree sur les arceaux d'origine sans toucher au compteur BMW. Galerie ecran central, retour BMW d'origine. Lecture seule, aucun VIN, aucune telemetrie.",
+ "description": "ID8 Road et mode Couleurs gratuits pour F40 manuelle : compteur plein ecran Waze au centre, ou bande coloree sur les arceaux d'origine sans toucher au compteur BMW. Galerie ecran central, retour BMW d'origine. Bouton BC appuis longs et palette par mode en option (off par defaut). Lecture seule, aucun VIN, aucune telemetrie.",
  "iconGlyph": "gauge",
  "id": "f40_widgets",
  "loggingId": "F40W",
@@ -499,6 +499,134 @@
    ],
    "type": "number",
    "unit": "%"
+  },
+  {
+   "default": "off",
+   "key": "bcActions",
+   "label": "Bouton BC : appuis longs (activer apres test gare, court = natif)",
+   "options": [
+    [
+     "off",
+     "Off (detection Diagnostic seulement)"
+    ],
+    [
+     "on",
+     "On : long = palette/page, tres long gare = Road/Couleurs"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "off",
+   "key": "colourModeAuto",
+   "label": "Couleurs : palette suit le mode de conduite reel",
+   "options": [
+    [
+     "off",
+     "Off"
+    ],
+    [
+     "on",
+     "On (pre-rendues garees, aucun calcul en roulant)"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "m",
+   "key": "colourPaletteSport",
+   "label": "Couleurs : palette en SPORT",
+   "options": [
+    [
+     "sunset",
+     "Sunset"
+    ],
+    [
+     "ice",
+     "Ice"
+    ],
+    [
+     "aurora",
+     "Aurora"
+    ],
+    [
+     "toxic",
+     "Toxic"
+    ],
+    [
+     "m",
+     "M"
+    ],
+    [
+     "mono",
+     "Mono"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "ice",
+   "key": "colourPaletteComfort",
+   "label": "Couleurs : palette en COMFORT",
+   "options": [
+    [
+     "sunset",
+     "Sunset"
+    ],
+    [
+     "ice",
+     "Ice"
+    ],
+    [
+     "aurora",
+     "Aurora"
+    ],
+    [
+     "toxic",
+     "Toxic"
+    ],
+    [
+     "m",
+     "M"
+    ],
+    [
+     "mono",
+     "Mono"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "toxic",
+   "key": "colourPaletteEco",
+   "label": "Couleurs : palette en ECO PRO",
+   "options": [
+    [
+     "sunset",
+     "Sunset"
+    ],
+    [
+     "ice",
+     "Ice"
+    ],
+    [
+     "aurora",
+     "Aurora"
+    ],
+    [
+     "toxic",
+     "Toxic"
+    ],
+    [
+     "m",
+     "M"
+    ],
+    [
+     "mono",
+     "Mono"
+    ]
+   ],
+   "type": "choice"
   }
  ],
  "signals": {
@@ -578,6 +706,12 @@
    "statusEngineSpeed2": "rs",
    "statusEngineTemperature": "rs"
   },
+  "de.bmw.infotainment.vehicle.TPMS": {
+   "_optional": "pressions pneus TPMS Diagnostic d abord, page Pneus si recues",
+   "statusTargetTyrePressure": "rs",
+   "statusTyrePressure": "rs",
+   "statusTyreTemperature": "rs"
+  },
   "de.bmw.infotainment.vehicle.Vehicle2": {
    "statusCarSpeed2": "rs"
   },
@@ -589,5 +723,5 @@
  "startType": "autostart",
  "title": "F40 Widgets",
  "vendor": "Alex",
- "version": "0.8.1"
+ "version": "0.9.0"
 }
