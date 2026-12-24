@@ -65,7 +65,7 @@ function galleryOps(state, demo) {
         } else {
             draw.clusterPreview(o, r.x + 14, r.y + 12, r.w - 28, 104, item,
                                 item.kind === 'couleurs'
-                                    ? Object.assign({}, demo, { colourPalette: state.colourPalette })
+                                    ? Object.assign({}, demo, { colourPalette: state.colourPalette, colourSettings: state.colourSettings })
                                     : demo);
         }
         o.text(clip(item.name, 26), r.x + 16, r.y + 146, 26, TEXT, { font: 'bold' });
@@ -245,94 +245,149 @@ function fmtLine(l) {
 }
 
 
-/* ---------- mode Couleurs : ecran central facile (0.8.0) ----------
- * Apercu deux arceaux aux memes couleurs a gauche, 6 palettes en
- * grosses pastilles a droite, reglages en bas. Controlable au
- * controleur (Suivant = focus, Appliquer = choisir/augmenter) et
- * au tactile. Aucune copie d'interface tierce : principe simple,
- * mise en page propre F40 Widgets. */
+
+/* ---------- mode Couleurs : ecran central (0.8.1) ----------
+ * Presets echantillonnes + roulette de couleurs tournable +
+ * rangees De/Vers synchronisees + apercu deux arceaux en direct.
+ * Controleur : Suivant = focus suivant (tourne la roulette quand
+ * elle a le focus), Appliquer = valider. Tactile direct partout.
+ * Principe simple, mise en page propre F40 Widgets. */
 var couleursMod = require('./couleurs');
 var COL_PARAMS = [
-    { key: 'thickness', label: 'Epaisseur', unit: ' px', steps: [12, 16, 20, 22, 26, 30, 36] },
-    { key: 'halo', label: 'Halo', unit: ' px', steps: [0, 10, 18, 26, 36, 48] },
-    { key: 'intensity', label: 'Intensite', unit: ' %', steps: [40, 55, 70, 85, 100] },
+    { key: 'thickness', label: 'Epaisseur', unit: ' px', steps: [12, 16, 20, 24, 27, 30, 36, 44] },
+    { key: 'halo', label: 'Halo', unit: ' px', steps: [0, 10, 20, 26, 36, 48] },
+    { key: 'intensity', label: 'Intensite', unit: ' %', steps: [40, 55, 65, 75, 85, 100] },
     { key: 'offsetX', label: 'Decal. X', unit: ' px', steps: [-40, -24, -12, -6, 0, 6, 12, 24, 40] },
     { key: 'offsetY', label: 'Decal. Y', unit: ' px', steps: [-30, -18, -9, 0, 9, 18, 30] },
     { key: 'scale', label: 'Echelle', unit: ' %', steps: [94, 97, 100, 103, 106, 110] }
 ];
+var COLOUR_RETOUR = { x: 28, y: 14, w: 170, h: 52 };
+var WHEEL_C = { x: 288, y: 248, r: 128 };
+function colourModeRect(i) { return { x: 560 + i * 340, y: 14, w: 324, h: 52 }; }
 function colourPaletteRect(i) {
-    return { x: 852 + (i % 2) * 368, y: 92 + Math.floor(i / 2) * 82, w: 352, h: 70 };
+    return { x: 28 + (i % 2) * 264, y: 92 + Math.floor(i / 2) * 104, w: 252, h: 92 };
 }
-function colourParamRect(i) {
-    return { x: 28 + i * 260, y: 404, w: 244, h: 72 };
+function colourParamRect(i) { return { x: 28 + i * 260, y: 404, w: 244, h: 72 }; }
+function colourWheelDot(i) {
+    var a = i / couleursMod.WHEEL.length * Math.PI * 2 - Math.PI / 2;
+    return { x: WHEEL_C.x + WHEEL_C.r * Math.cos(a),
+             y: WHEEL_C.y + WHEEL_C.r * Math.sin(a) };
 }
-var COLOUR_RETOUR = { x: 28, y: 14, w: 190, h: 52 };
+function colourRowRect(row) {
+    return { x: 576, y: row === 'from' ? 92 : 164, w: 150, h: 60 };
+}
+function colourRowDot(row, i) {
+    return { x: 762 + i * 33, y: (row === 'from' ? 92 : 164) + 30 };
+}
 function colourParamText(param, value) {
     if (param.key === 'intensity' || param.key === 'scale') {
         return Math.round(value * 100) + param.unit;
     }
     return Math.round(value) + param.unit;
 }
-/* state : { colour:{palette,thickness,halo,intensity,offsetX,offsetY,scale},
- *           focus:0..11, moving, message, active } */
+function focusBox(o, r, focused, selected) {
+    o.rrect(r.x, r.y, r.w, r.h, 14, selected ? '#1b2740' : '#121926');
+    o.srrect(r.x, r.y, r.w, r.h, 14, focused ? 6 : selected ? 4 : 2,
+             focused ? ACCENT : selected ? GREEN : draw.alpha('#5a6572', 0.6));
+}
+function dotRing(o, x, y, r, c, ring) {
+    o.circle(x, y, r, c);
+    if (ring) o.arc(x, y, r + 3, r + 7, 0, 360, '#ffffff');
+}
+/* state : { colour, ui:{focus,row,cursor}, moving, message, active } */
 function couleursOps(state) {
     var o = draw.ops();
     var cal = couleursMod.normalize(state.colour);
+    var ui = state.ui || couleursMod.defaultUi(cal);
+    var eff = Object.assign({}, cal);
+    if (ui.focus === 'wheel') eff[ui.row] = ui.cursor;
     o.rect(0, 0, W, H, BG);
-    o.rrect(COLOUR_RETOUR.x, COLOUR_RETOUR.y, COLOUR_RETOUR.w, COLOUR_RETOUR.h, 12, '#121926');
+    focusBox(o, COLOUR_RETOUR, ui.focus === 'retour', false);
     o.text('< Retour', COLOUR_RETOUR.x + COLOUR_RETOUR.w / 2, 50, 30, TEXT,
            { align: 'center', font: 'bold' });
-    o.text('Couleurs — arceaux d\'origine', 244, 52, 40, TEXT, { font: 'bold' });
-    o.text(state.active ? 'ACTIF' : 'non actif', W - 28, 52, 28,
-           state.active ? GREEN : DIM, { align: 'right', font: 'bold' });
+    o.text('Couleurs', 218, 44, 38, TEXT, { font: 'bold' });
+    o.text(state.active ? 'ACTIF' : 'non actif', 218, 72, 22,
+           state.active ? GREEN : DIM, { font: 'bold' });
+    couleursMod.MODES.forEach(function (m, i) {
+        var r = colourModeRect(i);
+        focusBox(o, r, ui.focus === 'mode:' + m.id, cal.mode === m.id);
+        o.text(m.name, r.x + r.w / 2, r.y + 38, 32, TEXT,
+               { align: 'center', font: 'bold' });
+    });
     if (state.moving) {
-        o.rrect(430, 66, 740, 42, 12, draw.alpha(AMBER, 0.92));
-        o.text('En roulant : reglages bloques', 800, 96, 26, '#111111',
+        o.rrect(430, 72, 740, 40, 12, draw.alpha(AMBER, 0.92));
+        o.text('En roulant : reglages bloques', 800, 100, 26, '#111111',
                { align: 'center', font: 'bold' });
     }
+    if (cal.mode === 'preset') {
+        couleursMod.PALETTES.forEach(function (pal, i) {
+            var r = colourPaletteRect(i);
+            var selected = pal.id === cal.palette;
+            focusBox(o, r, ui.focus === 'palette:' + pal.id, selected);
+            o.text(pal.name, r.x + r.w / 2, r.y + 38, 32, TEXT,
+                   { align: 'center', font: 'bold' });
+            [0, 2, 4, 5, 7].forEach(function (si, j) {
+                o.circle(r.x + 56 + j * 36, r.y + 68, 14, pal.stops[si][1]);
+            });
+            if (selected) o.text('OK', r.x + r.w - 20, r.y + 34, 24, GREEN,
+                                 { align: 'right', font: 'bold' });
+        });
+    } else {
+        /* roulette : 24 pastilles, curseur gros + anneau, centre nomme */
+        if (ui.focus === 'wheel') {
+            o.arc(WHEEL_C.x, WHEEL_C.y, WHEEL_C.r + 34, WHEEL_C.r + 40, 0, 360, ACCENT);
+        }
+        couleursMod.WHEEL.forEach(function (wc, i) {
+            var d = colourWheelDot(i);
+            dotRing(o, d.x, d.y, i === ui.cursor ? 27 : 21, wc[1], i === ui.cursor);
+        });
+        o.circle(WHEEL_C.x, WHEEL_C.y, 78, couleursMod.WHEEL[ui.cursor][1]);
+        o.rrect(WHEEL_C.x - 105, WHEEL_C.y - 23, 210, 46, 12, draw.alpha('#0b0f16', 0.88));
+        o.text(couleursMod.WHEEL[ui.cursor][0], WHEEL_C.x, WHEEL_C.y + 11, 28,
+               '#ffffff', { align: 'center', font: 'bold' });
+        o.text(ui.row === 'from' ? 'Couleur de depart (bas)' : 'Couleur d\'arrivee (haut)',
+               WHEEL_C.x, 404 - 14, 24, DIM, { align: 'center' });
+        /* rangees De / Vers synchronisees avec la roulette */
+        (cal.mode === 'fade' ? ['from', 'to'] : ['from']).forEach(function (row) {
+            var r = colourRowRect(row);
+            focusBox(o, r, ui.focus === 'row:' + row, ui.row === row);
+            o.text(row === 'from' ? 'De' : 'Vers', r.x + r.w / 2, r.y + 40, 32, TEXT,
+                   { align: 'center', font: 'bold' });
+            couleursMod.WHEEL.forEach(function (wc, i) {
+                var d = colourRowDot(row, i);
+                dotRing(o, d.x, d.y, 13, wc[1], eff[row] === i);
+            });
+        });
+    }
     /* apercu miniature deux arceaux, memes couleurs que le compteur */
-    var px = 28, py = 92, pw = 792, ph = 296;
+    var px = 576, py = cal.mode === 'preset' ? 92 : 244;
+    var pw = 996, ph = cal.mode === 'preset' ? 296 : 144;
     o.rrect(px, py, pw, ph, 18, '#05070a');
     o.srrect(px, py, pw, ph, 18, 2, draw.alpha('#5a6572', 0.6));
     var sx = pw / 1920, sy = ph / 720;
     o.arc(px + 420 * sx, py + 360 * sy, 300 * sx, 322 * sx, -168, -12, '#39424f');
     o.arc(px + 1340 * sx, py + 360 * sy, 300 * sx, 322 * sx, 12, 168, '#39424f');
-    couleursMod.previewSegments(cal.palette).forEach(function (s) {
+    couleursMod.previewSegments(eff).forEach(function (s) {
         o.line(px + s.x1 * sx, py + s.y1 * sy, px + s.x2 * sx, py + s.y2 * sy,
-               Math.max(3, cal.thickness * sx), draw.alpha(s.c, 0.35 + 0.65 * cal.intensity));
+               Math.max(3, eff.thickness * sx), draw.alpha(s.c, 0.35 + 0.65 * eff.intensity));
     });
     o.text('330', px + 560 * sx, py + 120 * sy, 24, '#aeb9c8', { align: 'center' });
     o.text('8', px + 1330 * sx, py + 120 * sy, 24, '#aeb9c8', { align: 'center' });
     o.text('0', px + 430 * sx, py + 390 * sy, 44, TEXT, { align: 'center', font: 'bold' });
-    o.text(couleursMod.paletteById(cal.palette).name, px + pw / 2, py + ph - 18, 30,
+    o.text(couleursMod.themeName(eff), px + pw / 2, py + ph - 16, 30,
            TEXT, { align: 'center', font: 'bold' });
-    /* palettes : grosses pastilles From -> To, lisibles au controleur */
-    couleursMod.PALETTES.forEach(function (pal, i) {
-        var r = colourPaletteRect(i);
-        var selected = pal.id === cal.palette;
-        o.rrect(r.x, r.y, r.w, r.h, 16, selected ? '#1b2740' : '#121926');
-        o.srrect(r.x, r.y, r.w, r.h, 16, state.focus === i ? 6 : selected ? 4 : 2,
-                 state.focus === i ? ACCENT : selected ? GREEN : draw.alpha('#5a6572', 0.6));
-        pal.colors.forEach(function (c, j) {
-            o.circle(r.x + 44 + j * 52, r.y + r.h / 2, 21, c);
-        });
-        o.text(pal.name, r.x + 196, r.y + 46, 34, TEXT, { font: 'bold' });
-        if (selected) o.text('OK', r.x + r.w - 24, r.y + 46, 28, GREEN,
-                             { align: 'right', font: 'bold' });
-    });
     /* reglages : valeur au centre, - a gauche, + a droite (tactile) */
     COL_PARAMS.forEach(function (param, i) {
         var r = colourParamRect(i);
-        o.rrect(r.x, r.y, r.w, r.h, 14, '#121926');
-        o.srrect(r.x, r.y, r.w, r.h, 14, state.focus === 6 + i ? 6 : 2,
-                 state.focus === 6 + i ? ACCENT : draw.alpha('#5a6572', 0.6));
+        focusBox(o, r, ui.focus === 'param:' + param.key, false);
         o.text('-', r.x + 30, r.y + 50, 40, DIM, { align: 'center', font: 'bold' });
         o.text('+', r.x + r.w - 30, r.y + 50, 40, DIM, { align: 'center', font: 'bold' });
         o.text(param.label, r.x + r.w / 2, r.y + 30, 24, DIM, { align: 'center' });
         o.text(colourParamText(param, cal[param.key]), r.x + r.w / 2, r.y + 62, 30,
                TEXT, { align: 'center', font: 'bold' });
     });
-    o.text(state.message || 'Suivant : choisir · Appliquer : valider / augmenter · tactile direct.',
+    o.text(state.message ||
+           'Suivant : focus / tourne la roulette · Appliquer : valider · tactile direct.',
            28, H - 14, 25, state.message ? AMBER : DIM);
     return o.list;
 }
@@ -342,6 +397,8 @@ module.exports = {
     pageCount: pageCount, cardRect: cardRect, galleryOps: galleryOps,
     diagOps: diagOps, nameOf: nameOf, ageText: ageText,
     couleursOps: couleursOps, COL_PARAMS: COL_PARAMS,
-    colourPaletteRect: colourPaletteRect, colourParamRect: colourParamRect,
-    COLOUR_RETOUR: COLOUR_RETOUR
+    colourModeRect: colourModeRect, colourPaletteRect: colourPaletteRect,
+    colourParamRect: colourParamRect, colourWheelDot: colourWheelDot,
+    colourRowRect: colourRowRect, colourRowDot: colourRowDot,
+    COLOUR_RETOUR: COLOUR_RETOUR, WHEEL_C: WHEEL_C
 };

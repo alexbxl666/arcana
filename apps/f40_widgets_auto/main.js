@@ -15,7 +15,7 @@ var couleurs = require('./couleurs');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.2.0';
+var VERSION = '0.2.1';
 
 mgu.run({
     async start(ctx) {
@@ -179,14 +179,53 @@ mgu.run({
 
         function colourSettings() {
             return couleurs.normalize({
+                mode: settings.get('colourMode'),
                 palette: settings.get('colourPalette'),
+                from: settings.get('colourFrom'),
+                to: settings.get('colourTo'),
                 thickness: settings.get('colourThickness'),
                 halo: settings.get('colourHalo'),
-                intensity: (settings.get('colourIntensity') || 85) / 100,
+                intensity: (settings.get('colourIntensity') || 75) / 100,
                 offsetX: settings.get('colourOffsetX') || 0,
                 offsetY: settings.get('colourOffsetY') || 0,
                 scale: (settings.get('colourScale') || 100) / 100
             });
+        }
+        /* Applique un patch Couleurs (mode/palette/roulette) :
+         * bloque en roulant ou vitesse inconnue, active le mode
+         * Couleurs au passage. Retour/off toujours possible. */
+        function applyColourPatch(patch) {
+            if (!patch) return true;
+            var gate = colourGate();
+            if (!gate.ok) { view.message = 'Bloque : ' + gate.why + '.'; return false; }
+            if (activeId() !== 'couleurs' && !apply('couleurs')) return false;
+            if (patch.mode !== undefined) settings.set('colourMode', patch.mode);
+            if (patch.palette !== undefined) settings.set('colourPalette', patch.palette);
+            if (patch.from !== undefined) settings.set('colourFrom', patch.from);
+            if (patch.to !== undefined) settings.set('colourTo', patch.to);
+            if (patch.thickness !== undefined) settings.set('colourThickness', patch.thickness);
+            if (patch.halo !== undefined) settings.set('colourHalo', patch.halo);
+            if (patch.intensity !== undefined) {
+                settings.set('colourIntensity', Math.round(patch.intensity * 100));
+            }
+            view.message = couleurs.themeName(colourSettings()) + ' — regarde le compteur.';
+            return true;
+        }
+        function colourInput(action) {
+            var gate = colourGate();
+            var res = couleurs.inputUi(view.colourUi, colourSettings(), action, !gate.ok);
+            view.colourUi = res.ui;
+            if (res.exit) { view.mode = 'gallery'; view.message = ''; return; }
+            if (!gate.ok) { view.message = 'Bloque : ' + gate.why + '.'; return; }
+            if (res.param) {
+                var param = screens.COL_PARAMS.filter(function (x) {
+                    return x.key === res.param;
+                })[0];
+                if (param) stepColourParam(param, 1);
+                return;
+            }
+            if (res.patch) applyColourPatch(res.patch);
+            else view.message = '';
         }
         var overlay = startOverlay({
             log: log,
@@ -199,7 +238,8 @@ mgu.run({
         });
 
         /* ---------- galerie / diagnostic ---------- */
-        var view = { mode: 'gallery', page: 0, selectedId: activeId(), message: '', colourFocus: 0 };
+        var view = { mode: 'gallery', page: 0, selectedId: activeId(), message: '',
+                     colourUi: couleurs.defaultUi(colourSettings()) };
         function items() { return screens.galleryList(favourites); }
         function select(id) {
             view.selectedId = id;
@@ -220,7 +260,10 @@ mgu.run({
             else { settings.set('preset', id); settings.set('show', 'on'); }
             view.message = 'Applique : ' + screens.nameOf(id) + ' — regarde le compteur.';
             log.info('design applique : ' + id);
-            if (id === 'couleurs') view.mode = 'couleurs';
+            if (id === 'couleurs') {
+                view.colourUi = couleurs.defaultUi(colourSettings());
+                view.mode = 'couleurs';
+            }
             return true;
         }
         /* Mode Couleurs ecran central : palette + calibration,
@@ -228,13 +271,6 @@ mgu.run({
         function colourGate() {
             var m = state.model(Date.now(), modelSettings());
             return core.canApply('couleurs', m.speedKmh, presets.OFF_ID);
-        }
-        function setColourPalette(id) {
-            var gate = colourGate();
-            if (!gate.ok) { view.message = 'Bloque : ' + gate.why + '.'; return; }
-            if (activeId() !== 'couleurs' && !apply('couleurs')) return;
-            settings.set('colourPalette', id);
-            view.message = 'Palette ' + couleurs.paletteById(id).name + ' — regarde le compteur.';
         }
         function stepColourParam(param, dir) {
             var gate = colourGate();
@@ -253,25 +289,15 @@ mgu.run({
         }
         ctx.ui.onClick('BTN_APPLY', function () {
             if (view.mode === 'diag') { view.mode = 'gallery'; return; }
-            if (view.mode === 'couleurs') {
-                if (view.colourFocus < 6) {
-                    setColourPalette(couleurs.PALETTES[view.colourFocus].id);
-                } else {
-                    stepColourParam(screens.COL_PARAMS[view.colourFocus - 6], 1);
-                }
-                return;
-            }
+            if (view.mode === 'couleurs') { colourInput('press'); return; }
             if (view.selectedId === 'couleurs' && activeId() === 'couleurs') {
+                view.colourUi = couleurs.defaultUi(colourSettings());
                 view.mode = 'couleurs'; return;
             }
             apply(view.selectedId);
         });
         ctx.ui.onClick('BTN_NEXT', function () {
-            if (view.mode === 'couleurs') {
-                view.colourFocus = (view.colourFocus + 1) % 12;
-                view.message = '';
-                return;
-            }
+            if (view.mode === 'couleurs') { colourInput('next'); return; }
             var list = items();
             var idx = 0;
             for (var i = 0; i < list.length; i++) if (list[i].id === view.selectedId) idx = i;
@@ -284,22 +310,60 @@ mgu.run({
         if (ctx.onTap) {
             ctx.onTap(function (x, y) {
                 if (view.mode === 'couleurs') {
+                    var cal = colourSettings();
                     var rr = screens.COLOUR_RETOUR;
                     if (x >= rr.x && x <= rr.x + rr.w && y >= rr.y && y <= rr.y + rr.h) {
                         view.mode = 'gallery'; view.message = ''; return;
                     }
-                    for (var pi = 0; pi < 6; pi++) {
-                        var pr = screens.colourPaletteRect(pi);
-                        if (x >= pr.x && x <= pr.x + pr.w && y >= pr.y && y <= pr.y + pr.h) {
-                            view.colourFocus = pi;
-                            setColourPalette(couleurs.PALETTES[pi].id);
-                            return;
+                    for (var mi = 0; mi < 3; mi++) {
+                        var mr = screens.colourModeRect(mi);
+                        if (x >= mr.x && x <= mr.x + mr.w && y >= mr.y && y <= mr.y + mr.h) {
+                            view.colourUi.focus = 'mode:' + couleurs.MODES[mi].id;
+                            colourInput('press'); return;
+                        }
+                    }
+                    if (cal.mode === 'preset') {
+                        for (var pi = 0; pi < 6; pi++) {
+                            var pr = screens.colourPaletteRect(pi);
+                            if (x >= pr.x && x <= pr.x + pr.w && y >= pr.y && y <= pr.y + pr.h) {
+                                view.colourUi.focus = 'palette:' + couleurs.PALETTES[pi].id;
+                                colourInput('press'); return;
+                            }
+                        }
+                    } else {
+                        for (var wi = 0; wi < couleurs.WHEEL.length; wi++) {
+                            var wd = screens.colourWheelDot(wi);
+                            if (Math.hypot(x - wd.x, y - wd.y) <= 34) {
+                                view.colourUi.focus = 'wheel';
+                                view.colourUi.cursor = wi;
+                                var wp = {}; wp[view.colourUi.row] = wi;
+                                applyColourPatch(wp); return;
+                            }
+                        }
+                        var rows = cal.mode === 'fade' ? ['from', 'to'] : ['from'];
+                        for (var ri = 0; ri < rows.length; ri++) {
+                            var rowId = rows[ri], lbr = screens.colourRowRect(rowId);
+                            if (x >= lbr.x && x <= lbr.x + lbr.w &&
+                                y >= lbr.y && y <= lbr.y + lbr.h) {
+                                view.colourUi.focus = 'row:' + rowId;
+                                colourInput('press'); return;
+                            }
+                            for (var di = 0; di < couleurs.WHEEL.length; di++) {
+                                var dd = screens.colourRowDot(rowId, di);
+                                if (Math.abs(x - dd.x) <= 17 && Math.abs(y - dd.y) <= 32) {
+                                    view.colourUi.row = rowId;
+                                    view.colourUi.cursor = di;
+                                    view.colourUi.focus = 'wheel';
+                                    var dp = {}; dp[rowId] = di;
+                                    applyColourPatch(dp); return;
+                                }
+                            }
                         }
                     }
                     for (var qi = 0; qi < 6; qi++) {
                         var qr = screens.colourParamRect(qi);
                         if (x >= qr.x && x <= qr.x + qr.w && y >= qr.y && y <= qr.y + qr.h) {
-                            view.colourFocus = 6 + qi;
+                            view.colourUi.focus = 'param:' + screens.COL_PARAMS[qi].key;
                             stepColourParam(screens.COL_PARAMS[qi],
                                             x < qr.x + qr.w / 2 ? -1 : 1);
                             return;
@@ -333,7 +397,8 @@ mgu.run({
         /* Reglages modifies en roulant : on refuse tout sauf off/demo off. */
         var lastSettings = {};
         ['preset', 'driveMode', 'signs', 'light', 'lightCodes', 'lane', 'gap', 'shift', 'shiftRpm',
-         'colourPalette', 'colourThickness', 'colourHalo', 'colourIntensity',
+         'colourMode', 'colourPalette', 'colourFrom', 'colourTo',
+         'colourThickness', 'colourHalo', 'colourIntensity',
          'colourOffsetX', 'colourOffsetY', 'colourScale']
             .forEach(function (k) { lastSettings[k] = settings.get(k); });
         settings.onChange(function (k, v) {
@@ -382,7 +447,7 @@ mgu.run({
             loopCount++;
             var now = Date.now();
             var paintSig = view.mode === 'couleurs'
-                ? ['col', view.colourFocus, view.message, activeId(),
+                ? ['col', JSON.stringify(view.colourUi), view.message, activeId(),
                    JSON.stringify(colourSettings()),
                    state.model(now, modelSettings()).moving].join('|')
                 : view.mode === 'diag' ? 'diag|' + Math.floor(now / 1000)
@@ -399,7 +464,7 @@ mgu.run({
             if (view.mode === 'couleurs') {
                 var cmodel = state.model(now, modelSettings());
                 list = screens.couleursOps({
-                    colour: colourSettings(), focus: view.colourFocus,
+                    colour: colourSettings(), ui: view.colourUi,
                     moving: cmodel.moving, message: view.message,
                     active: activeId() === 'couleurs'
                 });
@@ -422,7 +487,8 @@ mgu.run({
                     activeId: activeId(), favourites: favourites,
                     moving: model.moving, speedKmh: model.speedKmh,
                     message: view.message, demoOn: demoOn(model),
-                    colourPalette: colourSettings().palette
+                    colourPalette: colourSettings().palette,
+                    colourSettings: colourSettings()
                 }, core.demoModel(now));
             }
             draw.replayKit(cv, list, 0, 0);

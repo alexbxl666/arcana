@@ -514,7 +514,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.8.0', 'version app.json 0.8.0 mode Couleurs');
+eq(appJson.version, '0.8.1', 'version app.json 0.8.1 roulette couleurs');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -531,8 +531,8 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.8.0'") >= 0,
-   'version main.js 0.4.4');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.8.1'") >= 0,
+   'version main.js 0.8.1');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
 eq(appJson.signals['de.bmw.infotainment.KombiIF'].statusRangeTankStatus, 'rs',
@@ -936,7 +936,7 @@ eq(couleurs.PALETTES.map(function (x) { return x.id; }).join(','),
 var calN = couleurs.normalize({ palette: 'inconnue', thickness: 999, halo: -5,
                                 intensity: 2, offsetX: 999, scale: 3 });
 eq(calN.palette, 'sunset', '0.8.0 palette inconnue = Sunset');
-eq(calN.thickness, 40, '0.8.0 epaisseur bornee');
+eq(calN.thickness, 44, '0.8.1 epaisseur bornee');
 eq(calN.halo, 0, '0.8.0 halo borne');
 eq(calN.intensity, 1, '0.8.0 intensite bornee');
 eq(calN.offsetX, 80, '0.8.0 offset borne');
@@ -954,7 +954,8 @@ for (var ai = 3; ai < rendu.data.length; ai += 4) {
 ok(alphaMax > 100 && alphaMax <= 255, '0.8.0 alpha bande visible et borne');
 couleurs.render({ palette: 'ice' });
 eq(couleurs.cacheSize(), 1, '0.8.0 une seule palette pre-rendue en cache');
-var colOps = screens.couleursOps({ colour: { palette: 'aurora' }, focus: 2,
+var colOps = screens.couleursOps({ colour: { palette: 'aurora' },
+                                   ui: { focus: 'palette:aurora', row: 'from', cursor: 2 },
                                    active: true, moving: false });
 var colTexts = colOps.filter(function (o) { return o.k === 'text'; })
                      .map(function (o) { return o.s; });
@@ -962,8 +963,8 @@ var colTexts = colOps.filter(function (o) { return o.k === 'text'; })
  'Intensite', 'Decal. X', 'Decal. Y', 'Echelle'].forEach(function (s) {
     ok(colTexts.indexOf(s) >= 0, '0.8.0 ecran central contient ' + s);
 });
-ok(colOps.filter(function (o) { return o.k === 'circle'; }).length >= 18,
-   '0.8.0 pastilles couleurs visibles (6 palettes x 3)');
+ok(colOps.filter(function (o) { return o.k === 'circle'; }).length >= 30,
+   '0.8.1 pastilles presets visibles (6 palettes x 5 stops)');
 ok(colOps.filter(function (o) { return o.k === 'line'; }).length > 100,
    '0.8.0 apercu deux arceaux dessine');
 eq(core.canApply('couleurs', 50, presets.OFF_ID).ok, false,
@@ -971,3 +972,62 @@ eq(core.canApply('couleurs', 50, presets.OFF_ID).ok, false,
 eq(core.canApply('couleurs', null, presets.OFF_ID).ok, false,
    '0.8.0 palette/calibration bloquees vitesse inconnue');
 console.log('mode Couleurs 0.8.0 ok');
+/* 0.8.1 palettes echantillonnees + roulette + De/Vers + modes */
+eq(couleurs.PALETTES[0].stops.length, 8, '0.8.1 Sunset 8 stops');
+eq(couleurs.PALETTES[0].stops[0][1], '#dc9554', '0.8.1 Sunset bas echantillonne');
+eq(couleurs.PALETTES[0].stops[7][1], '#7526cb', '0.8.1 Sunset haut echantillonne');
+eq(couleurs.PALETTES[5].intensity, 0.65, '0.8.1 Mono intensite 0.65');
+var defN = couleurs.normalize({});
+eq(defN.thickness, 27, '0.8.1 epaisseur defaut 27');
+eq(defN.halo, 20, '0.8.1 halo defaut 20');
+eq(defN.intensity, 0.75, '0.8.1 intensite defaut 0.75');
+eq(couleurs.WHEEL.length, 24, '0.8.1 roulette 24 couleurs');
+eq(couleurs.stopsFor({ mode: 'solid', from: 2 })[1][1], '#ff8a24',
+   '0.8.1 Une couleur = Orange partout');
+eq(couleurs.stopsFor({ mode: 'fade', from: 2, to: 17 })[1][1], '#7b2fe0',
+   '0.8.1 Degrade Orange vers Violet');
+eq(couleurs.themeName({ mode: 'fade', from: 2, to: 17 }), 'Orange > Violet',
+   '0.8.1 nom degrade De/Vers');
+var uiFade = couleurs.defaultUi({ mode: 'fade', from: 2, to: 17 });
+eq(uiFade.focus, 'wheel', '0.8.1 focus roulette en Degrade');
+var step1 = couleurs.inputUi(uiFade, { mode: 'fade', from: 2, to: 17 }, 'next', false);
+eq(step1.patch.from, 3, '0.8.1 Suivant tourne la roulette (De 2->3)');
+var step2 = couleurs.inputUi(step1.ui, { mode: 'fade', from: 3, to: 17 }, 'press', false);
+eq(step2.ui.focus, 'row:from', '0.8.1 Appliquer valide et avance le focus');
+var step3 = couleurs.inputUi({ focus: 'row:to', row: 'from', cursor: 3 },
+                             { mode: 'fade', from: 3, to: 17 }, 'press', false);
+eq(step3.ui.row, 'to', '0.8.1 rangee Vers active');
+eq(step3.ui.cursor, 17, '0.8.1 curseur synchronise sur Vers');
+var step4 = couleurs.inputUi(step3.ui, { mode: 'fade', from: 3, to: 17 }, 'next', false);
+eq(step4.patch.to, 18, '0.8.1 roulette tourne la rangee Vers');
+var stepMode = couleurs.inputUi({ focus: 'mode:solid', row: 'from', cursor: 2 },
+                                { mode: 'preset' }, 'press', false);
+eq(stepMode.patch.mode, 'solid', '0.8.1 bascule Une couleur');
+eq(stepMode.ui.focus, 'wheel', '0.8.1 focus roulette apres bascule');
+var stepPal = couleurs.inputUi({ focus: 'palette:mono', row: 'from', cursor: 2 },
+                               { mode: 'preset' }, 'press', false);
+eq(stepPal.patch.intensity, 0.65, '0.8.1 preset Mono applique son intensite');
+eq(stepPal.patch.thickness, 27, '0.8.1 preset applique epaisseur 27');
+var lockedUi = couleurs.inputUi(uiFade, { mode: 'fade', from: 2, to: 17 }, 'next', true);
+eq(lockedUi.patch, null, '0.8.1 verrouille en roulant : aucun changement');
+var lockedExit = couleurs.inputUi({ focus: 'retour', row: 'from', cursor: 2 },
+                                  { mode: 'fade' }, 'press', true);
+eq(lockedExit.exit, true, '0.8.1 Retour toujours possible verrouille');
+var fadeOps = screens.couleursOps({ colour: { mode: 'fade', from: 2, to: 17 },
+    ui: { focus: 'wheel', row: 'to', cursor: 17 }, active: true, moving: false });
+var fadeTexts = fadeOps.filter(function (o) { return o.k === 'text'; })
+                       .map(function (o) { return o.s; });
+['Une couleur', 'Degrade', 'Presets', 'De', 'Vers', 'Violet',
+ 'Orange > Violet'].forEach(function (t) {
+    ok(fadeTexts.indexOf(t) >= 0, '0.8.1 ecran roulette contient ' + t);
+});
+ok(fadeOps.filter(function (o) { return o.k === 'circle'; }).length >= 72,
+   '0.8.1 roulette 24 + rangees De/Vers 48 pastilles');
+var solidRendu = couleurs.render({ mode: 'solid', from: 2 });
+ok(solidRendu.data[(376 * 1920 + 80) * 4 + 3] > 0,
+   '0.8.1 bande Une couleur presente arceau gauche');
+eq(solidRendu.data[(360 * 1920 + 960) * 4 + 3], 0,
+   '0.8.1 centre transparent en Une couleur');
+eq(couleurs.cacheSize(), 1, '0.8.1 toujours une seule palette en cache');
+console.log('roulette Couleurs 0.8.1 ok');
+

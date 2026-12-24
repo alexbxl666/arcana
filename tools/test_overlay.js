@@ -122,7 +122,7 @@ assert.ok(fc.layers.every(function (l) { return !l.kind || l.kind === 'image'; }
     'Couleurs : aucun layer effect opaque (backdrop/strip absents)');
 assert.strictEqual(fc.hosted, null, 'Couleurs : carte deshebergee, natif entier');
 assert.strictEqual(ov.status().shown, true, 'Couleurs affiche');
-assert.ok(ov.status().colourSig.indexOf('sunset') === 0, 'palette Sunset par defaut');
+assert.ok(ov.status().colourSig.indexOf('preset|sunset') === 0, 'preset Sunset par defaut 0.8.1');
 presetId = 'id8_road'; ov._tick();
 assert.strictEqual(ov.status().layerMode, 'id8', 'retour Road layers ID8');
 assert.strictEqual(fc.layers.length, 13, 'retour Road : 13 layers restaures');

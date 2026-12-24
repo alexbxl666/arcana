@@ -218,7 +218,7 @@ function overlayOps(model, preset, part, fxStage) {
         /* Apercu seulement : en voiture, overlay.js envoie le rendu
          * pixel de couleurs.js, pas ces segments. */
         var oc = ops();
-        couleurs.previewSegments(model && model.colourPalette).forEach(function (s) {
+        couleurs.previewSegments(model && (model.colourSettings || model.colourPalette)).forEach(function (s) {
             oc.line(s.x1, s.y1, s.x2, s.y2, 22, s.c);
         });
         return oc.list;
@@ -308,9 +308,9 @@ function clusterPreview(o, x, y, w, h, preset, model) {
         var csx = w / 1920, csy = h / 720;
         o.arc(x + 420 * csx, y + 360 * csy, 300 * csx, 322 * csx, -168, -12, '#39424f');
         o.arc(x + 1340 * csx, y + 360 * csy, 300 * csx, 322 * csx, 12, 168, '#39424f');
-        couleurs.previewSegments(model && model.colourPalette).forEach(function (s) {
+        couleurs.previewSegments(model && (model.colourSettings || model.colourPalette)).forEach(function (s) {
             o.line(x + s.x1 * csx, y + s.y1 * csy, x + s.x2 * csx, y + s.y2 * csy,
-                   Math.max(2, 22 * csx), s.c);
+                   Math.max(2, 27 * csx), s.c);
         });
         o.text('330', x + 560 * csx, y + 120 * csy, Math.max(9, 30 * csx), '#aeb9c8', { align: 'center' });
         o.text('8', x + 1330 * csx, y + 120 * csy, Math.max(9, 30 * csx), '#aeb9c8', { align: 'center' });

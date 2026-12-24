@@ -1,22 +1,56 @@
 'use strict';
 /**
- * couleurs.js - mode Couleurs (0.8.0) : bande degradee seule, posee
+ * couleurs.js - mode Couleurs (0.8.1) : bande degradee seule, posee
  * sur les arceaux du compteur d'origine (geometrie 330 / 8 mesuree
  * sur photo redressee 1920x720, a calibrer gare). Aucun chiffre
  * redessine, centre/bas/voyants BMW intacts : le calque est 100 %
  * transparent hors bande. Degrade OKLab, zones chiffres attenuees,
  * une seule palette pre-rendue a la fois (cache a 1 entree).
  */
+/* Palettes echantillonnees sur captures reelles du rendu vise :
+ * 8 stops du bas (0) vers le haut (1), epaisseur/halo/intensite
+ * par defaut 27/20/0.75 (Mono 0.65). Chiffres d'origine lisibles :
+ * zones attenuees plus bas (KEEP_CLEAR). */
 var PALETTES = [
-    { id: 'sunset', name: 'Sunset', colors: ['#ff7a18', '#ff3d8b', '#8b3dff'] },
-    { id: 'ice', name: 'Ice', colors: ['#7df9ff', '#22b8ff', '#2145ff'] },
-    { id: 'aurora', name: 'Aurora', colors: ['#32ff8f', '#14d9c4', '#8a4dff'] },
-    { id: 'toxic', name: 'Toxic', colors: ['#39ff14', '#aaff00', '#ffe600'] },
-    { id: 'm', name: 'M', colors: ['#5ec8ff', '#173c9e', '#ff1f2d'] },
-    { id: 'mono', name: 'Mono', colors: ['#ffe2bd', '#ffd6a0', '#fff0dc'] }
+    { id: 'sunset', name: 'Sunset', thickness: 27, halo: 20, intensity: 0.75,
+      stops: [[0, '#dc9554'], [0.15, '#e39756'], [0.3, '#d78e48'], [0.45, '#c66751'],
+              [0.6, '#d14467'], [0.75, '#a8348d'], [0.9, '#7626c3'], [1, '#7526cb']] },
+    { id: 'ice', name: 'Ice', thickness: 27, halo: 20, intensity: 0.75,
+      stops: [[0, '#bddbe6'], [0.15, '#a6c7d2'], [0.3, '#b9dbe5'], [0.45, '#91bfe4'],
+              [0.6, '#58a1e2'], [0.75, '#3c76d8'], [0.9, '#1c39d6'], [1, '#1c39cf']] },
+    { id: 'aurora', name: 'Aurora', thickness: 27, halo: 20, intensity: 0.75,
+      stops: [[0, '#84d892'], [0.15, '#6fd487'], [0.3, '#76dc90'], [0.45, '#6abba0'],
+              [0.6, '#5bb0bf'], [0.75, '#527dce'], [0.9, '#7f42e4'], [1, '#843ee0']] },
+    { id: 'toxic', name: 'Toxic', thickness: 27, halo: 20, intensity: 0.75,
+      stops: [[0, '#d2e768'], [0.15, '#cde95f'], [0.3, '#caea61'], [0.45, '#b3ee72'],
+              [0.6, '#76db54'], [0.75, '#62c05a'], [0.9, '#4ba06f'], [1, '#4aa06f']] },
+    { id: 'm', name: 'M', thickness: 27, halo: 20, intensity: 0.75,
+      stops: [[0, '#6b9ae0'], [0.15, '#5a95e0'], [0.3, '#5a8fdb'], [0.45, '#536fcd'],
+              [0.6, '#3031bf'], [0.75, '#5f2676'], [0.9, '#bc2c24'], [1, '#c12c23']] },
+    { id: 'mono', name: 'Mono', thickness: 27, halo: 20, intensity: 0.65,
+      stops: [[0, '#ffe0b8'], [0.15, '#ffe0b8'], [0.3, '#ffe2bc'], [0.45, '#ffe4c1'],
+              [0.6, '#ffe6c6'], [0.75, '#ffe9cc'], [0.9, '#ffecd2'], [1, '#ffedd5']] }
+];
+PALETTES.forEach(function (pal) {
+    pal.colors = [pal.stops[0][1], pal.stops[4][1], pal.stops[7][1]];
+});
+/* Roulette de couleurs (ecran central) : 24 pastilles nommees. */
+var WHEEL = [
+    ['Rouge', '#e5322d'], ['Corail', '#ff5a3c'], ['Orange', '#ff8a24'], ['Ambre', '#ffb020'],
+    ['Jaune', '#ffe03a'], ['Citron', '#d2f04a'], ['Anis', '#a6e83c'], ['Vert', '#4fd655'],
+    ['Emeraude', '#27c47a'], ['Menthe', '#5ee6b0'], ['Turquoise', '#2fd9cf'], ['Cyan', '#4fe4ff'],
+    ['Ciel', '#48bdff'], ['Azur', '#3290f5'], ['Bleu', '#2b62e8'], ['Nuit', '#2334c4'],
+    ['Indigo', '#5138d8'], ['Violet', '#7b2fe0'], ['Pourpre', '#a636d6'], ['Magenta', '#d93ad0'],
+    ['Fuchsia', '#f23ea6'], ['Rose', '#ff5c8a'], ['Framboise', '#d92a56'], ['Blanc chaud', '#ffe0b8']
+];
+var MODES = [
+    { id: 'solid', name: 'Une couleur' },
+    { id: 'fade', name: 'Degrade' },
+    { id: 'preset', name: 'Presets' }
 ];
 var DEFAULTS = {
-    palette: 'sunset', thickness: 22, halo: 26, intensity: 0.85,
+    mode: 'preset', palette: 'sunset', from: 2, to: 17,
+    thickness: 27, halo: 20, intensity: 0.75,
     offsetX: 0, offsetY: 0, scale: 1, protect: 0.9
 };
 /* Du 0 (bas) vers le maximum (haut), repere panel 1920x720. */
@@ -55,22 +89,52 @@ function paletteById(id) {
     for (var i = 0; i < PALETTES.length; i++) if (PALETTES[i].id === id) return PALETTES[i];
     return PALETTES[0];
 }
+function modeById(id) {
+    for (var i = 0; i < MODES.length; i++) if (MODES[i].id === id) return MODES[i];
+    return MODES[2];
+}
+function wheelIndex(v, fallback) {
+    v = Math.round(Number(v));
+    if (!isFinite(v)) return fallback;
+    return ((v % WHEEL.length) + WHEEL.length) % WHEEL.length;
+}
 function normalize(s) {
     s = s || {};
+    var pal = paletteById(s.palette);
     return {
-        palette: paletteById(s.palette).id,
-        thickness: clamp(s.thickness === undefined ? DEFAULTS.thickness : s.thickness, 8, 40),
-        halo: clamp(s.halo === undefined ? DEFAULTS.halo : s.halo, 0, 56),
-        intensity: clamp(s.intensity === undefined ? DEFAULTS.intensity : s.intensity, 0.15, 1),
+        mode: modeById(s.mode).id,
+        palette: pal.id,
+        from: wheelIndex(s.from === undefined ? DEFAULTS.from : s.from, DEFAULTS.from),
+        to: wheelIndex(s.to === undefined ? DEFAULTS.to : s.to, DEFAULTS.to),
+        thickness: clamp(s.thickness === undefined ? pal.thickness : s.thickness, 8, 44),
+        halo: clamp(s.halo === undefined ? pal.halo : s.halo, 0, 56),
+        intensity: clamp(s.intensity === undefined ? pal.intensity : s.intensity, 0.15, 1),
         offsetX: clamp(s.offsetX || 0, -80, 80),
         offsetY: clamp(s.offsetY || 0, -60, 60),
         scale: clamp(s.scale === undefined ? 1 : s.scale, 0.9, 1.12),
         protect: 0.9
     };
 }
+/* Stops effectifs selon le mode : preset echantillonne, couleur
+ * unie (roulette De), ou degrade De -> Vers le long de l'arceau. */
+function stopsFor(cal) {
+    cal = normalize(cal);
+    if (cal.mode === 'preset') return paletteById(cal.palette).stops;
+    if (cal.mode === 'solid') {
+        return [[0, WHEEL[cal.from][1]], [1, WHEEL[cal.from][1]]];
+    }
+    return [[0, WHEEL[cal.from][1]], [1, WHEEL[cal.to][1]]];
+}
+function themeName(cal) {
+    cal = normalize(cal);
+    if (cal.mode === 'preset') return paletteById(cal.palette).name;
+    if (cal.mode === 'solid') return WHEEL[cal.from][0];
+    return WHEEL[cal.from][0] + ' > ' + WHEEL[cal.to][0];
+}
 function keyOf(cal) {
-    return [cal.palette, cal.thickness, cal.halo, cal.intensity,
-            cal.offsetX, cal.offsetY, cal.scale].join('|');
+    cal = normalize(cal);
+    return [cal.mode, cal.palette, cal.from, cal.to, cal.thickness, cal.halo,
+            cal.intensity, cal.offsetX, cal.offsetY, cal.scale].join('|');
 }
 /* ---------- OKLab (borne, aucun NaN) ---------- */
 function toLin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -101,13 +165,17 @@ function oklabToRgb(lab) {
             -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]
         .map(function (v) { return toSrgb(safe(v, 0, 1)); });
 }
-function makeLUT(colors) {
-    var lab = colors.map(hexToOklab), out = [];
+/* stops : [[position 0..1, '#rrggbb'], ...] tries. */
+function makeLUT(stops) {
+    var lab = stops.map(function (st) { return [st[0], hexToOklab(st[1])]; });
+    var out = [];
     for (var i = 0; i < 256; i++) {
-        var p = i / 255 * (lab.length - 1);
-        var k = Math.min(Math.floor(p), lab.length - 2), f = p - k;
-        out.push(oklabToRgb(lab[k].map(function (v, j) {
-            return v + (lab[k + 1][j] - v) * f;
+        var x = i / 255, k = 0;
+        while (k < lab.length - 2 && x > lab[k + 1][0]) k++;
+        var p0 = lab[k][0], p1 = lab[k + 1][0];
+        var f = clamp((x - p0) / ((p1 - p0) || 1), 0, 1);
+        out.push(oklabToRgb(lab[k][1].map(function (v, j) {
+            return v + (lab[k + 1][1][j] - v) * f;
         })));
     }
     return out;
@@ -220,7 +288,7 @@ function render(settings) {
     var cal = normalize(settings), key = keyOf(cal);
     if (cache && cache.key === key) return cache;
     var data = new Uint8ClampedArray(W * H * 4);
-    var lut = makeLUT(paletteById(cal.palette).colors);
+    var lut = makeLUT(stopsFor(cal));
     ARCS.forEach(function (arc) {
         paintBand(data, catmullRom(arc.points).map(function (p) { return tx(p, cal); }),
                   tx(arc.center, cal), lut, cal);
@@ -233,8 +301,10 @@ function cacheSize() { return cache ? 1 : 0; }
 function clearCache() { cache = null; }
 /* Segments colores pour apercus (galerie / ecran central / SVG) :
  * memes arceaux et memes couleurs que le rendu compteur. */
-function previewSegments(paletteId) {
-    var lut = makeLUT(paletteById(paletteId).colors), out = [];
+function previewSegments(settings) {
+    var cal = typeof settings === 'string' || !settings
+        ? normalize({ palette: settings }) : normalize(settings);
+    var lut = makeLUT(stopsFor(cal)), out = [];
     ARCS.forEach(function (arc) {
         var pts = catmullRom(arc.points, 4), lens = [], total = 0, i;
         for (i = 1; i < pts.length; i++) {
@@ -250,9 +320,78 @@ function previewSegments(paletteId) {
     });
     return out;
 }
+
+/* ---------- ecran central : logique roulette / De-Vers / modes ----------
+ * Pure et testable. ui = { focus, row, cursor } ; action 'next'
+ * (Suivant : focus suivant, ou tourne la roulette quand elle a le
+ * focus) / 'press' (Appliquer : valider, couleur suivante sur la
+ * roulette validee avance au focus suivant). locked = en roulant
+ * ou vitesse inconnue : aucun changement, sauf Retour. */
+var PARAM_KEYS = ['thickness', 'halo', 'intensity', 'offsetX', 'offsetY', 'scale'];
+function focusIds(cal) {
+    cal = normalize(cal);
+    var ids = ['retour', 'mode:solid', 'mode:fade', 'mode:preset'];
+    if (cal.mode === 'preset') {
+        PALETTES.forEach(function (pal) { ids.push('palette:' + pal.id); });
+    } else {
+        ids.push('wheel', 'row:from');
+        if (cal.mode === 'fade') ids.push('row:to');
+    }
+    PARAM_KEYS.forEach(function (k) { ids.push('param:' + k); });
+    return ids;
+}
+function defaultUi(cal) {
+    cal = normalize(cal);
+    return { focus: cal.mode === 'preset' ? 'palette:' + cal.palette : 'wheel',
+             row: 'from', cursor: cal.from };
+}
+function inputUi(ui, cal, action, locked) {
+    cal = normalize(cal);
+    ui = { focus: ui.focus, row: ui.row === 'to' ? 'to' : 'from',
+           cursor: wheelIndex(ui.cursor, cal.from) };
+    var ids = focusIds(cal);
+    if (ids.indexOf(ui.focus) < 0) ui.focus = ids[1];
+    var out = { ui: ui, patch: null, exit: false, param: null };
+    if (locked && ui.focus !== 'retour') return out;
+    function advance() {
+        var l = focusIds(cal);
+        ui.focus = l[(l.indexOf(ui.focus) + 1) % l.length];
+        ui.cursor = cal[ui.row];
+    }
+    if (action === 'next') {
+        if (ui.focus === 'wheel') {
+            ui.cursor = wheelIndex(ui.cursor + 1, 0);
+            out.patch = {}; out.patch[ui.row] = ui.cursor;
+        } else advance();
+        return out;
+    }
+    if (action !== 'press') return out;
+    var parts = ui.focus.split(':'), kind = parts[0], v = parts[1];
+    if (kind === 'retour') { out.exit = true; return out; }
+    if (kind === 'mode') {
+        out.patch = { mode: v };
+        ui.row = 'from'; ui.cursor = cal.from;
+        ui.focus = v === 'preset' ? 'palette:' + cal.palette : 'wheel';
+    } else if (kind === 'palette') {
+        var pal = paletteById(v);
+        out.patch = { mode: 'preset', palette: pal.id, thickness: pal.thickness,
+                      halo: pal.halo, intensity: pal.intensity };
+    } else if (kind === 'row') {
+        ui.row = v; ui.cursor = cal[v]; ui.focus = 'wheel';
+    } else if (kind === 'wheel') {
+        out.patch = {}; out.patch[ui.row] = ui.cursor;
+        advance();
+    } else if (kind === 'param') {
+        out.param = v;
+    }
+    return out;
+}
 module.exports = {
-    PALETTES: PALETTES, DEFAULTS: DEFAULTS, ARCS: ARCS, KEEP_CLEAR: KEEP_CLEAR,
-    W: W, H: H, paletteById: paletteById, normalize: normalize, keyOf: keyOf,
+    PALETTES: PALETTES, WHEEL: WHEEL, MODES: MODES, DEFAULTS: DEFAULTS,
+    ARCS: ARCS, KEEP_CLEAR: KEEP_CLEAR, W: W, H: H,
+    paletteById: paletteById, modeById: modeById, wheelIndex: wheelIndex,
+    normalize: normalize, stopsFor: stopsFor, themeName: themeName, keyOf: keyOf,
+    focusIds: focusIds, defaultUi: defaultUi, inputUi: inputUi,
     render: render, cacheSize: cacheSize, clearCache: clearCache,
     previewSegments: previewSegments, makeLUT: makeLUT, lutHex: lutHex
 };

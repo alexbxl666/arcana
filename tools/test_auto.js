@@ -12,10 +12,10 @@ function eq(a, b, m) { assert.strictEqual(a, b, m); n++; }
 var manual = JSON.parse(fs.readFileSync(__dirname + '/../apps/f40_widgets/app.json', 'utf8'));
 var auto = JSON.parse(fs.readFileSync(__dirname + '/../apps/f40_widgets_auto/app.json', 'utf8'));
 eq(manual.id, 'f40_widgets', 'manuelle id intact');
-eq(manual.version, '0.8.0', 'manuelle 0.8.0 mode Couleurs');
+eq(manual.version, '0.8.1', 'manuelle 0.8.1 roulette couleurs');
 ok(!manual.signals['de.bmw.infrastructure.VehicleInformation'], 'manuelle sans signal boite ajoute');
 eq(auto.id, 'f40_widgets_auto', 'auto id separe');
-eq(auto.version, '0.2.0', 'auto 0.2.0 mode Couleurs aligne');
+eq(auto.version, '0.2.1', 'auto 0.2.1 roulette couleurs alignee');
 eq(id8.MAP_LAYOUT, 'f40_widgets_auto/road_center', 'layout carte namespace auto, pas manuelle');
 ok(require('fs').readFileSync(__dirname + '/../apps/f40_widgets_auto/overlay.js','utf8').indexOf("ClusterClient('f40_widgets_auto')") >= 0, 'client cluster id auto');
 ok(core.TIMEOUTS.gear >= 900000, 'rapport event-only conserve, pas efface en rapport stable');
@@ -65,9 +65,12 @@ ok(stA.model(121000, {}).signs.some(function (s) { return s.kind === 'limit' && 
 console.log('test_auto.js OK — ' + n + ' assertions');
 
 ok(presets.byId('couleurs') && presets.byId('couleurs').kind === 'couleurs',
-   'auto 0.2.0 preset Couleurs aligne');
+   'auto 0.2.1 preset Couleurs aligne');
 eq(presets.byId('id8_m'), null, 'auto ID8 M toujours inaccessible');
 var colAuto = require('../apps/f40_widgets_auto/couleurs');
 eq(colAuto.render({ palette: 'sunset' }).data[(360 * 1920 + 960) * 4 + 3], 0,
    'auto Couleurs centre transparent');
-console.log('auto Couleurs 0.2.0 ok');
+eq(colAuto.PALETTES[0].stops[7][1], '#7526cb', 'auto Sunset echantillonne aligne');
+eq(colAuto.WHEEL.length, 24, 'auto roulette 24 couleurs');
+eq(colAuto.normalize({}).thickness, 27, 'auto epaisseur defaut 27');
+console.log('auto Couleurs 0.2.1 ok');

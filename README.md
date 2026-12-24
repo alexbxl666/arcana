@@ -7,7 +7,7 @@ Le code est public, sous licence MIT — lisez-le, essayez-le, remontez les
 bugs, proposez des améliorations.
 
 Développé et testé garé sur une **BMW 118i F40 de 2021, boîte manuelle,
-iDrive 7, HUD d'origine**. Version manuelle actuelle : **0.8.0** (ID8 Road + mode Couleurs ;
+iDrive 7, HUD d'origine**. Version manuelle actuelle : **0.8.1** (ID8 Road + mode Couleurs ;
 ID8 M en pause, retiré du sélecteur).
 
 ## Manuelle ou automatique ?
@@ -15,9 +15,9 @@ ID8 M en pause, retiré du sélecteur).
 Deux applications **séparées** dans la même source du Store, pour ne jamais
 saboter la version manuelle testée :
 
-- **[Boîte manuelle — F40 Widgets 0.8.0](#boîte-manuelle--f40-widgets)** :
+- **[Boîte manuelle — F40 Widgets 0.8.1](#boîte-manuelle--f40-widgets)** :
   libellé `MANUELLE`, aucun rapport D inventé.
-- **[Boîte automatique — F40 Widgets Auto 0.2.0](#boîte-automatique--f40-widgets-auto)** :
+- **[Boîte automatique — F40 Widgets Auto 0.2.1](#boîte-automatique--f40-widgets-auto)** :
   rapport `P` / `R` / `N` / `D1`, `D2`… **réel seulement**, lu depuis le
   signal de boîte de la voiture. Aucun rapport deviné depuis le régime et
   la vitesse : signal absent ou périmé = aucun rapport précis affiché.
@@ -39,6 +39,32 @@ Rendus de la maquette ID8 Road v14 (ville et autoroute) :
 ![ID8 Road — rendu ville](previews/id8-road-v14-ville.svg)
 
 ![ID8 Road — rendu autoroute](previews/id8-road-v14-autoroute.svg)
+
+## Nouveautés 0.8.1 / Auto 0.2.1
+
+- **Palettes échantillonnées sur captures réelles** : Sunset, Ice,
+  Aurora, Toxic, M et Mono en 8 stops du bas vers le haut de
+  l'arceau, épaisseur 27 px, halo 20 px, intensité 75 % par défaut
+  (Mono 65 %). Chiffres d'origine toujours lisibles, zones chiffres
+  atténuées.
+- **Roulette de couleurs** sur l'écran central : 24 pastilles
+  nommées en cercle, tournable au contrôleur iDrive (Suivant tourne
+  la roulette quand elle a le focus, Appliquer valide) et au tactile
+  direct sur chaque pastille.
+- **Trois modes** : **Une couleur** (bande unie), **Dégradé**
+  (rangées **De** / **Vers** synchronisées avec la roulette, du bas
+  vers le haut de l'arceau) et **Presets** (les 6 palettes).
+  Aperçu miniature des deux arceaux mis à jour en direct.
+- Réglages épaisseur, halo, intensité et calibration inchangés,
+  bloqués en roulant ou vitesse inconnue, retour BMW d'origine
+  toujours possible. ID8 M toujours en pause.
+
+![Nouveautés 0.8.1 — roulette De/Vers sur l'écran central et compteur Sunset](previews/nouveautes-0.8.1.svg)
+
+*Rendu d'exemple simulé, pas une photo. Tests hors voiture verts ;
+premier essai **voiture garée** : mise à jour dans le Store, mode
+Couleurs, essayer Presets puis Dégradé à la roulette, photo compteur
++ écran central, calibration des arceaux, retour Off / Road vérifié.*
 
 ## Nouveautés 0.8.0 / Auto 0.2.0
 
@@ -146,7 +172,7 @@ Différences :
 - rapport visible dans la page **Diagnostic** (valeur, âge, brut) pour les
   retours d'essai.
 
-Version **0.2.0** : tests hors voiture verts, **pas encore testée sur une
+Version **0.2.1** : tests hors voiture verts, **pas encore testée sur une
 vraie F40 automatique**. Premier essai **garé** : installer **F40 Widgets
 Auto**, vérifier `P` puis `R`/`N`/`D` à l'arrêt, photo compteur +
 Diagnostic, retour BMW d'origine vérifié. Retours bienvenus en issue
@@ -189,7 +215,7 @@ cluster-render et Maps on cluster installés (Waze/Maps dans le combiné).
    voiture.
 
 Compatibilité : manuelle prouvée sur la F40 de développement ci-dessus.
-Automatique 0.2.0 pas encore prouvée sur une vraie F40 automatique.
+Automatique 0.2.1 pas encore prouvée sur une vraie F40 automatique.
 Sur une autre configuration, ce n'est pas garanti : les signaux
 panneaux/feu/voie/rapport dépendent de ce que votre voiture publie
 réellement. Voir
@@ -228,8 +254,8 @@ possible, sans promesse de délai — c'est un projet communautaire gratuit.
 
 ```
 mgu-repo.json                 source repo-tree lue par le Store
-apps/f40_widgets/             MANUELLE 0.8.0
-apps/f40_widgets_auto/        AUTOMATIQUE 0.2.0, app séparée, même base
+apps/f40_widgets/             MANUELLE 0.8.1
+apps/f40_widgets_auto/        AUTOMATIQUE 0.2.1, app séparée, même base
   app.json                    manifeste, signaux (_optional), réglages
   main.js                     galerie/diagnostic, abonnements, verrous
   presets.js                  galerie : ID8 Road + Couleurs (ID8 M en pause)
@@ -259,9 +285,9 @@ node tools/test_overlay.js
 node tools/test_auto.js
 ```
 
-Tests hors voiture verts : manuelle 0.8.0 (10 613 assertions + régressions
-0.7.6 + mode Couleurs), overlay (bascule Road/Couleurs), automatique
-(32 assertions rapport réel + Couleurs). Le package
+Tests hors voiture verts : manuelle 0.8.1 (10 613 assertions + régressions
+0.7.6 + mode Couleurs + roulette De/Vers), overlay (bascule Road/Couleurs),
+automatique (32 assertions rapport réel + Couleurs). Le package
 se valide ensuite par l'installation Store sur l'unité (build sur place).
 
 ## Licence et copyright
