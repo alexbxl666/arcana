@@ -16,7 +16,7 @@ var bc = require('./bc'); /* 0.9.0 bouton BC : appuis longs, pages */
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.9.0';
+var VERSION = '0.9.1';
 
 mgu.run({
     async start(ctx) {
@@ -150,6 +150,17 @@ mgu.run({
             statusTargetTyrePressure: function (v) { state.feed('tpmsTgt', v, Date.now()); },
             statusTyreTemperature: function (v) { state.feed('tpmsTemp', v, Date.now()); }
         }, 'pressions pneus TPMS', { pollMs: 30000 });
+        /* G-force + boost (local) : Diagnostic d'abord, membres
+         * rs optionnels, declaration exacte communautaire.
+         * Pages BC seulement si recus, frais et plausibles ;
+         * sens G et echelle boost a calibrer, rien invente. */
+        watch('de.bmw.infotainment.vehicle.CDS2', {
+            statusLongitudinalAccelerationMassCenter: function (v) { state.feed('gLong', v, Date.now()); },
+            statusLateralAccelerationMassCenter: function (v) { state.feed('gLat', v, Date.now()); }
+        }, 'G-force CDS2', { pollMs: 250 });
+        watch('de.bmw.infotainment.drivingexcitement.FES', {
+            statusSwitchDriveDynamicSport2: function (v) { state.feed('boost', v, Date.now()); }
+        }, 'boost FES', { pollMs: 500 });
         broadcast('de.bmw.environmentalmodel.LaneBoundaries',
             [{ name: 'LaneBoundaries', key: 'lane' }], 'voie');
         /* etat voiture : laisser dormir la voiture verrouillee (kit awake) */

@@ -228,6 +228,19 @@ function diagOps(d) {
         'Bouton BC : appuis ' + (g.bc ? g.bc.count : 0) +
             (g.bc && g.bc.held ? ' · TENU' : '') +
             ' · octet commodo ' + (g.bc && g.bc.byte !== null && g.bc.byte !== undefined ? g.bc.byte : '--'),
+        'G-force : ' + (g.gforce && (g.gforce.long !== null && g.gforce.long !== undefined ||
+                g.gforce.lat !== null && g.gforce.lat !== undefined)
+            ? 'long ' + (g.gforce.long == null ? '--' : (g.gforce.long > 0 ? '+' : '') + g.gforce.long.toFixed(2)) +
+              ' · lat ' + (g.gforce.lat == null ? '--' : (g.gforce.lat > 0 ? '+' : '') + g.gforce.lat.toFixed(2)) + ' g'
+            : 'aucune donnee plausible recue (rien invente)') +
+            ' · n=' + ((g.counts.gLong || 0) + (g.counts.gLat || 0)) +
+            ' · age ' + ageText(g.ages.gforce),
+        'Boost : ' + (g.boost && g.boost.bar !== null && g.boost.bar !== undefined
+            ? g.boost.bar.toFixed(2) + ' bar a calibrer · brut ' + g.boost.raw +
+              (g.boost.maxBar != null ? ' · max ' + g.boost.maxBar.toFixed(2) : '')
+            : 'aucun boost plausible recu (rien invente)') +
+            ' · n=' + (g.counts.boost || 0) +
+            ' · age ' + ageText(g.ages.boost),
         'TPMS : ' + (g.tpms && g.tpms.p
             ? 'AV ' + (g.tpms.p.fl == null ? '--' : g.tpms.p.fl.toFixed(1)) + '/' +
               (g.tpms.p.fr == null ? '--' : g.tpms.p.fr.toFixed(1)) + ' AR ' +
@@ -245,9 +258,9 @@ function diagOps(d) {
         right.push('  ' + k + ' : ' + g.sub[k]);
     });
     y = 104;
-    right.slice(0, 19).forEach(function (line) {
-        o.text(clip(line, 66), 880, y, 21, /PAS PRET|erreur : [^a]/.test(line) ? RED : TEXT);
-        y += 22;
+    right.slice(0, 21).forEach(function (line) {
+        o.text(clip(line, 66), 880, y, 19, /PAS PRET|erreur : [^a]/.test(line) ? RED : TEXT);
+        y += 20;
     });
     o.text('Photo de cet ecran = tout ce qu\'il faut pour corriger un signal. Aucun VIN, rien n\'est envoye.',
            28, H - 16, 23, DIM);

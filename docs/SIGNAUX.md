@@ -64,3 +64,26 @@ HUD : aucune cible HUD cluster-render prouvée sur cette voiture,
 aucun layer HUD créé, HUD BMW natif intact (ligne Diagnostic).
 Waze au BC : déshéberger renégocie le layout téléphone, non fiable,
 non implémenté ; bascule Road ↔ Couleurs garée à la place.
+
+G-force + boost (local, non publie) : pages BC temporaires
+`gforce` / `boost` entre Moteur et Pneus, Diagnostic d'abord,
+rien invente. G-force : `de.bmw.infotainment.vehicle.CDS2`
+(`statusLongitudinalAccelerationMassCenter` /
+`statusLateralAccelerationMassCenter`, `rs`, interface
+`_optional`), champs `longitudinal/lateralAccelerationCentreOfGravity`,
+g = (brut × 0,002 − 65) / 9,81, 65535 invalide, |g| > 3 rejeté
+comme implausible, fraîcheur 2 s, invalide explicite = effacé
+aussitôt. Sens du signe non prouvé sur cette voiture : valeur
+signée telle que reçue, mention « Sens signe a confirmer ».
+Boost : `de.bmw.infotainment.drivingexcitement.FES`
+`statusSwitchDriveDynamicSport2.displayBoostPressure` (`rs`,
+interface déjà `_optional` ; `displaySportPowertrain` porte la
+puissance sport, pas le boost), brut × 0,01, 255 invalide,
+`displayMaximumValueBoostPressure` = fin d'échelle si reçue,
+fraîcheur 3 s. Échelle à calibrer (unité pression voiture non
+prouvée) : page affichée seulement si reçu et plausible
+(0–2,54 et pas au-delà de la fin d'échelle + 0,3 si reçue),
+avec mention explicite « Echelle a calibrer » et brut reçu ;
+sinon page en attente. Lignes Diagnostic G-force / Boost
+(valeur, âge, compteur) à côté de TPMS et HUD. Pages
+rafraîchies au rythme existant (1 s), auto-effacées après 8 s.

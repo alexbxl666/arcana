@@ -30,7 +30,7 @@
 
 var TIMEOUTS = {
     speed: 3000, rpm: 3000, signs: 3500, fused: 6000, foresight: 6000,
-    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000, mode: 300000, media: 900000, tpms: 600000,
+    lightCam: 2500, lane: 1800, gap: 2500, tank: 180000, temps: 60000, assist: 10000, mode: 300000, media: 900000, tpms: 600000, gforce: 2000, boost: 3000,
     laneAssist: 900000, checkControl: 900000
 };
 var MOVING_KMH = 3;
@@ -544,6 +544,51 @@ function decodeTpms(v, kind) {
     return any ? out : null;
 }
 
+/* G-force (local, Diagnostic d'abord) : CDS2
+ * statusLongitudinalAccelerationMassCenter /
+ * statusLateralAccelerationMassCenter, champs
+ * longitudinal/lateralAccelerationCentreOfGravity, membres rs
+ * optionnels (declaration exacte des manifestes installes).
+ * a = brut x 0,002 - 65 (m/s2), g = a / 9,81, 65535 invalide.
+ * Plausible seulement : |g| <= 3 (au-dela = echantillon faux
+ * pour une voiture de route, jamais affiche). Le sens
+ * (+ = acceleration ou freinage, gauche ou droite) n'est pas
+ * prouve sur cette voiture : valeur signee telle que recue,
+ * sens a confirmer gare/roulant connu, rien deduit. */
+function decodeGforce(v, axis) {
+    var field = axis === 'lat' ? 'lateralAccelerationCentreOfGravity'
+                               : 'longitudinalAccelerationCentreOfGravity';
+    var h = holder(v, field) || v;
+    var raw = h && typeof h === 'object' ? num(h[field]) : num(h);
+    if (raw === null || raw < 0 || raw >= 65535) return null;
+    var g = (raw * 0.002 - 65) / 9.81;
+    return Math.abs(g) <= 3 ? g : null;
+}
+/* Boost (local, Diagnostic d'abord) : FES
+ * statusSwitchDriveDynamicSport2.displayBoostPressure
+ * (membre rs optionnel ; displaySportPowertrain, lui, porte la
+ * puissance sport, pas le boost). brut x 0,01, 255 invalide,
+ * displayMaximumValueBoostPressure = fin d'echelle meme
+ * echelle si recue. Echelle a calibrer sur cette voiture
+ * (unite pression voiture non prouvee) : page affichee
+ * seulement si recu et plausible (0 a 2,54, et pas au-dela de
+ * la fin d'echelle + 0,3 si elle est recue), avec mention
+ * explicite d'echelle a calibrer, jamais presente comme
+ * mesure etalonne. */
+function decodeBoost(v) {
+    var h = holder(v, 'displayBoostPressure') || v;
+    if (!h || typeof h !== 'object') return null;
+    var raw = num(h.displayBoostPressure);
+    if (raw === null || raw < 0 || raw >= 255) return null;
+    var bar = raw * 0.01;
+    var maxRaw = num(h.displayMaximumValueBoostPressure);
+    var maxBar = (maxRaw === null || maxRaw <= 0 || maxRaw >= 255)
+        ? null : maxRaw * 0.01;
+    if (bar > 2.54) return null;
+    if (maxBar !== null && bar > maxBar + 0.3) return null;
+    return { bar: bar, maxBar: maxBar, raw: raw };
+}
+
 /* ---------------- etat complet ---------------- */
 
 function createState(opts) {
@@ -562,6 +607,7 @@ function createState(opts) {
         ccOpenFor: [], ccCloseAt: null, ccAt: 0,
         stalkByte: null, bcHeld: false, bcCount: 0, bcAt: 0,
         tpmsP: null, tpmsPAt: 0, tpmsTgt: null, tpmsTgtAt: 0, tpmsTemp: null, tpmsTempAt: 0,
+        gLong: null, gLongAt: 0, gLat: null, gLatAt: 0, boost: null, boostAt: 0,
         currentLimit: null, odoM: 0, lastSpeedFeedAt: 0,
         raw: {}, counts: {}, sub: {}
     };
@@ -683,6 +729,24 @@ function createState(opts) {
                     var vtp = decodeTpms(value, key === 'tpmsTgt' ? 'tgt' : key === 'tpmsTemp' ? 'temp' : 'p');
                     if (vtp) { s[key] = vtp; s[key + 'At'] = now; }
                 }
+                else if (key === 'gLong' || key === 'gLat') {
+                    var vg = decodeGforce(value, key === 'gLat' ? 'lat' : 'long');
+                    if (vg !== null) { s[key] = vg; s[key + 'At'] = now; }
+                    else if (holder(value, key === 'gLat'
+                            ? 'lateralAccelerationCentreOfGravity'
+                            : 'longitudinalAccelerationCentreOfGravity')) {
+                        /* invalide explicite (65535 / implausible) :
+                         * efface, jamais garde comme reel. */
+                        s[key] = null; s[key + 'At'] = 0;
+                    }
+                }
+                else if (key === 'boost') {
+                    var vb = decodeBoost(value);
+                    if (vb) { s.boost = vb; s.boostAt = now; }
+                    else if (holder(value, 'displayBoostPressure')) {
+                        s.boost = null; s.boostAt = 0;
+                    }
+                }
                 else if (key === 'gapCoarse') gap.coarse(holder(value, 'gapVehicleDrivingAhead') || value, now);
                 else if (key === 'gapFine') gap.fine(holder(value, 'frontVehicleGapX') || value, now);
             } catch (e) { /* une valeur inattendue ne doit jamais tuer l'app */ }
@@ -787,6 +851,14 @@ function createState(opts) {
                     tgt: fresh(s.tpmsTgtAt, 'tpms') ? s.tpmsTgt : null,
                     temp: fresh(s.tpmsTempAt, 'tpms') ? s.tpmsTemp : null
                 } : null;
+            var gLong = fresh(s.gLongAt, 'gforce') ? s.gLong : null;
+            var gLat = fresh(s.gLatAt, 'gforce') ? s.gLat : null;
+            var gforce = (gLong !== null || gLat !== null) ? {
+                    long: gLong, lat: gLat,
+                    combined: (gLong !== null && gLat !== null)
+                        ? Math.sqrt(gLong * gLong + gLat * gLat) : null
+                } : null;
+            var boost = fresh(s.boostAt, 'boost') ? s.boost : null;
             return {
                 demo: false, now: now, speedKmh: speed, rpm: rpm,
                 speedAt: s.speedAt, rpmAt: s.rpmAt, /* 0.6.0 interpolation echantillons reels */
@@ -800,7 +872,7 @@ function createState(opts) {
                 neutral: false, street: null,
                 assist: assist,
                 media: fresh(s.mediaAt, 'media') ? s.media : null,
-                tpms: tpms,
+                tpms: tpms, gforce: gforce, boost: boost,
                 moving: speed !== null && speed > MOVING_KMH,
                 signs: signs, light: light,
                 lane: laneNow, laneAssist: laneAssist,
@@ -826,6 +898,8 @@ function createState(opts) {
                     mode: s.modeAt ? now - s.modeAt : null,
                     media: s.mediaAt ? now - s.mediaAt : null,
                     tpms: Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt) ? now - Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt) : null,
+                    gforce: Math.max(s.gLongAt, s.gLatAt) ? now - Math.max(s.gLongAt, s.gLatAt) : null,
+                    boost: s.boostAt ? now - s.boostAt : null,
                     laneAssist: s.laneAssistAt ? now - s.laneAssistAt : null,
                     checkControl: s.ccAt ? now - s.ccAt : null
                 }
@@ -836,7 +910,7 @@ function createState(opts) {
                 sub: s.sub, counts: s.counts, raw: s.raw,
                 speed: s.speed, rpm: s.rpm, signs: s.signs, fused: s.fused,
                 foresight: s.foresight, lightCam: s.lightCam, lane: s.lane,
-                tank: s.tank, temps: s.temps, tpms: { p: s.tpmsP, tgt: s.tpmsTgt, temp: s.tpmsTemp }, assist: s.assistLong || s.assistFasus, mode: s.mode, media: s.media,
+                tank: s.tank, temps: s.temps, tpms: { p: s.tpmsP, tgt: s.tpmsTgt, temp: s.tpmsTemp }, gforce: { long: s.gLong, lat: s.gLat }, boost: s.boost, assist: s.assistLong || s.assistFasus, mode: s.mode, media: s.media,
                 laneAssist: s.laneAssist, ccIds: s.ccIds, ccOpen: s.ccOpen,
                 bc: { held: s.bcHeld, count: s.bcCount, byte: s.stalkByte },
                 currentLimit: s.currentLimit, odoM: Math.round(s.odoM),
@@ -855,6 +929,8 @@ function createState(opts) {
                     mode: s.modeAt ? now - s.modeAt : null,
                     media: s.mediaAt ? now - s.mediaAt : null,
                     tpms: Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt) ? now - Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt) : null,
+                    gforce: Math.max(s.gLongAt, s.gLatAt) ? now - Math.max(s.gLongAt, s.gLatAt) : null,
+                    boost: s.boostAt ? now - s.boostAt : null,
                     laneAssist: s.laneAssistAt ? now - s.laneAssistAt : null,
                     checkControl: s.ccAt ? now - s.ccAt : null
                 }
@@ -908,6 +984,8 @@ function demoModel(now) {
         laneAssist: { state: 'active', blink: false, handsOn: false, source: 'demo' },
         checkControl: { open: false, ids: [] }, bc: { held: false, count: 0 },
         tpms: { p: { fl: 2.5, fr: 2.5, rl: 2.7, rr: 2.7 }, tgt: { fl: 2.5, fr: 2.5, rl: 2.7, rr: 2.7 }, temp: { fl: 18, fr: 18, rl: 19, rr: 19 } },
+        gforce: { long: 0.32, lat: -0.18, combined: 0.37 },
+        boost: { bar: 0.85, maxBar: 1.16, raw: 85 },
         shift: { rpm: rpm, at: 5800, level: clamp((rpm - 2500) / 3300, 0, 1.15), flash: rpm >= 5800 },
         ages: {}
     };
@@ -934,7 +1012,7 @@ module.exports = {
     decodeCameraSigns: decodeCameraSigns, decodeFusedSigns: decodeFusedSigns,
     decodeForesight: decodeForesight, decodeCameraLight: decodeCameraLight,
     cameraLightColour: cameraLightColour, decodeLane: decodeLane,
-    decodeMode: decodeMode, decodeTpms: decodeTpms, decodeMedia: decodeMedia,
+    decodeMode: decodeMode, decodeTpms: decodeTpms, decodeGforce: decodeGforce, decodeBoost: decodeBoost, decodeMedia: decodeMedia,
     decodeLaneAssist: decodeLaneAssist, decodeCheckControl: decodeCheckControl, decodeStalk: decodeStalk, createGap: createGap, createLightLearner: createLightLearner,
     createState: createState, demoModel: demoModel, canApply: canApply
 };

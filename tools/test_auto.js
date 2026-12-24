@@ -12,10 +12,10 @@ function eq(a, b, m) { assert.strictEqual(a, b, m); n++; }
 var manual = JSON.parse(fs.readFileSync(__dirname + '/../apps/f40_widgets/app.json', 'utf8'));
 var auto = JSON.parse(fs.readFileSync(__dirname + '/../apps/f40_widgets_auto/app.json', 'utf8'));
 eq(manual.id, 'f40_widgets', 'manuelle id intact');
-eq(manual.version, '0.9.0', 'manuelle 0.9.0 BC/pages/TPMS');
+eq(manual.version, '0.9.1', 'manuelle 0.9.0 BC/pages/TPMS');
 ok(!manual.signals['de.bmw.infrastructure.VehicleInformation'], 'manuelle sans signal boite ajoute');
 eq(auto.id, 'f40_widgets_auto', 'auto id separe');
-eq(auto.version, '0.3.0', 'auto 0.3.0 BC/pages/TPMS alignee');
+eq(auto.version, '0.3.1', 'auto 0.3.0 BC/pages/TPMS alignee');
 eq(id8.MAP_LAYOUT, 'f40_widgets_auto/road_center', 'layout carte namespace auto, pas manuelle');
 ok(require('fs').readFileSync(__dirname + '/../apps/f40_widgets_auto/overlay.js','utf8').indexOf("ClusterClient('f40_widgets_auto')") >= 0, 'client cluster id auto');
 ok(core.TIMEOUTS.gear >= 900000, 'rapport event-only conserve, pas efface en rapport stable');
@@ -90,3 +90,30 @@ ok(auto.signals['de.bmw.infotainment.vehicle.TPMS']._optional, 'auto TPMS option
 eq(auto.settings.filter(function (x) { return x.key === 'bcActions'; })[0].default,
    'off', 'auto BC off par defaut');
 console.log('auto BC/TPMS 0.3.0 ok');
+
+/* G-force + boost alignes (local, Diagnostic d'abord) */
+eq(core.decodeGforce({ longitudinalAccelerationCentreOfGravity: 32500 }, 'long'), 0,
+   'auto G brut 32500 = 0 g');
+eq(core.decodeGforce({ lateralAccelerationCentreOfGravity: 65535 }, 'lat'), null,
+   'auto G 65535 invalide');
+eq(core.decodeBoost({ displayBoostPressure: 85 }).bar, 0.85,
+   'auto boost 0,85 echelle a calibrer');
+eq(core.decodeBoost({ displayBoostPressure: 255 }), null, 'auto boost 255 invalide');
+var stG = core.createState({});
+eq(stG.model(1000, {}).gforce, null, 'auto G null avant signal');
+ok(bcAuto.pageLines('boost', stG.model(1000, {})).lines.join(' ')
+   .indexOf('Aucun boost plausible') >= 0, 'auto page Boost attente');
+stG.feed('gLat', { lateralAccelerationCentreOfGravity: 34953 }, 1100);
+stG.feed('boost', { displayBoostPressure: 85,
+    displayMaximumValueBoostPressure: 116 }, 1100);
+ok(stG.model(1200, {}).gforce.lat > 0.49, 'auto G lateral reel');
+eq(stG.model(1200, {}).boost.bar, 0.85, 'auto boost modele');
+eq(bcAuto.nextPage('moteur'), 'gforce', 'auto cycle BC G-force');
+eq(bcAuto.nextPage('gforce'), 'boost', 'auto cycle BC Boost');
+eq(stG.model(1100 + core.TIMEOUTS.gforce + 1, {}).gforce, null,
+   'auto G perime efface');
+ok(auto.signals['de.bmw.infotainment.vehicle.CDS2']._optional,
+   'auto CDS2 optionnel');
+eq(auto.signals['de.bmw.infotainment.drivingexcitement.FES']
+    .statusSwitchDriveDynamicSport2, 'rs', 'auto boost FES rs declare');
+console.log('auto G-force/boost ok');

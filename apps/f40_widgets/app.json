@@ -684,8 +684,9 @@
    "statusRangeTankStatus": "rs"
   },
   "de.bmw.infotainment.drivingexcitement.FES": {
-   "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO",
-   "statusFESVehicleDynamicSwitchHMI": "rs"
+   "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO, boost Diagnostic d abord (echelle a calibrer)",
+   "statusFESVehicleDynamicSwitchHMI": "rs",
+   "statusSwitchDriveDynamicSport2": "rs"
   },
   "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
    "_instances": "CarPlayMedia",
@@ -706,6 +707,11 @@
    "statusEngineSpeed2": "rs",
    "statusEngineTemperature": "rs"
   },
+  "de.bmw.infotainment.vehicle.CDS2": {
+   "_optional": "G-force longitudinale/laterale Diagnostic d abord, page BC si recue et plausible",
+   "statusLateralAccelerationMassCenter": "rs",
+   "statusLongitudinalAccelerationMassCenter": "rs"
+  },
   "de.bmw.infotainment.vehicle.TPMS": {
    "_optional": "pressions pneus TPMS Diagnostic d abord, page Pneus si recues",
    "statusTargetTyrePressure": "rs",
@@ -723,5 +729,5 @@
  "startType": "autostart",
  "title": "F40 Widgets",
  "vendor": "Alex",
- "version": "0.9.0"
+ "version": "0.9.1"
 }

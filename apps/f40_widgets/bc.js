@@ -26,9 +26,10 @@ var VERY_LONG_MS = 2000;
 var STUCK_MS = 10000;
 var PAGE_MS = 8000;          /* page temporaire, auto-effacee */
 var MOVING_KMH = 3;
-var PAGES = ['musique', 'moteur', 'pneus', 'mode'];
+var PAGES = ['musique', 'moteur', 'gforce', 'boost', 'pneus', 'mode'];
 var PAGE_TITLES = {
-    musique: 'Musique', moteur: 'Moteur', pneus: 'Pneus (TPMS)',
+    musique: 'Musique', moteur: 'Moteur', gforce: 'G-force',
+    boost: 'Boost', pneus: 'Pneus (TPMS)',
     mode: 'Mode / palette', palette: 'Palette'
 };
 /* Carte page ID8 Road : droite epuree, dans la tuile droite,
@@ -107,6 +108,10 @@ function fmt(v, unit, dec) {
     return (dec ? Number(v).toFixed(dec) : String(Math.round(v))) +
         (unit ? ' ' + unit : '');
 }
+function fmtSigned(v, unit, dec) {
+    if (v === null || v === undefined || !isFinite(v)) return '--';
+    return (v > 0 ? '+' : '') + fmt(v, unit, dec);
+}
 function clip(s, n) {
     s = String(s || '');
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
@@ -142,6 +147,36 @@ function pageLines(page, model, extra) {
                    ' · refroid. ' + fmt(model.coolantC, '°C'));
         lines.push('Carburant ' + fmt(model.fuelLitres, 'L', 1) +
                    ' · autonomie ' + fmt(model.rangeKm, 'km'));
+    } else if (page === 'gforce') {
+        var gf = model.gforce;
+        if (gf && (gf.long !== null && gf.long !== undefined ||
+                   gf.lat !== null && gf.lat !== undefined)) {
+            lines.push('Long. ' + fmtSigned(gf.long, 'g', 2));
+            lines.push('Lat. ' + fmtSigned(gf.lat, 'g', 2));
+            if (gf.combined !== null && gf.combined !== undefined) {
+                lines.push('Combine ' + fmt(gf.combined, 'g', 2));
+            }
+            lines.push('Sens signe a confirmer');
+        } else {
+            lines.push('Aucune G recue');
+            lines.push('Signal CDS2 en Diagnostic');
+            lines.push('d abord, rien invente');
+        }
+    } else if (page === 'boost') {
+        var bo = model.boost;
+        if (bo && bo.bar !== null && bo.bar !== undefined) {
+            lines.push(fmt(bo.bar, 'bar', 2));
+            lines.push('Echelle a calibrer');
+            if (bo.maxBar !== null && bo.maxBar !== undefined) {
+                lines.push('Fin echelle ' + fmt(bo.maxBar, 'bar', 2));
+            }
+            lines.push('Brut recu ' + fmt(bo.raw, '', 0) +
+                       ' · Diagnostic');
+        } else {
+            lines.push('Aucun boost plausible recu');
+            lines.push('Signal FES en Diagnostic');
+            lines.push('d abord, rien invente');
+        }
     } else if (page === 'pneus') {
         var t = model.tpms;
         if (t && t.p && (t.p.fl !== null || t.p.fr !== null ||

@@ -514,7 +514,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.9.0', 'version app.json 0.8.1 roulette couleurs');
+eq(appJson.version, '0.9.1', 'version app.json 0.8.1 roulette couleurs');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -531,7 +531,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.9.0'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.9.1'") >= 0,
    'version main.js 0.8.1');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -1116,7 +1116,7 @@ eq(overlay.shouldHide(true, 1000, 1000 + overlay.WATCHDOG_MS + 1), true,
 eq(overlay.shouldHide(true, 1000, 2000), false, 'watchdog tick frais = garde');
 eq(overlay.shouldHide(false, 1000, 99999), false, 'watchdog cache deja = rien');
 var manifest9 = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(manifest9.version, '0.9.0', 'manuelle 0.9.0');
+eq(manifest9.version, '0.9.1', 'manuelle 0.9.1');
 eq(manifest9.signals['de.bmw.infotainment.vehicle.TPMS'].statusTyrePressure, 'rs',
    'TPMS rs optionnel declare');
 ok(manifest9.signals['de.bmw.infotainment.vehicle.TPMS']._optional,
@@ -1134,3 +1134,83 @@ ok(diagTexts9.indexOf('TPMS') >= 0, 'Diagnostic ligne TPMS');
 ok(diagTexts9.indexOf('HUD : cible non prouvee') >= 0,
    'Diagnostic HUD non prouve, aucun layer HUD');
 console.log('BC/pages/TPMS/mode/watchdog 0.9.0 ok');
+
+/* G-force + boost (local, Diagnostic d'abord, rien invente) */
+eq(core.decodeGforce({ longitudinalAccelerationCentreOfGravity: 32500 }, 'long'), 0,
+   'G brut 32500 = 0 g');
+ok(Math.abs(core.decodeGforce(
+    { longitudinalAccelerationCentreOfGravity: 34953 }, 'long') - 0.5) < 0.01,
+   'G longitudinal ~+0,5 g (brut*0,002-65)/9,81');
+ok(Math.abs(core.decodeGforce(
+    { statusLateralAccelerationMassCenter:
+        { lateralAccelerationCentreOfGravity: 30048 } }, 'lat') + 0.5) < 0.01,
+   'G lateral imbrique ~-0,5 g');
+eq(core.decodeGforce({ longitudinalAccelerationCentreOfGravity: 65535 }, 'long'),
+   null, 'G 65535 invalide');
+eq(core.decodeGforce({ longitudinalAccelerationCentreOfGravity: 60000 }, 'long'),
+   null, 'G implausible >3 g rejete, jamais affiche');
+eq(core.decodeGforce({}, 'long'), null, 'G absent = null');
+eq(core.decodeGforce({ longitudinalAccelerationCentreOfGravity: 'x' }, 'long'),
+   null, 'G brut illisible = null');
+var bo = core.decodeBoost({ displayBoostPressure: 85,
+    displayMaximumValueBoostPressure: 116 });
+eq(bo.bar, 0.85, 'boost brut 85 x0,01 = 0,85 (echelle a calibrer)');
+eq(bo.maxBar, 1.16, 'boost fin echelle recue 1,16');
+eq(core.decodeBoost({ displayBoostPressure: 255 }), null, 'boost 255 invalide');
+eq(core.decodeBoost({ displayBoostPressure: -1 }), null, 'boost negatif rejete');
+eq(core.decodeBoost({ displayBoostPressure: 200,
+    displayMaximumValueBoostPressure: 116 }), null,
+   'boost au-dela fin echelle +0,3 = implausible, page en attente');
+eq(core.decodeBoost({}), null, 'boost absent = null, rien invente');
+var gState = core.createState();
+eq(gState.model(1000, {}).gforce, null, 'G modele null avant signal');
+eq(gState.model(1000, {}).boost, null, 'boost modele null avant signal');
+ok(bc.pageLines('gforce', gState.model(1000, {})).lines.join(' ')
+   .indexOf('Aucune G') >= 0, 'page G-force attente signal explicite');
+ok(bc.pageLines('boost', gState.model(1000, {})).lines.join(' ')
+   .indexOf('Aucun boost plausible') >= 0, 'page Boost attente explicite');
+gState.feed('gLong', { longitudinalAccelerationCentreOfGravity: 34953 }, 1100);
+gState.feed('gLat', { lateralAccelerationCentreOfGravity: 30048 }, 1100);
+gState.feed('boost', { displayBoostPressure: 85,
+    displayMaximumValueBoostPressure: 116 }, 1100);
+var gModel = gState.model(1200, {});
+ok(Math.abs(gModel.gforce.combined - Math.SQRT1_2) < 0.02,
+   'G combine sqrt(long^2+lat^2)');
+eq(gModel.boost.bar, 0.85, 'boost modele valeur recue plausible');
+ok(bc.pageLines('gforce', gModel).lines.join(' ').indexOf('Combine') >= 0,
+   'page G-force valeurs reelles');
+ok(bc.pageLines('boost', gModel).lines.join(' ')
+   .indexOf('Echelle a calibrer') >= 0,
+   'page Boost mention echelle a calibrer, pas mesure etalonne');
+eq(bc.nextPage('moteur'), 'gforce', 'cycle BC moteur -> G-force');
+eq(bc.nextPage('gforce'), 'boost', 'cycle BC G-force -> Boost');
+eq(bc.nextPage('boost'), 'pneus', 'cycle BC Boost -> pneus');
+eq(gState.model(1100 + core.TIMEOUTS.gforce + 1, {}).gforce, null,
+   'G perime efface, pas presente comme reel');
+eq(gState.model(1100 + core.TIMEOUTS.boost + 1, {}).boost, null,
+   'boost perime efface');
+gState.feed('gLong', { longitudinalAccelerationCentreOfGravity: 34953 }, 5000);
+gState.feed('boost', { displayBoostPressure: 85 }, 5000);
+gState.feed('gLong', { longitudinalAccelerationCentreOfGravity: 65535 }, 5100);
+gState.feed('boost', { displayBoostPressure: 255 }, 5100);
+eq(gState.model(5200, {}).gforce, null, 'G invalide explicite efface aussitot');
+eq(gState.model(5200, {}).boost, null, 'boost 255 efface aussitot');
+eq(manifest9.signals['de.bmw.infotainment.vehicle.CDS2']
+    .statusLongitudinalAccelerationMassCenter, 'rs', 'CDS2 long rs declare');
+eq(manifest9.signals['de.bmw.infotainment.vehicle.CDS2']
+    .statusLateralAccelerationMassCenter, 'rs', 'CDS2 lat rs declare');
+ok(manifest9.signals['de.bmw.infotainment.vehicle.CDS2']._optional,
+   'CDS2 interface optionnelle (installation protegee)');
+eq(manifest9.signals['de.bmw.infotainment.drivingexcitement.FES']
+    .statusSwitchDriveDynamicSport2, 'rs',
+   'boost statusSwitchDriveDynamicSport2 rs (pas displaySportPowertrain)');
+var gDiagTexts = screens.diagOps({ version: 'v0.9.0', presetName: 'ID8 Road',
+    model: gModel, diag: gState.diag(1200),
+    overlay: {}, waze: '', settingsLine: '' })
+    .filter(function (o) { return o.k === 'text'; }).map(function (o) { return o.s; }).join('\n');
+ok(gDiagTexts.indexOf('G-force :') >= 0, 'Diagnostic ligne G-force');
+ok(gDiagTexts.indexOf('Boost :') >= 0, 'Diagnostic ligne Boost');
+ok(gDiagTexts.indexOf('TPMS :') >= 0, 'Diagnostic ligne TPMS conservee');
+ok(gDiagTexts.indexOf('HUD : cible non prouvee') >= 0,
+   'Diagnostic ligne HUD conservee');
+console.log('G-force/boost Diagnostic + pages BC ok');
