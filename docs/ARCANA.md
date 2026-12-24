@@ -1,6 +1,6 @@
 # ARCANA — couleurs sur les arceaux d'origine
 
-![Gratuit](https://img.shields.io/badge/prix-gratuit-2ea44f) ![Licence MIT](https://img.shields.io/badge/licence-MIT-blue) ![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea) ![ARCANA 0.4.1](https://img.shields.io/badge/ARCANA-0.4.1-d93ad0)
+![Gratuit](https://img.shields.io/badge/prix-gratuit-2ea44f) ![Licence MIT](https://img.shields.io/badge/licence-MIT-blue) ![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea) ![ARCANA 0.4.2](https://img.shields.io/badge/ARCANA-0.4.2-d93ad0)
 
 Bande colorée gratuite sur les arceaux du compteur d'origine d'une
 BMW F40 (iDrive 7, échelle 330 km/h / compte-tours 8) : une palette
@@ -18,7 +18,7 @@ transparent. Application séparée : concept couleurs + menu BC droit temporaire
 ![ARCANA — roulette Hue](../previews/arcana-roulette-hue.svg)
 
 *Rendus d'exemple générés par le même code que l'application, pas
-des photos. Version 0.4.1 : tests hors voiture verts, **non testée
+des photos. Version 0.4.2 : tests hors voiture verts, **non testée
 en voiture**, premier essai garé selon la procédure plus bas.*
 
 ## Fonctions
@@ -34,19 +34,29 @@ en voiture**, premier essai garé selon la procédure plus bas.*
   d'origine atténuées pour rester lisibles.
 - **Menu BC droit** (commodo gauche, réglage `Menu BC droit`,
   **off par défaut**, à activer garé) : **appui long** (0,6 à 2 s,
-  action au relâchement) = page suivante d'une carte
-  semi-transparente temporaire (~8 s, auto-effacée) dans la zone
-  intérieure droite du compte-tours, sans couvrir les chiffres
-  8…0 ni la strip basse/voyants, accents de la palette choisie :
-  Musique (icône, titre/artiste, barre de progression seulement si
-  position et durée réelles sont reçues, sinon barre sans
-  remplissage ni pourcentage inventé), Rapport (**MANUELLE** et
-  régime, jamais de rapport inventé), G-force, Huile/boost,
-  Pneus (pressions/températures si le signal TPMS réel arrive,
-  sinon « en attente »), Températures (huile, refroidissement,
-  extérieur, barres palette), Mode conduite. Signaux frais
-  seulement : absent ou périmé = `--`/en attente. En roulant :
-  page temporaire seulement, aucun réglage.
+  action au relâchement) = page suivante temporaire (~8 s,
+  auto-effacée) dans la zone intérieure droite du compte-tours,
+  sans couvrir les chiffres 8…0 ni la strip basse/voyants.
+  **Design natif BMW d'origine, aucun redesign** (0.4.2) : aucune
+  carte, aucun fond, aucune bordure, textes blanc/gris comme les
+  pages d'origine, compteur BMW visible dessous. **Seuls accents
+  colorés palette par-dessus** : barre de progression musique,
+  barres températures, points pneus, icône musique teintée (et
+  l'aperçu de la page Palette, dont c'est le contenu). Pages :
+  Musique (icône teintée, titre/artiste, progression seulement si
+  position et durée réelles sont reçues, sinon piste sans
+  remplissage ni pourcentage inventé), Rapport (**N**,
+  **MANUELLE** et régime, aucun accent, jamais de rapport
+  inventé), G-force, Huile/boost (barres natives), Pneus
+  (pressions/températures si le signal TPMS réel arrive, sinon
+  « en attente », points colorés aux roues reçues seulement),
+  Températures (huile, refroidissement, extérieur, barres
+  palette), Mode conduite. Signaux frais seulement : absent ou
+  périmé = `--`/en attente. En roulant : page temporaire
+  seulement, aucun réglage. Limite : la page BC native affichée
+  et ses positions ne sont pas lisibles, ces pages restent donc
+  dessinées par ARCANA dans le style d'origine ; l'appui court
+  garde les vraies pages natives BMW, inchangées.
 - **Bouton BC, appuis** : **appui court jamais intercepté**, le BC
   natif BMW garde son comportement ; **appui très long** (≥ 2 s)
   **garé seulement** = palette Presets suivante (ancien cycle
@@ -71,6 +81,23 @@ en voiture**, premier essai garé selon la procédure plus bas.*
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés 0.4.2
+
+Menu BC en **design natif BMW d'origine, aucun redesign** : la
+carte semi-transparente, sa bordure colorée, les titres et textes
+colorés de la 0.4.0/0.4.1 sont supprimés. Musique, Rapport
+(N/MANUELLE), Pneus et Températures (et G-force, Huile/boost,
+Mode) s'affichent en blanc/gris d'origine, sans fond, compteur
+BMW visible dessous. Seuls accents palette : barre de
+progression musique, barres températures, points pneus, icône
+musique teintée. Halo, palettes, écran central violet et
+robustesse 0.4.1 inchangés. Tests hors voiture verts, **non
+testée en voiture** : au test garé, vérifier en plus la
+lisibilité sans fond sur le centre natif affiché (carte/rapport
+d'origine dessous) et l'absence de chevauchement gênant.
+
+![Menu BC natif — musique, rapport, pneus, températures](../previews/arcana-menu-bc-natif.svg)
+
 ## Nouveautés 0.4.1
 
 Robustesse lancement : un service compteur, un signal ou un canvas
@@ -88,7 +115,8 @@ Menu BC droit temporaire (voir Fonctions) : appui long = page
 suivante (Musique, Rapport MANUELLE, G-force, Huile/boost, Pneus,
 Températures, Mode conduite), carte semi-transparente zone
 intérieure droite ~8 s, accents palette, aucun chiffre/voyant
-couvert, réglage off par défaut. Appui court BC natif jamais
+couvert, réglage off par défaut. *(Design remplacé en 0.4.2
+par le natif sans carte, voir plus haut.)* Appui court BC natif jamais
 intercepté ; appui très long garé = palette suivante. Signaux
 optionnels TPMS/g-force/boost/température extérieure déclarés en
 optionnel et affichés frais seulement, sinon en attente.
@@ -139,10 +167,11 @@ Halo, palettes, bouton BC et fail-safe inchangés.
 
 ## Sécurité / fail-safe
 
-- Calque transparent hors bande et hors carte BC temporaire :
+- Calque transparent hors bande et hors page BC temporaire :
   aucun backdrop opaque, aucun masque, aucun hébergement de carte.
-  La carte BC (semi-transparente, ~8 s) reste dans la zone
-  intérieure droite, sans couvrir chiffres ni voyants.
+  La page BC native (~8 s, sans fond ni bordure) reste dans la
+  zone intérieure droite, sans couvrir chiffres ni voyants ;
+  seuls les accents palette listés sont colorés.
 - Anti-écran noir : les layers sont créés invisibles et ne deviennent
   visibles qu'après une frame fraîche envoyée avec une vitesse
   fraîche. Au redémarrage de l'application, on repart du compteur
@@ -164,7 +193,7 @@ pourquoi : voir `AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.4.1) et le build
+`apps/arcana` (id `arcana`, version 0.4.2) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

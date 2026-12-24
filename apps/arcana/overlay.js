@@ -17,9 +17,10 @@
  *   le mode conduite reel (source « mode conduite ... », reglage
  *   explicite de l'utilisateur) : seule la couleur de la bande change,
  *   aucun element ne bouge.
- * - Menu BC droit (0.4.0) : carte semi-transparente temporaire
- *   (bc.PAGE_RECT, zone interieure droite, aucun chiffre/voyant
- *   couvert) dessinee sur la meme tuile droite, accents palette,
+ * - Menu BC droit (0.4.2) : page temporaire design natif BMW
+ *   d'origine (bc.PAGE_RECT, zone interieure droite, aucun fond,
+ *   aucune carte, aucun chiffre/voyant couvert) dessinee sur la
+ *   meme tuile droite, seuls accents palette listes dans bc.js,
  *   auto-effacee par main.js apres ~8 s. En roulant, la page
  *   temporaire peut changer, jamais la palette manuelle.
  * - Redessin seulement si la signature couleurs/page change, envoi

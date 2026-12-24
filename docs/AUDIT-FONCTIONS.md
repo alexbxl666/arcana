@@ -1,4 +1,4 @@
-# Audit fonctions — ARCANA 0.4.0
+# Audit fonctions — ARCANA 0.4.2
 
 Ce qui est inclus, ce qui ne l'est pas, et pourquoi. Règle de base :
 rien n'est inventé (aucun signal, aucune valeur, aucun voyant),
@@ -25,9 +25,17 @@ progression seulement si position et durée réelles reçues),
 Rapport (MANUELLE + régime, jamais de rapport inventé), G-force,
 Huile/boost, Pneus (TPMS réel ou en attente), Températures
 (huile/refroidissement/extérieur, barres palette), Mode conduite.
-Carte semi-transparente ~8 s auto-effacée, zone intérieure droite
-mesurée contre les chiffres 8…0 (aucun chiffre ni voyant couvert,
-testé), accents de la palette choisie. En roulant : page
+Design natif BMW d'origine depuis la 0.4.2 : aucune carte,
+aucun fond, aucune bordure, textes blanc/gris, page ~8 s
+auto-effacée, zone intérieure droite mesurée contre les chiffres
+8…0 (aucun chiffre ni voyant couvert, testé). Seuls accents
+palette : progression musique, barres températures, points
+pneus, icône musique teintée (+ aperçu page Palette) ; rapport,
+g-force, huile/boost et mode sans aucun accent (testé par
+couleur d'opération). La page BC native affichée et ses
+positions n'étant pas lisibles, ces pages restent dessinées par
+ARCANA dans le style d'origine ; sans fond, la lisibilité sur le
+centre natif est à vérifier au test garé. En roulant : page
 temporaire seulement, aucun réglage. Appui **très long** (≥ 2 s)
 garé uniquement : palette Presets suivante (ancien cycle conservé,
 calibration jamais touchée, palette auto par mode désactivée car

@@ -4,7 +4,7 @@
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-blue)
 ![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea)
 ![Sans télémétrie](https://img.shields.io/badge/t%C3%A9l%C3%A9m%C3%A9trie-aucune-555)
-![ARCANA 0.4.1](https://img.shields.io/badge/ARCANA-0.4.1-d93ad0)
+![ARCANA 0.4.2](https://img.shields.io/badge/ARCANA-0.4.2-d93ad0)
 ![F40 Widgets 0.9.0](https://img.shields.io/badge/F40%20Widgets-0.9.0-3290f5)
 
 **Deux applications gratuites et open source pour BMW Série 1 F40,
@@ -18,13 +18,13 @@ HUD d'origine**.
 
 | Application | Ce qu'elle fait | Version |
 |---|---|---|
-| **ARCANA** | Couleurs dégradées sur les arceaux du compteur **d'origine**, chiffres BMW intacts, menu BC droit temporaire | 0.4.1 |
+| **ARCANA** | Couleurs dégradées sur les arceaux du compteur **d'origine**, chiffres BMW intacts, menu BC droit temporaire design natif | 0.4.2 |
 | **F40 Widgets** | Compteur ID8 Road complet, Waze en grand au centre | 0.9.0 manuelle / 0.3.0 auto |
 
 > Projet communautaire, non affilié à BMW AG. À installer et tester
 > **voiture garée**, sur votre propre voiture et à vos risques. Le
 > retour au compteur BMW d'origine reste toujours disponible.
-> **ARCANA 0.4.1 n'est pas encore testée en voiture** : tests hors
+> **ARCANA 0.4.2 n'est pas encore testée en voiture** : tests hors
 > voiture verts, premier essai garé à faire (procédure plus bas).
 
 ---
@@ -73,9 +73,17 @@ bande :
   contrôleur iDrive ou au tactile, application en direct.
 - **Calibration** : épaisseur, halo, intensité, décalages X/Y,
   échelle — réglés garé, pour que la bande suive exactement tes arcs.
-- **Bouton BC** (commodo gauche) : palette suivante, **à l'arrêt
-  seulement**, désactivable. Les pages BC natives BMW changent en
-  parallèle, l'application ne peut ni les empêcher ni les masquer.
+- **Menu BC droit** (commodo gauche, réglage **off par défaut**,
+  à activer garé) : **appui court = BC natif BMW inchangé**,
+  **appui long** = page temporaire (~8 s) **design natif
+  d'origine, aucun redesign** — aucune carte, aucun fond, textes
+  blanc/gris — Musique, Rapport **N/MANUELLE**, G-force,
+  Huile/boost, Pneus, Températures, Mode conduite. **Seuls
+  accents palette** : progression musique, barres températures,
+  points pneus, icône musique teintée. Valeurs absentes =
+  en attente, rien d'inventé. **Appui très long garé** = palette
+  suivante. Les pages BC natives changent en parallèle,
+  l'application ne peut ni les empêcher ni les masquer.
 - **Palette selon mode conduite réel** (option, off par défaut) :
   Comfort = Sunset, Sport = M, Eco Pro = Ice, signal frais
   seulement, aucun mode inventé.
@@ -85,10 +93,14 @@ bande :
 - **CLUSTER OFF** : retour compteur BMW d'origine immédiat, à tout
   moment, même en roulant.
 
+![ARCANA — menu BC natif, musique/rapport/pneus/températures](previews/arcana-menu-bc-natif.svg)
+
 ### Sécurité ARCANA
 
-- Calque transparent hors bande : aucun fond opaque, aucun menu au
-  compteur, aucun chiffre redessiné, aucun faux voyant.
+- Calque transparent hors bande et hors page BC temporaire :
+  aucun fond opaque, aucune carte, aucun chiffre redessiné,
+  aucun faux voyant ; menu BC en design natif, seuls accents
+  palette listés ci-dessus.
 - Anti-écran noir : layers invisibles jusqu'à une frame fraîche
   avec vitesse fraîche ; au redémarrage, compteur BMW seul.
 - Vitesse périmée, erreurs répétées, watchdog, voiture verrouillée :

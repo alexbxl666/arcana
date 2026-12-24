@@ -20,7 +20,7 @@ var screens = require('./screens');
 var bc = require('./bc');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.4.1';
+var VERSION = '0.4.2';
 
 mgu.run({
     async start(ctx) {
