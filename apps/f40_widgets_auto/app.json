@@ -1,6 +1,6 @@
 {
  "cpuLimit": 40,
- "description": "ID8 Road gratuit pour F40 automatique : hexagone bleu/rouge, carte Waze au centre, rapport P/R/N/D reel seulement, galerie ecran central avec retour BMW d'origine. Lecture seule, aucun VIN, aucune telemetrie.",
+ "description": "ID8 Road Automatique et mode Couleurs gratuits pour F40 automatique : rapport reel seulement, ou bande coloree sur les arceaux d'origine sans toucher au compteur BMW. Galerie ecran central, retour BMW d'origine. Lecture seule, aucun VIN, aucune telemetrie.",
  "iconGlyph": "gauge",
  "id": "f40_widgets_auto",
  "loggingId": "F40A",
@@ -60,6 +60,10 @@
     [
      "id8_road_auto",
      "ID8 Road Automatique"
+    ],
+    [
+     "couleurs",
+     "Couleurs"
     ]
    ],
    "type": "choice"
@@ -281,6 +285,132 @@
     ]
    ],
    "type": "choice"
+  },
+  {
+   "default": "sunset",
+   "key": "colourPalette",
+   "label": "Couleurs : palette des arceaux (a l'arret)",
+   "options": [
+    [
+     "sunset",
+     "Sunset"
+    ],
+    [
+     "ice",
+     "Ice"
+    ],
+    [
+     "aurora",
+     "Aurora"
+    ],
+    [
+     "toxic",
+     "Toxic"
+    ],
+    [
+     "m",
+     "M"
+    ],
+    [
+     "mono",
+     "Mono"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": 22,
+   "key": "colourThickness",
+   "label": "Couleurs : epaisseur de la bande",
+   "steps": [
+    12,
+    16,
+    20,
+    22,
+    26,
+    30,
+    36
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 26,
+   "key": "colourHalo",
+   "label": "Couleurs : halo vers l'interieur",
+   "steps": [
+    0,
+    10,
+    18,
+    26,
+    36,
+    48
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 85,
+   "key": "colourIntensity",
+   "label": "Couleurs : intensite",
+   "steps": [
+    40,
+    55,
+    70,
+    85,
+    100
+   ],
+   "type": "number",
+   "unit": "%"
+  },
+  {
+   "default": 0,
+   "key": "colourOffsetX",
+   "label": "Couleurs : calibration decalage X",
+   "steps": [
+    -40,
+    -24,
+    -12,
+    -6,
+    0,
+    6,
+    12,
+    24,
+    40
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 0,
+   "key": "colourOffsetY",
+   "label": "Couleurs : calibration decalage Y",
+   "steps": [
+    -30,
+    -18,
+    -9,
+    0,
+    9,
+    18,
+    30
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 100,
+   "key": "colourScale",
+   "label": "Couleurs : calibration echelle",
+   "steps": [
+    94,
+    97,
+    100,
+    103,
+    106,
+    110
+   ],
+   "type": "number",
+   "unit": "%"
   }
  ],
  "signals": {
@@ -299,8 +429,8 @@
   },
   "de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl": {
    "_optional": "feu selon affichage BMW, regulateur/limiteur SET",
-   "displayForesight": "s",
-   "displayDriverAssistanceLongitudinal": "s"
+   "displayDriverAssistanceLongitudinal": "s",
+   "displayForesight": "s"
   },
   "de.bmw.environmentalmodel.LaneBoundaries": {
    "_broadcasts": [
@@ -327,6 +457,24 @@
    "_optional": "carburant et autonomie des jauges",
    "statusRangeTankStatus": "rs"
   },
+  "de.bmw.infotainment.drivingexcitement.FES": {
+   "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO",
+   "statusFESVehicleDynamicSwitchHMI": "rs"
+  },
+  "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+   "_instances": "CarPlayMedia",
+   "_optional": "media texte titre/chanteur CarPlay, sans pochette",
+   "currentItemMetadata": "rs"
+  },
+  "de.bmw.infotainment.fasus.FASuS": {
+   "_optional": "regulateur/limiteur SET (repli)",
+   "displayDriverAssistenceSystemLongitudinalGuidance": "s"
+  },
+  "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
+   "_instances": "HMI_CID",
+   "_optional": "media texte titre/chanteur toutes sources, sans pochette",
+   "playerMetadata": "rs"
+  },
   "de.bmw.infotainment.vehicle.CDS": {
    "_optional": "regime et temperatures : sans eux, pas de shift lights",
    "statusEngineSpeed2": "rs",
@@ -339,32 +487,14 @@
    "VehicleCondition": "s",
    "_optional": "etat voiture pour laisser dormir la voiture verrouillee"
   },
-  "de.bmw.infotainment.fasus.FASuS": {
-   "_optional": "regulateur/limiteur SET (repli)",
-   "displayDriverAssistenceSystemLongitudinalGuidance": "s"
-  },
-  "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
-   "_instances": "CarPlayMedia",
-   "_optional": "media texte titre/chanteur CarPlay, sans pochette",
-   "currentItemMetadata": "rs"
-  },
-  "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
-   "_instances": "HMI_CID",
-   "_optional": "media texte titre/chanteur toutes sources, sans pochette",
-   "playerMetadata": "rs"
-  },
-  "de.bmw.infotainment.drivingexcitement.FES": {
-   "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO",
-   "statusFESVehicleDynamicSwitchHMI": "rs"
-  },
   "de.bmw.infrastructure.VehicleInformation": {
-   "statusGearboxDrive": "s",
    "DataPowerTrain2": "s",
-   "_optional": "rapport automatique reel P/R/N/D, aucun rapport devine"
+   "_optional": "rapport automatique reel P/R/N/D, aucun rapport devine",
+   "statusGearboxDrive": "s"
   }
  },
  "startType": "autostart",
  "title": "F40 Widgets Auto",
  "vendor": "Alex",
- "version": "0.1.3"
+ "version": "0.2.0"
 }

@@ -112,16 +112,21 @@ model = { demo: false, now: 9100, speedKmh: 0, rpm: 897, signs: [], light: null,
 ov._tick();
 assert.strictEqual(ov.status().staticRedraws, fondsBefore,
     'panneau volatile expire/revient sans redessin fond complet (0.5.3 coupure 3-4 s)');
-/* 0.7.0 bascule Road -> M -> Road : layers fx recrees, uniforms renvoys */
-off = false; model = core.demoModel(9500);
-presetId = 'id8_m'; ov._tick();
-assert.strictEqual(fc.replaced, 1, 'bascule M recree les layers fx');
-assert.strictEqual(ov.status().fxVariant, 'm', 'diagnostic variante M');
-assert.strictEqual(fc.layers.length, 13, 'toujours 13 layers apres bascule M');
-assert.ok(fc.layers[6].fs.indexOf('u_cur') >= 0, 'shader bande M en place');
+/* 0.8.0 bascule Road -> Couleurs -> Road : layers recrees,
+ * Couleurs = 2 tuiles transparentes seules, aucun backdrop/host */
+off = false; model = core.demoModel(9500); model.demo = false;
+presetId = 'couleurs'; ov._tick();
+assert.strictEqual(ov.status().layerMode, 'couleurs', 'diagnostic mode Couleurs');
+assert.strictEqual(fc.layers.length, 2, 'Couleurs : 2 tuiles seulement');
+assert.ok(fc.layers.every(function (l) { return !l.kind || l.kind === 'image'; }),
+    'Couleurs : aucun layer effect opaque (backdrop/strip absents)');
+assert.strictEqual(fc.hosted, null, 'Couleurs : carte deshebergee, natif entier');
+assert.strictEqual(ov.status().shown, true, 'Couleurs affiche');
+assert.ok(ov.status().colourSig.indexOf('sunset') === 0, 'palette Sunset par defaut');
 presetId = 'id8_road'; ov._tick();
-assert.strictEqual(fc.replaced, 2, 'retour Road recree les layers fx');
-assert.strictEqual(ov.status().fxVariant, 'road', 'diagnostic variante Road');
+assert.strictEqual(ov.status().layerMode, 'id8', 'retour Road layers ID8');
+assert.strictEqual(fc.layers.length, 13, 'retour Road : 13 layers restaures');
+assert.ok(fc.hosted, 'retour Road : carte re-hebergee');
 /* 0.7.5 anti-cycle : transitoire vitesse/regime ne masque pas,
  * ne desheberge pas la carte, aucun unhost/rehost telephone */
 off = false; model = core.demoModel(9600); model.demo = false; ov._tick();

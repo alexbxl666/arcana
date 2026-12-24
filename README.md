@@ -7,16 +7,17 @@ Le code est public, sous licence MIT — lisez-le, essayez-le, remontez les
 bugs, proposez des améliorations.
 
 Développé et testé garé sur une **BMW 118i F40 de 2021, boîte manuelle,
-iDrive 7, HUD d'origine**. Version manuelle actuelle : **0.7.6** (ID8 Road + ID8 M).
+iDrive 7, HUD d'origine**. Version manuelle actuelle : **0.8.0** (ID8 Road + mode Couleurs ;
+ID8 M en pause, retiré du sélecteur).
 
 ## Manuelle ou automatique ?
 
 Deux applications **séparées** dans la même source du Store, pour ne jamais
 saboter la version manuelle testée :
 
-- **[Boîte manuelle — F40 Widgets 0.7.6](#boîte-manuelle--f40-widgets)** :
+- **[Boîte manuelle — F40 Widgets 0.8.0](#boîte-manuelle--f40-widgets)** :
   libellé `MANUELLE`, aucun rapport D inventé.
-- **[Boîte automatique — F40 Widgets Auto 0.1.3](#boîte-automatique--f40-widgets-auto)** :
+- **[Boîte automatique — F40 Widgets Auto 0.2.0](#boîte-automatique--f40-widgets-auto)** :
   rapport `P` / `R` / `N` / `D1`, `D2`… **réel seulement**, lu depuis le
   signal de boîte de la voiture. Aucun rapport deviné depuis le régime et
   la vitesse : signal absent ou périmé = aucun rapport précis affiché.
@@ -38,6 +39,32 @@ Rendus de la maquette ID8 Road v14 (ville et autoroute) :
 ![ID8 Road — rendu ville](previews/id8-road-v14-ville.svg)
 
 ![ID8 Road — rendu autoroute](previews/id8-road-v14-autoroute.svg)
+
+## Nouveautés 0.8.0 / Auto 0.2.0
+
+- **Mode Couleurs** : une bande dégradée seule, posée sur les arceaux
+  du compteur d'origine (géométrie 330 / 8). Aucun chiffre redessiné,
+  centre, bas et voyants BMW intacts, calque 100 % transparent hors
+  bande. Six palettes : **Sunset, Ice, Aurora, Toxic, M, Mono**.
+- **Écran central facile** : aperçu miniature des deux arceaux aux
+  mêmes couleurs, grosses pastilles de palettes, réglages épaisseur,
+  halo, intensité et calibration (décalage X/Y, échelle), au
+  contrôleur iDrive ou au tactile. Changements bloqués en roulant
+  ou vitesse inconnue, retour BMW d'origine toujours possible.
+- **ID8 M en pause** : retiré du sélecteur car loin d'être prêt.
+  Le code est conservé mais inaccessible ; un réglage existant
+  ID8 M migre automatiquement vers ID8 Road.
+- Sélecteur : **BMW d'origine (off) / ID8 Road / Couleurs**
+  (automatique : ID8 Road Automatique / Couleurs).
+
+![Nouveautés 0.8.0 — écran central Couleurs, palettes et aperçu arceaux](previews/nouveautes-0.8.0.svg)
+
+*Rendu d'exemple simulé, pas une photo. Tests hors voiture verts ;
+premier essai **voiture garée** : mise à jour dans le Store, mode
+Couleurs, photo compteur + écran central, calibration des arceaux,
+retour Off / Road vérifié. La géométrie des arceaux est mesurée sur
+photo redressée : un ajustement garé sera probablement nécessaire
+avant de rouler avec.*
 
 ## Nouveautés 0.7.6 / Auto 0.1.3
 
@@ -96,7 +123,7 @@ manuelle :
   n'y a plus de feu — aucun feu inventé ;
 - **musique** titre + chanteur en haut au milieu, juste sous le cadre
   bleu, visible en même temps que Waze, accents et apostrophes corrects ;
-- galerie sur l'écran central : **BMW d'origine (off)** + **ID8 Road** + **ID8 M**,
+- galerie sur l'écran central : **BMW d'origine (off)** + **ID8 Road** + **Couleurs**,
   avec page Diagnostic lisible en photo.
 
 ## Boîte automatique — F40 Widgets Auto
@@ -119,15 +146,17 @@ Différences :
 - rapport visible dans la page **Diagnostic** (valeur, âge, brut) pour les
   retours d'essai.
 
-Version **0.1.3** : tests hors voiture verts, **pas encore testée sur une
+Version **0.2.0** : tests hors voiture verts, **pas encore testée sur une
 vraie F40 automatique**. Premier essai **garé** : installer **F40 Widgets
 Auto**, vérifier `P` puis `R`/`N`/`D` à l'arrêt, photo compteur +
 Diagnostic, retour BMW d'origine vérifié. Retours bienvenus en issue
 GitHub — **sans jamais envoyer votre VIN**.
 
-## ID8 M
+## ID8 M — en pause
 
-Deuxième vue **ID8 M** manuelle publiée, sur le même moteur, choisie depuis l'écran central comme l'ID8 Road.
+La vue **ID8 M** est **en pause** depuis la 0.8.0 : loin d'être
+prête, elle est retirée du sélecteur. Le code reste dans le dépôt
+mais inaccessible depuis la galerie et les réglages.
 
 ## Gratuit, sans VIN, open source
 
@@ -160,7 +189,7 @@ cluster-render et Maps on cluster installés (Waze/Maps dans le combiné).
    voiture.
 
 Compatibilité : manuelle prouvée sur la F40 de développement ci-dessus.
-Automatique 0.1.3 pas encore prouvée sur une vraie F40 automatique.
+Automatique 0.2.0 pas encore prouvée sur une vraie F40 automatique.
 Sur une autre configuration, ce n'est pas garanti : les signaux
 panneaux/feu/voie/rapport dépendent de ce que votre voiture publie
 réellement. Voir
@@ -199,11 +228,12 @@ possible, sans promesse de délai — c'est un projet communautaire gratuit.
 
 ```
 mgu-repo.json                 source repo-tree lue par le Store
-apps/f40_widgets/             MANUELLE 0.7.6 (intacte)
-apps/f40_widgets_auto/        AUTOMATIQUE 0.1.3, app séparée, même base
+apps/f40_widgets/             MANUELLE 0.8.0
+apps/f40_widgets_auto/        AUTOMATIQUE 0.2.0, app séparée, même base
   app.json                    manifeste, signaux (_optional), réglages
   main.js                     galerie/diagnostic, abonnements, verrous
-  presets.js                  galerie : ID8 Road (ID8 M ensuite)
+  presets.js                  galerie : ID8 Road + Couleurs (ID8 M en pause)
+  couleurs.js                 mode Couleurs : bande dégradée sur arceaux d'origine
   id8.js                      géométrie/instruments ID8 Road
   core.js                     décodage signaux, timeouts, apprentissage feu
   draw.js                     dessin en opérations (voiture + aperçus SVG)
@@ -229,8 +259,9 @@ node tools/test_overlay.js
 node tools/test_auto.js
 ```
 
-Tests hors voiture verts : manuelle 0.7.6 (21 159 assertions), overlay,
-automatique (32 assertions rapport réel / manuelle intacte). Le package
+Tests hors voiture verts : manuelle 0.8.0 (10 613 assertions + régressions
+0.7.6 + mode Couleurs), overlay (bascule Road/Couleurs), automatique
+(32 assertions rapport réel + Couleurs). Le package
 se valide ensuite par l'installation Store sur l'unité (build sur place).
 
 ## Licence et copyright

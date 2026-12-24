@@ -183,7 +183,7 @@ eq(core.canApply('id8_road', null, presets.OFF_ID).ok, false, 'vitesse inconnue 
 eq(core.canApply('id8_road', 0, presets.OFF_ID).ok, true, 'a l\'arret ok');
 
 /* ---- presets ---- */
-eq(presets.PRESETS.length, 2, 'galerie propre : ID8 Road + ID8 M (0.7.0)');
+eq(presets.PRESETS.length, 2, 'galerie 0.8.0 : ID8 Road + Couleurs, ID8 M en pause');
 var ids = {};
 presets.PRESETS.forEach(function (p) {
     ok(!ids[p.id], 'id unique ' + p.id); ids[p.id] = true;
@@ -514,7 +514,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.7.6', 'version app.json 0.7.6 panneau BMW + consigne reelle');
+eq(appJson.version, '0.8.0', 'version app.json 0.8.0 mode Couleurs');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -531,7 +531,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.7.6'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.8.0'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -617,7 +617,7 @@ ok(fx.digitSegmentsM('888', 580, 300, {x:320,y:292}, 0.165, 'right')
 ok(fx.digitSegmentsM('4,0', 1465, 300, {x:1360,y:292}, 0.14, 'center')
      .reduce(function (n, a) { return n + a.length; }, 0) <= 20, 'segments 4,0 M dans 2 layers');
 var mOps = draw.overlayOps(Object.assign({}, photoModel, { speedKmh: 132, rpm: 4000 }),
-                           presets.byId('id8_m'));
+                           Object.assign({}, presets.byId('id8_road'), { id: 'id8_m', variant: 'm' }));
 var mTexts = mOps.filter(function (op) { return op.k === 'text'; });
 ok(mTexts.some(function (op) { return op.s === 'MANUELLE' && op.x === 1465; }), 'M manuelle centree, aucun D');
 ok(!mTexts.some(function (op) { return /^D[0-9]$/.test(op.s) || op.s === 'READY' || op.s === 'XTRABOOST'; }),
@@ -626,12 +626,12 @@ ok(mTexts.some(function (op) { return op.s === 'COMFORT' && op.x === 1585 && op.
    'M mode reel en bas a droite comme maquette, pas en haut (0.7.1)');
 ok(!mOps.some(function (op) { return op.k === 'poly' && op.c === '#64b2f4'; }),
    'M aucun contour hexagonal bleu Road (0.7.1)');
-var mStatic = draw.overlayOps(photoModel, presets.byId('id8_m'), 'static-base', 2);
+var mStatic = draw.overlayOps(photoModel, Object.assign({}, presets.byId('id8_road'), { id: 'id8_m', variant: 'm' }), 'static-base', 2);
 ok(mStatic.length > 500 && !mStatic.some(function (op) { return op.k === 'rect' && op.c.length > 7; }),
    'M fond statique panneaux facettes, zero rectangle degrade Road (0.7.1)');
-var mDyn = draw.overlayOps(photoModel, presets.byId('id8_m'), 'dynamic', 0);
+var mDyn = draw.overlayOps(photoModel, Object.assign({}, presets.byId('id8_road'), { id: 'id8_m', variant: 'm' }), 'dynamic', 0);
 ok(mDyn.length > 0 && mDyn.length < 400, 'M repli image dynamique borne si fx refuse');
-ok(presets.byId('id8_m').variant === 'm' && presets.byId('id8_road').variant === 'road',
+ok(presets.byId('id8_m') === null && presets.byId('id8_road').variant === 'road',
    'presets Road/M meme kind id8, variantes distinctes');
 ok(overlay.STRIP_MASK_FS.indexOf('0.45') < 0 && overlay.MASK_FS.indexOf('riseY') >= 0, 'plus de voile grise, montee centrale restauree (0.5.3)');
 var mediaTitleOp = mediaOps.filter(function (op) { return op.k === 'text' && op.s === 'Titre'; })[0];
@@ -813,7 +813,7 @@ ok(laneOps.some(function (op) { return op.k === 'poly' && op.c === '#e9eef3' &&
    'symbole BMW sortie de voie auto blanc perle, lignes sauge, sans pastille (Alex premium)');
 var laneOpsM = draw.overlayOps(Object.assign({}, photoModel,
     { laneAssist: { state: 'active', handsOn: false, source: 'lateral' } }),
-    presets.byId('id8_m'), 'volatile');
+    Object.assign({}, presets.byId('id8_road'), { id: 'id8_m', variant: 'm' }), 'volatile');
 ok(laneOpsM.some(function (op) { return op.k === 'poly' && op.c === '#e9eef3' &&
         op.pts.some(function (q) { return q[1] < 300; }); }),
    'symbole BMW sortie de voie meme DA ID8 M');
@@ -844,7 +844,7 @@ ok(adjUpOps.some(function (op) { return op.k === 'text' && op.s === '91' && op.s
    'cible LIM 91 agrandie a gauche blanc perle, aucun ecart affiche');
 var adjTenOps = draw.overlayOps(Object.assign({}, photoModel, {
     assist: { cruise: null, limiter: 'active', active: true, setSpeed: 100 },
-    assistAdjust: { target: 100 } }), presets.byId('id8_m'), 'volatile');
+    assistAdjust: { target: 100 } }), Object.assign({}, presets.byId('id8_road'), { id: 'id8_m', variant: 'm' }), 'volatile');
 ok(adjTenOps.some(function (op) { return op.k === 'text' && op.s === '100' && op.size === 30 && op.x > 380 && op.x < 650; }) &&
    !adjTenOps.some(function (op) { return op.k === 'text' && /^[+-]\d+$/.test(op.s); }),
    'cible 100 agrandie a gauche ID8 M, aucun ecart affiche');
@@ -920,3 +920,54 @@ eq(laneAt(20, 'active'), null, '0.7.6 lane 20 km/h = aucun logo');
 ok(laneAt(75, 'active') && laneAt(75, 'active').state === 'active', '0.7.6 lane 75 actif = vert');
 eq(laneAt(90, 'standby'), null, '0.7.6 lane 90 indisponible = absent');
 console.log('lane 0.7.6 ok');
+
+/* 0.8.0 mode Couleurs + ID8 M en pause */
+var couleurs = require(path.join(app, 'couleurs'));
+eq(presets.byId('id8_m'), null, '0.8.0 ID8 M retire du selecteur (en pause)');
+ok(presets.byId('couleurs') && presets.byId('couleurs').kind === 'couleurs',
+   '0.8.0 preset Couleurs present');
+eq(screens.galleryList(['id8_m']).map(function (i) { return i.id; }).join(','),
+   'bmw_off,id8_road,couleurs', '0.8.0 galerie Off/Road/Couleurs, favori ID8 M ignore');
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8')
+     .indexOf("settings.get('preset') === 'id8_m'") >= 0,
+   '0.8.0 migration reglage ID8 M vers Road dans main');
+eq(couleurs.PALETTES.map(function (x) { return x.id; }).join(','),
+   'sunset,ice,aurora,toxic,m,mono', '0.8.0 six palettes');
+var calN = couleurs.normalize({ palette: 'inconnue', thickness: 999, halo: -5,
+                                intensity: 2, offsetX: 999, scale: 3 });
+eq(calN.palette, 'sunset', '0.8.0 palette inconnue = Sunset');
+eq(calN.thickness, 40, '0.8.0 epaisseur bornee');
+eq(calN.halo, 0, '0.8.0 halo borne');
+eq(calN.intensity, 1, '0.8.0 intensite bornee');
+eq(calN.offsetX, 80, '0.8.0 offset borne');
+eq(calN.scale, 1.12, '0.8.0 echelle bornee');
+var rendu = couleurs.render({ palette: 'sunset' });
+eq(rendu.data.length, 1920 * 720 * 4, '0.8.0 rendu panel complet');
+eq(rendu.data[(360 * 1920 + 960) * 4 + 3], 0, '0.8.0 centre 100 % transparent');
+eq(rendu.data[(700 * 1920 + 960) * 4 + 3], 0, '0.8.0 bas natif transparent');
+ok(rendu.data[(376 * 1920 + 80) * 4 + 3] > 0, '0.8.0 bande presente arceau gauche');
+ok(rendu.data[(369 * 1920 + 1590) * 4 + 3] > 0, '0.8.0 bande presente arceau droit');
+var alphaMax = 0, nanFound = false;
+for (var ai = 3; ai < rendu.data.length; ai += 4) {
+    if (rendu.data[ai] > alphaMax) alphaMax = rendu.data[ai];
+}
+ok(alphaMax > 100 && alphaMax <= 255, '0.8.0 alpha bande visible et borne');
+couleurs.render({ palette: 'ice' });
+eq(couleurs.cacheSize(), 1, '0.8.0 une seule palette pre-rendue en cache');
+var colOps = screens.couleursOps({ colour: { palette: 'aurora' }, focus: 2,
+                                   active: true, moving: false });
+var colTexts = colOps.filter(function (o) { return o.k === 'text'; })
+                     .map(function (o) { return o.s; });
+['Sunset', 'Ice', 'Aurora', 'Toxic', 'M', 'Mono', 'Epaisseur', 'Halo',
+ 'Intensite', 'Decal. X', 'Decal. Y', 'Echelle'].forEach(function (s) {
+    ok(colTexts.indexOf(s) >= 0, '0.8.0 ecran central contient ' + s);
+});
+ok(colOps.filter(function (o) { return o.k === 'circle'; }).length >= 18,
+   '0.8.0 pastilles couleurs visibles (6 palettes x 3)');
+ok(colOps.filter(function (o) { return o.k === 'line'; }).length > 100,
+   '0.8.0 apercu deux arceaux dessine');
+eq(core.canApply('couleurs', 50, presets.OFF_ID).ok, false,
+   '0.8.0 palette/calibration bloquees en roulant');
+eq(core.canApply('couleurs', null, presets.OFF_ID).ok, false,
+   '0.8.0 palette/calibration bloquees vitesse inconnue');
+console.log('mode Couleurs 0.8.0 ok');

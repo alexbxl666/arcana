@@ -14,6 +14,7 @@
  * n'est physiquement pas touche.
  */
 var ZONE = { x: 0, y: 0, w: 1920, h: 720 };
+var couleurs = require('./couleurs');
 var RED = '#e22739', GREEN = '#2fd27a', AMBER = '#ffb02e', WHITE = '#ffffff';
 
 function ops() {
@@ -213,6 +214,15 @@ function shiftLights(o, model, x, y, w, preset) {
  * Retourne null si rien a montrer (le layer doit alors etre cache). */
 function overlayOps(model, preset, part, fxStage) {
     if (preset && preset.kind === 'id8') return require('./id8').id8Ops(model, preset, part, fxStage);
+    if (preset && preset.kind === 'couleurs') {
+        /* Apercu seulement : en voiture, overlay.js envoie le rendu
+         * pixel de couleurs.js, pas ces segments. */
+        var oc = ops();
+        couleurs.previewSegments(model && model.colourPalette).forEach(function (s) {
+            oc.line(s.x1, s.y1, s.x2, s.y2, 22, s.c);
+        });
+        return oc.list;
+    }
     var o = ops(), p = preset.palette;
     var cx = 960;   // centre panel
     var anything = false;
@@ -293,6 +303,20 @@ function overlayOps(model, preset, part, fxStage) {
  * puis les widgets du preset en petit. Coordonnees locales (x,y,w,h). */
 function clusterPreview(o, x, y, w, h, preset, model) {
     var p = preset.palette;
+    if (preset.kind === 'couleurs') {
+        o.rrect(x, y, w, h, h * 0.08, '#05070a');
+        var csx = w / 1920, csy = h / 720;
+        o.arc(x + 420 * csx, y + 360 * csy, 300 * csx, 322 * csx, -168, -12, '#39424f');
+        o.arc(x + 1340 * csx, y + 360 * csy, 300 * csx, 322 * csx, 12, 168, '#39424f');
+        couleurs.previewSegments(model && model.colourPalette).forEach(function (s) {
+            o.line(x + s.x1 * csx, y + s.y1 * csy, x + s.x2 * csx, y + s.y2 * csy,
+                   Math.max(2, 22 * csx), s.c);
+        });
+        o.text('330', x + 560 * csx, y + 120 * csy, Math.max(9, 30 * csx), '#aeb9c8', { align: 'center' });
+        o.text('8', x + 1330 * csx, y + 120 * csy, Math.max(9, 30 * csx), '#aeb9c8', { align: 'center' });
+        o.text('0', x + 430 * csx, y + 390 * csy, Math.max(12, 64 * csx), WHITE, { align: 'center', font: 'bold' });
+        return;
+    }
     if (preset.kind === 'id8') {
         o.rrect(x, y, w, h, h * 0.08, '#05070a');
         var sx0 = w / 1920, sy0 = h / 720;

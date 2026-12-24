@@ -11,18 +11,26 @@ var mgu = require('./kit/mgu');
 var core = require('./core');
 var draw = require('./draw');
 var presets = require('./presets');
+var couleurs = require('./couleurs');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.1.3';
+var VERSION = '0.2.0';
 
 mgu.run({
     async start(ctx) {
         var settings = ctx.settings, log = ctx.log;
+        /* 0.8.0 : ID8 M en pause, retire du selecteur. Reglage
+         * existant migre vers ID8 Road sans crash, favori retire. */
+        if (settings.get('preset') === 'id8_m') {
+            settings.set('preset', presets.DEFAULT_ID);
+            log.info('ID8 M en pause : design migre vers ' + presets.DEFAULT_ID);
+        }
         var stateFile = path.join(ctx.dataDir, 'f40-widgets-auto.json');
         var saved = {};
         try { saved = JSON.parse(fs.readFileSync(stateFile, 'utf8')) || {}; } catch (e) { saved = {}; }
-        var favourites = Array.isArray(saved.favourites) ? saved.favourites : [];
+        var favourites = (Array.isArray(saved.favourites) ? saved.favourites : [])
+            .filter(function (id) { return !!presets.byId(id); });
         function persist() {
             try {
                 fs.writeFileSync(stateFile, JSON.stringify({
@@ -169,17 +177,29 @@ mgu.run({
             return model;
         }
 
+        function colourSettings() {
+            return couleurs.normalize({
+                palette: settings.get('colourPalette'),
+                thickness: settings.get('colourThickness'),
+                halo: settings.get('colourHalo'),
+                intensity: (settings.get('colourIntensity') || 85) / 100,
+                offsetX: settings.get('colourOffsetX') || 0,
+                offsetY: settings.get('colourOffsetY') || 0,
+                scale: (settings.get('colourScale') || 100) / 100
+            });
+        }
         var overlay = startOverlay({
             log: log,
             getModel: currentModel,
             getPreset: function () { return presets.byId(activeId()); },
+            getColourSettings: colourSettings,
             isOff: function () {
                 return activeId() === presets.OFF_ID || (awake && awake.parked());
             }
         });
 
         /* ---------- galerie / diagnostic ---------- */
-        var view = { mode: 'gallery', page: 0, selectedId: activeId(), message: '' };
+        var view = { mode: 'gallery', page: 0, selectedId: activeId(), message: '', colourFocus: 0 };
         function items() { return screens.galleryList(favourites); }
         function select(id) {
             view.selectedId = id;
@@ -200,13 +220,58 @@ mgu.run({
             else { settings.set('preset', id); settings.set('show', 'on'); }
             view.message = 'Applique : ' + screens.nameOf(id) + ' — regarde le compteur.';
             log.info('design applique : ' + id);
+            if (id === 'couleurs') view.mode = 'couleurs';
             return true;
+        }
+        /* Mode Couleurs ecran central : palette + calibration,
+         * bloque en roulant ou vitesse inconnue (canApply). */
+        function colourGate() {
+            var m = state.model(Date.now(), modelSettings());
+            return core.canApply('couleurs', m.speedKmh, presets.OFF_ID);
+        }
+        function setColourPalette(id) {
+            var gate = colourGate();
+            if (!gate.ok) { view.message = 'Bloque : ' + gate.why + '.'; return; }
+            if (activeId() !== 'couleurs' && !apply('couleurs')) return;
+            settings.set('colourPalette', id);
+            view.message = 'Palette ' + couleurs.paletteById(id).name + ' — regarde le compteur.';
+        }
+        function stepColourParam(param, dir) {
+            var gate = colourGate();
+            if (!gate.ok) { view.message = 'Bloque : ' + gate.why + '.'; return; }
+            var cal = colourSettings();
+            var cur = param.key === 'intensity' || param.key === 'scale'
+                ? Math.round(cal[param.key] * 100) : Math.round(cal[param.key]);
+            var idx = 0, best = 1e9;
+            param.steps.forEach(function (s, i) {
+                if (Math.abs(s - cur) < best) { best = Math.abs(s - cur); idx = i; }
+            });
+            idx = Math.max(0, Math.min(param.steps.length - 1, idx + dir));
+            var key = 'colour' + param.key.charAt(0).toUpperCase() + param.key.slice(1);
+            settings.set(key, param.steps[idx]);
+            view.message = param.label + ' : ' + param.steps[idx] + param.unit;
         }
         ctx.ui.onClick('BTN_APPLY', function () {
             if (view.mode === 'diag') { view.mode = 'gallery'; return; }
+            if (view.mode === 'couleurs') {
+                if (view.colourFocus < 6) {
+                    setColourPalette(couleurs.PALETTES[view.colourFocus].id);
+                } else {
+                    stepColourParam(screens.COL_PARAMS[view.colourFocus - 6], 1);
+                }
+                return;
+            }
+            if (view.selectedId === 'couleurs' && activeId() === 'couleurs') {
+                view.mode = 'couleurs'; return;
+            }
             apply(view.selectedId);
         });
         ctx.ui.onClick('BTN_NEXT', function () {
+            if (view.mode === 'couleurs') {
+                view.colourFocus = (view.colourFocus + 1) % 12;
+                view.message = '';
+                return;
+            }
             var list = items();
             var idx = 0;
             for (var i = 0; i < list.length; i++) if (list[i].id === view.selectedId) idx = i;
@@ -218,6 +283,30 @@ mgu.run({
         });
         if (ctx.onTap) {
             ctx.onTap(function (x, y) {
+                if (view.mode === 'couleurs') {
+                    var rr = screens.COLOUR_RETOUR;
+                    if (x >= rr.x && x <= rr.x + rr.w && y >= rr.y && y <= rr.y + rr.h) {
+                        view.mode = 'gallery'; view.message = ''; return;
+                    }
+                    for (var pi = 0; pi < 6; pi++) {
+                        var pr = screens.colourPaletteRect(pi);
+                        if (x >= pr.x && x <= pr.x + pr.w && y >= pr.y && y <= pr.y + pr.h) {
+                            view.colourFocus = pi;
+                            setColourPalette(couleurs.PALETTES[pi].id);
+                            return;
+                        }
+                    }
+                    for (var qi = 0; qi < 6; qi++) {
+                        var qr = screens.colourParamRect(qi);
+                        if (x >= qr.x && x <= qr.x + qr.w && y >= qr.y && y <= qr.y + qr.h) {
+                            view.colourFocus = 6 + qi;
+                            stepColourParam(screens.COL_PARAMS[qi],
+                                            x < qr.x + qr.w / 2 ? -1 : 1);
+                            return;
+                        }
+                    }
+                    return;
+                }
                 if (view.mode !== 'gallery') return;
                 var list = items();
                 for (var i = 0; i < screens.PER_PAGE; i++) {
@@ -243,12 +332,17 @@ mgu.run({
         }
         /* Reglages modifies en roulant : on refuse tout sauf off/demo off. */
         var lastSettings = {};
-        ['preset', 'driveMode', 'signs', 'light', 'lightCodes', 'lane', 'gap', 'shift', 'shiftRpm']
+        ['preset', 'driveMode', 'signs', 'light', 'lightCodes', 'lane', 'gap', 'shift', 'shiftRpm',
+         'colourPalette', 'colourThickness', 'colourHalo', 'colourIntensity',
+         'colourOffsetX', 'colourOffsetY', 'colourScale']
             .forEach(function (k) { lastSettings[k] = settings.get(k); });
         settings.onChange(function (k, v) {
             if (lastSettings[k] === undefined) return;
             var model = state.model(Date.now(), modelSettings());
-            if (model.moving && v !== lastSettings[k]) {
+            var colourKey = k.indexOf('colour') === 0 || k === 'preset';
+            if ((model.moving || (colourKey &&
+                    (model.speedKmh === null || model.speedKmh === undefined))) &&
+                    v !== lastSettings[k]) {
                 log.warn('reglage ' + k + ' refuse en roulant');
                 settings.set(k, lastSettings[k]);
                 view.message = 'Reglages bloques en roulant.';
@@ -287,7 +381,11 @@ mgu.run({
         ctx.loop('MAIN', 1, function () {
             loopCount++;
             var now = Date.now();
-            var paintSig = view.mode === 'diag' ? 'diag|' + Math.floor(now / 1000)
+            var paintSig = view.mode === 'couleurs'
+                ? ['col', view.colourFocus, view.message, activeId(),
+                   JSON.stringify(colourSettings()),
+                   state.model(now, modelSettings()).moving].join('|')
+                : view.mode === 'diag' ? 'diag|' + Math.floor(now / 1000)
                 : ['gal', view.page, view.selectedId, view.message, activeId(),
                    favourites.join(','), settings.get('demo')].join('|');
             if (paintSig === lastPaintSig && now - lastPaintAt < 30000) return; /* 0.5.2 galerie statique, pas de repaint periodique */
@@ -298,7 +396,14 @@ mgu.run({
             }
             var cv = ctx.canvas(screens.W, screens.H);
             var list;
-            if (view.mode === 'diag') {
+            if (view.mode === 'couleurs') {
+                var cmodel = state.model(now, modelSettings());
+                list = screens.couleursOps({
+                    colour: colourSettings(), focus: view.colourFocus,
+                    moving: cmodel.moving, message: view.message,
+                    active: activeId() === 'couleurs'
+                });
+            } else if (view.mode === 'diag') {
                 list = screens.diagOps({
                     version: 'v' + VERSION,
                     presetName: screens.nameOf(activeId()),
@@ -316,7 +421,8 @@ mgu.run({
                     items: items(), page: view.page, selectedId: view.selectedId,
                     activeId: activeId(), favourites: favourites,
                     moving: model.moving, speedKmh: model.speedKmh,
-                    message: view.message, demoOn: demoOn(model)
+                    message: view.message, demoOn: demoOn(model),
+                    colourPalette: colourSettings().palette
                 }, core.demoModel(now));
             }
             draw.replayKit(cv, list, 0, 0);

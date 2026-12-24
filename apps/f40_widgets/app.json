@@ -1,6 +1,6 @@
 {
  "cpuLimit": 40,
- "description": "ID8 Road et ID8 M gratuits pour F40 manuelle : hexagone bleu/rouge, carte Waze au centre, remplissage montant, galerie ecran central avec retour BMW d'origine. Lecture seule, aucun VIN, aucune telemetrie.",
+ "description": "ID8 Road et mode Couleurs gratuits pour F40 manuelle : compteur plein ecran Waze au centre, ou bande coloree sur les arceaux d'origine sans toucher au compteur BMW. Galerie ecran central, retour BMW d'origine. Lecture seule, aucun VIN, aucune telemetrie.",
  "iconGlyph": "gauge",
  "id": "f40_widgets",
  "loggingId": "F40W",
@@ -62,8 +62,8 @@
      "ID8 Road"
     ],
     [
-     "id8_m",
-     "ID8 M"
+     "couleurs",
+     "Couleurs"
     ]
    ],
    "type": "choice"
@@ -285,9 +285,140 @@
     ]
    ],
    "type": "choice"
+  },
+  {
+   "default": "sunset",
+   "key": "colourPalette",
+   "label": "Couleurs : palette des arceaux (a l'arret)",
+   "options": [
+    [
+     "sunset",
+     "Sunset"
+    ],
+    [
+     "ice",
+     "Ice"
+    ],
+    [
+     "aurora",
+     "Aurora"
+    ],
+    [
+     "toxic",
+     "Toxic"
+    ],
+    [
+     "m",
+     "M"
+    ],
+    [
+     "mono",
+     "Mono"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": 22,
+   "key": "colourThickness",
+   "label": "Couleurs : epaisseur de la bande",
+   "steps": [
+    12,
+    16,
+    20,
+    22,
+    26,
+    30,
+    36
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 26,
+   "key": "colourHalo",
+   "label": "Couleurs : halo vers l'interieur",
+   "steps": [
+    0,
+    10,
+    18,
+    26,
+    36,
+    48
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 85,
+   "key": "colourIntensity",
+   "label": "Couleurs : intensite",
+   "steps": [
+    40,
+    55,
+    70,
+    85,
+    100
+   ],
+   "type": "number",
+   "unit": "%"
+  },
+  {
+   "default": 0,
+   "key": "colourOffsetX",
+   "label": "Couleurs : calibration decalage X",
+   "steps": [
+    -40,
+    -24,
+    -12,
+    -6,
+    0,
+    6,
+    12,
+    24,
+    40
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 0,
+   "key": "colourOffsetY",
+   "label": "Couleurs : calibration decalage Y",
+   "steps": [
+    -30,
+    -18,
+    -9,
+    0,
+    9,
+    18,
+    30
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 100,
+   "key": "colourScale",
+   "label": "Couleurs : calibration echelle",
+   "steps": [
+    94,
+    97,
+    100,
+    103,
+    106,
+    110
+   ],
+   "type": "number",
+   "unit": "%"
   }
  ],
  "signals": {
+  "de.bmw.body.Light": {
+   "IndicatorSteeringColumn": "s",
+   "_instances": "1",
+   "_optional": "bouton BC commodo gauche (detection diagnostic seulement)"
+  },
   "de.bmw.dass.GapVehicleAhead": {
    "DataFrontVehicle": "s",
    "GapVehicleDrivingAhead": "s",
@@ -301,10 +432,14 @@
    "_instances": "1",
    "_optional": "limitation presente/suivante, fin de limitation, interdiction de depasser"
   },
+  "de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated": {
+   "_optional": "lane assist : symbole volant BMW (actif/standby/warning/mains)",
+   "displaySteeringWheel": "s"
+  },
   "de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl": {
    "_optional": "feu selon affichage BMW, regulateur/limiteur SET",
-   "displayForesight": "s",
-   "displayDriverAssistanceLongitudinal": "s"
+   "displayDriverAssistanceLongitudinal": "s",
+   "displayForesight": "s"
   },
   "de.bmw.environmentalmodel.LaneBoundaries": {
    "_broadcasts": [
@@ -329,17 +464,26 @@
   },
   "de.bmw.infotainment.KombiIF": {
    "_optional": "carburant/autonomie des jauges, liste Check Control natif (cutout pop-up)",
-   "statusRangeTankStatus": "rs",
-   "statusMenuCCMessage": "rs"
+   "statusMenuCCMessage": "rs",
+   "statusRangeTankStatus": "rs"
   },
-  "de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated": {
-   "_optional": "lane assist : symbole volant BMW (actif/standby/warning/mains)",
-   "displaySteeringWheel": "s"
+  "de.bmw.infotainment.drivingexcitement.FES": {
+   "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO",
+   "statusFESVehicleDynamicSwitchHMI": "rs"
   },
-  "de.bmw.body.Light": {
-   "_instances": "1",
-   "_optional": "bouton BC commodo gauche (detection diagnostic seulement)",
-   "IndicatorSteeringColumn": "s"
+  "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+   "_instances": "CarPlayMedia",
+   "_optional": "media texte titre/chanteur CarPlay, sans pochette",
+   "currentItemMetadata": "rs"
+  },
+  "de.bmw.infotainment.fasus.FASuS": {
+   "_optional": "regulateur/limiteur SET (repli)",
+   "displayDriverAssistenceSystemLongitudinalGuidance": "s"
+  },
+  "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
+   "_instances": "HMI_CID",
+   "_optional": "media texte titre/chanteur toutes sources, sans pochette",
+   "playerMetadata": "rs"
   },
   "de.bmw.infotainment.vehicle.CDS": {
    "_optional": "regime et temperatures : sans eux, pas de shift lights",
@@ -352,28 +496,10 @@
   "de.bmw.infrastructure.VehicleCondition": {
    "VehicleCondition": "s",
    "_optional": "etat voiture pour laisser dormir la voiture verrouillee"
-  },
-  "de.bmw.infotainment.fasus.FASuS": {
-   "_optional": "regulateur/limiteur SET (repli)",
-   "displayDriverAssistenceSystemLongitudinalGuidance": "s"
-  },
-  "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
-   "_instances": "CarPlayMedia",
-   "_optional": "media texte titre/chanteur CarPlay, sans pochette",
-   "currentItemMetadata": "rs"
-  },
-  "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
-   "_instances": "HMI_CID",
-   "_optional": "media texte titre/chanteur toutes sources, sans pochette",
-   "playerMetadata": "rs"
-  },
-  "de.bmw.infotainment.drivingexcitement.FES": {
-   "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO",
-   "statusFESVehicleDynamicSwitchHMI": "rs"
   }
  },
  "startType": "autostart",
  "title": "F40 Widgets",
  "vendor": "Alex",
- "version": "0.7.6"
+ "version": "0.8.0"
 }

@@ -37,7 +37,7 @@ var model = {
 };
 var cv = new Canvas(1920, 1440);
 draw.replayKit(cv, mapOps().concat(draw.overlayOps(model, presets.byId('id8_road'), undefined, 0)), 0, 0);
-draw.replayKit(cv, mapOps().concat(draw.overlayOps(model, presets.byId('id8_m'), undefined, 0)), 0, 720);
+draw.replayKit(cv, mapOps().concat(draw.overlayOps(model, Object.assign({}, presets.byId('id8_road'), { id: 'id8_m', variant: 'm' }), undefined, 0)), 0, 720);
 var o = draw.ops();
 o.text('ID8 Road', 960, 34, 22, '#8f9db2', { align: 'center', spacing: 2 });
 o.text('ID8 M', 960, 754, 22, '#8f9db2', { align: 'center', spacing: 2 });

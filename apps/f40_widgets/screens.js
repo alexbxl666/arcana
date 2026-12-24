@@ -63,7 +63,10 @@ function galleryOps(state, demo) {
                                   gap: null, shift: null, speedKmh: null, rpm: null });
             o.text('OFF', r.x + r.w / 2, r.y + 74, 40, AMBER, { align: 'center', font: 'bold' });
         } else {
-            draw.clusterPreview(o, r.x + 14, r.y + 12, r.w - 28, 104, item, demo);
+            draw.clusterPreview(o, r.x + 14, r.y + 12, r.w - 28, 104, item,
+                                item.kind === 'couleurs'
+                                    ? Object.assign({}, demo, { colourPalette: state.colourPalette })
+                                    : demo);
         }
         o.text(clip(item.name, 26), r.x + 16, r.y + 146, 26, TEXT, { font: 'bold' });
         o.text(clip(item.desc, active ? 30 : 40), r.x + (active ? 116 : 16), r.y + 172, 20, DIM);
@@ -245,8 +248,104 @@ function fmtLine(l) {
         ? ' (' + Math.round(l.prob * 100) + '%)' : '');
 }
 
+
+/* ---------- mode Couleurs : ecran central facile (0.8.0) ----------
+ * Apercu deux arceaux aux memes couleurs a gauche, 6 palettes en
+ * grosses pastilles a droite, reglages en bas. Controlable au
+ * controleur (Suivant = focus, Appliquer = choisir/augmenter) et
+ * au tactile. Aucune copie d'interface tierce : principe simple,
+ * mise en page propre F40 Widgets. */
+var couleursMod = require('./couleurs');
+var COL_PARAMS = [
+    { key: 'thickness', label: 'Epaisseur', unit: ' px', steps: [12, 16, 20, 22, 26, 30, 36] },
+    { key: 'halo', label: 'Halo', unit: ' px', steps: [0, 10, 18, 26, 36, 48] },
+    { key: 'intensity', label: 'Intensite', unit: ' %', steps: [40, 55, 70, 85, 100] },
+    { key: 'offsetX', label: 'Decal. X', unit: ' px', steps: [-40, -24, -12, -6, 0, 6, 12, 24, 40] },
+    { key: 'offsetY', label: 'Decal. Y', unit: ' px', steps: [-30, -18, -9, 0, 9, 18, 30] },
+    { key: 'scale', label: 'Echelle', unit: ' %', steps: [94, 97, 100, 103, 106, 110] }
+];
+function colourPaletteRect(i) {
+    return { x: 852 + (i % 2) * 368, y: 92 + Math.floor(i / 2) * 82, w: 352, h: 70 };
+}
+function colourParamRect(i) {
+    return { x: 28 + i * 260, y: 404, w: 244, h: 72 };
+}
+var COLOUR_RETOUR = { x: 28, y: 14, w: 190, h: 52 };
+function colourParamText(param, value) {
+    if (param.key === 'intensity' || param.key === 'scale') {
+        return Math.round(value * 100) + param.unit;
+    }
+    return Math.round(value) + param.unit;
+}
+/* state : { colour:{palette,thickness,halo,intensity,offsetX,offsetY,scale},
+ *           focus:0..11, moving, message, active } */
+function couleursOps(state) {
+    var o = draw.ops();
+    var cal = couleursMod.normalize(state.colour);
+    o.rect(0, 0, W, H, BG);
+    o.rrect(COLOUR_RETOUR.x, COLOUR_RETOUR.y, COLOUR_RETOUR.w, COLOUR_RETOUR.h, 12, '#121926');
+    o.text('< Retour', COLOUR_RETOUR.x + COLOUR_RETOUR.w / 2, 50, 30, TEXT,
+           { align: 'center', font: 'bold' });
+    o.text('Couleurs — arceaux d\'origine', 244, 52, 40, TEXT, { font: 'bold' });
+    o.text(state.active ? 'ACTIF' : 'non actif', W - 28, 52, 28,
+           state.active ? GREEN : DIM, { align: 'right', font: 'bold' });
+    if (state.moving) {
+        o.rrect(430, 66, 740, 42, 12, draw.alpha(AMBER, 0.92));
+        o.text('En roulant : reglages bloques', 800, 96, 26, '#111111',
+               { align: 'center', font: 'bold' });
+    }
+    /* apercu miniature deux arceaux, memes couleurs que le compteur */
+    var px = 28, py = 92, pw = 792, ph = 296;
+    o.rrect(px, py, pw, ph, 18, '#05070a');
+    o.srrect(px, py, pw, ph, 18, 2, draw.alpha('#5a6572', 0.6));
+    var sx = pw / 1920, sy = ph / 720;
+    o.arc(px + 420 * sx, py + 360 * sy, 300 * sx, 322 * sx, -168, -12, '#39424f');
+    o.arc(px + 1340 * sx, py + 360 * sy, 300 * sx, 322 * sx, 12, 168, '#39424f');
+    couleursMod.previewSegments(cal.palette).forEach(function (s) {
+        o.line(px + s.x1 * sx, py + s.y1 * sy, px + s.x2 * sx, py + s.y2 * sy,
+               Math.max(3, cal.thickness * sx), draw.alpha(s.c, 0.35 + 0.65 * cal.intensity));
+    });
+    o.text('330', px + 560 * sx, py + 120 * sy, 24, '#aeb9c8', { align: 'center' });
+    o.text('8', px + 1330 * sx, py + 120 * sy, 24, '#aeb9c8', { align: 'center' });
+    o.text('0', px + 430 * sx, py + 390 * sy, 44, TEXT, { align: 'center', font: 'bold' });
+    o.text(couleursMod.paletteById(cal.palette).name, px + pw / 2, py + ph - 18, 30,
+           TEXT, { align: 'center', font: 'bold' });
+    /* palettes : grosses pastilles From -> To, lisibles au controleur */
+    couleursMod.PALETTES.forEach(function (pal, i) {
+        var r = colourPaletteRect(i);
+        var selected = pal.id === cal.palette;
+        o.rrect(r.x, r.y, r.w, r.h, 16, selected ? '#1b2740' : '#121926');
+        o.srrect(r.x, r.y, r.w, r.h, 16, state.focus === i ? 6 : selected ? 4 : 2,
+                 state.focus === i ? ACCENT : selected ? GREEN : draw.alpha('#5a6572', 0.6));
+        pal.colors.forEach(function (c, j) {
+            o.circle(r.x + 44 + j * 52, r.y + r.h / 2, 21, c);
+        });
+        o.text(pal.name, r.x + 196, r.y + 46, 34, TEXT, { font: 'bold' });
+        if (selected) o.text('OK', r.x + r.w - 24, r.y + 46, 28, GREEN,
+                             { align: 'right', font: 'bold' });
+    });
+    /* reglages : valeur au centre, - a gauche, + a droite (tactile) */
+    COL_PARAMS.forEach(function (param, i) {
+        var r = colourParamRect(i);
+        o.rrect(r.x, r.y, r.w, r.h, 14, '#121926');
+        o.srrect(r.x, r.y, r.w, r.h, 14, state.focus === 6 + i ? 6 : 2,
+                 state.focus === 6 + i ? ACCENT : draw.alpha('#5a6572', 0.6));
+        o.text('-', r.x + 30, r.y + 50, 40, DIM, { align: 'center', font: 'bold' });
+        o.text('+', r.x + r.w - 30, r.y + 50, 40, DIM, { align: 'center', font: 'bold' });
+        o.text(param.label, r.x + r.w / 2, r.y + 30, 24, DIM, { align: 'center' });
+        o.text(colourParamText(param, cal[param.key]), r.x + r.w / 2, r.y + 62, 30,
+               TEXT, { align: 'center', font: 'bold' });
+    });
+    o.text(state.message || 'Suivant : choisir · Appliquer : valider / augmenter · tactile direct.',
+           28, H - 14, 25, state.message ? AMBER : DIM);
+    return o.list;
+}
+
 module.exports = {
     W: W, H: H, PER_PAGE: PER_PAGE, galleryList: galleryList,
     pageCount: pageCount, cardRect: cardRect, galleryOps: galleryOps,
-    diagOps: diagOps, nameOf: nameOf, ageText: ageText
+    diagOps: diagOps, nameOf: nameOf, ageText: ageText,
+    couleursOps: couleursOps, COL_PARAMS: COL_PARAMS,
+    colourPaletteRect: colourPaletteRect, colourParamRect: colourParamRect,
+    COLOUR_RETOUR: COLOUR_RETOUR
 };

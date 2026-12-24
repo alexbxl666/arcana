@@ -18,6 +18,7 @@
 var draw = require('./draw');
 var fx = require('./fx'); /* 0.5.0 effects uniforms regime/vitesse (audite) */
 var id8 = require('./id8');
+var couleurs = require('./couleurs'); /* 0.8.0 mode Couleurs */
 var ClusterClient = require('./cluster_client').ClusterClient;
 
 /* 0.3.3, refonte apres photo voiture 0.3.2 (qualite effondree en
@@ -356,7 +357,7 @@ function startOverlay(opts) {
     var fxVariant = (opts.getPreset && opts.getPreset() &&
                      opts.getPreset().variant === 'm') ? 'm' : 'road';
     function fxLayerOpts(variant) { return fx.layersFor(fxStage, variant); }
-    var layerOpts = [{ target: 'panel', kind: 'effect', x: 0, y: 0,
+    function id8LayerOpts() { return [{ target: 'panel', kind: 'effect', x: 0, y: 0,
                        w: 1920, h: 640, klass: 'content', z: 0,
                        exclusive: 1, contend: 1, othersFps: 15, fs: MASK_FS }]
         .concat(TILES.map(function (t, ti) {
@@ -368,6 +369,23 @@ function startOverlay(opts) {
                    w: 1920, h: 84, klass: 'content', z: 20,
                    fs: STRIP_MASK_FS }])
         .concat(fxLayerOpts(fxVariant)); /* refs 7..13, z14-16 sous strip */
+    }
+    /* Mode Couleurs : 2 tuiles image transparentes seules, aucun
+     * backdrop opaque, aucun masque strip, aucun host carte :
+     * compteur BMW entier dessous, bande seule par-dessus. */
+    var COULEUR_TILES = [{ x: 0, y: 40, w: 720, h: 640 },
+                         { x: 1000, y: 40, w: 720, h: 640 }];
+    function couleurLayerOpts() {
+        return COULEUR_TILES.map(function (tl, ti) {
+            return { target: 'panel', x: tl.x, y: tl.y, w: tl.w, h: tl.h,
+                     iw: tl.w, ih: tl.h, klass: 'content', z: 10 + ti,
+                     opacity: 1, fps: 5, sampling: 'bilinear' };
+        });
+    }
+    var layerMode = (opts.getPreset && opts.getPreset() &&
+                     opts.getPreset().kind === 'couleurs') ? 'couleurs' : 'id8';
+    var colourSig = null;
+    var layerOpts = layerMode === 'couleurs' ? couleurLayerOpts() : id8LayerOpts();
         /* 0.4.8 masque strip 0.4.5 restaure : ligne/panneau/voiture
          * natifs masques, autonomie/heure/ceinture/rue/N/temperature
          * seuls visibles, infos dessous pas toutes reexposees. */
@@ -375,12 +393,30 @@ function startOverlay(opts) {
     else client.setLayer(layerOpts[1]);
     client.connect();
 
+    function ensureLayerMode(preset) {
+        var want = preset && preset.kind === 'couleurs' ? 'couleurs' : 'id8';
+        if (want === layerMode) return;
+        /* Changement de mode bloque en roulant cote main : recreer
+         * les layers gare. Vers Couleurs : desheberger la carte et
+         * effacer les cutouts, le natif redevient entier. */
+        if (client.clearCutouts) client.clearCutouts();
+        if (want === 'couleurs' && client.unhostMap) client.unhostMap();
+        client.setVisible(false);
+        shown = false;
+        layerMode = want;
+        colourSig = null;
+        lastSent = null; lastSignature = null; volatileSig = null;
+        staticSig = null; lastSpeedInt = null; lastRpmBand = null; fxLast = {};
+        lastCutoutKey = null;
+        if (client.setLayers) client.setLayers(want === 'couleurs' ? couleurLayerOpts() : id8LayerOpts());
+        log.info('layers mode ' + want);
+    }
     function hide(why, force) {
         lastCutoutKey = null;
         lastAssistSet = null; lastAssistFn = ''; lastAssistSource = '';
         assistAdjustUntil = 0;
         if (!shown) return;
-        /* 0.7.5 : un masquage transitoire ne desheberge plus la carte.
+        /* 0.7.6 : un masquage transitoire ne desheberge plus la carte.
          * unhost+host renegoce le layout du telephone (deconnexion
          * CarPlay percue) : reserve a off/arret/peremption durable. */
         if (client.clearCutouts) client.clearCutouts();
@@ -401,19 +437,59 @@ function startOverlay(opts) {
             var model = opts.getModel();
             var preset = opts.getPreset();
             if (!model || !preset) { hide('pas de modele'); return; }
-            /* 0.7.5 hysteresis : vitesse/regime brievement perimes
+            ensureLayerMode(preset);
+            /* 0.7.6 hysteresis : vitesse/regime brievement perimes
              * (timeout 3 s deja ecoule) ne masquent plus tout le
              * compteur ni ne deconnectent le telephone. Au-dela de
              * 3 s supplementaires, retour BMW durable obligatoire. */
-            if (preset.kind === 'id8' && !model.demo &&
-                    (model.speedKmh === null || model.speedKmh === undefined ||
-                     model.rpm === null || model.rpm === undefined)) {
+            if (!model.demo &&
+                    ((preset.kind === 'id8' &&
+                      (model.speedKmh === null || model.speedKmh === undefined ||
+                       model.rpm === null || model.rpm === undefined)) ||
+                     (preset.kind === 'couleurs' &&
+                      (model.speedKmh === null || model.speedKmh === undefined)))) {
                 if (!invalidSince) invalidSince = t;
                 if (shown && t - invalidSince < 3000) return;
                 if (shown) hide('vitesse/regime perimes durablement', true);
                 return;
             }
             invalidSince = 0;
+            if (preset.kind === 'couleurs') {
+                /* Bande seule, pre-rendue une palette a la fois.
+                 * Changement palette/calibration en roulant : on garde
+                 * l'ancien rendu (main bloque deja le reglage). */
+                var cset = couleurs.normalize(opts.getColourSettings
+                    ? opts.getColourSettings() : {});
+                var csig = couleurs.keyOf(cset);
+                if (csig === colourSig && shown && lastSent) { lastTickAt = t; return; }
+                if (colourSig && csig !== colourSig &&
+                        model.speedKmh !== null && model.speedKmh > 3) {
+                    lastTickAt = t; return;
+                }
+                var rendered = couleurs.render(cset);
+                canvas.clear([0, 0, 0, 0]);
+                canvas.d.set(rendered.data);
+                var cbuf = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
+                var csent = true, cany = false;
+                for (var ci = 0; ci < COULEUR_TILES.length; ci++) {
+                    var ctile = COULEUR_TILES[ci];
+                    var crects = tileDiffRects(lastSent, cbuf, zone.w, ctile);
+                    if (!crects.length) continue;
+                    cany = true;
+                    if (!client.pixels(crects, packRects(cbuf, zone.w, crects.map(function (r) {
+                        return { x: ctile.x + r.x, y: ctile.y + r.y, w: r.w, h: r.h };
+                    })), ci + 1)) csent = false;
+                }
+                if (!csent) { lastSent = null; colourSig = null; return; }
+                if (!lastSent || lastSent.length !== cbuf.length) lastSent = Buffer.alloc(cbuf.length);
+                lastSent.set(cbuf);
+                colourSig = csig;
+                lastTickAt = t;
+                if (cany) { lastFrameAt = now(); framesSent++; }
+                if (!shown) { client.setVisible(true); shown = true; showCount++; }
+                errors = 0;
+                return;
+            }
             /* Signature quantifiee : aucun redessin ni envoi si rien de
              * visible ne change. Le renvoi complet force a chaque
              * dixieme de regime (0.3.1) saturait l'upload partage
@@ -705,7 +781,8 @@ function startOverlay(opts) {
                 targets: cs.hello && cs.hello.targets || null,
                 backend: cs.hello && cs.hello.backend || null,
                 framesSent: framesSent,
-                fxStage: fxStage, fxSent: fxSent, fxVariant: fxVariant,
+                fxStage: fxStage, fxSent: fxSent, layerMode: layerMode,
+                colourSig: colourSig, fxVariant: fxVariant,
                 lastFxAgeMs: lastFxAt ? Math.max(0, now() - lastFxAt) : null,
                 tickMaxMs: tickMaxMs, lagMaxMs: lagMaxMs, staticRedraws: staticRedraws,
                 fullResends: fullResends, rssMaxMB: rssMaxMB,
@@ -728,6 +805,7 @@ function startOverlay(opts) {
 }
 
 module.exports = { startOverlay: startOverlay, diffRect: diffRect, TILES: TILES,
+                   COULEUR_TILES: [{ x: 0, y: 40, w: 720, h: 640 }, { x: 1000, y: 40, w: 720, h: 640 }],
                    TILE_SCALE: TILE_SCALE, MASK_FS: MASK_FS, STRIP_MASK_FS: STRIP_MASK_FS,
                    tileDiffRects: tileDiffRects, DYN_RECTS: DYN_RECTS, VOL_RECTS: VOL_RECTS, CUTOUT_RECTS: CUTOUT_RECTS, CC_RECT: CC_RECT,
                    downsample2: downsample2,

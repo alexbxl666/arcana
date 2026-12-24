@@ -45,7 +45,7 @@ var model = {
     light: null, lane: null, gap: null, shift: null,
     media: null, ages: {}
 };
-var list = mapOps().concat(draw.overlayOps(model, presets.byId('id8_m'), undefined, 0));
+var list = mapOps().concat(draw.overlayOps(model, Object.assign({}, presets.byId('id8_road'), { id: 'id8_m', variant: 'm' }), undefined, 0));
 var cv = new Canvas(1920, 720);
 draw.replayKit(cv, list, 0, 0);
 fs.writeFileSync(path.join(root, 'previews', 'id8_m_apercu.png'), cv.png(4));
