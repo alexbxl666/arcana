@@ -35,7 +35,8 @@ var W = 1920, H = 720;
 var COULEUR_TILES = [{ x: 0, y: 40, w: 720, h: 640 },
                      { x: 1000, y: 40, w: 720, h: 640 }];
 var TICK_MS = 100;        // bande statique : aucun besoin de 60 images/s
-var WATCHDOG_MS = 4000;   // pas de tick frais depuis 4 s -> cache
+var WATCHDOG_MS = 2500;   // 0.4.1 : pas de tick frais depuis 2,5 s -> cache
+var MAX_PENDING_BYTES = 512 * 1024; // anti-latence : ne pas empiler les frames
 var MAX_ERRORS = 5;       // erreurs de dessin consecutives -> cache + pause
 
 function loadCanvas() {
@@ -113,12 +114,16 @@ function startOverlay(opts) {
     var now = opts.now || Date.now;
     var Canvas = opts.Canvas || loadCanvas();
     var client = opts.client || new ClusterClient('arcana');
-    var canvas = Canvas ? new Canvas(W, H) : null;
+    var canvas = null;
+    try { canvas = Canvas ? new Canvas(W, H) : null; }
+    catch (e) { log.warn('canvas compteur indisponible : ' + e); }
     var shown = false, stopped = false;
     var lastSent = null, colourSig = null, colourSource = '';
     var frameSig = null, lastCset = null, bcPageId = null;
     var lastTickAt = 0, lastFrameAt = 0, framesSent = 0;
-    var errors = 0, timer = null, watchdogTimer = null;
+    var errors = 0, errorBursts = 0, sendFails = 0, nextTryAt = 0;
+    var watchdogTrips = 0, lastAlert = '';
+    var timer = null, watchdogTimer = null;
     var hideReason = '', hideCount = 0, showCount = 0, invalidSince = null;
     var layerState = '';
 
@@ -139,13 +144,23 @@ function startOverlay(opts) {
     client.on('layerRetry', function () { resetSent(); });
     client.on('layer', function (ev) { layerState = String(ev.state || ev.reason || ''); });
 
-    if (client.setLayers) client.setLayers(couleurLayerOpts());
-    else client.setLayer(couleurLayerOpts()[0]);
-    client.connect();
+    try {
+        if (client.setLayers) client.setLayers(couleurLayerOpts());
+        else client.setLayer(couleurLayerOpts()[0]);
+        client.connect();
+    } catch (e) {
+        /* Demarrage : un service compteur absent/refuse ne doit
+         * jamais tuer l'app ni l'ecran central. Le tick reste en
+         * fail-safe (rien affiche, BMW seul), reconnexion bornee
+         * cote client quand elle existe. */
+        lastAlert = 'cluster-render indisponible au demarrage';
+        log.warn(lastAlert + ' : ' + e);
+    }
 
-    function hide(why) {
-        if (!shown) return;
-        client.setVisible(false);
+    function hide(why, force) {
+        if (force) { resetSent(); lastAlert = why || lastAlert; }
+        if (!shown) { if (why) hideReason = why; return; }
+        try { client.setVisible(false); } catch (e) { /* deja down */ }
         shown = false; hideCount++; hideReason = why || '';
         if (why) log.info('overlay cache : ' + why);
     }
@@ -183,6 +198,15 @@ function startOverlay(opts) {
             var page = model.bcPage || null;
             var fsig = csig + '|' + bc.pageSig(page);
             if (fsig === frameSig && shown && lastSent) { lastTickAt = t; return; }
+            /* Anti-latence / anti-boucle (anti-boucle) : file d'envoi
+             * pleine ou envois refuses en chaine = on attend, on ne
+             * re-rend pas et on n'empile pas de frames perimees.
+             * L'ancien rendu (ou BMW seul) reste affiche. */
+            if (t < nextTryAt) { lastTickAt = t; return; }
+            var pending = 0;
+            try { pending = (client.status && client.status().pendingBytes) || 0; }
+            catch (e2) { pending = 0; }
+            if (pending > MAX_PENDING_BYTES) { lastTickAt = t; return; }
             var rendered = couleurs.render(cset);
             canvas.clear([0, 0, 0, 0]);
             canvas.d.set(rendered.data);
@@ -198,7 +222,13 @@ function startOverlay(opts) {
                     return { x: tile.x + r.x, y: tile.y + r.y, w: r.w, h: r.h };
                 })), ci + 1)) sent = false;
             }
-            if (!sent) { resetSent(); lastTickAt = t; return; }
+            if (!sent) {
+                resetSent(); lastTickAt = t;
+                sendFails++;
+                nextTryAt = t + Math.min(4000, 250 * Math.pow(2, sendFails));
+                return;
+            }
+            sendFails = 0; nextTryAt = 0;
             if (!lastSent || lastSent.length !== cbuf.length) lastSent = Buffer.alloc(cbuf.length);
             lastSent.set(cbuf);
             colourSig = csig; frameSig = fsig; lastCset = cset;
@@ -207,18 +237,24 @@ function startOverlay(opts) {
             lastTickAt = t;
             if (any) { lastFrameAt = now(); framesSent++; }
             if (!shown) { client.setVisible(true); shown = true; showCount++; }
-            errors = 0;
+            errors = 0; errorBursts = 0;
         } catch (e) {
             errors++;
             if (errors <= 3) log.warn('overlay : ' + (e && e.stack || e));
             if (errors >= MAX_ERRORS) {
-                hide('erreurs de dessin persistantes');
+                /* Erreurs persistantes (0.4.1) : retour BMW
+                 * force, renvoi complet a la reprise, pause qui
+                 * double a chaque rafale (1 s -> 8 s max) pour ne
+                 * jamais scintiller en boucle de crash. */
+                hide('erreurs persistantes : retour BMW', true);
                 if (timer) {
-                    clearInterval(timer);
+                    clearInterval(timer); timer = null;
+                    var pause = Math.min(8000, 1000 * Math.pow(2, errorBursts));
+                    errorBursts++;
                     timer = setTimeout(function () {
                         errors = 0;
                         if (!stopped) timer = setInterval(tick, TICK_MS);
-                    }, 1000);
+                    }, pause);
                 }
             }
         }
@@ -226,7 +262,8 @@ function startOverlay(opts) {
     timer = setInterval(tick, TICK_MS);
     watchdogTimer = setInterval(function () {
         if (!stopped && shown && lastTickAt && now() - lastTickAt > WATCHDOG_MS) {
-            hide('watchdog tick bloque');
+            watchdogTrips++;
+            hide('watchdog : retour BMW', true);
         }
     }, 1000);
     tick();
@@ -250,6 +287,8 @@ function startOverlay(opts) {
                 targets: cs.hello && cs.hello.targets || null,
                 backend: cs.hello && cs.hello.backend || null,
                 framesSent: framesSent, colourSig: colourSig, bcPage: bcPageId,
+                errors: errors, watchdogTrips: watchdogTrips,
+                lastAlert: lastAlert, sendFails: sendFails,
                 colourSource: colourSource,
                 pendingBytes: cs.pendingBytes || 0,
                 pendingMessages: cs.pendingMessages || 0,
@@ -265,5 +304,6 @@ function startOverlay(opts) {
 module.exports = {
     startOverlay: startOverlay, COULEUR_TILES: COULEUR_TILES,
     couleurLayerOpts: couleurLayerOpts, tileDiffRects: tileDiffRects,
-    packRects: packRects, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS
+    packRects: packRects, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS,
+    MAX_ERRORS: MAX_ERRORS, MAX_PENDING_BYTES: MAX_PENDING_BYTES
 };

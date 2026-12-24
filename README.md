@@ -4,7 +4,7 @@
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-blue)
 ![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea)
 ![Sans télémétrie](https://img.shields.io/badge/t%C3%A9l%C3%A9m%C3%A9trie-aucune-555)
-![ARCANA 0.4.0](https://img.shields.io/badge/ARCANA-0.4.0-d93ad0)
+![ARCANA 0.4.1](https://img.shields.io/badge/ARCANA-0.4.1-d93ad0)
 ![F40 Widgets 0.9.0](https://img.shields.io/badge/F40%20Widgets-0.9.0-3290f5)
 
 **Deux applications gratuites et open source pour BMW Série 1 F40,
@@ -18,13 +18,13 @@ HUD d'origine**.
 
 | Application | Ce qu'elle fait | Version |
 |---|---|---|
-| **ARCANA** | Couleurs dégradées sur les arceaux du compteur **d'origine**, chiffres BMW intacts, menu BC droit temporaire | 0.4.0 |
+| **ARCANA** | Couleurs dégradées sur les arceaux du compteur **d'origine**, chiffres BMW intacts, menu BC droit temporaire | 0.4.1 |
 | **F40 Widgets** | Compteur ID8 Road complet, Waze en grand au centre | 0.9.0 manuelle / 0.3.0 auto |
 
 > Projet communautaire, non affilié à BMW AG. À installer et tester
 > **voiture garée**, sur votre propre voiture et à vos risques. Le
 > retour au compteur BMW d'origine reste toujours disponible.
-> **ARCANA 0.4.0 n'est pas encore testée en voiture** : tests hors
+> **ARCANA 0.4.1 n'est pas encore testée en voiture** : tests hors
 > voiture verts, premier essai garé à faire (procédure plus bas).
 
 ---

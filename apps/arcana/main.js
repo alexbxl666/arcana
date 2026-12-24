@@ -20,7 +20,7 @@ var screens = require('./screens');
 var bc = require('./bc');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.4.0';
+var VERSION = '0.4.1';
 
 mgu.run({
     async start(ctx) {
@@ -30,13 +30,32 @@ mgu.run({
         /* ---------- signaux (memes declarations que l'app installee) ---------- */
         function watch(iface, handlers, label, opts) {
             state.setSub(label, 'en cours');
-            return ctx.signals.watch(iface, (opts && opts.instance) || '1', handlers, log, opts || {})
+            var pending;
+            try {
+                pending = ctx.signals.watch(iface, (opts && opts.instance) || '1',
+                                            handlers, log, opts || {});
+            } catch (e) {
+                /* Signal refuse synchronement au demarrage : jamais
+                 * de crash, le Diagnostic le montre, le reste vit. */
+                state.setSub(label, 'refuse : ' + e);
+                log.warn(label + ' : ' + e);
+                return null;
+            }
+            return Promise.resolve(pending)
                 .then(function (s) {
+                    s = s || {};
                     state.setSub(label, s.error ? 'refuse : ' + s.error : 'abonne');
                     if (s.error) log.warn(label + ' : ' + s.error);
                     return s;
                 })
                 .catch(function (e) { state.setSub(label, 'refuse : ' + e); });
+        }
+        /* Un handler ecran qui jette ne doit jamais tuer l'app. */
+        function safe(label, fn) {
+            return function () {
+                try { return fn.apply(null, arguments); }
+                catch (e) { log.warn(label + ' : ' + (e && e.stack || e)); }
+            };
         }
         watch('de.bmw.infotainment.vehicle.Vehicle2', {
             statusCarSpeed2: function (v) { state.feed('speed', v, Date.now()); }
@@ -256,27 +275,43 @@ mgu.run({
             } catch (e) { log.warn('BC : ' + e); }
         }, 100);
 
-        var overlay = startOverlay({
-            log: log,
-            getModel: currentModel,
-            getColourSettings: effective,
-            isOff: isOff
-        });
+        var overlay;
+        try {
+            overlay = startOverlay({
+                log: log,
+                getModel: currentModel,
+                getColourSettings: effective,
+                isOff: isOff
+            });
+        } catch (e) {
+            /* Lancement : si l'overlay compteur refuse de demarrer,
+             * l'ecran central et le Diagnostic restent vivants,
+             * compteur BMW seul dessous, aucun ecran noir. */
+            log.warn('overlay indisponible au demarrage : ' + e);
+            view.message = 'Compteur indisponible, BMW d\'origine.';
+            overlay = {
+                stop: function () {},
+                status: function () {
+                    return { shown: false, ready: false, lastError: String(e),
+                             hideReason: 'overlay indisponible au demarrage' };
+                }
+            };
+        }
 
         /* ---------- ecran central ---------- */
-        ctx.ui.onClick('BTN_APPLY', function () {
+        ctx.ui.onClick('BTN_APPLY', safe('BTN_APPLY', function () {
             if (view.mode === 'diag') { view.mode = 'couleurs'; return; }
             colourInput('press');
-        });
-        ctx.ui.onClick('BTN_NEXT', function () {
+        }));
+        ctx.ui.onClick('BTN_NEXT', safe('BTN_NEXT', function () {
             if (view.mode === 'diag') { view.mode = 'couleurs'; return; }
             colourInput('next');
-        });
-        ctx.ui.onClick('BTN_DIAG', function () {
+        }));
+        ctx.ui.onClick('BTN_DIAG', safe('BTN_DIAG', function () {
             view.mode = view.mode === 'diag' ? 'couleurs' : 'diag';
-        });
+        }));
         if (ctx.onTap) {
-            ctx.onTap(function (x, y) {
+            ctx.onTap(safe('tap ecran central', function (x, y) {
                 if (view.mode !== 'couleurs') return;
                 var cal = colourSettings();
                 var co = screens.CLUSTER_OFF;
@@ -367,7 +402,7 @@ mgu.run({
                         return;
                     }
                 }
-            });
+            }));
         }
 
         /* Reglages modifies en roulant ou vitesse inconnue : refuses,
@@ -376,17 +411,21 @@ mgu.run({
             'colourThickness', 'colourHalo', 'colourIntensity',
             'colourOffsetX', 'colourOffsetY', 'colourScale',
             'bcCycle', 'bcMenu', 'driveModeAuto'];
-        var lastSettings = {};
+        var lastSettings = {}, reverting = false;
         GUARDED.forEach(function (k) { lastSettings[k] = settings.get(k); });
         settings.onChange(function (k, v) {
-            if (GUARDED.indexOf(k) < 0) return;
-            if (!gate().ok && v !== lastSettings[k]) {
-                log.warn('reglage ' + k + ' refuse en roulant/vitesse inconnue');
-                settings.set(k, lastSettings[k]);
-                view.message = 'Reglages bloques en roulant.';
-                return;
-            }
-            lastSettings[k] = v;
+            if (reverting || GUARDED.indexOf(k) < 0) return;
+            try {
+                if (!gate().ok && v !== lastSettings[k]) {
+                    log.warn('reglage ' + k + ' refuse en roulant/vitesse inconnue');
+                    reverting = true;
+                    try { settings.set(k, lastSettings[k]); }
+                    finally { reverting = false; }
+                    view.message = 'Reglages bloques en roulant.';
+                    return;
+                }
+                lastSettings[k] = v;
+            } catch (e) { log.warn('reglage ' + k + ' : ' + e); }
         });
 
         function statusLine() {
@@ -394,8 +433,9 @@ mgu.run({
                 ' · palette ' + (settings.get('bcCycle') === 'off' ? 'off' : 'tres long gare') +
                 ' · auto ' + (settings.get('driveModeAuto') === 'on' ? 'on' : 'off');
         }
-        var lastPaintSig = null, lastPaintAt = 0;
+        var lastPaintSig = null, lastPaintAt = 0, paintErrors = 0;
         ctx.loop('MAIN', 1, function () {
+          try {
             var now = Date.now();
             var model = state.model(now);
             var paintSig = view.mode === 'diag'
@@ -432,11 +472,20 @@ mgu.run({
                 });
             }
             draw.replayKit(cv, list, 0, 0);
+            paintErrors = 0;
             return ctx.ui.image('MAIN_GFX', cv);
+          } catch (e) {
+            /* Peinture ecran central en erreur : on saute l'image,
+             * on reessaiera au prochain changement, jamais de crash
+             * ni de boucle d'erreurs journalisees. */
+            paintErrors++;
+            if (paintErrors <= 3) log.warn('ecran central : ' + (e && e.stack || e));
+            lastPaintSig = null;
+          }
         });
 
         if (ctx.app && ctx.app.on) {
-            ctx.app.on('shutdown', function () { clearInterval(bcTimer); overlay.stop(); });
+            ctx.app.on('shutdown', function () { clearInterval(bcTimer); try { overlay.stop(); } catch (e) {} });
         }
         log.info('ARCANA ' + VERSION + ' demarre, palette ' +
                  couleurs.themeName(colourSettings()));

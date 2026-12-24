@@ -1,6 +1,6 @@
 # ARCANA — couleurs sur les arceaux d'origine
 
-![Gratuit](https://img.shields.io/badge/prix-gratuit-2ea44f) ![Licence MIT](https://img.shields.io/badge/licence-MIT-blue) ![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea) ![ARCANA 0.4.0](https://img.shields.io/badge/ARCANA-0.4.0-d93ad0)
+![Gratuit](https://img.shields.io/badge/prix-gratuit-2ea44f) ![Licence MIT](https://img.shields.io/badge/licence-MIT-blue) ![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea) ![ARCANA 0.4.1](https://img.shields.io/badge/ARCANA-0.4.1-d93ad0)
 
 Bande colorée gratuite sur les arceaux du compteur d'origine d'une
 BMW F40 (iDrive 7, échelle 330 km/h / compte-tours 8) : une palette
@@ -18,7 +18,7 @@ transparent. Application séparée : concept couleurs + menu BC droit temporaire
 ![ARCANA — roulette Hue](../previews/arcana-roulette-hue.svg)
 
 *Rendus d'exemple générés par le même code que l'application, pas
-des photos. Version 0.4.0 : tests hors voiture verts, **non testée
+des photos. Version 0.4.1 : tests hors voiture verts, **non testée
 en voiture**, premier essai garé selon la procédure plus bas.*
 
 ## Fonctions
@@ -70,6 +70,17 @@ en voiture**, premier essai garé selon la procédure plus bas.*
   valeur inventée.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
+
+## Nouveautés 0.4.1
+
+Robustesse lancement : un service compteur, un signal ou un canvas
+qui refuse au démarrage ne tue plus l'application (écran central et
+Diagnostic vivants, compteur BMW seul dessous, aucun écran noir).
+Watchdog 2,5 s, erreurs persistantes = retour BMW forcé avec pause
+qui double (pas de scintillement en boucle), anti-latence si la file
+d'envoi est pleine, backoff si les envois sont refusés, handlers
+écran/tactile protégés, réglages anti-réentrance. Tests de crash
+simulés hors voiture.
 
 ## Nouveautés 0.4.0
 
@@ -153,7 +164,7 @@ pourquoi : voir `AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.4.0) et le build
+`apps/arcana` (id `arcana`, version 0.4.1) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.
