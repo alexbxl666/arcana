@@ -1,6 +1,6 @@
 'use strict';
 /**
- * couleurs.js - ARCANA 0.2.0 : bande degradee seule, posee
+ * couleurs.js - ARCANA 0.3.0 : bande degradee seule, posee
  * sur les arceaux du compteur d'origine (geometrie 330 / 8 mesuree
  * sur photo redressee 1920x720, a calibrer gare). Aucun chiffre
  * redessine, centre/bas/voyants BMW intacts : le calque est 100 %
@@ -12,21 +12,24 @@
  * par defaut 27/20/0.75 (Mono 0.65). Chiffres d'origine lisibles :
  * zones attenuees plus bas (KEEP_CLEAR). */
 var PALETTES = [
-    { id: 'sunset', name: 'Sunset', thickness: 27, halo: 20, intensity: 0.75,
-      stops: [[0, '#dc9554'], [0.15, '#e39756'], [0.3, '#d78e48'], [0.45, '#c66751'],
-              [0.6, '#d14467'], [0.75, '#a8348d'], [0.9, '#7626c3'], [1, '#7526cb']] },
+    { id: 'mfade', name: 'M fade', thickness: 27, halo: 20, intensity: 0.75,
+      stops: [[0, '#f2a541'], [0.15, '#ee8f3a'], [0.3, '#e97a35'], [0.45, '#e36432'],
+              [0.6, '#dd4c31'], [0.75, '#d63830'], [0.9, '#cf272e'], [1, '#c81f2c']] },
+    { id: 'm', name: 'M stripes', thickness: 27, halo: 20, intensity: 0.75,
+      stops: [[0, '#6b9ae0'], [0.15, '#5a95e0'], [0.3, '#5a8fdb'], [0.45, '#536fcd'],
+              [0.6, '#3031bf'], [0.75, '#5f2676'], [0.9, '#bc2c24'], [1, '#c12c23']] },
     { id: 'ice', name: 'Ice', thickness: 27, halo: 20, intensity: 0.75,
       stops: [[0, '#bddbe6'], [0.15, '#a6c7d2'], [0.3, '#b9dbe5'], [0.45, '#91bfe4'],
               [0.6, '#58a1e2'], [0.75, '#3c76d8'], [0.9, '#1c39d6'], [1, '#1c39cf']] },
+    { id: 'sunset', name: 'Sunset', thickness: 27, halo: 20, intensity: 0.75,
+      stops: [[0, '#dc9554'], [0.15, '#e39756'], [0.3, '#d78e48'], [0.45, '#c66751'],
+              [0.6, '#d14467'], [0.75, '#a8348d'], [0.9, '#7626c3'], [1, '#7526cb']] },
     { id: 'aurora', name: 'Aurora', thickness: 27, halo: 20, intensity: 0.75,
       stops: [[0, '#84d892'], [0.15, '#6fd487'], [0.3, '#76dc90'], [0.45, '#6abba0'],
               [0.6, '#5bb0bf'], [0.75, '#527dce'], [0.9, '#7f42e4'], [1, '#843ee0']] },
     { id: 'toxic', name: 'Toxic', thickness: 27, halo: 20, intensity: 0.75,
       stops: [[0, '#d2e768'], [0.15, '#cde95f'], [0.3, '#caea61'], [0.45, '#b3ee72'],
               [0.6, '#76db54'], [0.75, '#62c05a'], [0.9, '#4ba06f'], [1, '#4aa06f']] },
-    { id: 'm', name: 'M', thickness: 27, halo: 20, intensity: 0.75,
-      stops: [[0, '#6b9ae0'], [0.15, '#5a95e0'], [0.3, '#5a8fdb'], [0.45, '#536fcd'],
-              [0.6, '#3031bf'], [0.75, '#5f2676'], [0.9, '#bc2c24'], [1, '#c12c23']] },
     { id: 'mono', name: 'Mono', thickness: 27, halo: 20, intensity: 0.65,
       stops: [[0, '#ffe0b8'], [0.15, '#ffe0b8'], [0.3, '#ffe2bc'], [0.45, '#ffe4c1'],
               [0.6, '#ffe6c6'], [0.75, '#ffe9cc'], [0.9, '#ffecd2'], [1, '#ffedd5']] }
@@ -44,8 +47,8 @@ var WHEEL = [
     ['Fuchsia', '#f23ea6'], ['Rose', '#ff5c8a'], ['Framboise', '#d92a56'], ['Blanc chaud', '#ffe0b8']
 ];
 var MODES = [
-    { id: 'solid', name: 'Une couleur' },
-    { id: 'fade', name: 'Degrade' },
+    { id: 'solid', name: 'One colour' },
+    { id: 'fade', name: 'Hue' },
     { id: 'preset', name: 'Presets' }
 ];
 var DEFAULTS = {
@@ -87,6 +90,7 @@ function smooth(a, b, x) {
 }
 function paletteById(id) {
     for (var i = 0; i < PALETTES.length; i++) if (PALETTES[i].id === id) return PALETTES[i];
+    for (var j = 0; j < PALETTES.length; j++) if (PALETTES[j].id === 'sunset') return PALETTES[j];
     return PALETTES[0];
 }
 function modeById(id) {

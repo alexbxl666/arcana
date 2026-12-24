@@ -17,7 +17,7 @@ var couleurs = require('./couleurs');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.2.0';
+var VERSION = '0.3.0';
 
 mgu.run({
     async start(ctx) {
@@ -202,6 +202,29 @@ mgu.run({
             ctx.onTap(function (x, y) {
                 if (view.mode !== 'couleurs') return;
                 var cal = colourSettings();
+                var co = screens.CLUSTER_OFF;
+                if (x >= co.x && x <= co.x + co.w && y >= co.y && y <= co.y + co.h) {
+                    if (settings.get('show') === 'off') {
+                        if (!gate().ok) { view.message = 'Bloque : ' + gate().why + '.'; return; }
+                        settings.set('show', 'on');
+                    } else settings.set('show', 'off');
+                    return;
+                }
+                for (var gi = 0; gi < screens.MENU.length; gi++) {
+                    var gr = screens.menuRect(gi);
+                    if (x >= gr.x && x <= gr.x + gr.w && y >= gr.y && y <= gr.y + gr.h) {
+                        var gid = screens.MENU[gi].id;
+                        if (gid === 'carte') { view.mode = 'diag'; view.message = ''; }
+                        else if (gid === 'reglages') {
+                            view.colourUi.focus = 'cal'; colourInput('press');
+                        } else if (gid === 'themes') {
+                            view.colourUi.focus = 'mode:preset'; colourInput('press');
+                        } else {
+                            view.colourUi.focus = 'mode:fade'; colourInput('press');
+                        }
+                        return;
+                    }
+                }
                 var rr = screens.COLOUR_RETOUR;
                 if (x >= rr.x && x <= rr.x + rr.w && y >= rr.y && y <= rr.y + rr.h) {
                     view.mode = 'diag'; view.message = ''; return;
@@ -219,7 +242,7 @@ mgu.run({
                     }
                 }
                 if (cal.mode === 'preset') {
-                    for (var pi = 0; pi < 6; pi++) {
+                    for (var pi = 0; pi < couleurs.PALETTES.length; pi++) {
                         var pr = screens.colourPaletteRect(pi);
                         if (x >= pr.x && x <= pr.x + pr.w && y >= pr.y && y <= pr.y + pr.h) {
                             view.colourUi.focus = 'palette:' + couleurs.PALETTES[pi].id;

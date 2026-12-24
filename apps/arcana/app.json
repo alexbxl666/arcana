@@ -59,11 +59,11 @@
    "options": [
     [
      "solid",
-     "Une couleur"
+     "One colour"
     ],
     [
      "fade",
-     "Degrade De vers Vers"
+     "Hue (De vers Vers)"
     ],
     [
      "preset",
@@ -144,12 +144,20 @@
    "label": "Couleurs : palette des arceaux (a l'arret)",
    "options": [
     [
-     "sunset",
-     "Sunset"
+     "mfade",
+     "M fade"
+    ],
+    [
+     "m",
+     "M stripes"
     ],
     [
      "ice",
      "Ice"
+    ],
+    [
+     "sunset",
+     "Sunset"
     ],
     [
      "aurora",
@@ -158,10 +166,6 @@
     [
      "toxic",
      "Toxic"
-    ],
-    [
-     "m",
-     "M"
     ],
     [
      "mono",
@@ -335,5 +339,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.2.0"
+ "version": "0.3.0"
 }

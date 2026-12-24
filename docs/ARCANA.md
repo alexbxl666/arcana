@@ -11,10 +11,10 @@ transparent. Application séparée, uniquement le concept couleurs.
 
 ## Fonctions
 
-- **Presets** : 6 palettes échantillonnées (Sunset, Ice, Aurora,
-  Toxic, M, Mono), 8 stops du bas vers le haut, épaisseur 27 px,
+- **Presets** : 7 palettes (M fade, M stripes, Ice, Sunset, Aurora,
+  Toxic, Mono), échantillonnées, 8 stops du bas vers le haut, épaisseur 27 px,
   halo 20 px, intensité 0,75 par défaut (Mono 0,65).
-- **Une couleur** et **Dégradé De → Vers** : roulette de 24 couleurs
+- **One colour** et **Hue De → Vers** : roulette de 24 couleurs
   nommées sur l'écran central, rangées De/Vers synchronisées,
   aperçu des deux arceaux en direct aux mêmes couleurs.
 - **Calibration** : épaisseur, halo, intensité, décalages X/Y,
@@ -40,6 +40,23 @@ transparent. Application séparée, uniquement le concept couleurs.
   inventée).
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
+
+## Nouveautés 0.3.0
+
+Écran central refait dans le style violet/rose : fond violet
+profond dégradé, menu vertical gauche (Themes, Couleurs
+sélectionné en pilule rose, Carte, Reglages), grande roulette de
+pastilles jointives avec disque central couleur + nom, onglets
+pilules One colour / Hue / Presets (actif rose), rangées From/To,
+grand aperçu des deux arcs avec 0 à gauche et N à droite
+(manuelle), presets en pilules 3 points + nom (sélection rose
+pleine, M fade et M stripes ajoutés), texte explicatif en bas,
+boutons Cluster off / Settings en haut à droite. Calibration
+accessible via Settings/Reglages, réglages bloqués en roulant,
+contrôleur et tactile, fail-safe inchangé. Adapté au canvas
+central réel 1600x520.
+
+![Écran central violet](../previews/arcana-ecran-central-violet.svg)
 
 ## Nouveautés 0.2.0
 
