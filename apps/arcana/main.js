@@ -17,7 +17,7 @@ var couleurs = require('./couleurs');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.1.0';
+var VERSION = '0.2.0';
 
 mgu.run({
     async start(ctx) {
@@ -206,6 +206,11 @@ mgu.run({
                 if (x >= rr.x && x <= rr.x + rr.w && y >= rr.y && y <= rr.y + rr.h) {
                     view.mode = 'diag'; view.message = ''; return;
                 }
+                var cr = screens.COLOUR_CAL;
+                if (x >= cr.x && x <= cr.x + cr.w && y >= cr.y && y <= cr.y + cr.h) {
+                    view.colourUi.focus = 'cal';
+                    colourInput('press'); return;
+                }
                 for (var mi = 0; mi < 3; mi++) {
                     var mr = screens.colourModeRect(mi);
                     if (x >= mr.x && x <= mr.x + mr.w && y >= mr.y && y <= mr.y + mr.h) {
@@ -251,11 +256,13 @@ mgu.run({
                         }
                     }
                 }
-                for (var qi = 0; qi < 6; qi++) {
+                var visibleParams = view.colourUi.calib
+                    ? screens.COL_PARAMS.slice(3) : screens.COL_PARAMS.slice(0, 3);
+                for (var qi = 0; qi < visibleParams.length; qi++) {
                     var qr = screens.colourParamRect(qi);
                     if (x >= qr.x && x <= qr.x + qr.w && y >= qr.y && y <= qr.y + qr.h) {
-                        view.colourUi.focus = 'param:' + screens.COL_PARAMS[qi].key;
-                        stepColourParam(screens.COL_PARAMS[qi],
+                        view.colourUi.focus = 'param:' + visibleParams[qi].key;
+                        stepColourParam(visibleParams[qi],
                                         x < qr.x + qr.w / 2 ? -1 : 1);
                         return;
                     }

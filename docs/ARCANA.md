@@ -41,6 +41,20 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés 0.2.0
+
+Écran central premium : fond bleu nuit, roulette de couleurs à
+reflet avec anneau lumineux, onglets Une couleur / Dégradé /
+Presets en capsule, rangées De/Vers synchronisées, cartes Presets
+à bande dégradée, aperçu des arceaux avec halo, curseurs fins
+épaisseur/halo/intensité, bouton **Calage** pour les décalages
+X/Y et l'échelle, focus en liseré bleu pâle, voile « Réglages en
+pause » en roulant (retour Diagnostic toujours accessible).
+Adapté à la taille réelle du canvas central du kit (1600x520).
+Halo, palettes, bouton BC et fail-safe inchangés.
+
+![Écran central premium](../previews/arcana-ecran-central-premium.svg)
+
 ![Écran central](../previews/couleurs-ecran-central.svg)
 
 ![Diagnostic](../previews/couleurs-diagnostic.svg)
@@ -70,7 +84,7 @@ licence) et pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.1.0) et le build
+`apps/arcana` (id `arcana`, version 0.2.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * couleurs.js - ARCANA 0.1.0 : bande degradee seule, posee
+ * couleurs.js - ARCANA 0.2.0 : bande degradee seule, posee
  * sur les arceaux du compteur d'origine (geometrie 330 / 8 mesuree
  * sur photo redressee 1920x720, a calibrer gare). Aucun chiffre
  * redessine, centre/bas/voyants BMW intacts : le calque est 100 %
@@ -328,33 +328,36 @@ function previewSegments(settings) {
  * roulette validee avance au focus suivant). locked = en roulant
  * ou vitesse inconnue : aucun changement, sauf Retour. */
 var PARAM_KEYS = ['thickness', 'halo', 'intensity', 'offsetX', 'offsetY', 'scale'];
-function focusIds(cal) {
+function focusIds(cal, ui) {
     cal = normalize(cal);
-    var ids = ['retour', 'mode:solid', 'mode:fade', 'mode:preset'];
+    var ids = ['retour', 'cal', 'mode:solid', 'mode:fade', 'mode:preset'];
     if (cal.mode === 'preset') {
         PALETTES.forEach(function (pal) { ids.push('palette:' + pal.id); });
     } else {
         ids.push('wheel', 'row:from');
         if (cal.mode === 'fade') ids.push('row:to');
     }
-    PARAM_KEYS.forEach(function (k) { ids.push('param:' + k); });
+    /* Ecran premium : 3 curseurs visibles, les 3 autres derriere
+     * le bouton Calage (ui.calib), comme l'ecran de reference. */
+    (ui && ui.calib ? PARAM_KEYS.slice(3) : PARAM_KEYS.slice(0, 3))
+        .forEach(function (k) { ids.push('param:' + k); });
     return ids;
 }
 function defaultUi(cal) {
     cal = normalize(cal);
     return { focus: cal.mode === 'preset' ? 'palette:' + cal.palette : 'wheel',
-             row: 'from', cursor: cal.from };
+             row: 'from', cursor: cal.from, calib: false };
 }
 function inputUi(ui, cal, action, locked) {
     cal = normalize(cal);
     ui = { focus: ui.focus, row: ui.row === 'to' ? 'to' : 'from',
-           cursor: wheelIndex(ui.cursor, cal.from) };
-    var ids = focusIds(cal);
+           cursor: wheelIndex(ui.cursor, cal.from), calib: !!ui.calib };
+    var ids = focusIds(cal, ui);
     if (ids.indexOf(ui.focus) < 0) ui.focus = ids[1];
     var out = { ui: ui, patch: null, exit: false, param: null };
     if (locked && ui.focus !== 'retour') return out;
     function advance() {
-        var l = focusIds(cal);
+        var l = focusIds(cal, ui);
         ui.focus = l[(l.indexOf(ui.focus) + 1) % l.length];
         ui.cursor = cal[ui.row];
     }
@@ -368,6 +371,7 @@ function inputUi(ui, cal, action, locked) {
     if (action !== 'press') return out;
     var parts = ui.focus.split(':'), kind = parts[0], v = parts[1];
     if (kind === 'retour') { out.exit = true; return out; }
+    if (kind === 'cal') { ui.calib = !ui.calib; return out; }
     if (kind === 'mode') {
         out.patch = { mode: v };
         ui.row = 'from'; ui.cursor = cal.from;
