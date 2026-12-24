@@ -1,4 +1,6 @@
-# ARCANA
+# ARCANA — couleurs sur les arceaux d'origine
+
+![Gratuit](https://img.shields.io/badge/prix-gratuit-2ea44f) ![Licence MIT](https://img.shields.io/badge/licence-MIT-blue) ![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea) ![ARCANA 0.3.1](https://img.shields.io/badge/ARCANA-0.3.1-d93ad0)
 
 Bande colorée gratuite sur les arceaux du compteur d'origine d'une
 BMW F40 (iDrive 7, échelle 330 km/h / compte-tours 8) : une palette
@@ -7,7 +9,17 @@ chiffre**. Le centre, le bas, les voyants et les chiffres BMW restent
 entièrement visibles dessous : hors bande, le calque est 100 %
 transparent. Application séparée, uniquement le concept couleurs.
 
-![Palettes Presets](previews/palettes.svg)
+![ARCANA — compteur Sunset et Nuit](../previews/arcana-compteur-sunset-nuit.svg)
+
+![ARCANA — écran central violet](../previews/arcana-ecran-central-violet.svg)
+
+![ARCANA — les 8 palettes Presets](../previews/arcana-presets-8.svg)
+
+![ARCANA — roulette Hue](../previews/arcana-roulette-hue.svg)
+
+*Rendus d'exemple générés par le même code que l'application, pas
+des photos. Version 0.3.1 : tests hors voiture verts, **non testée
+en voiture**, premier essai garé selon la procédure plus bas.*
 
 ## Fonctions
 
@@ -62,7 +74,7 @@ accessible via Settings/Reglages, réglages bloqués en roulant,
 contrôleur et tactile, fail-safe inchangé. Adapté au canvas
 central réel 1600x520.
 
-![Écran central violet](previews/ecran-central-violet.svg)
+![Écran central violet](../previews/arcana-ecran-central-violet.svg)
 
 ## Nouveautés 0.2.0
 
@@ -76,11 +88,11 @@ pause » en roulant (retour Diagnostic toujours accessible).
 Adapté à la taille réelle du canvas central du kit (1600x520).
 Halo, palettes, bouton BC et fail-safe inchangés.
 
-![Écran central premium](previews/ecran-central-premium.svg)
+![Écran central premium](../previews/arcana-ecran-central-premium.svg)
 
-![Écran central](previews/ecran-central.svg)
+![Écran central](../previews/couleurs-ecran-central.svg)
 
-![Diagnostic](previews/diagnostic.svg)
+![Diagnostic](../previews/diagnostic.svg)
 
 ## Sécurité / fail-safe
 

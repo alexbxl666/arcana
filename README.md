@@ -1,14 +1,129 @@
-# F40 Widgets — compteur ID8 Road pour BMW F40 (iDrive 7)
+# F40 Widgets + ARCANA — compteur et couleurs pour BMW F40 (iDrive 7)
 
-**Compteur ID8 Road gratuit et open source pour BMW Série 1 F40, via le
-mgu Store.** Fait pour le peuple : pas de paiement, pas d'activation,
-**aucune récupération de VIN**, aucune télémétrie, aucun compte à créer.
-Le code est public, sous licence MIT — lisez-le, essayez-le, remontez les
-bugs, proposez des améliorations.
+![Gratuit](https://img.shields.io/badge/prix-gratuit-2ea44f)
+![Licence MIT](https://img.shields.io/badge/licence-MIT-blue)
+![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea)
+![Sans télémétrie](https://img.shields.io/badge/t%C3%A9l%C3%A9m%C3%A9trie-aucune-555)
+![ARCANA 0.3.1](https://img.shields.io/badge/ARCANA-0.3.1-d93ad0)
+![F40 Widgets 0.9.0](https://img.shields.io/badge/F40%20Widgets-0.9.0-3290f5)
 
-Développé et testé garé sur une **BMW 118i F40 de 2021, boîte manuelle,
-iDrive 7, HUD d'origine**. Version manuelle actuelle : **0.9.0** (ID8 Road + mode Couleurs ;
-ID8 M en pause, retiré du sélecteur).
+**Deux applications gratuites et open source pour BMW Série 1 F40,
+via le mgu Store.** Fait pour le peuple : pas de paiement, pas
+d'activation, **aucune récupération de VIN**, aucune télémétrie,
+aucun compte à créer. Le code est public, sous licence MIT —
+lisez-le, essayez-le, remontez les bugs, proposez des améliorations.
+
+Développé sur une **BMW 118i F40 de 2021, boîte manuelle, iDrive 7,
+HUD d'origine**.
+
+| Application | Ce qu'elle fait | Version |
+|---|---|---|
+| **ARCANA** | Couleurs dégradées sur les arceaux du compteur **d'origine**, chiffres BMW intacts | 0.3.1 |
+| **F40 Widgets** | Compteur ID8 Road complet, Waze en grand au centre | 0.9.0 manuelle / 0.3.0 auto |
+
+> Projet communautaire, non affilié à BMW AG. À installer et tester
+> **voiture garée**, sur votre propre voiture et à vos risques. Le
+> retour au compteur BMW d'origine reste toujours disponible.
+> **ARCANA 0.3.1 n'est pas encore testée en voiture** : tests hors
+> voiture verts, premier essai garé à faire (procédure plus bas).
+
+---
+
+## ARCANA — les arceaux prennent la couleur, le compteur reste BMW
+
+Une bande dégradée posée sur les arcs du compteur d'origine
+(échelle 330 / compte-tours 8), **sans redessiner aucun chiffre** :
+centre, bas, voyants et graduations BMW restent entièrement
+visibles dessous. Hors bande, le calque est 100 % transparent.
+
+![ARCANA — compteur Sunset et Nuit](previews/arcana-compteur-sunset-nuit.svg)
+
+*Rendus d'exemple générés par le même code que l'application, pas
+des photos.*
+
+### L'écran central, violet et rose, facile au contrôleur
+
+Menu à gauche, grande roulette de pastilles, onglets
+**One colour / Hue / Presets**, rangées **From / To**, aperçu des
+deux arcs en direct avec **0** et **N** (manuelle), presets en
+pilules, boutons **CLUSTER OFF / Settings** :
+
+![ARCANA — écran central violet](previews/arcana-ecran-central-violet.svg)
+
+### 8 palettes Presets, un appui
+
+**M fade · M stripes · Ice · Sunset · Aurora · Toxic · Mono · Nuit**
+— échantillonnées, 8 stops du bas vers le haut de l'arceau,
+épaisseur 27 px, halo 20 px, intensité 75 % (Mono 65 %), zones des
+chiffres atténuées pour rester lisibles :
+
+![ARCANA — les 8 palettes Presets](previews/arcana-presets-8.svg)
+
+### Ou ta propre couleur : roulette Hue De → Vers
+
+24 couleurs nommées à la roulette, rangées De/Vers synchronisées,
+aperçu en direct — ou **One colour**, une seule teinte sur toute la
+bande :
+
+![ARCANA — roulette Hue De vers Vers](previews/arcana-roulette-hue.svg)
+
+### Fonctions ARCANA
+
+- **Presets / One colour / Hue** : trois modes, choix garé au
+  contrôleur iDrive ou au tactile, application en direct.
+- **Calibration** : épaisseur, halo, intensité, décalages X/Y,
+  échelle — réglés garé, pour que la bande suive exactement tes arcs.
+- **Bouton BC** (commodo gauche) : palette suivante, **à l'arrêt
+  seulement**, désactivable. Les pages BC natives BMW changent en
+  parallèle, l'application ne peut ni les empêcher ni les masquer.
+- **Palette selon mode conduite réel** (option, off par défaut) :
+  Comfort = Sunset, Sport = M, Eco Pro = Ice, signal frais
+  seulement, aucun mode inventé.
+- **Diagnostic** écran central : musique titre/artiste, régime,
+  températures, vitesse, mode, appuis BC, état du calque.
+  Pressions pneus non disponibles, jamais de valeur inventée.
+- **CLUSTER OFF** : retour compteur BMW d'origine immédiat, à tout
+  moment, même en roulant.
+
+### Sécurité ARCANA
+
+- Calque transparent hors bande : aucun fond opaque, aucun menu au
+  compteur, aucun chiffre redessiné, aucun faux voyant.
+- Anti-écran noir : layers invisibles jusqu'à une frame fraîche
+  avec vitesse fraîche ; au redémarrage, compteur BMW seul.
+- Vitesse périmée, erreurs répétées, watchdog, voiture verrouillée :
+  le calque se cache, compteur BMW seul. Jamais de rendu figé
+  présenté comme réel.
+- Réglages bloqués en roulant ou vitesse inconnue (sauf retour
+  BMW/off).
+- Lecture seule : aucun signal écrit vers la voiture, **aucun VIN
+  lu, aucune télémétrie, aucun réseau, aucune activation**.
+
+Détail complet, limites et raisons des exclusions :
+[docs/ARCANA.md](docs/ARCANA.md).
+
+### Installer ARCANA (mgu Store)
+
+1. Dans le Store, ajoute la source
+   `alexbxl666/f40-cluster-widgets` si ce n'est pas déjà fait.
+2. Cherche **ARCANA** dans la liste des applications de la source.
+3. **Installer**, voiture garée, contact mis.
+4. Ouvre ARCANA sur l'écran central : l'écran violet s'ouvre sur
+   Presets, la bande Sunset doit suivre les deux arceaux, chiffres
+   330/8 lisibles.
+5. Essaie les 8 presets, l'onglet Hue à la roulette, puis
+   **Settings** pour calibrer si la bande ne suit pas les arcs.
+6. **CLUSTER OFF** = compteur BMW seul, vérifie-le, puis rallume
+   à l'arrêt.
+7. Petit trajet connu seulement si tout est propre garé.
+
+Prérequis : compteur tout digital iDrive 7, Store débloqué, service
+cluster-render. Géométrie mesurée pour l'échelle 330/8 : calibre
+garé si besoin.
+
+---
+
+## F40 Widgets — compteur ID8 Road
 
 ## Manuelle ou automatique ?
 
@@ -353,14 +468,3 @@ d'aucune sorte.
 Le kit intégré dans `kit/` garde sa propre licence MIT et ses
 attributions (voir `NOTICE.md`). Projet non affilié à BMW AG ; BMW, M et
 les noms associés appartiennent à leurs propriétaires respectifs.
-
-## ARCANA — couleurs sur les arceaux d'origine
-
-Application séparée **ARCANA 0.1.0** (`apps/arcana`) : bande dégradée
-gratuite posée sur les arceaux du compteur BMW d'origine (330/8),
-palettes Presets, une couleur ou dégradé De → Vers à la roulette,
-calibration garé, bouton BC palette suivante à l'arrêt. Aucun chiffre
-redessiné, compteur BMW intact dessous, aucun VIN, aucune télémétrie.
-Détail, fonctions et test garé : [docs/ARCANA.md](docs/ARCANA.md).
-
-![ARCANA palettes](previews/couleurs-palettes.svg)
