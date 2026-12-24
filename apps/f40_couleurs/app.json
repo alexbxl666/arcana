@@ -1,0 +1,339 @@
+{
+ "cpuLimit": 40,
+ "description": "Bande coloree gratuite sur les arceaux du compteur d'origine F40 : palettes Presets, une couleur ou degrade De vers Vers (roulette 24), calibration, bouton BC palette suivante a l'arret, palette selon mode conduite reel en option. Aucun chiffre redessine, compteur BMW intact dessous, retour BMW d'origine. Lecture seule, aucun VIN, aucune telemetrie, aucun reseau.",
+ "iconGlyph": "gauge",
+ "id": "f40_couleurs",
+ "loggingId": "F40C",
+ "memoryKB": 196608,
+ "requires": {
+  "cluster-render": "0.8.0",
+  "idrive7-renderd": "2.1.7",
+  "mgu-inputgate": "1.0.0"
+ },
+ "screens": [
+  {
+   "buttons": [
+    [
+     "BTN_APPLY",
+     "Appliquer"
+    ],
+    [
+     "BTN_NEXT",
+     "Suivant"
+    ],
+    [
+     "BTN_DIAG",
+     "Diagnostic"
+    ],
+    [
+     "BTN_SETTINGS",
+     "Reglages"
+    ]
+   ],
+   "kind": "canvas",
+   "name": "MAIN",
+   "title": "F40 Couleurs"
+  }
+ ],
+ "settings": [
+  {
+   "default": "on",
+   "key": "show",
+   "label": "Bande couleurs sur les arceaux",
+   "options": [
+    [
+     "on",
+     "Affichee"
+    ],
+    [
+     "off",
+     "BMW d'origine (off)"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "preset",
+   "key": "colourMode",
+   "label": "Couleurs : mode (a l'arret)",
+   "options": [
+    [
+     "solid",
+     "Une couleur"
+    ],
+    [
+     "fade",
+     "Degrade De vers Vers"
+    ],
+    [
+     "preset",
+     "Presets"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": 2,
+   "key": "colourFrom",
+   "label": "Couleurs : couleur de depart (roulette 0-23)",
+   "steps": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "type": "number",
+   "unit": ""
+  },
+  {
+   "default": 17,
+   "key": "colourTo",
+   "label": "Couleurs : couleur d'arrivee (roulette 0-23)",
+   "steps": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "type": "number",
+   "unit": ""
+  },
+  {
+   "default": "sunset",
+   "key": "colourPalette",
+   "label": "Couleurs : palette des arceaux (a l'arret)",
+   "options": [
+    [
+     "sunset",
+     "Sunset"
+    ],
+    [
+     "ice",
+     "Ice"
+    ],
+    [
+     "aurora",
+     "Aurora"
+    ],
+    [
+     "toxic",
+     "Toxic"
+    ],
+    [
+     "m",
+     "M"
+    ],
+    [
+     "mono",
+     "Mono"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": 27,
+   "key": "colourThickness",
+   "label": "Couleurs : epaisseur de la bande",
+   "steps": [
+    12,
+    16,
+    20,
+    24,
+    27,
+    30,
+    36,
+    44
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 20,
+   "key": "colourHalo",
+   "label": "Couleurs : halo vers l'interieur",
+   "steps": [
+    0,
+    10,
+    20,
+    26,
+    36,
+    48
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 75,
+   "key": "colourIntensity",
+   "label": "Couleurs : intensite",
+   "steps": [
+    40,
+    55,
+    65,
+    75,
+    85,
+    100
+   ],
+   "type": "number",
+   "unit": "%"
+  },
+  {
+   "default": 0,
+   "key": "colourOffsetX",
+   "label": "Couleurs : calibration decalage X",
+   "steps": [
+    -40,
+    -24,
+    -12,
+    -6,
+    0,
+    6,
+    12,
+    24,
+    40
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 0,
+   "key": "colourOffsetY",
+   "label": "Couleurs : calibration decalage Y",
+   "steps": [
+    -30,
+    -18,
+    -9,
+    0,
+    9,
+    18,
+    30
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 100,
+   "key": "colourScale",
+   "label": "Couleurs : calibration echelle",
+   "steps": [
+    94,
+    97,
+    100,
+    103,
+    106,
+    110
+   ],
+   "type": "number",
+   "unit": "%"
+  },
+  {
+   "default": "on",
+   "key": "bcCycle",
+   "label": "Bouton BC : palette suivante (a l'arret seulement)",
+   "options": [
+    [
+     "on",
+     "On (a l'arret seulement)"
+    ],
+    [
+     "off",
+     "Off"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "off",
+   "key": "driveModeAuto",
+   "label": "Palette selon mode conduite reel (Comfort Sunset, Sport M, Eco Ice)",
+   "options": [
+    [
+     "off",
+     "Off (choix manuel)"
+    ],
+    [
+     "on",
+     "On (signal frais seulement)"
+    ]
+   ],
+   "type": "choice"
+  }
+ ],
+ "signals": {
+  "de.bmw.body.Light": {
+   "IndicatorSteeringColumn": "s",
+   "_instances": "1",
+   "_optional": "bouton BC commodo gauche : cycle palettes a l'arret seulement"
+  },
+  "de.bmw.infotainment.drivingexcitement.FES": {
+   "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO",
+   "statusFESVehicleDynamicSwitchHMI": "rs"
+  },
+  "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+   "_instances": "CarPlayMedia",
+   "_optional": "media texte titre/chanteur CarPlay, sans pochette",
+   "currentItemMetadata": "rs"
+  },
+  "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
+   "_instances": "HMI_CID",
+   "_optional": "media texte titre/chanteur toutes sources, sans pochette",
+   "playerMetadata": "rs"
+  },
+  "de.bmw.infotainment.vehicle.CDS": {
+   "_optional": "regime et temperatures (Diagnostic ecran central)",
+   "statusEngineSpeed2": "rs",
+   "statusEngineTemperature": "rs"
+  },
+  "de.bmw.infotainment.vehicle.Vehicle2": {
+   "statusCarSpeed2": "rs"
+  },
+  "de.bmw.infrastructure.VehicleCondition": {
+   "VehicleCondition": "s",
+   "_optional": "etat voiture pour laisser dormir la voiture verrouillee"
+  }
+ },
+ "startType": "autostart",
+ "title": "F40 Couleurs",
+ "vendor": "Alex",
+ "version": "0.1.0"
+}

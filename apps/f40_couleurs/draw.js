@@ -1,0 +1,125 @@
+'use strict';
+/**
+ * draw.js - dessin ecran central en liste d'operations, sans dependance.
+ * La meme liste est rejouee sur le Canvas du kit dans la voiture
+ * (replayKit) et convertie en SVG pour les apercus hors voiture
+ * (toSvg) : l'apercu et le rendu reel partagent le meme code.
+ * Aucun dessin compteur ici : au compteur, seule la bande couleurs
+ * transparente (couleurs.js + overlay.js) est posee sur l'origine.
+ */
+var ZONE = { x: 0, y: 0, w: 1920, h: 720 };
+
+function ops() {
+    var list = [];
+    return {
+        list: list,
+        rect: function (x, y, w, h, c) { list.push({ k: 'rect', x: x, y: y, w: w, h: h, c: c }); },
+        rrect: function (x, y, w, h, r, c) { list.push({ k: 'rrect', x: x, y: y, w: w, h: h, r: r, c: c }); },
+        srrect: function (x, y, w, h, r, lw, c) { list.push({ k: 'srrect', x: x, y: y, w: w, h: h, r: r, lw: lw, c: c }); },
+        circle: function (x, y, r, c) { list.push({ k: 'circle', x: x, y: y, r: r, c: c }); },
+        arc: function (x, y, r0, r1, a0, a1, c) { list.push({ k: 'arc', x: x, y: y, r0: r0, r1: r1, a0: a0, a1: a1, c: c }); },
+        line: function (x1, y1, x2, y2, lw, c) { list.push({ k: 'line', x1: x1, y1: y1, x2: x2, y2: y2, lw: lw, c: c }); },
+        poly: function (pts, c) { list.push({ k: 'poly', pts: pts, c: c }); },
+        spoly: function (pts, lw, c, closed) { list.push({ k: 'spoly', pts: pts, lw: lw, c: c, closed: !!closed }); },
+        text: function (s, x, y, size, c, o) {
+            o = o || {};
+            list.push({ k: 'text', s: String(s), x: x, y: y, size: size, c: c,
+                        align: o.align || 'left', font: o.font || 'label', spacing: o.spacing || 0 });
+        }
+    };
+}
+function alpha(hex, a) {
+    var s = String(hex).replace('#', '');
+    if (s.length === 3) s = s.split('').map(function (x) { return x + x; }).join('');
+    var v = Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16);
+    return '#' + s.slice(0, 6) + (v.length < 2 ? '0' + v : v);
+}
+/* ---------------- rejeu kit + SVG ---------------- */
+function replayKit(cv, list, dx, dy) {
+    dx = dx || 0; dy = dy || 0;
+    list.forEach(function (op) {
+        if (op.k === 'rect') cv.fillRect(op.x + dx, op.y + dy, op.w, op.h, op.c);
+        else if (op.k === 'rrect') cv.roundRect(op.x + dx, op.y + dy, op.w, op.h, op.r, op.c);
+        else if (op.k === 'srrect') cv.strokeRoundRect(op.x + dx, op.y + dy, op.w, op.h, op.r, op.lw, op.c);
+        else if (op.k === 'circle') cv.circle(op.x + dx, op.y + dy, op.r, op.c);
+        else if (op.k === 'arc') cv.arc(op.x + dx, op.y + dy, op.r0, op.r1, op.a0, op.a1, op.c);
+        else if (op.k === 'line') cv.line(op.x1 + dx, op.y1 + dy, op.x2 + dx, op.y2 + dy, op.lw, op.c);
+        else if (op.k === 'poly') {
+            var pts = op.pts.map(function (pt) { return [pt[0] + dx, pt[1] + dy]; });
+            if (cv.convex) cv.convex(pts, op.c);
+            else if (cv.quad) {
+                /* Recorder ecran central du kit : pas de convex(), seulement
+                 * quad() 4 points. Eventail de triangles degeneres, sinon
+                 * crash a chaque frame de galerie (ecran noir 0.2.6). */
+                for (var pi = 1; pi + 1 < pts.length; pi++) {
+                    cv.quad([pts[0], pts[pi], pts[pi + 1], pts[pi + 1]], op.c);
+                }
+            }
+        }
+        else if (op.k === 'spoly') {
+            var n = op.closed ? op.pts.length : op.pts.length - 1;
+            for (var i2 = 0; i2 < n; i2++) {
+                var a2 = op.pts[i2], b2 = op.pts[(i2 + 1) % op.pts.length];
+                cv.line(a2[0] + dx, a2[1] + dy, b2[0] + dx, b2[1] + dy, op.lw, op.c);
+            }
+        }
+        else if (op.k === 'text') {
+            cv.text(op.s, op.x + dx, op.y + dy, op.size, op.c,
+                    { align: op.align, font: op.font, spacing: op.spacing || 0, literal: true });
+        }
+    });
+}
+function svgColour(c) {
+    var s = String(c);
+    if (/^#[0-9a-fA-F]{8}$/.test(s)) {
+        return { fill: s.slice(0, 7), opacity: (parseInt(s.slice(7), 16) / 255).toFixed(3) };
+    }
+    return { fill: s, opacity: '1' };
+}
+function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function toSvg(list, w, h, bg) {
+    var out = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h +
+               '" viewBox="0 0 ' + w + ' ' + h + '">'];
+    if (bg) out.push('<rect width="' + w + '" height="' + h + '" fill="' + bg + '"/>');
+    list.forEach(function (op) {
+        var col = svgColour(op.c || '#ffffff');
+        var fo = ' fill="' + col.fill + '" fill-opacity="' + col.opacity + '"';
+        if (op.k === 'rect') out.push('<rect x="' + op.x + '" y="' + op.y + '" width="' + op.w + '" height="' + op.h + '"' + fo + '/>');
+        else if (op.k === 'rrect') out.push('<rect x="' + op.x + '" y="' + op.y + '" width="' + op.w + '" height="' + op.h + '" rx="' + op.r + '"' + fo + '/>');
+        else if (op.k === 'srrect') out.push('<rect x="' + op.x + '" y="' + op.y + '" width="' + op.w + '" height="' + op.h + '" rx="' + op.r + '" fill="none" stroke="' + col.fill + '" stroke-opacity="' + col.opacity + '" stroke-width="' + op.lw + '"/>');
+        else if (op.k === 'circle') out.push('<circle cx="' + op.x + '" cy="' + op.y + '" r="' + op.r + '"' + fo + '/>');
+        else if (op.k === 'arc') {
+            /* anneau partiel : chemin en secteur, angles kit = degres depuis 12h, sens horaire */
+            var a0 = (op.a0 - 90) * Math.PI / 180, a1 = (op.a1 - 90) * Math.PI / 180;
+            var large = (op.a1 - op.a0) > 180 ? 1 : 0;
+            function pt(r, a) { return (op.x + r * Math.cos(a)).toFixed(1) + ' ' + (op.y + r * Math.sin(a)).toFixed(1); }
+            if (op.a1 - op.a0 >= 360) {
+                out.push('<circle cx="' + op.x + '" cy="' + op.y + '" r="' + ((op.r0 + op.r1) / 2) +
+                         '" fill="none" stroke="' + col.fill + '" stroke-opacity="' + col.opacity +
+                         '" stroke-width="' + (op.r1 - op.r0) + '"/>');
+            } else {
+                out.push('<path d="M ' + pt(op.r1, a0) + ' A ' + op.r1 + ' ' + op.r1 + ' 0 ' + large + ' 1 ' + pt(op.r1, a1) +
+                         ' L ' + pt(op.r0, a1) + ' A ' + op.r0 + ' ' + op.r0 + ' 0 ' + large + ' 0 ' + pt(op.r0, a0) + ' Z"' + fo + '/>');
+            }
+        }
+        else if (op.k === 'line') out.push('<line x1="' + op.x1 + '" y1="' + op.y1 + '" x2="' + op.x2 + '" y2="' + op.y2 + '" stroke="' + col.fill + '" stroke-opacity="' + col.opacity + '" stroke-width="' + op.lw + '" stroke-linecap="round"/>');
+        else if (op.k === 'spoly') out.push('<polyline points="' + op.pts.concat(op.closed ? [op.pts[0]] : []).map(function (pt) { return pt[0].toFixed(1) + ',' + pt[1].toFixed(1); }).join(' ') + '" fill="none" stroke="' + col.fill + '" stroke-opacity="' + col.opacity + '" stroke-width="' + op.lw + '"/>');
+        else if (op.k === 'poly') out.push('<polygon points="' + op.pts.map(function (pt) { return pt[0].toFixed(1) + ',' + pt[1].toFixed(1); }).join(' ') + '"' + fo + '/>');
+        else if (op.k === 'text') {
+            var anchor = op.align === 'center' ? 'middle' : op.align === 'right' ? 'end' : 'start';
+            out.push('<text x="' + op.x + '" y="' + op.y + '" font-size="' + op.size +
+                     '" font-family="sans-serif" font-weight="' + (op.font === 'bold' ? '700' : '400') +
+                     '" text-anchor="' + anchor + '"' +
+                     (op.spacing ? ' letter-spacing="' + op.spacing + '"' : '') + fo + '>' + esc(op.s) + '</text>');
+        }
+    });
+    out.push('</svg>');
+    return out.join('\n');
+}
+
+module.exports = {
+    ZONE: ZONE, ops: ops, alpha: alpha,
+    replayKit: replayKit, toSvg: toSvg
+};

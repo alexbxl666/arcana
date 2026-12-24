@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520">
+<rect x="0" y="0" width="1600" height="520" fill="#0b0f16" fill-opacity="1"/>
+<text x="28" y="50" font-size="38" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#f2f5f9" fill-opacity="1">Diagnostic F40 Couleurs v0.1.0</text>
+<text x="1572" y="50" font-size="26" font-family="sans-serif" font-weight="400" text-anchor="end" fill="#4da3ff" fill-opacity="1">Sunset (manuel)</text>
+<text x="28" y="104" font-size="24" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Musique</text>
+<text x="300" y="104" font-size="24" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">Titre exemple - Artiste exemple (carplay)</text>
+<text x="300" y="127" font-size="19" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">age 3.0 s · n=12</text>
+<text x="28" y="148" font-size="24" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Regime</text>
+<text x="300" y="148" font-size="24" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">820 tr/min</text>
+<text x="300" y="171" font-size="19" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">age 80 ms · n=120</text>
+<text x="28" y="192" font-size="24" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Temperatures</text>
+<text x="300" y="192" font-size="24" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">huile 92°C · refroid. 88°C</text>
+<text x="300" y="215" font-size="19" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">age 4.0 s · n=4 · brut {"temperatureEngineDrive":136}</text>
+<text x="28" y="236" font-size="24" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Pressions pneus</text>
+<text x="300" y="236" font-size="24" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">non disponible (signal TPMS non branche, non prouve)</text>
+<text x="300" y="259" font-size="19" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">aucune valeur inventee ; voyant natif BMW seul</text>
+<text x="28" y="280" font-size="24" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Vitesse</text>
+<text x="300" y="280" font-size="24" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">0.0 km/h</text>
+<text x="300" y="303" font-size="19" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">age 80 ms · n=120 · a l'arret ou inconnue</text>
+<text x="28" y="324" font-size="24" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Mode conduite</text>
+<text x="300" y="324" font-size="24" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">COMFORT (signal voiture frais)</text>
+<text x="300" y="347" font-size="19" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">age 2.0 s · n=20 · brut {"actualValueModeDrivingExperienc…</text>
+<text x="28" y="368" font-size="24" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Bouton BC</text>
+<text x="300" y="368" font-size="24" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">appuis 3 · octet commodo 0</text>
+<text x="300" y="391" font-size="19" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">cycle palettes a l'arret seulement ; pages BC natives BMW inc…</text>
+<text x="28" y="412" font-size="24" font-family="sans-serif" font-weight="700" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Palette affichee</text>
+<text x="300" y="412" font-size="24" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">Sunset (manuel)</text>
+<text x="300" y="435" font-size="19" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">source overlay : manuel</text>
+<text x="880" y="104" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">cluster-render : pret · calque affiche tuiles 2/2</text>
+<text x="880" y="131" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">cibles : panel · backend exemple</text>
+<text x="880" y="158" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">reconnexions : 1 · frames 3 · derniere 500 ms</text>
+<text x="880" y="185" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">masquages : 0 · affichages 1</text>
+<text x="880" y="212" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">erreur : aucune</text>
+<text x="880" y="239" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">file : 0 msg · 0 Ko</text>
+<text x="880" y="266" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">reglages : show=on bc=on autoMode=off mode=preset palette=sun…</text>
+<text x="880" y="293" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">Abonnements signaux :</text>
+<text x="880" y="320" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">  bouton BC commodo : abonne</text>
+<text x="880" y="347" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">  mode conduite : abonne</text>
+<text x="880" y="374" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#f2f5f9" fill-opacity="1">  vitesse : abonne</text>
+<text x="28" y="504" font-size="23" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#9fb0c3" fill-opacity="1">Photo de cet ecran = tout ce qu'il faut pour corriger un signal. Aucun VIN, rien n'est envoye.</text>
+</svg>
