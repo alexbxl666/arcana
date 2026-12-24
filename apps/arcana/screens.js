@@ -270,15 +270,18 @@ function couleursOps(state) {
 
 /* ---------- page Diagnostic ecran central ----------
  * d : { version, model, diag, overlay, settingsLine, colourLine }
- * Pressions pneus : aucun signal TPMS declare dans app.json (non
- * prouve sur cette voiture) : « non disponible », jamais invente.
- * Musique : titre/artiste seulement si le signal media est frais. */
+ * Pressions pneus / exterieur / g / boost : signaux optionnels
+ * 0.4.0, frais seulement ; absent/perime = en attente, jamais
+ * invente. Musique : titre/artiste si le signal media est frais. */
 function diagOps(d) {
     var o = draw.ops();
     o.rect(0, 0, W, H, BG);
     o.text('Diagnostic ARCANA ' + (d.version || ''), 28, 50, 38, TEXT, { font: 'bold' });
     o.text(clip(d.colourLine || '', 44), W - 28, 50, 26, ACCENT, { align: 'right' });
     var m = d.model, g = d.diag, ov = d.overlay || {};
+    function bar1(v) { return v === null || v === undefined ? '--' : Number(v).toFixed(1); }
+    var tp = m.tpms && m.tpms.p ? m.tpms.p : null;
+    var tt = m.tpms && m.tpms.temp ? m.tpms.temp : null;
     var left = [
         ['Musique', m.media && (m.media.title || m.media.artist)
             ? (m.media.title || '') + (m.media.artist ? ' - ' + m.media.artist : '') +
@@ -288,14 +291,22 @@ function diagOps(d) {
          ((g.counts.mediaHmi || 0) + (g.counts.mediaCarplay || 0))],
         ['Regime', m.rpm === null ? 'non disponible' : Math.round(m.rpm) + ' tr/min',
          'age ' + ageText(g.ages.rpm) + ' · n=' + (g.counts.rpm || 0)],
-        ['Temperatures', (m.oilC === null && m.coolantC === null)
-            ? 'non disponible (aucune donnee CDS)'
-            : 'huile ' + (m.oilC === null ? '--' : Math.round(m.oilC) + '°C') +
-              ' · refroid. ' + (m.coolantC === null ? '--' : Math.round(m.coolantC) + '°C'),
-         'age ' + ageText(g.ages.temps) + ' · n=' + (g.counts.temps || 0) +
-         ' · brut ' + clip(g.raw.temps || 'jamais recu', 34)],
-        ['Pressions pneus', 'non disponible (signal TPMS non branche, non prouve)',
-         'aucune valeur inventee ; voyant natif BMW seul'],
+        ['Temperatures', 'huile ' + (m.oilC == null ? '--' : Math.round(m.oilC) + '°C') +
+              ' · refroid. ' + (m.coolantC == null ? '--' : Math.round(m.coolantC) + '°C') +
+              ' · ext. ' + (m.outsideC == null ? '-- (en attente)' : Math.round(m.outsideC) + '°C'),
+         'age ' + ageText(g.ages.temps) + ' · ext. age ' + ageText(g.ages.outside) +
+         ' · boost ' + (m.boost == null ? '-- (en attente)' : Number(m.boost).toFixed(2) + ' bar') +
+         ' · g ' + (m.gforce ? Number(m.gforce.total).toFixed(2) : '-- (en attente)')],
+        ['Pressions pneus', tp
+            ? 'AV ' + bar1(tp.fl) + '/' + bar1(tp.fr) + ' · AR ' +
+              bar1(tp.rl) + '/' + bar1(tp.rr) + ' bar' +
+              (tt ? ' · temp. ' + [tt.fl, tt.fr, tt.rl, tt.rr].map(function (v) {
+                  return v === null || v === undefined ? '--' : Math.round(v);
+              }).join('/') + '°C' : '')
+            : 'en attente du signal TPMS (non prouve, rien invente)',
+         'age ' + ageText(g.ages.tpms) + ' · n=' +
+         ((g.counts.tpmsP || 0) + (g.counts.tpmsTgt || 0) + (g.counts.tpmsTemp || 0)) +
+         ' ; voyant natif BMW seul en cas d\'alerte'],
         ['Vitesse', m.speedKmh === null ? 'non disponible' : m.speedKmh.toFixed(1) + ' km/h',
          'age ' + ageText(g.ages.speed) + ' · n=' + (g.counts.speed || 0) +
          (m.moving ? ' · en roulant : reglages bloques' : ' · a l\'arret ou inconnue')],
@@ -306,9 +317,10 @@ function diagOps(d) {
         ['Bouton BC', 'appuis ' + (g.bc ? g.bc.count : 0) +
             (g.bc && g.bc.held ? ' · TENU' : '') +
             ' · octet commodo ' + (g.bc && g.bc.byte !== null && g.bc.byte !== undefined ? g.bc.byte : '--'),
-         'cycle palettes a l\'arret seulement ; pages BC natives BMW inchangées'],
+         'court = natif jamais intercepte ; long = menu droit (reglage) ; tres long gare = palette'],
         ['Palette affichee', clip(d.colourLine || '--', 54),
-         'source overlay : ' + (ov.colourSource || 'manuel')]
+         'source overlay : ' + (ov.colourSource || 'manuel') +
+         ' · page BC : ' + (ov.bcPage || 'aucune')]
     ];
     var y = 104;
     left.forEach(function (row) {

@@ -6,18 +6,21 @@
  * Lecture seule : aucun signal n'est ecrit, aucun VIN lu, aucun
  * reseau, aucune telemetrie. Changements bloques en roulant ou
  * vitesse inconnue (retour BMW/off toujours possible), overlay
- * transparent fail-safe (overlay.js), bouton BC = palette suivante
- * a l'arret seulement, palette selon mode conduite reel en option
- * (signal frais seulement).
+ * transparent fail-safe (overlay.js), menu BC droit temporaire
+ * (appui long, reglage bcMenu off par defaut ; appui court jamais
+ * intercepte, BC natif intact ; appui tres long gare = palette
+ * suivante, ancien cycle conserve), palette selon mode conduite
+ * reel en option (signal frais seulement).
  */
 var mgu = require('./kit/mgu');
 var core = require('./core');
 var draw = require('./draw');
 var couleurs = require('./couleurs');
 var screens = require('./screens');
+var bc = require('./bc');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.3.1';
+var VERSION = '0.4.0';
 
 mgu.run({
     async start(ctx) {
@@ -44,10 +47,13 @@ mgu.run({
         watch('de.bmw.infotainment.vehicle.CDS', {
             statusEngineTemperature: function (v) { state.feed('temps', v, Date.now()); }
         }, 'temperatures', { pollMs: 30000 });
-        /* Bouton BC commodo : cycle palettes a l'arret seulement
-         * (core.bcCycle). Le BC natif BMW change aussi ses pages en
-         * parallele : rien ici ne peut ni l'empecher ni le masquer.
-         * Non prouve voiture : a valider gare, Diagnostic a l'appui. */
+        /* Bouton BC commodo : appui court jamais intercepte (BC
+         * natif intact), appui long = menu droit temporaire si
+         * bcMenu on, appui tres long gare = palette suivante.
+         * Le BC natif BMW reagit aussi en parallele (un appui long
+         * peut reinitialiser sa valeur affichee) : rien ici ne peut
+         * ni l'empecher ni le masquer. Non prouve voiture : a
+         * valider gare, Diagnostic a l'appui. */
         watch('de.bmw.body.Light', {
             IndicatorSteeringColumn: function (v) { state.feed('stalk', v, Date.now()); }
         }, 'bouton BC commodo');
@@ -63,6 +69,23 @@ mgu.run({
         watch('de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer', {
             currentItemMetadata: function (v) { state.feed('mediaCarplay', v, Date.now()); }
         }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 7300 });
+        /* Signaux optionnels menu BC (declares _optional) : absents
+         * ou refuses = page en attente, installation protegee. */
+        watch('de.bmw.infotainment.vehicle.TPMS', {
+            statusTyrePressure: function (v) { state.feed('tpmsP', v, Date.now()); },
+            statusTargetTyrePressure: function (v) { state.feed('tpmsTgt', v, Date.now()); },
+            statusTyreTemperature: function (v) { state.feed('tpmsTemp', v, Date.now()); }
+        }, 'pressions pneus TPMS', { pollMs: 30000 });
+        watch('de.bmw.infotainment.vehicle.CDS2', {
+            statusLongitudinalAccelerationMassCenter: function (v) { state.feed('gLong', v, Date.now()); },
+            statusLateralAccelerationMassCenter: function (v) { state.feed('gLat', v, Date.now()); }
+        }, 'g-force', { pollMs: 200 });
+        watch('de.bmw.infotainment.drivingexcitement.FES', {
+            statusSwitchDriveDynamicSport2: function (v) { state.feed('boost', v, Date.now()); }
+        }, 'boost', { pollMs: 500 });
+        watch('de.bmw.infrastructure.EnvironmentalInformation', {
+            ExteriorTemperature: function (v) { state.feed('outside', v, Date.now()); }
+        }, 'temperature exterieure', { pollMs: 60000 });
         /* Etat voiture : laisser dormir la voiture verrouillee (kit awake) */
         var awake = null;
         try {
@@ -152,36 +175,90 @@ mgu.run({
             else view.message = '';
         }
 
-        /* ---------- bouton BC : palette suivante, a l'arret seulement ---------- */
-        var lastBcCycleAt = 0;
-        state.onBcPress(function (now) {
-            var model = state.model(now);
-            var res = core.bcCycle(colourSettings(), model.speedKmh, {
-                enabled: settings.get('bcCycle') !== 'off',
+        /* ---------- menu BC droit + palette tres long ---------- */
+        var lastBcCycleAt = 0, bcLastAction = 'aucune';
+        var bcPageId = null, bcPageUntil = 0, bcPageData = null, bcPageAt = 0;
+        function showBcPage(id) {
+            bcPageId = id;
+            bcPageUntil = Date.now() + bc.PAGE_MS;
+            bcPageAt = 0; bcPageData = null;
+        }
+        /* Modele compteur : page BC temporaire rafraichie 1 fois/s
+         * maximum, auto-effacee apres bc.PAGE_MS (~8 s). */
+        function currentModel() {
+            var model = state.model(Date.now());
+            if (bcPageId && Date.now() < bcPageUntil &&
+                    settings.get('show') !== 'off') {
+                if (Date.now() - bcPageAt >= 1000 || !bcPageData) {
+                    bcPageAt = Date.now();
+                    bcPageData = bc.pageData(bcPageId, model, {
+                        paletteName: couleurs.themeName(effective().settings),
+                        modePaletteOn: settings.get('driveModeAuto') === 'on'
+                    });
+                }
+                model.bcPage = bcPageData;
+            } else { bcPageId = null; bcPageData = null; }
+            return model;
+        }
+        function bcAction(event, model) {
+            var action = bc.decide(event, {
+                menuEnabled: settings.get('bcMenu') === 'on',
+                cycleEnabled: settings.get('bcCycle') !== 'off',
                 show: settings.get('show') !== 'off',
-                autoOn: settings.get('driveModeAuto') === 'on',
-                now: now, lastCycleAt: lastBcCycleAt
+                speedKmh: model.speedKmh
             });
-            if (!res.ok) {
-                log.info('BC sans effet : ' + res.why);
+            if (action === 'none') {
+                if (event === 'long') log.info('BC long sans effet (menu off ou affichage off)');
                 return;
             }
-            /* Choix manuel BC : la palette auto par mode conduite se
-             * desactive, sinon elle ecraserait aussitot ce choix. */
-            if (res.turnAutoOff) {
-                settings.set('driveModeAuto', 'off');
-                log.info('BC : palette auto mode conduite desactivee (choix manuel)');
+            bcLastAction = event + ' -> ' + action;
+            log.info('BC ' + bcLastAction);
+            if (action === 'blocked') {
+                view.message = 'BC : palette bloquee en roulant ' +
+                    '(ou vitesse inconnue), arrete-toi.';
+                return;
             }
-            if (applyColourPatch(res.patch)) {
-                lastBcCycleAt = now;
-                view.colourUi = couleurs.defaultUi(colourSettings());
-                log.info('BC : palette ' + res.patch.palette + ' (a l\'arret)');
+            if (action === 'page-next') {
+                showBcPage(bc.nextPage(bcPageId));
+                return;
             }
-        });
+            if (action === 'palette-next') {
+                var res = core.bcCycle(colourSettings(), model.speedKmh, {
+                    enabled: settings.get('bcCycle') !== 'off',
+                    show: settings.get('show') !== 'off',
+                    autoOn: settings.get('driveModeAuto') === 'on',
+                    now: Date.now(), lastCycleAt: lastBcCycleAt
+                });
+                if (!res.ok) { log.info('BC sans effet : ' + res.why); return; }
+                /* Choix manuel BC : la palette auto par mode conduite
+                 * se desactive, sinon elle ecraserait ce choix. */
+                if (res.turnAutoOff) {
+                    settings.set('driveModeAuto', 'off');
+                    log.info('BC : palette auto mode conduite desactivee (choix manuel)');
+                }
+                if (applyColourPatch(res.patch)) {
+                    lastBcCycleAt = Date.now();
+                    view.colourUi = couleurs.defaultUi(colourSettings());
+                    log.info('BC : palette ' + res.patch.palette + ' (tres long, gare)');
+                    if (settings.get('bcMenu') === 'on') showBcPage('palette');
+                }
+            }
+        }
+        /* Polling 100 ms : etat tenu BC, action au relachement.
+         * Appui court : jamais intercepte, aucune action ici. */
+        var bcDetector = bc.createDetector();
+        var bcTimer = setInterval(function () {
+            try {
+                var model = state.model(Date.now());
+                var event = bcDetector.feed(
+                    !!(model.bc && model.bc.held), Date.now());
+                if (event && event !== 'short') bcAction(event, model);
+            } catch (e) { log.warn('BC : ' + e); }
+        }, 100);
 
         var overlay = startOverlay({
             log: log,
-            getModel: function () { return state.model(Date.now()); },
+            getModel: currentModel,
             getColourSettings: effective,
             isOff: isOff
         });
@@ -298,7 +375,7 @@ mgu.run({
         var GUARDED = ['colourMode', 'colourPalette', 'colourFrom', 'colourTo',
             'colourThickness', 'colourHalo', 'colourIntensity',
             'colourOffsetX', 'colourOffsetY', 'colourScale',
-            'bcCycle', 'driveModeAuto'];
+            'bcCycle', 'bcMenu', 'driveModeAuto'];
         var lastSettings = {};
         GUARDED.forEach(function (k) { lastSettings[k] = settings.get(k); });
         settings.onChange(function (k, v) {
@@ -313,7 +390,8 @@ mgu.run({
         });
 
         function statusLine() {
-            return 'BC ' + (settings.get('bcCycle') === 'off' ? 'off' : 'arret') +
+            return 'BC menu ' + (settings.get('bcMenu') === 'on' ? 'on (long)' : 'off') +
+                ' · palette ' + (settings.get('bcCycle') === 'off' ? 'off' : 'tres long gare') +
                 ' · auto ' + (settings.get('driveModeAuto') === 'on' ? 'on' : 'off');
         }
         var lastPaintSig = null, lastPaintAt = 0;
@@ -338,7 +416,9 @@ mgu.run({
                     overlay: overlay.status(),
                     colourLine: couleurs.themeName(eff.settings) + ' (' + eff.source + ')',
                     settingsLine: 'show=' + settings.get('show') +
+                        ' bcMenu=' + settings.get('bcMenu') +
                         ' bc=' + settings.get('bcCycle') +
+                        ' (' + bcLastAction + ')' +
                         ' autoMode=' + settings.get('driveModeAuto') +
                         ' mode=' + settings.get('colourMode') +
                         ' palette=' + settings.get('colourPalette')
@@ -356,7 +436,7 @@ mgu.run({
         });
 
         if (ctx.app && ctx.app.on) {
-            ctx.app.on('shutdown', function () { overlay.stop(); });
+            ctx.app.on('shutdown', function () { clearInterval(bcTimer); overlay.stop(); });
         }
         log.info('ARCANA ' + VERSION + ' demarre, palette ' +
                  couleurs.themeName(colourSettings()));

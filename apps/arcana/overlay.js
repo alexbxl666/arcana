@@ -17,10 +17,17 @@
  *   le mode conduite reel (source « mode conduite ... », reglage
  *   explicite de l'utilisateur) : seule la couleur de la bande change,
  *   aucun element ne bouge.
- * - Redessin seulement si la signature couleurs change, envoi des
- *   seuls blocs modifies par tuile (budget upload partage).
+ * - Menu BC droit (0.4.0) : carte semi-transparente temporaire
+ *   (bc.PAGE_RECT, zone interieure droite, aucun chiffre/voyant
+ *   couvert) dessinee sur la meme tuile droite, accents palette,
+ *   auto-effacee par main.js apres ~8 s. En roulant, la page
+ *   temporaire peut changer, jamais la palette manuelle.
+ * - Redessin seulement si la signature couleurs/page change, envoi
+ *   des seuls blocs modifies par tuile (budget upload partage).
  */
 var couleurs = require('./couleurs');
+var bc = require('./bc');
+var draw = require('./draw');
 var core = require('./core');
 var ClusterClient = require('./cluster_client').ClusterClient;
 
@@ -109,12 +116,13 @@ function startOverlay(opts) {
     var canvas = Canvas ? new Canvas(W, H) : null;
     var shown = false, stopped = false;
     var lastSent = null, colourSig = null, colourSource = '';
+    var frameSig = null, lastCset = null, bcPageId = null;
     var lastTickAt = 0, lastFrameAt = 0, framesSent = 0;
     var errors = 0, timer = null, watchdogTimer = null;
     var hideReason = '', hideCount = 0, showCount = 0, invalidSince = null;
     var layerState = '';
 
-    function resetSent() { lastSent = null; colourSig = null; }
+    function resetSent() { lastSent = null; colourSig = null; frameSig = null; }
     client.on('ready', function (hello) {
         log.info('cluster-render pret : ' + (hello && hello.targets || 'cibles inconnues'));
         resetSent(); // renvoi complet apres reconnexion, layers recrees invisibles
@@ -161,17 +169,24 @@ function startOverlay(opts) {
             var eff = opts.getColourSettings() || {};
             var cset = couleurs.normalize(eff.settings || eff);
             var csig = couleurs.keyOf(cset);
-            if (csig === colourSig && shown && lastSent) { lastTickAt = t; return; }
-            /* En roulant, un changement manuel ne s'applique pas
-             * (main le bloque deja) : seule la palette automatique
-             * par mode conduite peut changer la couleur de la bande. */
+            /* En roulant, un changement manuel de palette ne
+             * s'applique pas (main le bloque deja) : seule la palette
+             * automatique par mode conduite peut changer la couleur
+             * de la bande. La page BC temporaire, elle, peut changer
+             * en roulant : on garde alors l'ancienne palette pour la
+             * bande et les accents de la carte. */
             if (colourSig && csig !== colourSig && model.moving &&
-                    String(eff.source || '').indexOf('mode conduite') !== 0) {
-                lastTickAt = t; return;
+                    String(eff.source || '').indexOf('mode conduite') !== 0 &&
+                    lastCset) {
+                cset = lastCset; csig = colourSig;
             }
+            var page = model.bcPage || null;
+            var fsig = csig + '|' + bc.pageSig(page);
+            if (fsig === frameSig && shown && lastSent) { lastTickAt = t; return; }
             var rendered = couleurs.render(cset);
             canvas.clear([0, 0, 0, 0]);
             canvas.d.set(rendered.data);
+            if (page) draw.replayKit(canvas, bc.pageOps(page, cset), 0, 0);
             var cbuf = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
             var sent = true, any = false;
             for (var ci = 0; ci < COULEUR_TILES.length; ci++) {
@@ -186,7 +201,9 @@ function startOverlay(opts) {
             if (!sent) { resetSent(); lastTickAt = t; return; }
             if (!lastSent || lastSent.length !== cbuf.length) lastSent = Buffer.alloc(cbuf.length);
             lastSent.set(cbuf);
-            colourSig = csig; colourSource = String(eff.source || 'manuel');
+            colourSig = csig; frameSig = fsig; lastCset = cset;
+            bcPageId = page ? page.id : null;
+            colourSource = String(eff.source || 'manuel');
             lastTickAt = t;
             if (any) { lastFrameAt = now(); framesSent++; }
             if (!shown) { client.setVisible(true); shown = true; showCount++; }
@@ -232,7 +249,7 @@ function startOverlay(opts) {
                 layersTotal: cs.layersTotal, layersFailed: cs.layersFailed,
                 targets: cs.hello && cs.hello.targets || null,
                 backend: cs.hello && cs.hello.backend || null,
-                framesSent: framesSent, colourSig: colourSig,
+                framesSent: framesSent, colourSig: colourSig, bcPage: bcPageId,
                 colourSource: colourSource,
                 pendingBytes: cs.pendingBytes || 0,
                 pendingMessages: cs.pendingMessages || 0,

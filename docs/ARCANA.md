@@ -1,13 +1,13 @@
 # ARCANA — couleurs sur les arceaux d'origine
 
-![Gratuit](https://img.shields.io/badge/prix-gratuit-2ea44f) ![Licence MIT](https://img.shields.io/badge/licence-MIT-blue) ![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea) ![ARCANA 0.3.1](https://img.shields.io/badge/ARCANA-0.3.1-d93ad0)
+![Gratuit](https://img.shields.io/badge/prix-gratuit-2ea44f) ![Licence MIT](https://img.shields.io/badge/licence-MIT-blue) ![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea) ![ARCANA 0.4.0](https://img.shields.io/badge/ARCANA-0.4.0-d93ad0)
 
 Bande colorée gratuite sur les arceaux du compteur d'origine d'une
 BMW F40 (iDrive 7, échelle 330 km/h / compte-tours 8) : une palette
 dégradée posée sur les arcs existants, **sans redessiner aucun
 chiffre**. Le centre, le bas, les voyants et les chiffres BMW restent
 entièrement visibles dessous : hors bande, le calque est 100 %
-transparent. Application séparée, uniquement le concept couleurs.
+transparent. Application séparée : concept couleurs + menu BC droit temporaire.
 
 ![ARCANA — compteur Sunset et Nuit](../previews/arcana-compteur-sunset-nuit.svg)
 
@@ -18,7 +18,7 @@ transparent. Application séparée, uniquement le concept couleurs.
 ![ARCANA — roulette Hue](../previews/arcana-roulette-hue.svg)
 
 *Rendus d'exemple générés par le même code que l'application, pas
-des photos. Version 0.3.1 : tests hors voiture verts, **non testée
+des photos. Version 0.4.0 : tests hors voiture verts, **non testée
 en voiture**, premier essai garé selon la procédure plus bas.*
 
 ## Fonctions
@@ -32,26 +32,58 @@ en voiture**, premier essai garé selon la procédure plus bas.*
 - **Calibration** : épaisseur, halo, intensité, décalages X/Y,
   échelle — réglés garé sur l'écran central, zones des chiffres
   d'origine atténuées pour rester lisibles.
-- **Bouton BC** (commodo gauche) : palette Presets suivante,
-  **à l'arrêt seulement** (bloqué en roulant et vitesse inconnue,
-  désactivable dans les réglages). Les pages BC natives BMW changent
-  en parallèle : cette application ne peut ni les empêcher ni les
-  masquer. *Détection du bouton déjà présente en Diagnostic dans
-  l'application installée ; l'action cycle est nouvelle et reste à
-  prouver voiture garée (voir test garé plus bas).*
+- **Menu BC droit** (commodo gauche, réglage `Menu BC droit`,
+  **off par défaut**, à activer garé) : **appui long** (0,6 à 2 s,
+  action au relâchement) = page suivante d'une carte
+  semi-transparente temporaire (~8 s, auto-effacée) dans la zone
+  intérieure droite du compte-tours, sans couvrir les chiffres
+  8…0 ni la strip basse/voyants, accents de la palette choisie :
+  Musique (icône, titre/artiste, barre de progression seulement si
+  position et durée réelles sont reçues, sinon barre sans
+  remplissage ni pourcentage inventé), Rapport (**MANUELLE** et
+  régime, jamais de rapport inventé), G-force, Huile/boost,
+  Pneus (pressions/températures si le signal TPMS réel arrive,
+  sinon « en attente »), Températures (huile, refroidissement,
+  extérieur, barres palette), Mode conduite. Signaux frais
+  seulement : absent ou périmé = `--`/en attente. En roulant :
+  page temporaire seulement, aucun réglage.
+- **Bouton BC, appuis** : **appui court jamais intercepté**, le BC
+  natif BMW garde son comportement ; **appui très long** (≥ 2 s)
+  **garé seulement** = palette Presets suivante (ancien cycle
+  conservé, désactivable). Le BC natif réagit aussi en parallèle
+  (un appui long peut réinitialiser sa valeur affichée selon le
+  compteur) : cette application ne peut ni l'empêcher ni le
+  masquer, d'où le menu off par défaut. *Non prouvé voiture : à
+  valider garé (voir test garé plus bas).*
 - **Palette selon mode conduite réel** (option, off par défaut) :
   Comfort = Sunset, Sport = M, Eco Pro = Ice, appliquée seulement
   si le signal du mode est frais ; absent ou périmé, le choix manuel
-  est gardé, aucun mode n'est inventé. Un appui BC (choix manuel)
+  est gardé, aucun mode n'est inventé. Un appui BC très long (choix manuel)
   désactive cette option.
 - **Page Diagnostic** sur l'écran central : musique titre/artiste
-  (si le signal est frais), régime, températures huile/refroidissement,
-  vitesse, mode conduite, compteur d'appuis BC, état du calque et des
-  abonnements signaux. Pressions pneus : **non disponibles** (aucun
-  signal TPMS branché ni prouvé sur cette voiture, jamais de valeur
-  inventée).
+  (si le signal est frais), régime, températures
+  huile/refroidissement/extérieur, boost, g-force, pressions et
+  températures pneus, vitesse, mode conduite, compteur d'appuis BC,
+  page BC affichée, état du calque et des abonnements signaux.
+  Signaux optionnels (TPMS, g-force, boost, extérieur) non prouvés
+  sur cette voiture : absents ou périmés = en attente, jamais de
+  valeur inventée.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
+
+## Nouveautés 0.4.0
+
+Menu BC droit temporaire (voir Fonctions) : appui long = page
+suivante (Musique, Rapport MANUELLE, G-force, Huile/boost, Pneus,
+Températures, Mode conduite), carte semi-transparente zone
+intérieure droite ~8 s, accents palette, aucun chiffre/voyant
+couvert, réglage off par défaut. Appui court BC natif jamais
+intercepté ; appui très long garé = palette suivante. Signaux
+optionnels TPMS/g-force/boost/température extérieure déclarés en
+optionnel et affichés frais seulement, sinon en attente.
+Progression musique seulement si position/durée réelles reçues.
+
+![Menu BC droit, page Musique](../previews/arcana-menu-bc-musique.svg)
 
 ## Nouveautés 0.3.1
 
@@ -96,8 +128,10 @@ Halo, palettes, bouton BC et fail-safe inchangés.
 
 ## Sécurité / fail-safe
 
-- Calque transparent hors bande : aucun backdrop opaque, aucun
-  masque, aucun hébergement de carte, aucun menu au compteur.
+- Calque transparent hors bande et hors carte BC temporaire :
+  aucun backdrop opaque, aucun masque, aucun hébergement de carte.
+  La carte BC (semi-transparente, ~8 s) reste dans la zone
+  intérieure droite, sans couvrir chiffres ni voyants.
 - Anti-écran noir : les layers sont créés invisibles et ne deviennent
   visibles qu'après une frame fraîche envoyée avec une vitesse
   fraîche. Au redémarrage de l'application, on repart du compteur
@@ -107,19 +141,19 @@ Halo, palettes, bouton BC et fail-safe inchangés.
 - Changements de réglages bloqués en roulant ou vitesse inconnue
   (sauf retour BMW/off). En roulant, seule la palette automatique
   par mode conduite peut changer la couleur de la bande, si l'option
-  est activée : aucun élément ne bouge.
+  est activée, et l'appui long BC ne montre qu'une page temporaire.
 - Lecture seule : aucun signal écrit vers la voiture, aucun VIN lu,
   aucune télémétrie, aucun réseau, aucune activation, aucun compte.
   Gratuit, licence MIT.
 
-Ce qui n'est volontairement pas inclus (menu au compteur, carte au
-compteur via BC, affichage tête haute, paroles, jeux, thèmes sous
-licence) et pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
+Ce qui n'est volontairement pas inclus (carte au compteur via BC,
+affichage tête haute, paroles, jeux, thèmes sous licence) et
+pourquoi : voir `AUDIT-FONCTIONS.md`.
 
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.3.1) et le build
+`apps/arcana` (id `arcana`, version 0.4.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.
@@ -137,17 +171,25 @@ calibrer garé (décalages/échelle) si la bande ne suit pas les arcs.
    330/8 lisibles, centre et voyants intacts. Photo compteur + écran.
 2. Tester Presets (8 palettes), Une couleur, Dégradé De/Vers à la
    roulette, puis calibration si besoin.
-3. Bouton BC : ouvrir le Diagnostic, appuyer 3 fois sur BC à l'arrêt :
-   le compteur d'appuis doit passer à 3, la palette doit avancer à
-   chaque appui, et noter ce que les pages natives BMW font en même
-   temps. Photo du Diagnostic.
+3. Bouton BC : ouvrir le Diagnostic, appuyer 3 fois **court** sur BC
+   à l'arrêt : le compteur d'appuis doit passer à 3, les pages
+   natives BMW doivent changer comme d'origine, aucune palette ne
+   doit changer. Puis activer garé le réglage `Menu BC droit` et
+   faire des appuis **longs** (0,6 à 2 s) : les pages Musique,
+   Rapport, G-force, Huile/boost, Pneus, Températures, Mode doivent
+   défiler à droite (~8 s chacune, chiffres 8…0 et voyants
+   visibles), noter ce que le BC natif fait en même temps (valeur
+   réinitialisée ?). Appui **très long** (≥ 2 s) garé : palette
+   suivante. Photo compteur + Diagnostic (pressions/extérieur/g/
+   boost reçus ou en attente, à comparer à l'écran BMW natif).
 4. Option palette par mode conduite : l'activer garé, passer
    Comfort/Sport/Eco Pro à l'arrêt, vérifier Sunset/M/Ice et la source
    affichée au Diagnostic.
 5. Retour BMW : réglage off, le compteur d'origine doit revenir
    immédiatement et entièrement. Puis on, la bande revient.
-6. Seulement ensuite, petit trajet connu : aucun changement manuel
-   possible en roulant, BC sans effet en roulant, bande stable.
+6. Seulement ensuite, petit trajet connu : aucun réglage possible
+   en roulant, appui long BC = page temporaire seulement, appui
+   très long sans effet palette en roulant, bande stable.
 
 Tant que ce test garé n'est pas fait, rien n'est présenté comme
 prouvé en voiture.

@@ -18,13 +18,33 @@
  *           MediaPlayer.currentItemMetadata (CarPlayMedia) : titre/artiste
  *  bouton BC body.Light.IndicatorSteeringColumn  bit 0x40
  *           (operationColumnStalks), actif tant que tenu.
- * Pressions pneus : aucun signal TPMS n'est declare dans app.json
- * (non prouve sur cette voiture) : le Diagnostic affiche
+ * Signaux optionnels (declares _optional dans app.json, menu BC
+ * compteur a droite ; absents/refuses/perimes = null, jamais
+ * inventes, l'installation ne depend pas d'eux) :
+ *  tpms     vehicle.TPMS statusTyrePressure / statusTargetTyrePressure
+ *           / statusTyreTemperature (memes declarations et decodage
+ *           que l'application deja installee sur la voiture d'Alex)
+ *  gforce   vehicle.CDS2 statusLongitudinal/LateralAcceleration-
+ *           MassCenter, champs *AccelerationCentreOfGravity,
+ *           (brut x 0,002 - 65) / 9,81, en g, 65535 invalide
+ *  boost    FES statusSwitchDriveDynamicSport2, champ
+ *           displayBoostPressure, brut x 0,01 bar, 255 invalide
+ *           (displaySportPowertrain porte la puissance affichee,
+ *           pas le boost : ne pas le brancher pour ca)
+ *  outside  infrastructure.EnvironmentalInformation
+ *           ExteriorTemperature, temperatureExterior x 0,5 - 40,
+ *           255 invalide (declaration des manifestes communautaires)
+ * Sans eux, le Diagnostic affiche
  * « non disponible », jamais une valeur devinee.
  */
 var couleurs = require('./couleurs');
 
-var TIMEOUTS = { speed: 3000, rpm: 3000, temps: 60000, mode: 300000, media: 900000 };
+/* Peremption par source. tpms : meme delai que l'app installee
+ * (les capteurs n'emettent qu'en roulant, par intermittence).
+ * gforce/boost : signaux rapides, perimes vite plutot que figes.
+ * outside : broadcast lent, 5 min. */
+var TIMEOUTS = { speed: 3000, rpm: 3000, temps: 60000, mode: 300000, media: 900000,
+                 tpms: 600000, gforce: 3000, boost: 5000, outside: 300000 };
 var MOVING_KMH = 3;          // au-dessus : plus aucun changement de reglage
 var STALE_GRACE_MS = 3000;   // vitesse perimee : grace courte, puis retour BMW
 var BC_DEBOUNCE_MS = 400;    // deux cycles BC ne peuvent pas se suivre de plus pres
@@ -115,6 +135,94 @@ function decodeStalk(v) {
     if (n === null || n < 0 || n > 255) return null;
     return { byte: n, bc: (n & 0x40) !== 0 };
 }
+/* Pressions pneus TPMS optionnelles, decodage identique a
+ * l'application deja installee : de.bmw.infotainment.vehicle.TPMS,
+ * membres rs. statusTyrePressure actualValuePressureTyreFLH/FRH/
+ * RLH/RRH : 0,1 x brut dans l'unite pression de la voiture (bar,
+ * psi ou kPa, plages sans recouvrement), >= 65532 = aucune donnee.
+ * statusTargetTyrePressure targetPressureTyre* : meme echelle.
+ * statusTyreTemperature actualValueTemperatureTyre* : degres
+ * voiture + 40, 65535 = aucune donnee. Rien n'est invente : champ
+ * absent/invalide = null par coin, aucun coin valide = null. */
+var TPMS_CORNERS = [['fl', 'FLH'], ['fr', 'FRH'], ['rl', 'RLH'], ['rr', 'RRH']];
+function tpmsBar(raw) {
+    var n = num(raw);
+    if (n === null || n <= 0 || n >= 65532) return null;
+    var v = n * 0.1;
+    if (v >= 0.5 && v <= 6) return v;              /* bar */
+    if (v > 6 && v <= 60) return v / 14.5038;      /* psi -> bar */
+    if (v > 60 && v <= 600) return v * 0.01;       /* kPa -> bar */
+    return null;
+}
+function decodeTpms(v, kind) {
+    if (!v || typeof v !== 'object') return null;
+    var prefix = kind === 'tgt' ? 'targetPressureTyre'
+        : kind === 'temp' ? 'actualValueTemperatureTyre'
+        : 'actualValuePressureTyre';
+    var h = holder(v, prefix + 'FLH') || v;
+    var out = {}, any = false;
+    TPMS_CORNERS.forEach(function (c) {
+        var raw = h[prefix + c[1]];
+        var val;
+        if (kind === 'temp') {
+            var n = num(raw);
+            val = (n === null || n >= 65535) ? null : n - 40;
+            if (val !== null && (val < -40 || val > 150)) val = null;
+        } else val = tpmsBar(raw);
+        out[c[0]] = val;
+        if (val !== null) any = true;
+    });
+    return any ? out : null;
+}
+/* G-force CDS2 optionnelle : statusLongitudinalAcceleration-
+ * MassCenter / statusLateralAccelerationMassCenter, champs
+ * longitudinal/lateralAccelerationCentreOfGravity.
+ * g = (brut x 0,002 - 65) / 9,81 ; 65535 = aucune donnee.
+ * Plausibilite : au-dela de 3 g ce n'est plus une mesure de
+ * conduite (brut 0 vaudrait -6,6 g) : rejete, jamais affiche. */
+function decodeGforce(v, axis) {
+    var field = axis === 'lat' ? 'lateralAccelerationCentreOfGravity'
+                               : 'longitudinalAccelerationCentreOfGravity';
+    var raw;
+    if (v && typeof v === 'object') {
+        var h = holder(v, field) || v;
+        raw = num(h[field]);
+    } else raw = num(v);
+    if (raw === null || raw < 0 || raw >= 65535) return null;
+    var g = (raw * 0.002 - 65) / 9.81;
+    return g >= -3 && g <= 3 ? g : null;
+}
+/* Boost FES optionnel : statusSwitchDriveDynamicSport2, champ
+ * displayBoostPressure, brut x 0,01, 255 = aucune donnee.
+ * Unite : celle des sport displays de la voiture, donc bar sur
+ * une voiture reglee en bar (cas d'Alex, Europe) ; sur une
+ * voiture reglee en psi le pas vaut 0,1 psi et la valeur lue ici
+ * serait fausse : le signal d'unites n'est pas branche, ne pas
+ * presenter ce chiffre comme universel. 0 est une vraie valeur
+ * (pas de suralimentation), pas une absence. */
+function decodeBoost(v) {
+    var raw;
+    if (v && typeof v === 'object') {
+        var h = holder(v, 'displayBoostPressure') || v;
+        raw = num(h.displayBoostPressure);
+    } else raw = num(v);
+    if (raw === null || raw < 0 || raw >= 255) return null;
+    return raw * 0.01;
+}
+/* Temperature exterieure optionnelle :
+ * de.bmw.infrastructure.EnvironmentalInformation, membre
+ * ExteriorTemperature (broadcast 's'), champ temperatureExterior,
+ * brut x 0,5 - 40 degres C, 255 = aucune donnee. */
+function decodeOutside(v) {
+    var raw;
+    if (v && typeof v === 'object') {
+        var h = holder(v, 'temperatureExterior') || v;
+        raw = num(h.temperatureExterior);
+    } else raw = num(v);
+    if (raw === null || raw < 0 || raw >= 255) return null;
+    var c = raw * 0.5 - 40;
+    return c >= -40 && c <= 60 ? c : null;
+}
 /* Media texte reel : titre + artiste seulement, aucune pochette,
  * aucune parole, aucun reseau. */
 function mediaText(v) {
@@ -141,8 +249,26 @@ function mediaRole(v) {
 function mediaJunk(t) {
     return /^(screen mirroring|aucune information disponible\.?|no information available\.?|unknown( artist| title)?|inconnu|sans titre|not available|--|n\/a)$/i.test(String(t || '').trim());
 }
+/* Progression media : seulement si la liste de metadonnees porte
+ * une position ET une duree numeriques coherentes (memes unites,
+ * fraction seule conservee). Sinon null : barre sans remplissage
+ * ni pourcentage invente au menu BC. */
+function mediaProgress(list) {
+    var pos = null, dur = null;
+    list.forEach(function (e) {
+        var k = String(e && e.key && (e.key.name !== undefined ? e.key.name
+            : e.key.value !== undefined ? e.key.value : e.key) || '').toUpperCase();
+        var v = num(e && e.value && typeof e.value === 'object'
+            ? mediaText(e.value) : e && e.value);
+        if (v === null || v < 0) return;
+        if (/(^|_)(DURATION|TOTAL_TIME|TRACK_LENGTH)$/.test(k)) dur = v;
+        else if (/(^|_)(ELAPSED|ELAPSED_TIME|POSITION|PLAYBACK_POSITION|CURRENT_TIME)$/.test(k)) pos = v;
+    });
+    if (pos === null || dur === null || dur <= 0 || pos > dur) return null;
+    return pos / dur;
+}
 function decodeMedia(v, source) {
-    var out = { title: '', artist: '', source: source || 'hmi' };
+    var out = { title: '', artist: '', source: source || 'hmi', progress: null };
     if (source === 'carplay') {
         var list = Array.isArray(v) ? v : holder(v, 'currentItemMetadata');
         if (!Array.isArray(list)) return null;
@@ -150,6 +276,7 @@ function decodeMedia(v, source) {
             var r = e && mediaRole(e.key);
             if ((r === 'title' || r === 'artist') && !out[r]) out[r] = mediaText(e.value);
         });
+        out.progress = mediaProgress(list);
     } else {
         var d = holder(v, 'firstLineText') || holder(v, 'secondLineText') || v;
         if (!d || typeof d !== 'object') return null;
@@ -261,6 +388,10 @@ function createState(opts) {
         speed: null, speedAt: 0, rpm: null, rpmAt: 0,
         temps: null, tempsAt: 0, mode: null, modeAt: 0,
         media: null, mediaAt: 0,
+        tpmsP: null, tpmsPAt: 0, tpmsTgt: null, tpmsTgtAt: 0,
+        tpmsTemp: null, tpmsTempAt: 0,
+        gLong: null, gLongAt: 0, gLat: null, gLatAt: 0,
+        boost: null, boostAt: 0, outside: null, outsideAt: 0,
         stalkByte: null, bcHeld: false, bcCount: 0, bcAt: 0,
         raw: {}, counts: {}, sub: {}
     };
@@ -301,10 +432,36 @@ function createState(opts) {
                         } else if (prev) {
                             s.media = { title: vm2.title || prev.title || '',
                                         artist: vm2.artist || prev.artist || '',
-                                        source: vm2.source };
+                                        source: vm2.source,
+                                        progress: vm2.progress != null
+                                            ? vm2.progress
+                                            : (vm2.title && prev.title &&
+                                               vm2.title === prev.title
+                                               ? prev.progress : null) };
                         } else s.media = vm2;
                         s.mediaAt = now;
                     }
+                }
+                /* Signaux optionnels menu BC : memes cles feed que
+                 * l'app installee pour le TPMS. Une valeur invalide
+                 * ne remplace rien : la derniere valide perime
+                 * d'elle-meme via TIMEOUTS, jamais figee. */
+                else if (key === 'tpmsP' || key === 'tpmsTgt' || key === 'tpmsTemp') {
+                    var vtp = decodeTpms(value,
+                        key === 'tpmsTgt' ? 'tgt' : key === 'tpmsTemp' ? 'temp' : 'p');
+                    if (vtp) { s[key] = vtp; s[key + 'At'] = now; }
+                }
+                else if (key === 'gLong' || key === 'gLat') {
+                    var vg = decodeGforce(value, key === 'gLat' ? 'lat' : 'long');
+                    if (vg !== null) { s[key] = vg; s[key + 'At'] = now; }
+                }
+                else if (key === 'boost') {
+                    var vb = decodeBoost(value);
+                    if (vb !== null) { s.boost = vb; s.boostAt = now; }
+                }
+                else if (key === 'outside') {
+                    var vo = decodeOutside(value);
+                    if (vo !== null) { s.outside = vo; s.outsideAt = now; }
                 }
                 else if (key === 'stalk') {
                     var vst = decodeStalk(value);
@@ -324,6 +481,23 @@ function createState(opts) {
             var speed = fresh(s.speedAt, 'speed') ? s.speed : null;
             var temps = fresh(s.tempsAt, 'temps') ? s.temps : null;
             var modeFresh = fresh(s.modeAt, 'mode') && !!s.mode;
+            /* Optionnels : null si absents ou perimes, par source.
+             * tpms/gforce ne sont des objets que si au moins une
+             * sous-source est fraiche ; chaque sous-champ perime
+             * independamment (null), jamais complete par invention. */
+            var tpms = (fresh(s.tpmsPAt, 'tpms') || fresh(s.tpmsTgtAt, 'tpms') ||
+                        fresh(s.tpmsTempAt, 'tpms')) ? {
+                p: fresh(s.tpmsPAt, 'tpms') ? s.tpmsP : null,
+                tgt: fresh(s.tpmsTgtAt, 'tpms') ? s.tpmsTgt : null,
+                temp: fresh(s.tpmsTempAt, 'tpms') ? s.tpmsTemp : null
+            } : null;
+            var gLong = fresh(s.gLongAt, 'gforce') ? s.gLong : null;
+            var gLat = fresh(s.gLatAt, 'gforce') ? s.gLat : null;
+            var gforce = (gLong === null && gLat === null) ? null : {
+                long: gLong, lat: gLat,
+                total: (gLong === null || gLat === null) ? null
+                    : Math.sqrt(gLong * gLong + gLat * gLat)
+            };
             return {
                 now: now,
                 speedKmh: speed,
@@ -333,9 +507,17 @@ function createState(opts) {
                 mode: modeFresh ? s.mode : null,
                 modeFresh: modeFresh,
                 media: fresh(s.mediaAt, 'media') ? s.media : null,
-                /* Aucun signal TPMS declare : toujours null ici, le
-                 * Diagnostic affiche « non disponible ». */
-                tyrePressures: null,
+                /* Menu BC compteur (droite) : tpms {p,tgt,temp} en
+                 * bar / bar / degres C par coin {fl,fr,rl,rr},
+                 * gforce {long,lat,total} en g, boost en bar,
+                 * outsideC en degres C. Tous null si absent/perime :
+                 * l'affichage montre alors « non disponible ». */
+                tpms: tpms,
+                /* Compatibilite : pressions fraiches ou null. */
+                tyrePressures: tpms ? tpms.p : null,
+                gforce: gforce,
+                boost: fresh(s.boostAt, 'boost') ? s.boost : null,
+                outsideC: fresh(s.outsideAt, 'outside') ? s.outside : null,
                 moving: speed !== null && speed > MOVING_KMH,
                 bc: { held: s.bcHeld, count: s.bcCount, byte: s.stalkByte },
                 ages: {
@@ -343,7 +525,13 @@ function createState(opts) {
                     rpm: s.rpmAt ? now - s.rpmAt : null,
                     temps: s.tempsAt ? now - s.tempsAt : null,
                     mode: s.modeAt ? now - s.modeAt : null,
-                    media: s.mediaAt ? now - s.mediaAt : null
+                    media: s.mediaAt ? now - s.mediaAt : null,
+                    tpms: Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt)
+                        ? now - Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt) : null,
+                    gforce: Math.max(s.gLongAt, s.gLatAt)
+                        ? now - Math.max(s.gLongAt, s.gLatAt) : null,
+                    boost: s.boostAt ? now - s.boostAt : null,
+                    outside: s.outsideAt ? now - s.outsideAt : null
                 }
             };
         },
@@ -352,13 +540,24 @@ function createState(opts) {
                 sub: s.sub, counts: s.counts, raw: s.raw,
                 speed: s.speed, rpm: s.rpm, temps: s.temps,
                 mode: s.mode, media: s.media,
+                /* Bruts decodes optionnels (Diagnostic) : la
+                 * fraicheur se lit dans ages, model() fait foi. */
+                tpms: { p: s.tpmsP, tgt: s.tpmsTgt, temp: s.tpmsTemp },
+                gforce: { long: s.gLong, lat: s.gLat },
+                boost: s.boost, outsideC: s.outside,
                 bc: { held: s.bcHeld, count: s.bcCount, byte: s.stalkByte },
                 ages: {
                     speed: s.speedAt ? now - s.speedAt : null,
                     rpm: s.rpmAt ? now - s.rpmAt : null,
                     temps: s.tempsAt ? now - s.tempsAt : null,
                     mode: s.modeAt ? now - s.modeAt : null,
-                    media: s.mediaAt ? now - s.mediaAt : null
+                    media: s.mediaAt ? now - s.mediaAt : null,
+                    tpms: Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt)
+                        ? now - Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt) : null,
+                    gforce: Math.max(s.gLongAt, s.gLatAt)
+                        ? now - Math.max(s.gLongAt, s.gLatAt) : null,
+                    boost: s.boostAt ? now - s.boostAt : null,
+                    outside: s.outsideAt ? now - s.outsideAt : null
                 }
             };
         }
@@ -372,6 +571,8 @@ module.exports = {
     num: num, holder: holder,
     decodeSpeed: decodeSpeed, decodeRpm: decodeRpm, decodeTemps: decodeTemps,
     decodeMode: decodeMode, decodeMedia: decodeMedia, decodeStalk: decodeStalk,
+    decodeTpms: decodeTpms, decodeGforce: decodeGforce,
+    decodeBoost: decodeBoost, decodeOutside: decodeOutside, mediaProgress: mediaProgress,
     canChange: canChange, effectiveColourSettings: effectiveColourSettings,
     bcCycle: bcCycle, overlayDecision: overlayDecision,
     createState: createState

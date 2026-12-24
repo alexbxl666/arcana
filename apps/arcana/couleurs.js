@@ -1,6 +1,6 @@
 'use strict';
 /**
- * couleurs.js - ARCANA 0.3.1 : bande degradee seule, posee
+ * couleurs.js - ARCANA 0.4.0 : bande degradee seule, posee
  * sur les arceaux du compteur d'origine (geometrie 330 / 8 mesuree
  * sur photo redressee 1920x720, a calibrer gare). Aucun chiffre
  * redessine, centre/bas/voyants BMW intacts : le calque est 100 %

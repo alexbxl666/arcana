@@ -1,6 +1,6 @@
 {
  "cpuLimit": 40,
- "description": "Bande coloree gratuite sur les arceaux du compteur d'origine F40 : palettes Presets, une couleur ou degrade De vers Vers (roulette 24), calibration, bouton BC palette suivante a l'arret, palette selon mode conduite reel en option. Aucun chiffre redessine, compteur BMW intact dessous, retour BMW d'origine. Lecture seule, aucun VIN, aucune telemetrie, aucun reseau.",
+ "description": "Bande coloree gratuite sur les arceaux du compteur d'origine F40 : palettes Presets, une couleur ou degrade De vers Vers (roulette 24), calibration, menu BC droit temporaire (appui long, reglage off par defaut : musique, rapport MANUELLE, g-force, huile/boost, pneus, temperatures, mode conduite, accents palette, ~8 s, aucun chiffre couvert), appui court BC natif jamais intercepte, appui tres long gare palette suivante, palette selon mode conduite reel en option. Aucun chiffre redessine, compteur BMW intact dessous, retour BMW d'origine. Lecture seule, aucun VIN, aucune telemetrie, aucun reseau.",
  "iconGlyph": "gauge",
  "id": "arcana",
  "loggingId": "F40C",
@@ -277,15 +277,31 @@
   {
    "default": "on",
    "key": "bcCycle",
-   "label": "Bouton BC : palette suivante (a l'arret seulement)",
+   "label": "Bouton BC tres long : palette suivante (gare seulement)",
    "options": [
     [
      "on",
-     "On (a l'arret seulement)"
+     "On (tres long, gare seulement)"
     ],
     [
      "off",
      "Off"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "off",
+   "key": "bcMenu",
+   "label": "Menu BC droit : appui long = page suivante (activer apres test gare, court = natif)",
+   "options": [
+    [
+     "off",
+     "Off (detection Diagnostic seulement)"
+    ],
+    [
+     "on",
+     "On : long = menu droit temporaire"
     ]
    ],
    "type": "choice"
@@ -311,29 +327,45 @@
   "de.bmw.body.Light": {
    "IndicatorSteeringColumn": "s",
    "_instances": "1",
-   "_optional": "bouton BC commodo gauche : cycle palettes a l'arret seulement"
+   "_optional": "bouton BC commodo gauche : court natif jamais intercepte, long menu droit, tres long gare palette"
   },
   "de.bmw.infotainment.drivingexcitement.FES": {
-   "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO",
-   "statusFESVehicleDynamicSwitchHMI": "rs"
+   "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO et boost sport displays (menu BC)",
+   "statusFESVehicleDynamicSwitchHMI": "rs",
+   "statusSwitchDriveDynamicSport2": "rs"
   },
   "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
    "_instances": "CarPlayMedia",
-   "_optional": "media texte titre/chanteur CarPlay, sans pochette",
+   "_optional": "media texte titre/chanteur CarPlay, sans pochette (menu BC musique)",
    "currentItemMetadata": "rs"
   },
   "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
    "_instances": "HMI_CID",
-   "_optional": "media texte titre/chanteur toutes sources, sans pochette",
+   "_optional": "media texte titre/chanteur toutes sources, sans pochette (menu BC musique)",
    "playerMetadata": "rs"
   },
   "de.bmw.infotainment.vehicle.CDS": {
-   "_optional": "regime et temperatures (Diagnostic ecran central)",
+   "_optional": "regime et temperatures huile/refroidissement (menu BC + Diagnostic)",
    "statusEngineSpeed2": "rs",
    "statusEngineTemperature": "rs"
   },
+  "de.bmw.infotainment.vehicle.CDS2": {
+   "_optional": "g-force longitudinale/laterale (menu BC compteur)",
+   "statusLateralAccelerationMassCenter": "rs",
+   "statusLongitudinalAccelerationMassCenter": "rs"
+  },
+  "de.bmw.infotainment.vehicle.TPMS": {
+   "_optional": "pressions pneus, cibles et temperatures (menu BC compteur)",
+   "statusTargetTyrePressure": "rs",
+   "statusTyrePressure": "rs",
+   "statusTyreTemperature": "rs"
+  },
   "de.bmw.infotainment.vehicle.Vehicle2": {
    "statusCarSpeed2": "rs"
+  },
+  "de.bmw.infrastructure.EnvironmentalInformation": {
+   "ExteriorTemperature": "s",
+   "_optional": "temperature exterieure (menu BC compteur)"
   },
   "de.bmw.infrastructure.VehicleCondition": {
    "VehicleCondition": "s",
@@ -343,5 +375,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.3.1"
+ "version": "0.4.0"
 }
