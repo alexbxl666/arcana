@@ -353,3 +353,14 @@ d'aucune sorte.
 Le kit intégré dans `kit/` garde sa propre licence MIT et ses
 attributions (voir `NOTICE.md`). Projet non affilié à BMW AG ; BMW, M et
 les noms associés appartiennent à leurs propriétaires respectifs.
+
+## ARCANA — couleurs sur les arceaux d'origine
+
+Application séparée **ARCANA 0.1.0** (`apps/arcana`) : bande dégradée
+gratuite posée sur les arceaux du compteur BMW d'origine (330/8),
+palettes Presets, une couleur ou dégradé De → Vers à la roulette,
+calibration garé, bouton BC palette suivante à l'arrêt. Aucun chiffre
+redessiné, compteur BMW intact dessous, aucun VIN, aucune télémétrie.
+Détail, fonctions et test garé : [docs/ARCANA.md](docs/ARCANA.md).
+
+![ARCANA palettes](previews/couleurs-palettes.svg)
