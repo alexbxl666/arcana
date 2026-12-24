@@ -119,6 +119,11 @@
 <circle cx="1174" cy="219" r="8" fill="#ffe6c6" fill-opacity="1"/>
 <circle cx="1194" cy="219" r="8" fill="#ffedd5" fill-opacity="1"/>
 <text x="1220" y="226" font-size="21" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#ffffff" fill-opacity="1">Mono</text>
+<rect x="1360" y="194" width="220" height="50" rx="25" fill="#ffffff" fill-opacity="0.122"/>
+<circle cx="1386" cy="219" r="8" fill="#2b62e8" fill-opacity="1"/>
+<circle cx="1406" cy="219" r="8" fill="#6a2fd9" fill-opacity="1"/>
+<circle cx="1426" cy="219" r="8" fill="#e23aa8" fill-opacity="1"/>
+<text x="1452" y="226" font-size="21" font-family="sans-serif" font-weight="400" text-anchor="start" fill="#ffffff" fill-opacity="1">Nuit</text>
 <rect x="664" y="262" width="920" height="156" rx="24" fill="#12082e" fill-opacity="0.451"/>
 <line x1="972.4200883817578" y1="396.55893324585253" x2="962.381927473389" y2="400.65785239495045" stroke="#82d891" stroke-opacity="0.165" stroke-width="20" stroke-linecap="round"/>
 <line x1="972.4200883817578" y1="396.55893324585253" x2="962.381927473389" y2="400.65785239495045" stroke="#82d891" stroke-opacity="0.863" stroke-width="11" stroke-linecap="round"/>

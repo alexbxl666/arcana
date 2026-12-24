@@ -17,7 +17,7 @@ var couleurs = require('./couleurs');
 var screens = require('./screens');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.3.0';
+var VERSION = '0.3.1';
 
 mgu.run({
     async start(ctx) {

@@ -7,12 +7,12 @@ chiffre**. Le centre, le bas, les voyants et les chiffres BMW restent
 entièrement visibles dessous : hors bande, le calque est 100 %
 transparent. Application séparée, uniquement le concept couleurs.
 
-![Palettes Presets](../previews/couleurs-palettes.svg)
+![Palettes Presets](previews/palettes.svg)
 
 ## Fonctions
 
-- **Presets** : 7 palettes (M fade, M stripes, Ice, Sunset, Aurora,
-  Toxic, Mono), échantillonnées, 8 stops du bas vers le haut, épaisseur 27 px,
+- **Presets** : 8 palettes (M fade, M stripes, Ice, Sunset, Aurora,
+  Toxic, Mono, Nuit), échantillonnées, 8 stops du bas vers le haut, épaisseur 27 px,
   halo 20 px, intensité 0,75 par défaut (Mono 0,65).
 - **One colour** et **Hue De → Vers** : roulette de 24 couleurs
   nommées sur l'écran central, rangées De/Vers synchronisées,
@@ -41,6 +41,12 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés 0.3.1
+
+Huitième preset **Nuit** (bleu nuit vers violet puis rose, 8 stops,
+27/20/0,75) : la grille Presets 4×2 est pleine, plus d'emplacement
+vide. Palettes échantillonnées inchangées.
+
 ## Nouveautés 0.3.0
 
 Écran central refait dans le style violet/rose : fond violet
@@ -56,7 +62,7 @@ accessible via Settings/Reglages, réglages bloqués en roulant,
 contrôleur et tactile, fail-safe inchangé. Adapté au canvas
 central réel 1600x520.
 
-![Écran central violet](../previews/arcana-ecran-central-violet.svg)
+![Écran central violet](previews/ecran-central-violet.svg)
 
 ## Nouveautés 0.2.0
 
@@ -70,11 +76,11 @@ pause » en roulant (retour Diagnostic toujours accessible).
 Adapté à la taille réelle du canvas central du kit (1600x520).
 Halo, palettes, bouton BC et fail-safe inchangés.
 
-![Écran central premium](../previews/arcana-ecran-central-premium.svg)
+![Écran central premium](previews/ecran-central-premium.svg)
 
-![Écran central](../previews/couleurs-ecran-central.svg)
+![Écran central](previews/ecran-central.svg)
 
-![Diagnostic](../previews/couleurs-diagnostic.svg)
+![Diagnostic](previews/diagnostic.svg)
 
 ## Sécurité / fail-safe
 
@@ -101,7 +107,7 @@ licence) et pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.2.0) et le build
+`apps/arcana` (id `arcana`, version 0.3.1) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.
@@ -117,7 +123,7 @@ calibrer garé (décalages/échelle) si la bande ne suit pas les arcs.
 1. Installer, ouvrir ARCANA sur l'écran central, voiture garée,
    contact mis : la bande Sunset doit suivre les deux arceaux, chiffres
    330/8 lisibles, centre et voyants intacts. Photo compteur + écran.
-2. Tester Presets (6 palettes), Une couleur, Dégradé De/Vers à la
+2. Tester Presets (8 palettes), Une couleur, Dégradé De/Vers à la
    roulette, puis calibration si besoin.
 3. Bouton BC : ouvrir le Diagnostic, appuyer 3 fois sur BC à l'arrêt :
    le compteur d'appuis doit passer à 3, la palette doit avancer à

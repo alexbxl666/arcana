@@ -1,6 +1,6 @@
 'use strict';
 /**
- * couleurs.js - ARCANA 0.3.0 : bande degradee seule, posee
+ * couleurs.js - ARCANA 0.3.1 : bande degradee seule, posee
  * sur les arceaux du compteur d'origine (geometrie 330 / 8 mesuree
  * sur photo redressee 1920x720, a calibrer gare). Aucun chiffre
  * redessine, centre/bas/voyants BMW intacts : le calque est 100 %
@@ -32,7 +32,10 @@ var PALETTES = [
               [0.6, '#76db54'], [0.75, '#62c05a'], [0.9, '#4ba06f'], [1, '#4aa06f']] },
     { id: 'mono', name: 'Mono', thickness: 27, halo: 20, intensity: 0.65,
       stops: [[0, '#ffe0b8'], [0.15, '#ffe0b8'], [0.3, '#ffe2bc'], [0.45, '#ffe4c1'],
-              [0.6, '#ffe6c6'], [0.75, '#ffe9cc'], [0.9, '#ffecd2'], [1, '#ffedd5']] }
+              [0.6, '#ffe6c6'], [0.75, '#ffe9cc'], [0.9, '#ffecd2'], [1, '#ffedd5']] },
+    { id: 'nuit', name: 'Nuit', thickness: 27, halo: 20, intensity: 0.75,
+      stops: [[0, '#2b62e8'], [0.15, '#3355dd'], [0.3, '#3f47d4'], [0.45, '#5138d8'],
+              [0.6, '#6a2fd9'], [0.75, '#8a2fd4'], [0.9, '#b52fc6'], [1, '#e23aa8']] }
 ];
 PALETTES.forEach(function (pal) {
     pal.colors = [pal.stops[0][1], pal.stops[4][1], pal.stops[7][1]];

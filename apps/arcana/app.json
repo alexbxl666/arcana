@@ -170,6 +170,10 @@
     [
      "mono",
      "Mono"
+    ],
+    [
+     "nuit",
+     "Nuit"
     ]
    ],
    "type": "choice"
@@ -339,5 +343,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.3.0"
+ "version": "0.3.1"
 }
