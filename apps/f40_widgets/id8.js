@@ -683,6 +683,7 @@ function drawMedia(o, model) {
  * actif sous le groupe et au repere dans la bande ; gris standby.
  * Lane assist : auto BMW entre les lignes, meme traitement. */
 var BMW_PEARL = '#e9eef3', BMW_SAGE = '#6db35f';
+var BMW_GREEN_LINE = '#76d626'; /* ligne consigne bien visible (Alex) */
 var BMW_GREY = '#8b949d', BMW_RED = '#d96a6a';
 function assistRow(variant) {
     return variant === 'm' ? { x: 400, cy: 266 } : { x: 392, cy: 240 };
@@ -749,9 +750,14 @@ function assistOps(o, model, variant) {
         var isM = variant === 'm';
         var ay = isM ? scaleY(clamp(model.assist.setSpeed, 0, 330), SPEED_SCALE_M, SCALE_Y_M)
                      : scaleY(clamp(model.assist.setSpeed, 0, 320), SPEED_SCALE, SPEED_Y);
+        var adjusting = !!model.assistAdjust;
+        var setText = String(Math.round(model.assist.setSpeed));
         var xo = chainX(isM ? OUT_M_L : OUT_L, ay);
         var xi = chainX(isM ? IN_M_L : IN_L, ay);
-        strokeSeg(o, [xo + 3, ay], [xi - 3, ay], 2.5, accent, 0);
+        strokeSeg(o, [xo - 6, ay], [xi + 10, ay], 6, on ? BMW_GREEN_LINE : accent, 0);
+        /* Cible reelle a gauche, au niveau exact de l'echelle. */
+        o.text(setText, xo - 14, ay + 10, adjusting ? 34 : 28, on ? BMW_GREEN_LINE : col,
+               { font: 'bold', align: 'right' });
     }
 }
 /* Lane assist a la suite, meme hierarchie : auto blanc perle,

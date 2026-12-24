@@ -39,7 +39,7 @@ var MOVING_KMH = 3;
  * 240 s ou 6 km parcourus depuis la derniere vue, remplacee par une
  * nouvelle limitation, effacee par une fin de limitation explicite.
  * STOP/cedez/prochaine limitation gardent leurs durees courtes. */
-var LIMIT_HOLD_MS = 240000, LIMIT_HOLD_M = 6000;          // au-dessus : plus aucun changement de design
+var LIMIT_HOLD_MS = 600000, LIMIT_HOLD_M = 10000; /* 0.7.6 Alex: jusqu'a prochaine intersection/nouveau panneau, borne 10 min/10 km */          // au-dessus : plus aucun changement de design
 var SIGN_TYPES = { 5: 'limit', 20: 'stop', 21: 'giveway' };
 
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
@@ -387,7 +387,7 @@ function decodeAssist(v, source) {
         if (h.activeFunctionDriverAssistenceSystemLDM === 'XCC_AKTIV') { out.cruise = 'CC'; out.active = true; }
         if (h.activeFunctionDriverAssistenceSystemLDM === 'SLD_AKTIV') { out.limiter = 'active'; out.active = true; }
         if (h.displayRequestSpeed && isNum(num(h.valueRequestSpeed))) out.setSpeed = num(h.valueRequestSpeed);
-        if (out.setSpeed !== null && (out.setSpeed <= 0 || out.setSpeed > 300)) out.setSpeed = null;
+        if (out.setSpeed !== null && (out.setSpeed < 10 || out.setSpeed > 300)) { out.rawSetSpeed = out.setSpeed; out.setSpeed = null; } /* 0.7.6: +1 = increment, jamais une cible */
         return out;
     }
     var l = holder(v, 'dispXCC') || holder(v, 'dispSLD') || v;
@@ -401,7 +401,7 @@ function decodeAssist(v, source) {
     else if (sld.dispSLDStatus === 'SLD_STANDBY') out.limiter = 'standby';
     if (rq.dispRequestedSpeedStatus && rq.dispRequestedSpeedStatus !== 'NO_DISP_OF_REQUESTED_SPEED' &&
             isNum(num(l.valueRequestedSpeed))) out.setSpeed = num(l.valueRequestedSpeed);
-    if (out.setSpeed !== null && (out.setSpeed <= 0 || out.setSpeed > 300)) out.setSpeed = null;
+    if (out.setSpeed !== null && (out.setSpeed < 10 || out.setSpeed > 300)) { out.rawSetSpeed = out.setSpeed; out.setSpeed = null; } /* 0.7.6: +1 = increment, jamais une cible */
     return out;
 }
 
@@ -552,8 +552,16 @@ function createState(opts) {
                 else if (key === 'rpm') { var v2 = decodeRpm(value); if (v2 !== null) { s.rpm = v2; s.rpmAt = now; } }
                 else if (key === 'signs') { var v3 = decodeCameraSigns(value); if (v3) { s.signs = v3; s.signsAt = now;
                     for (var si = 0; si < v3.length; si++) {
-                        if (v3[si].kind === 'limit_end') { clearLimit(); break; }
-                        if (v3[si].kind === 'limit') { setLimit(v3[si].value, now, 'camera'); break; }
+                        if (v3[si].kind === 'limit_end') {
+                            if (!s.currentLimit || s.currentLimit.source !== 'fused') clearLimit();
+                            break;
+                        }
+                        if (v3[si].kind === 'limit') {
+                            /* Etat affiche BMW (fusion) prioritaire sur camera brute. */
+                            if (!(s.fused && now - s.fusedAt <= TIMEOUTS.fused && s.fused.limit !== null))
+                                setLimit(v3[si].value, now, 'camera');
+                            break;
+                        }
                     } } }
                 else if (key === 'fused') { var v4 = decodeFusedSigns(value); if (v4) { s.fused = v4; s.fusedAt = now; if (v4.limitEnd) clearLimit(); else if (v4.limit !== null) setLimit(v4.limit, now, 'fused'); } }
                 else if (key === 'foresight') { s.foresight = decodeForesight(value); s.foresightAt = now; }
@@ -675,6 +683,12 @@ function createState(opts) {
                 }
                 signs = signs.slice(0, 4);
             }
+            /* Panneau affiche par BMW d'abord, camera ensuite. */
+            signs.sort(function (a, b) {
+                var ra = a.kind === 'limit' ? (a.fused || a.persisted ? 0 : 1) : 2;
+                var rb = b.kind === 'limit' ? (b.fused || b.persisted ? 0 : 1) : 2;
+                return ra - rb;
+            });
             var light = null;
             if (settings.showLight !== false) {
                 if (fresh(s.foresightAt, 'foresight') && s.foresight) {
@@ -710,14 +724,14 @@ function createState(opts) {
             var laneNow = (settings.showLane !== false && fresh(s.laneAt, 'lane')) ? s.lane : null;
             /* Lane assist : signal volant BMW d'abord ; repli lignes
              * camera detectees (etat 'lines', pas 'actif' invente). */
+            /* 0.7.6 lane assist (Alex) : vert seulement si BMW dit
+             * guidage actif ET vitesse >= 70 (son reglage voiture).
+             * Lignes detectees a basse vitesse != actif : aucun logo.
+             * Indisponible/pluie/lignes perdues : absent, pas de gris. */
             var laneAssist = null;
-            if (settings.showLane !== false) {
-                if (fresh(s.laneAssistAt, 'laneAssist') && s.laneAssist) laneAssist = s.laneAssist;
-                else if (laneNow && (laneNow.left || laneNow.right)) {
-                    laneAssist = { state: 'lines', blink: false, handsOn: false,
-                                   left: !!laneNow.left, right: !!laneNow.right, source: 'camera' };
-                }
-            }
+            if (settings.showLane !== false && speed !== null && speed >= 70 &&
+                    fresh(s.laneAssistAt, 'laneAssist') && s.laneAssist &&
+                    s.laneAssist.state === 'active') laneAssist = s.laneAssist;
             var ccOpen = s.ccOpen && fresh(s.ccAt, 'checkControl') &&
                 !(s.ccCloseAt !== null && now >= s.ccCloseAt);
             return {

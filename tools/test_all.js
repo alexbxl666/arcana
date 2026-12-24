@@ -514,7 +514,7 @@ ok(buildPy.indexOf("os.path.join(src, 'cluster-map-layouts.json')") >= 0,
 ok(buildPy.indexOf("'cluster-map-layouts.json']") >= 0,
    'build liste cluster-map-layouts.json dans files');
 var appJson = JSON.parse(fs.readFileSync(path.join(app, 'app.json'), 'utf8'));
-eq(appJson.version, '0.7.5', 'version app.json 0.7.5 patch panneau + anti-cycle telephone');
+eq(appJson.version, '0.7.6', 'version app.json 0.7.6 panneau BMW + consigne reelle');
 /* 0.2.6 : refus installation 0.2.5 sur unite Alex (FES broadcast
  * absent, _optional ne protege que l'interface absente) */
 eq(appJson.signals['de.bmw.infotainment.drivingexcitement.FES']
@@ -531,7 +531,7 @@ var stMode = core.createState({});
 eq(stMode.model(1000, {}).mode, 'COMFORT', 'mode modele defaut COMFORT');
 eq(stMode.model(1000, { driveMode: 'SPORT' }).mode, 'SPORT', 'mode modele manuel SPORT');
 eq(stMode.model(1000, { driveMode: 'nimporte' }).mode, 'COMFORT', 'mode modele invalide = COMFORT');
-ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.7.5'") >= 0,
+ok(fs.readFileSync(path.join(app, 'main.js'), 'utf8').indexOf("VERSION = '0.7.6'") >= 0,
    'version main.js 0.4.4');
 eq(appJson.signals['de.bmw.infotainment.vehicle.CDS'].statusEngineTemperature, 'rs',
    'temperatures CDS declarees rs comme apps installees (0.3.5)');
@@ -695,10 +695,10 @@ ok(set90Ops.some(function (op) { return op.k === 'text' && op.s === '90' && op.c
    !set90Ops.some(function (op) { return op.k === 'text' && /SET|LIM/.test(op.s); }),
    'regulateur vrai pictogramme BMW cadran + 90 blanc perle, pas de pastille SET (Alex 23h25)');
 ok(set90Ops.some(function (op) { return op.k === 'poly' && op.pts.length === 4 &&
-    Math.abs(op.pts[0][1] - 412) <= 4 && op.c === '#6db35f'; }),
+    Math.abs(op.pts[0][1] - 412) <= 4 && op.c === '#76d626'; }),
    'repere limite fin vert sauge dans bande vitesse au niveau exact 90 (Alex)');
 var vol90 = draw.overlayOps(Object.assign({}, photoModel, { assist: assist90 }), presets.byId('id8_road'), 'volatile');
-ok(vol90.some(function (op) { return op.k === 'poly' && op.pts.length === 4 && Math.abs(op.pts[0][1] - 412) <= 4 && op.c === '#6db35f'; }),
+ok(vol90.some(function (op) { return op.k === 'poly' && op.pts.length === 4 && Math.abs(op.pts[0][1] - 412) <= 4 && op.c === '#76d626'; }),
    'repere SET aussi en volatile seul, niveau exact (Alex)');
 ok(overlay.VOL_RECTS.some(function (r) { return r.x <= 225 && r.x + r.w >= 410 && r.y <= 98 && r.y + r.h >= 616; }),
    'zone volatile couvre fleche SET toute echelle (0.5.8)');
@@ -797,13 +797,12 @@ laneState.feed('lane', { laneBoundaryFront: [
     { pointSegment1: { y: -1.7 }, baseSegment1: { angle: 0 }, existenceProbability: 0.9 }],
     laneBoundaryPropertiesFront: [], laneRecognitionFront: { widthEgoLane: 3.5 } }, 1000);
 var laneModel = laneState.model(1100, {});
-ok(laneModel.laneAssist && laneModel.laneAssist.state === 'lines' &&
-   laneModel.laneAssist.source === 'camera',
-   'lignes camera = repli etiquete, pas actif invente');
+eq(laneModel.laneAssist, null, '0.7.6 lignes camera seules = aucun logo lane');
+laneState.feed('speed', Math.round(75 / 0.015625), 1150);
 laneState.feed('laneAssist', { steeringWheelDisplay: 'DISPLAY',
     steeringWheelColor: 'DISPLAY_ACTIVE_GUIDING' }, 1200);
 eq(laneState.model(1300, {}).laneAssist.state, 'active',
-   'signal volant prioritaire sur lignes camera');
+   'signal volant actif a 75 km/h = vert');
 var laneOps = draw.overlayOps(Object.assign({}, photoModel,
     { laneAssist: { state: 'active', handsOn: false, source: 'lateral' } }),
     presets.byId('id8_road'), 'volatile');
@@ -894,3 +893,30 @@ eq(appJson.signals['de.bmw.body.Light'].IndicatorSteeringColumn, 's',
    'signal BC manifeste communaute');
 
 console.log('OK - ' + n + ' assertions, ' + presets.PRESETS.length + ' presets');
+
+/* 0.7.6 regressions Alex : panneau BMW affiche prioritaire, +1 jamais cible */
+var st76 = core.createState({});
+st76.feed('fused', { presentClassLimitSpeed: 10, presentWithdrawalLimitSpeed: 0 }, 1000);
+st76.feed('signs', { trafficSignRecognition: { numberSigns: 1 }, trafficSign: [{ type: 5, value: 90, location: { x: 20 } }] }, 1100);
+eq(st76.model(1200, {}).signs[0].value, 50, '0.7.6 panneau BMW affiche (50) avant camera (90)');
+eq(core.decodeAssist({ dispXCC: { dispXCCStatus: 'DISP_XCC', functionActive: true }, dispSLD: {},
+  dispRequestedSpeed: { dispRequestedSpeedStatus: 'DISP_REQUESTED_SPEED' }, valueRequestedSpeed: 1 }).setSpeed,
+  null, '0.7.6 +1 increment jamais affiche comme cible');
+eq(core.decodeAssist({ dispXCC: { dispXCCStatus: 'DISP_XCC', functionActive: true }, dispSLD: {},
+  dispRequestedSpeed: { dispRequestedSpeedStatus: 'DISP_REQUESTED_SPEED' }, valueRequestedSpeed: 31 }).setSpeed,
+  31, '0.7.6 cible reelle 31');
+ok(core.LIMIT_HOLD_MS >= 600000 && core.LIMIT_HOLD_M >= 10000, '0.7.6 panneau garde jusqua intersection (borne 10min/10km)');
+console.log('regressions 0.7.6 ok');
+
+/* 0.7.6 lane assist Alex : actif vert >=70 seulement */
+function laneAt(kmh, state) {
+  var st = core.createState({});
+  st.feed('speed', Math.round(kmh / 0.015625), 1000);
+  st.feed('laneAssist', { steeringWheelDisplay: 'DISPLAY',
+    steeringWheelColor: state === 'active' ? 'DISPLAY_ACTIVE_GUIDING' : 'DISPLAY_STANDBY' }, 1000);
+  return st.model(1100, {}).laneAssist;
+}
+eq(laneAt(20, 'active'), null, '0.7.6 lane 20 km/h = aucun logo');
+ok(laneAt(75, 'active') && laneAt(75, 'active').state === 'active', '0.7.6 lane 75 actif = vert');
+eq(laneAt(90, 'standby'), null, '0.7.6 lane 90 indisponible = absent');
+console.log('lane 0.7.6 ok');

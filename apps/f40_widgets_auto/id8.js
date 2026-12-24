@@ -531,6 +531,9 @@ function assistOps(o, model) {
             }
         }
         o.poly([[edge + 8, ay], [edge + 32, ay - 11], [edge + 32, ay + 11]], col);
+        o.rect(edge - 90, ay - 3, 90, 6, on ? '#76d626' : col);
+        o.text(String(Math.round(model.assist.setSpeed)), edge - 100, ay + 10, 28,
+               on ? '#76d626' : col, { font: 'bold', align: 'right' });
     }
 }
 function id8Ops(model, preset, part, fxStage) {
