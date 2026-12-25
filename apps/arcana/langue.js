@@ -55,7 +55,7 @@ const MODELES = [
 // Valeurs du Diagnostic : mot a mot.
 const VALEURS = [['en attente', 'waiting'], ['aucune', 'none'], ['aucun', 'none'], ['calques', 'layers'], ['affiché', 'shown'], ['caché', 'hidden'], ['connexion', 'connection'],
     ['PAS PRÊT', 'NOT READY'], ['prêt', 'ready'], ['dernier', 'last'], ['âge', 'age'], ['jamais', 'never'], ['tr/min', 'rpm'], ['appuis', 'presses'], ['nuit', 'night'], ['jour', 'day'],
-    ['manuel', 'manual'], ['rien reçu', 'nothing yet'], ['suites', 'pairs'], ['Pochette', 'Cover'], ['pochette', 'cover'], ['mode conduite', 'drive mode'], ['temps OK', 'time OK'], ['sans temps', 'no time'], ['pour ce titre', 'for this song'], ['OUI', 'YES'], ['Kio', 'KiB']];
+    ['manuel', 'manual'], ['service présent, aucun feu vu', 'service there, no light seen'], ['service absent', 'no such service'], ['suites', 'pairs'], ['Pochette', 'Cover'], ['pochette', 'cover'], ['mode conduite', 'drive mode'], ['temps OK', 'time OK'], ['sans temps', 'no time'], ['pour ce titre', 'for this song'], ['OUI', 'YES'], ['Kio', 'KiB']];
 const aPart = m => new RegExp('(^|[^A-Za-zÀ-ÿ])' + m.replace('/', '\\/') + '(?![A-Za-zÀ-ÿ])', 'g');
 const REGLES = VALEURS.map(([a, b]) => [aPart(a), '$1' + b]);
 const nom = s => (Object.prototype.hasOwnProperty.call(MOTS, s) ? MOTS[s] : s);

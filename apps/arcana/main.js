@@ -18,7 +18,7 @@ const { startOverlay } = require('./overlay');
 const { creerMedia } = require('./media');
 const { creerFeux } = require('./feux');
 
-const VERSION = '0.7.1';
+const VERSION = '0.7.2';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
@@ -75,6 +75,7 @@ mgu.run({
         try {
             if (ctx.signals.proxy && ctx.signals.on) {
                 ctx.signals.proxy('de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy', '1')
+                    .then(p => { if (ctx.signals.onAvailable) ctx.signals.onAvailable(p, oui => feux.disponible(oui)); return p; })
                     .then(p => ctx.signals.on(p, 'RecognitionTrafficLightCamera', v => feux.camera(v, Date.now()), log))
                     .catch(e => log.info('feux camera absents : ' + e));
             }

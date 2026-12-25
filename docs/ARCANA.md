@@ -69,12 +69,13 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
-## Nouveautés ARCANA 0.7.1
+## Nouveautés ARCANA 0.7.1 et 0.7.2
 
 - Diagnostic, ligne **Feux caméra** : note si la caméra signale des feux
   tricolores et avec quels codes. Rien n'est affiché au compteur : ces codes
   ne sont pas documentés et changent d'une voiture à l'autre. Seuls des
-  compteurs sont gardés, sans lieu ni heure.
+  compteurs sont gardés, sans lieu ni heure. La 0.7.2 dit aussi si la
+  caméra propose ce service, même sans feu devant.
 
 ## Nouveautés ARCANA 0.7.0
 
@@ -318,7 +319,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.7.1) et le build
+`apps/arcana` (id `arcana`, version 0.7.2) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.
