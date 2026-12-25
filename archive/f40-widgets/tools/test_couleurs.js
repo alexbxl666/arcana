@@ -284,8 +284,8 @@ eq(repo.apps.build.python, 'kit/tools/build.py', 'build Store via kit');
 ok(fs.existsSync(path.join(root, 'kit', 'tools', 'build.py')), 'kit copie present');
 ok(fs.existsSync(path.join(root, 'kit', 'runtime', 'mgu.js')), 'kit runtime present');
 ok(fs.existsSync(path.join(app, 'icon.png')), 'icone presente');
-ok(fs.readFileSync(path.join(root, 'LICENSE'), 'utf8').indexOf('MIT License') >= 0,
-   'LICENSE MIT');
+ok(fs.readFileSync(path.join(root, 'LICENSE'), 'utf8').indexOf('GNU GENERAL PUBLIC LICENSE') >= 0,
+   'LICENSE GPL');
 ['palettes.svg', 'ecran-central.svg', 'diagnostic.svg'].forEach(function (f) {
     var p = path.join(root, 'previews', f);
     ok(fs.existsSync(p) && fs.readFileSync(p, 'utf8').indexOf('<svg') === 0,

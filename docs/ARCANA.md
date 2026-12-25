@@ -334,7 +334,7 @@ Halo, palettes, bouton BC et fail-safe inchangés.
   est activée : aucun élément ne bouge.
 - Lecture seule : aucun signal écrit vers la voiture, aucun VIN lu,
   aucune télémétrie, aucun réseau, aucune activation, aucun compte.
-  Gratuit, licence MIT.
+  Gratuit, licence GPL v3 ou ultérieure.
 
 Ce qui n'est volontairement pas inclus (carte au compteur via BC,
 affichage tête haute, paroles, jeux, thèmes sous licence) et
@@ -343,7 +343,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.9.0) et le build
+`apps/arcana` (id `arcana`, version 0.9.1) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

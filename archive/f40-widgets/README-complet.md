@@ -235,8 +235,8 @@ mais inaccessible depuis la galerie et les réglages.
 - **Aucune télémétrie, aucun réseau applicatif, aucun compte.**
 - **Lecture seule** : aucun codage de calculateur, aucune écriture dans
   la voiture.
-- **Open source sous licence MIT** (voir `LICENSE`) : usage, copie,
-  modification et redistribution libres, avec le copyright conservé.
+- **Open source sous licence GPL v3 ou ultérieure** (voir `LICENSE`) :
+  toute version redistribuée garde le copyright, la licence et son code source.
 
 ## Installation (mgu Store)
 
@@ -338,10 +338,9 @@ se valide ensuite par l'installation Store sur l'unité (build sur place).
 
 Copyright © 2026 Alex.
 
-Code de cette application sous **licence MIT** (voir `LICENSE`) :
-utilisation, copie, modification, fusion, publication, distribution et
-sous-licence libres, à condition de conserver l'avis de copyright et
-l'avis de permission. Logiciel fourni « tel quel », sans garantie
+Code de cette application sous **licence GNU GPL v3 ou ultérieure** (voir
+`LICENSE`) : utilisation et modification libres ; toute version
+redistribuée garde le copyright, la licence et son code source. Logiciel fourni « tel quel », sans garantie
 d'aucune sorte.
 
 Le kit intégré dans `kit/` garde sa propre licence MIT et ses
