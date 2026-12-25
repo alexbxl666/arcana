@@ -15,8 +15,9 @@ const couleurs = require('./couleurs');
 const screens = require('./screens');
 const bc = require('./bc');
 const { startOverlay } = require('./overlay');
+const { creerMedia } = require('./media');
 
-const VERSION = '0.5.2';
+const VERSION = '0.6.0';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
@@ -49,6 +50,8 @@ mgu.run({
             catch (e) { log.warn(label + ' : ' + (e && e.stack || e)); }
         };
         let surBoutonBc = () => {};             // branche plus bas, une fois le menu pret
+        const media = creerMedia({ log });
+        let nuit = null;
         const feed = key => v => state.feed(key, v, Date.now());
 
         watch('de.bmw.infotainment.vehicle.Vehicle2', { statusCarSpeed2: feed('speed') }, 'vitesse', { pollMs: 100 });
@@ -57,7 +60,23 @@ mgu.run({
         watch('de.bmw.body.Light', { IndicatorSteeringColumn: v => { feed('stalk')(v); surBoutonBc(); } }, 'bouton BC commodo');
         watch('de.bmw.infotainment.drivingexcitement.FES', { statusFESVehicleDynamicSwitchHMI: feed('mode') }, 'mode conduite', { pollMs: 6100 });
         watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', { playerMetadata: feed('mediaHmi') }, 'media titre/artiste', { instance: 'HMI_CID', pollMs: 5000 });
-        watch('de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer', { currentItemMetadata: feed('mediaCarplay') }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 7300 });
+        // Abonnement a part : une pochette arrive en gros morceaux, elle ne doit pas etre relue sans cesse.
+        const suiviImage = watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', { coverArt: safe('pochette', v => media.coverArt(v)), trackProgress: safe('temps', v => media.progression(v)) }, 'pochette et temps', { instance: 'HMI_CID' });
+        if (suiviImage) suiviImage.then(s => { if (s && s.proxy && s.proxy.getValue) media.demanderAvec(() => s.proxy.getValue('coverArt', 2500)); });
+        watch('de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer', {
+            currentItemMetadata: v => { feed('mediaCarplay')(v); safe('pochette CarPlay', media.carplay)(v); },
+            currentItemTime: safe('temps CarPlay', v => media.progression(v)), playerState: safe('lecture', v => media.lecture(v))
+        }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 7300 });
+        watch('de.bmw.infotainment.vehicle.Vehicle', { statusDayNightChangeOver: v => { const n = core.decodeNuit(v); if (n !== null) nuit = n; } }, 'jour ou nuit', { pollMs: 60000 });
+        // Second chemin du bouton BC : le compteur annonce le changement de sa propre page.
+        let pageBmw = null, surChoixBmw = () => {};
+        watch('de.bmw.infotainment.KombiIF', { statusKombiSelection: v => {
+            if (!v || typeof v !== 'object') return;
+            const sig = v.statusActivationInstrumentPackContent + ':' + v.statusActivationInstrumentPackBC, avant = pageBmw;
+            if (/^(65535|undefined):/.test(sig)) return;
+            pageBmw = sig;
+            if (avant !== null && avant !== sig) surChoixBmw();
+        } }, 'choix du compteur');
         watch('de.bmw.infotainment.vehicle.TPMS', {
             statusTyrePressure: feed('tpmsP'), statusTargetTyrePressure: feed('tpmsTgt'), statusTyreTemperature: feed('tpmsTemp')
         }, 'pressions pneus TPMS', { pollMs: 30000 });
@@ -81,13 +100,15 @@ mgu.run({
             thickness: settings.get('colourThickness'), halo: settings.get('colourHalo'),
             intensity: (settings.get('colourIntensity') || 75) / 100,
             offsetX: settings.get('colourOffsetX') || 0, offsetY: settings.get('colourOffsetY') || 0,
-            scale: (settings.get('colourScale') || 100) / 100
+            scale: (settings.get('colourScale') || 100) / 100, cadran: settings.get('cadran')
         });
         const effective = () => core.effectiveColourSettings(colourSettings(), state.model(Date.now()), settings.get('driveModeAuto') === 'on');
-        const isOff = () => settings.get('show') === 'off' || !!(awake && awake.parked());
+        const cadranChoisi = () => /^(m330|std260)$/.test(settings.get('cadran'));
+        // Compteur pas encore choisi : rien n'est dessine, plutot qu'une bande mal placee.
+        const isOff = () => !cadranChoisi() || settings.get('show') === 'off' || !!(awake && awake.parked());
         const gate = () => core.canChange(state.model(Date.now()).speedKmh);
 
-        const view = { page: 'couleurs', bout: 'from', message: '', alerte: false, focus: null };
+        const view = { page: cadranChoisi() ? 'couleurs' : 'cadran', memo: false, bout: 'from', message: '', alerte: false, focus: null };
         const dire = (message, alerte) => { view.message = message; view.alerte = !!alerte; };
         function regler(fn) {
             const g = gate();
@@ -119,8 +140,32 @@ mgu.run({
             const v = screens.valeurParam(param, colourSettings());
             return param.paliers.reduce((m, s, i) => Math.abs(s - v) < Math.abs(param.paliers[m] - v) ? i : m, 0);
         }
+        // Mes couleurs : 3 cases, gardees avec les reglages.
+        function favoris() {
+            let l = [];
+            try { l = JSON.parse(settings.get('favoris') || '[]'); } catch (e) { /* illisible : cases vides */ }
+            const bon = f => f && (f.mode === 'solid' || f.mode === 'fade') && [f.from, f.to].every(n => Number.isInteger(n) && n >= 0 && n < couleurs.WHEEL.length);
+            return [0, 1, 2].map(i => (Array.isArray(l) && bon(l[i]) ? l[i] : null));
+        }
         function agir(a) {
             const cur = colourSettings();
+            if (a.t !== 'favori' && a.t !== 'memo') view.memo = false;
+            if (a.t === 'cadran') {
+                regler(() => { settings.set('cadran', a.v); view.page = 'couleurs'; dire('Compteur ' + (a.v === 'std260' ? '260' : '330') + ' choisi. Vérifie que la bande suit les arcs.'); });
+                return;
+            }
+            if (!cadranChoisi() && a.t !== 'page' && a.t !== 'origine') { view.page = 'cadran'; return; }
+            if (a.t === 'memo') { regler(() => { view.memo = !view.memo; dire(view.memo ? 'Touche une case pour enregistrer cette couleur.' : ''); }); return; }
+            if (a.t === 'favori') {
+                const l = favoris();
+                if (view.memo) regler(() => {
+                    l[a.v] = { mode: cur.mode, from: cur.from, to: cur.to };
+                    settings.set('favoris', JSON.stringify(l)); view.memo = false; dire('Enregistré dans la case ' + (a.v + 1) + '.');
+                });
+                else if (l[a.v]) choisirCouleur(l[a.v].mode === 'fade' ? { mode: 'fade', from: l[a.v].from, to: l[a.v].to } : { mode: 'solid', from: l[a.v].from });
+                else dire('Case vide : touche + puis cette case.');
+                return;
+            }
             if (a.t === 'page') { view.page = a.v; view.focus = null; dire(''); }
             else if (a.t === 'origine') {
                 if (settings.get('show') === 'off') regler(() => { settings.set('show', 'on'); dire('Couleurs remises.'); });
@@ -135,6 +180,7 @@ mgu.run({
                 settings.set(p.cle, p.paliers[i]);
                 dire(p.nom + ' : ' + p.paliers[i] + p.unite);
             });
+            else if (a.t === 'bascule' && a.cle === 'bcPages' && settings.get('cadran') === 'std260') dire('Pas encore disponible sur le compteur 260.', true);
             else if (a.t === 'bascule') regler(() => {
                 const on = settings.get(a.cle) === 'on' || (a.cle !== 'driveModeAuto' && settings.get(a.cle) !== 'off');
                 settings.set(a.cle, on ? 'off' : 'on');
@@ -145,16 +191,20 @@ mgu.run({
         /* ---------- menu BC et palette par appui tres long ---------- */
         // La page choisie reste affichee. Seule la page Palette est temporaire.
         let lastBcCycleAt = 0, pageChoisie = bc.PAGES[0], paletteJusqua = 0;
-        let donneesPage = null, donneesId = null, donneesAt = 0;
-        const menuDroit = () => settings.get('bcPages') !== 'off';
+        let donneesPage = null, donneesId = null, donneesAt = 0, donneesImage = 0;
+        // Compteur de serie : le rapport et le mode sont affiches au meme endroit, pas de page.
+        const menuDroit = () => settings.get('bcPages') !== 'off' && settings.get('cadran') !== 'std260';
         function currentModel() {
             const model = state.model(Date.now()), t = Date.now();
+            if (model.media) media.morceau(model.media.title + '|' + (model.media.artist || ''));
             const id = t < paletteJusqua ? 'palette' : pageChoisie;
             if (!menuDroit() || settings.get('show') === 'off' || id === 'vide') { donneesId = null; return model; }
-            if (id !== donneesId || t - donneesAt >= 1000) {
+            const img = media.pochette(), noImage = img ? img.id : 0;
+            if (id !== donneesId || noImage !== donneesImage || t - donneesAt >= 1000) {
+                donneesImage = noImage;
                 donneesId = id; donneesAt = t;
                 donneesPage = bc.pageData(id, model, {
-                    paletteName: couleurs.themeName(effective().settings), modePaletteOn: settings.get('driveModeAuto') === 'on'
+                    paletteName: couleurs.themeName(effective().settings), modePaletteOn: settings.get('driveModeAuto') === 'on', temps: media.temps(), pochette: media.pochette()
                 });
             }
             model.bcPage = donneesPage;
@@ -183,14 +233,26 @@ mgu.run({
         surBoutonBc = safe('BC', () => {
             const model = state.model(Date.now());
             const event = bcDetector.feed(!!(model.bc && model.bc.held), Date.now());
-            if (event) { bcAction(event, model); peindre(); }
+            if (!event || (event === 'short' && Date.now() - appuiBmwAt < 1200)) return;   // deja compte par l'autre chemin
+            if (event === 'short') appuiAt = Date.now();
+            bcAction(event, model); peindre();
+        });
+        let appuiAt = 0, appuiBmwAt = 0;
+        surChoixBmw = safe('BC compteur', () => {
+            const t = Date.now(), model = state.model(t);
+            // Des que le commodo repond, lui seul compte : le compteur peut changer de page de lui-meme.
+            if ((model.bc && model.bc.count) || t - appuiAt < 1200 || t - appuiBmwAt < 250) return;
+            appuiBmwAt = t;
+            if (bcDetector.heldMs(t) > bc.SHORT_MS) return;        // appui long en cours
+            bcAction('short', model); peindre();
         });
 
         let overlay;
         try {
             overlay = startOverlay({
                 log, getModel: currentModel, getColourSettings: effective, isOff,
-                bcEnabled: menuDroit
+                bcEnabled: menuDroit, getPochette: () => media.pochette(),
+                getDim: () => (nuit === true && settings.get('nightDim') !== 'off' ? 0.7 : 1)
             });
         } catch (e) {
             log.warn('overlay indisponible au demarrage : ' + e);
@@ -201,14 +263,6 @@ mgu.run({
         /* ---------- ecran central ---------- */
         const age = ms => ms === null || ms === undefined ? 'jamais' : ms < 1000 ? '< 1 s' : Math.round(ms / 1000) + ' s';
         const val = (v, unite, dec) => v === null || v === undefined ? 'en attente' : Number(v).toFixed(dec || 0) + unite;
-        // Dit si la voiture fournit une pochette, sans rien montrer du contenu.
-        function pochetteTexte(sonde) {
-            const l = Object.values(sonde || {});
-            if (!l.length) return 'en attente';
-            const img = l.map(x => x.image).filter(Boolean);
-            const cles = l.map(x => x.cles.join(',')).filter(Boolean).join(' / ');
-            return (img.length ? 'OUI ' + img.join(' + ') : 'non') + (cles ? ', cles ' + cles : '');
-        }
         function diagLignes(now) {
             const m = state.model(now), g = state.diag(now), o = overlay.status();
             const refus = Object.keys(g.sub || {}).filter(k => g.sub[k] !== 'abonne');
@@ -231,10 +285,10 @@ mgu.run({
                 ['Pneus AV', p ? val(p.fl, '', 1) + ' / ' + val(p.fr, ' bar', 1) : 'en attente'],
                 ['Pneus AR', p ? val(p.rl, '', 1) + ' / ' + val(p.rr, ' bar', 1) : 'en attente'],
                 ['Boost / g', val(m.boost, ' bar', 2) + ' / ' + val(m.gforce && m.gforce.total, ' g', 2)],
-                ['Média', m.media ? (m.media.title || m.media.artist) : 'en attente'],
-                ['Mode conduite', m.mode || 'en attente'],
+                ['Média', (m.media ? (m.media.title || m.media.artist) : 'en attente') + (media.temps() ? ', temps OK' : ', sans temps')],
+                ['Mode / jour', (m.mode || 'en attente') + ' / ' + (nuit === null ? 'en attente' : nuit ? 'nuit' : 'jour')],
                 ['Bouton BC', (g.bc ? g.bc.count : 0) + ' appuis, page ' + (menuDroit() ? bc.PAGE_TITLES[pageChoisie] : 'off')],
-                ['Pochette', pochetteTexte(g.sonde)],
+                ['Pochette', media.etat()],
                 ['Signaux refusés', refus.length ? refus.join(', ') : 'aucun', refus.length > 0]
             ];
         }
@@ -245,8 +299,9 @@ mgu.run({
                 cset: eff.settings, source: eff.source, actif: settings.get('show') !== 'off', verrou: g.ok ? null : g.why,
                 bascules: {
                     bcPages: menuDroit(), bcCycle: settings.get('bcCycle') !== 'off',
-                    driveModeAuto: settings.get('driveModeAuto') === 'on'
+                    driveModeAuto: settings.get('driveModeAuto') === 'on', nightDim: settings.get('nightDim') !== 'off'
                 },
+                favoris: favoris(), memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
                 diag: view.page === 'diag' ? diagLignes(Date.now()) : null
             };
         }
@@ -302,7 +357,7 @@ mgu.run({
 
         /* Reglages modifies hors de cet ecran en roulant : annules. */
         const GUARDED = ['colourMode', 'colourPalette', 'colourFrom', 'colourTo', 'colourThickness', 'colourHalo',
-            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto'];
+            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'nightDim', 'cadran'];
         const lastSettings = {};
         let reverting = false;
         GUARDED.forEach(k => { lastSettings[k] = settings.get(k); });

@@ -108,6 +108,12 @@ function ajuste(s, taille, largeur) {
     return { s: clip(s, Math.floor(largeur / (t * 0.56))), t: t };
 }
 
+/* Secondes -> 3:07 */
+function minutes(s) {
+    s = Math.max(0, Math.floor(s));
+    return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
+}
+
 /**
  * pageData(page, model, extra) -> donnees structurees de la page.
  * model : modele core (media{title,artist,progress}, rpm, oilC,
@@ -126,8 +132,11 @@ function pageData(page, model, extra) {
         /* Progression seulement si position/duree reelles recues
          * (core.decodeMedia) : sinon null, barre sans remplissage
          * ni pourcentage invente. */
-        d.progress = m ? numOrNull(m.progress) : null;
-        if (d.progress !== null) d.progress = clamp01(d.progress);
+        var tps = extra.temps || null;
+        d.progress = tps ? clamp01(tps.part) : null;
+        d.ecoule = tps ? minutes(tps.ecoule) : null;
+        d.total = tps ? minutes(tps.total) : null;
+        d.pochette = extra.pochette ? extra.pochette.id : 0;
     } else if (page === 'gforce') {
         var g = model.gforce || null;
         d.gLong = g ? numOrNull(g.long) : null;
@@ -214,7 +223,7 @@ function fmtBar(v) {
  * Rejouee sur le Canvas du kit par overlay.js, convertie en SVG
  * pour l'apercu : meme code des deux cotes.
  */
-function pageOps(d, colourSettings) {
+function pageOps(d, colourSettings, pochette) {
     if (!d) return [];
     var o = draw.ops(), r = PAGE_RECT, lut = accentLut(colourSettings);
     var accentHi = accentAt(lut, 0.9);
@@ -224,24 +233,30 @@ function pageOps(d, colourSettings) {
     if (d.id === 'musique') {
         /* Pochette : la vraie si la voiture la donne un jour, sinon une
          * vignette neutre. Jamais une fausse pochette. */
-        var c = 116, px0 = cx - c / 2, py0 = r.y + 40;
-        o.rrect(px0, py0, c, c, 8, '#2a2f38');
-        o.srrect(px0 + 1, py0 + 1, c - 2, c - 2, 7, 2, '#5a6473');
-        var ix = cx - 37, iy = py0 + 28;
-        o.circle(ix + 13, iy + 52, 10, NATIF.label);
-        o.circle(ix + 49, iy + 46, 10, NATIF.label);
-        o.line(ix + 21, iy + 52, ix + 21, iy + 10, 4, NATIF.label);
-        o.line(ix + 57, iy + 46, ix + 57, iy + 4, 4, NATIF.label);
-        o.line(ix + 21, iy + 10, ix + 57, iy + 4, 6, NATIF.label);
+        var c = 132, px0 = cx - c / 2, py0 = r.y + 14;
+        if (pochette && pochette.id === d.pochette) o.image(px0, py0, pochette.n, pochette.rgba);
+        else {
+            o.rrect(px0, py0, c, c, 8, '#2a2f38');
+            var ix = cx - 37, iy = py0 + 36;
+            o.circle(ix + 13, iy + 52, 10, NATIF.label);
+            o.circle(ix + 49, iy + 46, 10, NATIF.label);
+            o.line(ix + 21, iy + 52, ix + 21, iy + 10, 4, NATIF.label);
+            o.line(ix + 57, iy + 46, ix + 57, iy + 4, 4, NATIF.label);
+            o.line(ix + 21, iy + 10, ix + 57, iy + 4, 6, NATIF.label);
+        }
         var haut = d.mediaTitle || d.mediaArtist;
         var titre = ajuste(haut || 'Aucun titre', 30, r.w - 16);
-        o.text(titre.s, cx, r.y + 198, titre.t, haut ? NATIF.blanc : NATIF.gris, { align: 'center', font: 'bold' });
+        o.text(titre.s, cx, r.y + 186, titre.t, haut ? NATIF.blanc : NATIF.gris, { align: 'center', font: 'bold' });
         if (d.mediaTitle && d.mediaArtist) {
             var artiste = ajuste(d.mediaArtist, 24, r.w - 16);
-            o.text(artiste.s, cx, r.y + 230, artiste.t, NATIF.label, { align: 'center' });
+            o.text(artiste.s, cx, r.y + 217, artiste.t, NATIF.label, { align: 'center' });
         }
         /* Barre seulement si la voiture donne position ET duree. */
-        if (d.progress !== null) bar(o, lut, r.x + 30, r.y + 254, r.w - 60, d.progress, true, true);
+        if (d.progress !== null) {
+            bar(o, lut, r.x + 30, r.y + 242, r.w - 60, d.progress, true, true);
+            o.text(d.ecoule, r.x + 30, r.y + 272, 19, NATIF.label);
+            o.text(d.total, r.x + r.w - 30, r.y + 272, 19, NATIF.label, { align: 'right' });
+        }
     } else if (d.id === 'gforce') {
         if (d.gLong === null && d.gLat === null) {
             o.text('Aucune mesure recue', cx, r.y + 130, 26, NATIF.blanc,

@@ -19,6 +19,8 @@ function ops() {
         circle: function (x, y, r, c) { list.push({ k: 'circle', x: x, y: y, r: r, c: c }); },
         arc: function (x, y, r0, r1, a0, a1, c) { list.push({ k: 'arc', x: x, y: y, r0: r0, r1: r1, a0: a0, a1: a1, c: c }); },
         line: function (x1, y1, x2, y2, lw, c) { list.push({ k: 'line', x1: x1, y1: y1, x2: x2, y2: y2, lw: lw, c: c }); },
+        // Image RGBA carree n x n (pochette), aux coins arrondis.
+        image: function (x, y, n, rgba) { list.push({ k: 'image', x: x, y: y, n: n, rgba: rgba }); },
         poly: function (pts, c) { list.push({ k: 'poly', pts: pts, c: c }); },
         spoly: function (pts, lw, c, closed) { list.push({ k: 'spoly', pts: pts, lw: lw, c: c, closed: !!closed }); },
         text: function (s, x, y, size, c, o) {
@@ -44,6 +46,18 @@ function replayKit(cv, list, dx, dy) {
         else if (op.k === 'circle') cv.circle(op.x + dx, op.y + dy, op.r, op.c);
         else if (op.k === 'arc') cv.arc(op.x + dx, op.y + dy, op.r0, op.r1, op.a0, op.a1, op.c);
         else if (op.k === 'line') cv.line(op.x1 + dx, op.y1 + dy, op.x2 + dx, op.y2 + dy, op.lw, op.c);
+        else if (op.k === 'image') {
+            if (cv.drawImage) cv.drawImage(op.rgba, op.n, op.n, op.x + dx, op.y + dy, op.n, op.n);
+            // drawImage est opaque : les coins sont effaces directement dans les pixels.
+            for (var iy = 0; cv.d && iy < 8; iy++) for (var ix = 0; ix < 8; ix++) {
+                var m = Math.max(0, Math.min(1, 8.5 - Math.hypot(7.5 - ix, 7.5 - iy)));
+                if (m >= 1) continue;
+                [[ix, iy], [op.n - 1 - ix, iy], [ix, op.n - 1 - iy], [op.n - 1 - ix, op.n - 1 - iy]].forEach(function (q) {
+                    var i = ((op.y + dy + q[1]) * (cv.w || cv.width) + op.x + dx + q[0]) * 4 + 3;
+                    cv.d[i] = Math.round(cv.d[i] * m);
+                });
+            }
+        }
         else if (op.k === 'poly') {
             var pts = op.pts.map(function (pt) { return [pt[0] + dx, pt[1] + dy]; });
             if (cv.convex) cv.convex(pts, op.c);

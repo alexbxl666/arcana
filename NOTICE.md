@@ -8,12 +8,17 @@
   `9c4553532b1f5a1cf1e19d42ad2a614ff0c7f691` épinglé dans
   `tools/vendor_kit.sh`. Ses polices gardent leurs licences propres dans
   `kit/runtime/fonts`.
+- `apps/arcana/jpeg_js.js` : décodeur de jpeg-js 0.4.4, copié sans
+  modification. Copyright (c) 2014 Eugene Ware, licence BSD-3-Clause ;
+  décodeur d'origine Copyright 2011 notmasteryet, licence Apache-2.0
+  (http://www.apache.org/licenses/LICENSE-2.0). Texte BSD dans
+  `apps/arcana/NOTICE`.
 - Protocole cluster-render : `cluster_client.js` est une
   réimplémentation originale d'après `native/cluster-render/PROTOCOL.md`
   de robertnisipeanu/idrive-apps (document et client amont sous
   MPL-2.0). Aucun fichier amont n'est copié.
 - Noms de signaux SOME/IP : faits d'interface observés dans les projets
   ouverts Road Sight / HUD Blindspot (Raslin777), Cluster Info
-  (eroobeeroo) et Cluster functions (TheoneLT83) ; aucun code de ces
+  (eroobeeroo), Cluster functions (TheoneLT83) et Meridian (Drake1804) ; aucun code de ces
   projets n'est repris. Speed Shift (code fermé) n'a pas été utilisé.
 - Projet non affilié à BMW AG. Usage sur sa propre voiture, à ses risques.

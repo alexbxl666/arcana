@@ -69,6 +69,23 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.6.0
+
+- **Choix du compteur** au premier lancement : 330 / 8 (style M ou Alpina,
+  mesuré en voiture) ou 260 / 7 (série, relevé sur un visuel, à vérifier).
+  Aucun signal connu ne donne le type de compteur, d'où la question. Rien
+  n'est dessiné avant la réponse. Pas de pages de droite sur le 260 : le
+  rapport et le mode y sont affichés au même endroit.
+- **Pochette** (`HmiMediaState.coverArt`, ou fichier nommé par CarPlay) et
+  **temps de lecture**. Jamais une pochette sous un autre titre. Rien n'est
+  enregistré.
+- **Fondu** de 0,5 s entre deux couleurs, apparition en 0,9 s.
+- **Nuit** : bande 30 % plus douce selon le signal jour / nuit de la voiture.
+- **Mes couleurs** : trois cases autour de la roulette, « + » pour enregistrer.
+- Bouton BC : second chemin (`KombiIF.statusKombiSelection`) si le commodo
+  ne répond pas.
+- Tests hors voiture verts, essai en voiture à faire.
+
 ## Nouveautés ARCANA 0.5.2
 
 - Arcs, zones des chiffres et menu recalés d'après un essai en voiture ;
@@ -277,7 +294,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.5.2) et le build
+`apps/arcana` (id `arcana`, version 0.6.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

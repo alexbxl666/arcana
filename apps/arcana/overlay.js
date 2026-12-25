@@ -39,7 +39,12 @@ const REPRISES_IMAGE = [5000, 15000, 60000];
 const MAX_INCIDENTS = 5;
 const MAX_ERREURS = 5;
 
+const FONDU_MS = 500;                  // changement de couleur ou d'intensite
+const OUVERTURE_MS = 900;              // premiere apparition, du bas vers le haut
+const ANIM_MS = 40;
+
 const cleParametres = p => [p.th, p.halo, p.intensite].join('|');
+const doux = k => { const x = Math.min(1, Math.max(0, k)); return x * x * (3 - 2 * x); };
 
 function loadCanvas() {
     try { return require('./kit/canvas').Canvas; } catch (e) { return null; }
@@ -51,17 +56,23 @@ function startOverlay(opts) {
     const client = opts.client || new ClusterClient('arcana');
     const Canvas = opts.Canvas || loadCanvas();
     const bcActif = opts.bcEnabled || (() => false);
+    const getDim = opts.getDim || (() => 1);          // attenuation de nuit, 1 = aucune
+    const getPochette = opts.getPochette || (() => null);
     // Minuteries injectables pour les tests hors voiture.
     const chaque = opts.setInterval || setInterval, stopper = opts.clearInterval || clearInterval;
 
     let courante = null, suivante = null;   // bande affichee / bande en preparation
-    let palette = { cle: null, lut: null };
+    let palette = { cle: null, lut: null, no: 0 };    // palette visee
+    let fondu = null;                       // { de, t0 } pendant un changement de couleur
+    let intensite = null;                   // { de, a, t0, v }
+    let ouverture = null, dejaOuverte = false;   // instant de la premiere apparition
+    let timerAnim = null;
     const visibles = new Set();
     let refSuivante = 1;
     let plan = 0, quarantaine = false, arret = null;
     let echecsImage = 0, incidents = 0, repriseA = 0;
     let page = { ref: null, sig: null, declareeA: 0, echecs: 0, repriseA: 0 };
-    let canvasPage = null;
+    let canvasPage = null, pixelsPage = null;
     let stopped = false, dernierTickOk = 0, erreurs = 0, raison = '';
     const diag = { frames: 0, hideCount: 0, showCount: 0, watchdogTrips: 0, lastAlert: '', dernierEnvoi: 0, source: '' };
 
@@ -86,20 +97,58 @@ function startOverlay(opts) {
     function lacherBande() { lacher(courante); lacher(suivante); courante = suivante = null; }
     function lacherPage() {
         if (page.ref !== null) { masquer(page.ref); client.send({ op: 'drop', ref: page.ref }); }
-        page.ref = null; page.sig = null;
+        page.ref = null; page.sig = null; pixelsPage = null;
     }
     function oublier() {      // coupure : le service a tout efface
-        visibles.clear(); courante = suivante = null; page.ref = null; page.sig = null;
+        visibles.clear(); courante = suivante = null; page.ref = null; page.sig = null; pixelsPage = null; fondu = null;
     }
 
     /* ---------- construction d'une bande ---------- */
-    function construire(cset, t) {
-        const g = bande.geometrie(cset), p = bande.parametres(cset), essai = PLANS[plan], mode = essai.mode;
+    /* Valeurs animees a l'instant t : couleurs, intensite, apparition.
+     * Repli en tuiles : aucune animation, chaque image couterait trop. */
+    function animer(cset, t) {
+        const anime = PLANS[plan].mode === 'shader' && visibles.size > 0;
+        const cle = couleurs.cleCouleurs(cset);
+        let lut = palette.lut;
+        if (cle !== palette.cle) {
+            const vieux = lut && fondu ? couleurs.melangeLUT(fondu.de, lut, doux((t - fondu.t0) / FONDU_MS)) : lut;
+            palette = { cle, lut: couleurs.makeLUT(couleurs.stopsFor(cset)), no: palette.no + 1 };
+            fondu = anime && vieux ? { de: vieux, t0: t } : null;
+            lut = palette.lut;
+        }
+        let etape = palette.no;
+        if (fondu) {
+            const k = (t - fondu.t0) / FONDU_MS;
+            if (k >= 1 || k < 0 || !anime) fondu = null;
+            else { lut = couleurs.melangeLUT(fondu.de, palette.lut, doux(k)); etape = palette.no + ':' + Math.floor(t - fondu.t0); }
+        }
+        const p = bande.parametres(cset), but = Math.round(p.intensite * Math.min(1, Math.max(0.2, getDim())) * 1000) / 1000;
+        if (!intensite || !anime) intensite = { de: but, a: but, t0: t, v: but };
+        else if (but !== intensite.a) intensite = { de: intensite.v, a: but, t0: t, v: intensite.v };
+        const ki = (t - intensite.t0) / FONDU_MS;
+        intensite.v = ki >= 1 || ki < 0 ? intensite.a : intensite.de + (intensite.a - intensite.de) * doux(ki);
+        p.intensite = Math.round(intensite.v * 1000) / 1000;
+        let ouvert = 1;
+        if (!dejaOuverte && PLANS[plan].mode === 'shader') {
+            ouvert = ouverture === null ? 0 : Math.round(doux((t - ouverture) / OUVERTURE_MS) * 1000) / 1000;
+            if (ouvert >= 1) dejaOuverte = true;
+        }
+        rythme(!!fondu || intensite.v !== intensite.a || (!dejaOuverte && ouverture !== null));
+        return { lut, cleLut: String(etape), p, ouvert };
+    }
+    // Pas de 40 ms pendant une animation, 100 ms le reste du temps.
+    function rythme(rapide) {
+        if (rapide && !timerAnim && !stopped) timerAnim = chaque(() => tick(), ANIM_MS);
+        else if (!rapide && timerAnim) { stopper(timerAnim); timerAnim = null; }
+    }
+
+    function construire(cset, p, t) {
+        const g = bande.geometrie(cset), essai = PLANS[plan], mode = essai.mode;
         const tuiles = mode === 'shader' ? bande.decouper(g, p, essai.k, essai.lim) : bande.tuilesImage(g, p, essai.k);
         if (mode === 'tuiles' && bande.octets(tuiles) > BUDGET_IMAGE) throw new Error('repli hors budget');
         // En repli, les texels sont deja calcules avec ces parametres.
         const initial = mode === 'tuiles' ? cleParametres(p) : null;
-        const layers = tuiles.map(tu => ({ ref: refSuivante++, t: tu, geo: false, lut: null, param: initial }));
+        const layers = tuiles.map(tu => ({ ref: refSuivante++, t: tu, geo: false, lut: null, param: initial, ouvert: null }));
         for (const l of layers) {
             const m = { op: 'layer', ref: l.ref, target: 'panel', kind: mode === 'shader' ? 'effect' : 'image',
                 'class': 'content', z: 10, x: l.t.x, y: l.t.y, w: l.t.w, h: l.t.h, visible: 0, exclusive: 0, contend: 0 };
@@ -112,15 +161,16 @@ function startOverlay(opts) {
     }
 
     /* Envoie ce qui manque a une bande. true quand tout est a jour. */
-    function alimenter(b, cset, lut, cleLut) {
-        const p = bande.parametres(cset), cleParam = cleParametres(p);
+    function alimenter(b, a) {
+        const p = a.p, lut = a.lut, cleLut = a.cleLut, cleParam = cleParametres(p), shader = b.mode === 'shader';
         for (const l of b.layers) {
-            if (l.lut === cleLut && l.param === cleParam) continue;
+            if (l.lut === cleLut && l.param === cleParam && (!shader || l.ouvert === a.ouvert)) continue;
             if (client.busy()) return false;
             if (b.mode === 'shader') {
-                const u = nom => client.send({ op: 'uniform', ref: l.ref, name: nom, type: bande.TYPES[nom], v: bande.texte(bande.uniforme(nom, b.g, p, l.t, lut, b.lim)) });
+                const u = nom => client.send({ op: 'uniform', ref: l.ref, name: nom, type: bande.TYPES[nom], v: bande.texte(bande.uniforme(nom, b.g, p, l.t, lut, b.lim, a.ouvert)) });
                 if (!l.geo) { if (!bande.UNI_GEOMETRIE.every(u)) return false; l.geo = true; }
                 if (l.param !== cleParam && !u('uParam')) return false;
+                if (l.ouvert !== a.ouvert) { if (!u('uOuvert')) return false; l.ouvert = a.ouvert; }
                 if (l.lut !== cleLut && !u('uLut')) return false;
             } else {
                 // L'intensite modifie l'alpha : recalcul des texels de cette tuile.
@@ -147,19 +197,15 @@ function startOverlay(opts) {
             lacher(suivante); suivante = null;
             // Shader (0 octet) : l'ancienne bande reste jusqu'a ce que la neuve soit prete.
             if (PLANS[plan].mode === 'tuiles') lacherBande();
-            suivante = construire(cset, t);
+            suivante = construire(cset, bande.parametres(cset), t);
         }
         const b = suivante || courante;
-        const cleLut = couleurs.keyOf(cset);
-        // Une seule palette en memoire, recalculee seulement si elle change.
-        if (cleLut !== palette.cle) palette = { cle: cleLut, lut: couleurs.makeLUT(couleurs.stopsFor(cset)) };
-        const lut = palette.lut;
-        const complete = alimenter(b, cset, lut, cleLut);
-        if (!complete || t - b.declareeA < ACCEPT_MS) return;
+        if (!alimenter(b, animer(cset, t)) || t - b.declareeA < ACCEPT_MS) return;
         b.cset = cset;
         const neufs = b.layers.filter(l => !visibles.has(l.ref));
         if (neufs.length) { diag.showCount++; raison = ''; }
         for (const l of neufs) montrer(l.ref);
+        if (ouverture === null && visibles.size) { ouverture = t; if (b.mode === 'shader') rythme(true); else dejaOuverte = true; }
         if (b === suivante) { lacher(courante); courante = suivante; suivante = null; }
         if (t - b.declareeA > 10000) { incidents = 0; echecsImage = 0; }
     }
@@ -169,15 +215,37 @@ function startOverlay(opts) {
         const r = bc.PAGE_RECT;
         if (!canvasPage) canvasPage = new Canvas(r.w, r.h);
         canvasPage.clear([0, 0, 0, 0]);
-        draw.replayKit(canvasPage, bc.pageOps(donnees, cset), -r.x, -r.y);
+        draw.replayKit(canvasPage, bc.pageOps(donnees, cset, getPochette()), -r.x, -r.y);
         return Buffer.from(Buffer.from(canvasPage.d.buffer, canvasPage.d.byteOffset, canvasPage.d.byteLength));
+    }
+    /* Seul le rectangle qui a change part : une seconde de musique ne
+     * coute que la barre de progression. */
+    function envoyerPage(px, r) {
+        let x0 = 0, y0 = 0, x1 = r.w, y1 = r.h;
+        if (pixelsPage && pixelsPage.length === px.length) {
+            const ligne = r.w * 4;
+            const pareil = y => px.compare(pixelsPage, y * ligne, (y + 1) * ligne, y * ligne, (y + 1) * ligne) === 0;
+            while (y0 < r.h && pareil(y0)) y0++;
+            if (y0 === r.h) return true;                       // rien de visible n'a change
+            while (pareil(y1 - 1)) y1--;
+            x0 = r.w; x1 = 0;
+            for (let y = y0; y < y1; y++) for (let x = 0; x < r.w; x++) {
+                const i = (y * r.w + x) * 4;
+                if (px.readUInt32LE(i) !== pixelsPage.readUInt32LE(i)) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; }
+            }
+        }
+        const w = x1 - x0, h = y1 - y0, bout = Buffer.alloc(w * h * 4);
+        for (let y = 0; y < h; y++) px.copy(bout, y * w * 4, ((y0 + y) * r.w + x0) * 4, ((y0 + y) * r.w + x1) * 4);
+        if (!client.frame(page.ref, [{ x: x0, y: y0, w, h }], bout)) return false;
+        pixelsPage = px; diag.frames++;
+        return true;
     }
     function reconcilierPage(donnees, cset, t) {
         if (!bcActif() || !Canvas) { lacherPage(); return; }
         const r = bc.PAGE_RECT;
         if (page.ref === null) {
             if (t < page.repriseA || page.echecs >= 3) return;
-            page.ref = refSuivante++; page.declareeA = t; page.sig = null;
+            page.ref = refSuivante++; page.declareeA = t; page.sig = null; pixelsPage = null;
             client.send({ op: 'layer', ref: page.ref, target: 'panel', kind: 'image', 'class': 'content', z: 12,
                 x: r.x, y: r.y, w: r.w, h: r.h, iw: r.w, ih: r.h, visible: 0, exclusive: 0, contend: 0,
                 opacity: 1, fps: 5, sampling: 'nearest' });
@@ -186,8 +254,8 @@ function startOverlay(opts) {
         const sig = bc.pageSig(donnees) + '|' + couleurs.keyOf(cset);
         if (sig !== page.sig) {
             if (client.busy()) return;
-            if (!client.frame(page.ref, [{ x: 0, y: 0, w: r.w, h: r.h }], dessinerPage(donnees, cset))) return;
-            page.sig = sig; diag.frames++;
+            if (!envoyerPage(dessinerPage(donnees, cset), r)) return;
+            page.sig = sig;
         }
         if (t - page.declareeA >= ACCEPT_MS) montrer(page.ref);
     }
@@ -200,7 +268,7 @@ function startOverlay(opts) {
             if (ev.ev === 'quarantine') { quarantaine = true; toutCacher('quarantaine'); lacherBande(); lacherPage(); return; }
             if (ev.ref === page.ref && page.ref !== null) {
                 visibles.delete(page.ref);
-                page.ref = null; page.sig = null; page.echecs++; page.repriseA = now() + 30000;
+                page.ref = null; page.sig = null; pixelsPage = null; page.echecs++; page.repriseA = now() + 30000;
                 return;
             }
             const b = [courante, suivante].find(x => x && x.layers.some(l => l.ref === ev.ref));
@@ -267,7 +335,7 @@ function startOverlay(opts) {
     return {
         stop() {
             stopped = true;
-            stopper(timer); stopper(garde);
+            stopper(timer); stopper(garde); if (timerAnim) stopper(timerAnim);
             try { toutCacher('arret'); lacherBande(); lacherPage(); client.close(); } catch (e) { /* fin de vie */ }
         },
         status() {
@@ -289,4 +357,4 @@ function startOverlay(opts) {
     };
 }
 
-module.exports = { startOverlay, TICK_MS, WATCHDOG_MS, ACCEPT_MS, K_EFFET, K_IMAGE, BUDGET_IMAGE };
+module.exports = { startOverlay, FONDU_MS, OUVERTURE_MS, TICK_MS, WATCHDOG_MS, ACCEPT_MS, K_EFFET, K_IMAGE, BUDGET_IMAGE };
