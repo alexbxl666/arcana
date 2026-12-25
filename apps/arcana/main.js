@@ -1,234 +1,153 @@
 'use strict';
 /**
- * ARCANA - bande coloree seule sur les arceaux du compteur
- * d'origine, reglages sur l'ecran central. Application separee,
- * uniquement le concept couleurs : aucun compteur redessine.
- * Lecture seule : aucun signal n'est ecrit, aucun VIN lu, aucun
- * reseau, aucune telemetrie. Changements bloques en roulant ou
- * vitesse inconnue (retour BMW/off toujours possible), overlay
- * transparent fail-safe (overlay.js), menu BC droit temporaire
- * (appui long, reglage bcMenu off par defaut ; appui court jamais
- * intercepte, BC natif intact ; appui tres long gare = palette
- * suivante, ancien cycle conserve), palette selon mode conduite
- * reel en option (signal frais seulement).
+ * ARCANA - bande coloree seule sur les arceaux du compteur d'origine.
+ * Lecture seule : aucun signal n'est ecrit, aucun VIN lu, aucun reseau,
+ * aucune telemetrie. Reglages bloques en roulant ou vitesse inconnue,
+ * retour au compteur d'origine toujours possible.
+ *
+ * main.js : signaux, reglages, saisies. Le dessin est dans screens.js,
+ * le compteur dans overlay.js.
  */
-var mgu = require('./kit/mgu');
-var core = require('./core');
-var draw = require('./draw');
-var couleurs = require('./couleurs');
-var screens = require('./screens');
-var bc = require('./bc');
-var startOverlay = require('./overlay').startOverlay;
+const mgu = require('./kit/mgu');
+const core = require('./core');
+const draw = require('./draw');
+const couleurs = require('./couleurs');
+const screens = require('./screens');
+const bc = require('./bc');
+const { startOverlay } = require('./overlay');
 
-var VERSION = '0.4.5';
+const VERSION = '0.5.0';
+const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
     async start(ctx) {
-        var settings = ctx.settings, log = ctx.log;
-        var state = core.createState();
+        const settings = ctx.settings, log = ctx.log;
+        const state = core.createState();
 
-        /* ---------- signaux (memes declarations que l'app installee) ---------- */
+        /* ---------- signaux (memes declarations qu'en 0.4.5) ---------- */
         function watch(iface, handlers, label, opts) {
             state.setSub(label, 'en cours');
-            var pending;
+            let pending;
             try {
-                pending = ctx.signals.watch(iface, (opts && opts.instance) || '1',
-                                            handlers, log, opts || {});
+                pending = ctx.signals.watch(iface, (opts && opts.instance) || '1', handlers, log, opts || {});
             } catch (e) {
-                /* Signal refuse synchronement au demarrage : jamais
-                 * de crash, le Diagnostic le montre, le reste vit. */
                 state.setSub(label, 'refuse : ' + e);
                 log.warn(label + ' : ' + e);
                 return null;
             }
             return Promise.resolve(pending)
-                .then(function (s) {
+                .then(s => {
                     s = s || {};
                     state.setSub(label, s.error ? 'refuse : ' + s.error : 'abonne');
                     if (s.error) log.warn(label + ' : ' + s.error);
                     return s;
                 })
-                .catch(function (e) { state.setSub(label, 'refuse : ' + e); });
+                .catch(e => { state.setSub(label, 'refuse : ' + e); });
         }
-        /* Un handler ecran qui jette ne doit jamais tuer l'app. */
-        function safe(label, fn) {
-            return function () {
-                try { return fn.apply(null, arguments); }
-                catch (e) { log.warn(label + ' : ' + (e && e.stack || e)); }
-            };
-        }
-        watch('de.bmw.infotainment.vehicle.Vehicle2', {
-            statusCarSpeed2: function (v) { state.feed('speed', v, Date.now()); }
-        }, 'vitesse', { pollMs: 100 });
-        watch('de.bmw.infotainment.vehicle.CDS', {
-            statusEngineSpeed2: function (v) { state.feed('rpm', v, Date.now()); }
-        }, 'regime', { pollMs: 100 });
-        watch('de.bmw.infotainment.vehicle.CDS', {
-            statusEngineTemperature: function (v) { state.feed('temps', v, Date.now()); }
-        }, 'temperatures', { pollMs: 30000 });
-        /* Bouton BC commodo : appui court jamais intercepte (BC
-         * natif intact), appui long = menu droit temporaire si
-         * bcMenu on, appui tres long gare = palette suivante.
-         * Le BC natif BMW reagit aussi en parallele (un appui long
-         * peut reinitialiser sa valeur affichee) : rien ici ne peut
-         * ni l'empecher ni le masquer. Non prouve voiture : a
-         * valider gare, Diagnostic a l'appui. */
-        watch('de.bmw.body.Light', {
-            IndicatorSteeringColumn: function (v) { state.feed('stalk', v, Date.now()); }
-        }, 'bouton BC commodo');
-        /* Mode conduite reel : FES declare rs, optionnel. Absent ou
-         * perime = choix manuel garde, aucun mode invente. */
-        watch('de.bmw.infotainment.drivingexcitement.FES', {
-            statusFESVehicleDynamicSwitchHMI: function (v) { state.feed('mode', v, Date.now()); }
-        }, 'mode conduite', { pollMs: 6100 });
-        /* Media texte titre/artiste, optionnel, sans pochette. */
-        watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', {
-            playerMetadata: function (v) { state.feed('mediaHmi', v, Date.now()); }
-        }, 'media titre/artiste', { instance: 'HMI_CID', pollMs: 5000 });
-        watch('de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer', {
-            currentItemMetadata: function (v) { state.feed('mediaCarplay', v, Date.now()); }
-        }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 7300 });
-        /* Signaux optionnels menu BC (declares _optional) : absents
-         * ou refuses = page en attente, installation protegee. */
+        const safe = (label, fn) => (...args) => {
+            try { return fn(...args); }
+            catch (e) { log.warn(label + ' : ' + (e && e.stack || e)); }
+        };
+        const feed = key => v => state.feed(key, v, Date.now());
+
+        watch('de.bmw.infotainment.vehicle.Vehicle2', { statusCarSpeed2: feed('speed') }, 'vitesse', { pollMs: 100 });
+        watch('de.bmw.infotainment.vehicle.CDS', { statusEngineSpeed2: feed('rpm') }, 'regime', { pollMs: 100 });
+        watch('de.bmw.infotainment.vehicle.CDS', { statusEngineTemperature: feed('temps') }, 'temperatures', { pollMs: 30000 });
+        watch('de.bmw.body.Light', { IndicatorSteeringColumn: feed('stalk') }, 'bouton BC commodo');
+        watch('de.bmw.infotainment.drivingexcitement.FES', { statusFESVehicleDynamicSwitchHMI: feed('mode') }, 'mode conduite', { pollMs: 6100 });
+        watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', { playerMetadata: feed('mediaHmi') }, 'media titre/artiste', { instance: 'HMI_CID', pollMs: 5000 });
+        watch('de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer', { currentItemMetadata: feed('mediaCarplay') }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 7300 });
         watch('de.bmw.infotainment.vehicle.TPMS', {
-            statusTyrePressure: function (v) { state.feed('tpmsP', v, Date.now()); },
-            statusTargetTyrePressure: function (v) { state.feed('tpmsTgt', v, Date.now()); },
-            statusTyreTemperature: function (v) { state.feed('tpmsTemp', v, Date.now()); }
+            statusTyrePressure: feed('tpmsP'), statusTargetTyrePressure: feed('tpmsTgt'), statusTyreTemperature: feed('tpmsTemp')
         }, 'pressions pneus TPMS', { pollMs: 30000 });
         watch('de.bmw.infotainment.vehicle.CDS2', {
-            statusLongitudinalAccelerationMassCenter: function (v) { state.feed('gLong', v, Date.now()); },
-            statusLateralAccelerationMassCenter: function (v) { state.feed('gLat', v, Date.now()); }
+            statusLongitudinalAccelerationMassCenter: feed('gLong'), statusLateralAccelerationMassCenter: feed('gLat')
         }, 'g-force', { pollMs: 200 });
-        watch('de.bmw.infotainment.drivingexcitement.FES', {
-            statusSwitchDriveDynamicSport2: function (v) { state.feed('boost', v, Date.now()); }
-        }, 'boost', { pollMs: 500 });
-        watch('de.bmw.infrastructure.EnvironmentalInformation', {
-            ExteriorTemperature: function (v) { state.feed('outside', v, Date.now()); }
-        }, 'temperature exterieure', { pollMs: 60000 });
-        /* Etat voiture : laisser dormir la voiture verrouillee (kit awake) */
-        var awake = null;
+        watch('de.bmw.infotainment.drivingexcitement.FES', { statusSwitchDriveDynamicSport2: feed('boost') }, 'boost', { pollMs: 500 });
+        watch('de.bmw.infrastructure.EnvironmentalInformation', { ExteriorTemperature: feed('outside') }, 'temperature exterieure', { pollMs: 60000 });
+
+        let awake = null;
         try {
             awake = require('./kit/awake').watch(ctx, log, {
-                sample: function () {
-                    var m = state.model(Date.now());
-                    return { speed: m.speedKmh, rpm: m.rpm };
-                }
+                sample() { const m = state.model(Date.now()); return { speed: m.speedKmh, rpm: m.rpm }; }
             });
         } catch (e) { log.warn('awake indisponible : ' + e); }
 
-        /* ---------- reglages -> couleurs effectives ---------- */
-        function colourSettings() {
-            return couleurs.normalize({
-                mode: settings.get('colourMode'),
-                palette: settings.get('colourPalette'),
-                from: settings.get('colourFrom'),
-                to: settings.get('colourTo'),
-                thickness: settings.get('colourThickness'),
-                halo: settings.get('colourHalo'),
-                intensity: (settings.get('colourIntensity') || 75) / 100,
-                offsetX: settings.get('colourOffsetX') || 0,
-                offsetY: settings.get('colourOffsetY') || 0,
-                scale: (settings.get('colourScale') || 100) / 100
-            });
-        }
-        function effective() {
-            return core.effectiveColourSettings(colourSettings(),
-                state.model(Date.now()), settings.get('driveModeAuto') === 'on');
-        }
-        function isOff() {
-            return settings.get('show') === 'off' || !!(awake && awake.parked());
-        }
-        function gate() {
-            return core.canChange(state.model(Date.now()).speedKmh);
-        }
-        var view = { mode: 'couleurs', message: '',
-                     colourUi: couleurs.defaultUi(colourSettings()) };
+        /* ---------- reglages ---------- */
+        const colourSettings = () => couleurs.normalize({
+            mode: settings.get('colourMode'), palette: settings.get('colourPalette'),
+            from: settings.get('colourFrom'), to: settings.get('colourTo'),
+            thickness: settings.get('colourThickness'), halo: settings.get('colourHalo'),
+            intensity: (settings.get('colourIntensity') || 75) / 100,
+            offsetX: settings.get('colourOffsetX') || 0, offsetY: settings.get('colourOffsetY') || 0,
+            scale: (settings.get('colourScale') || 100) / 100
+        });
+        const effective = () => core.effectiveColourSettings(colourSettings(), state.model(Date.now()), settings.get('driveModeAuto') === 'on');
+        const isOff = () => settings.get('show') === 'off' || !!(awake && awake.parked());
+        const gate = () => core.canChange(state.model(Date.now()).speedKmh);
 
-        /* Applique un patch couleurs (mode/palette/roulette/BC) :
-         * bloque en roulant ou vitesse inconnue. */
-        function applyColourPatch(patch) {
-            if (!patch) return true;
-            var g = gate();
-            if (!g.ok) { view.message = 'Bloque : ' + g.why + '.'; return false; }
-            if (patch.mode !== undefined) settings.set('colourMode', patch.mode);
-            if (patch.palette !== undefined) settings.set('colourPalette', patch.palette);
-            if (patch.from !== undefined) settings.set('colourFrom', patch.from);
-            if (patch.to !== undefined) settings.set('colourTo', patch.to);
-            if (patch.thickness !== undefined) settings.set('colourThickness', patch.thickness);
-            if (patch.halo !== undefined) settings.set('colourHalo', patch.halo);
-            if (patch.intensity !== undefined) {
-                settings.set('colourIntensity', Math.round(patch.intensity * 100));
-            }
-            view.message = couleurs.themeName(colourSettings()) + ' — regarde le compteur.';
+        const view = { page: 'couleurs', bout: 'from', message: '', alerte: false, focus: null };
+        const dire = (message, alerte) => { view.message = message; view.alerte = !!alerte; };
+        function regler(fn) {
+            const g = gate();
+            if (!g.ok) { dire('Bloqué : ' + g.why + '.', true); return false; }
+            fn();
             return true;
         }
-        function stepColourParam(param, dir) {
-            var g = gate();
-            if (!g.ok) { view.message = 'Bloque : ' + g.why + '.'; return; }
-            var cal = colourSettings();
-            var cur = param.key === 'intensity' || param.key === 'scale'
-                ? Math.round(cal[param.key] * 100) : Math.round(cal[param.key]);
-            var idx = 0, best = 1e9;
-            param.steps.forEach(function (s, i) {
-                if (Math.abs(s - cur) < best) { best = Math.abs(s - cur); idx = i; }
+        // Une couleur choisie s'applique aussitot et l'emporte sur la palette automatique.
+        function choisirCouleur(patch) {
+            return regler(() => {
+                const autoCoupe = settings.get('driveModeAuto') === 'on';
+                if (autoCoupe) settings.set('driveModeAuto', 'off');
+                Object.keys(patch).forEach(k => settings.set(CLES[k], patch[k]));
+                settings.set('show', 'on');
+                dire('Appliqué : ' + couleurs.themeName(colourSettings()) + '.' + (autoCoupe ? ' Palette selon conduite coupée.' : ''));
             });
-            idx = Math.max(0, Math.min(param.steps.length - 1, idx + dir));
-            var key = 'colour' + param.key.charAt(0).toUpperCase() + param.key.slice(1);
-            settings.set(key, param.steps[idx]);
-            view.message = param.label + ' : ' + param.steps[idx] + param.unit;
         }
-        function colourInput(action) {
-            var g = gate();
-            /* Sans bouton Appliquer (0.4.3) : Suivant sur un curseur
-             * l'augmente d'un pas ; au maximum, Suivant avance au
-             * focus suivant. Presets, modes et roulette s'appliquent
-             * tout seuls (couleurs.inputUi / tactile). */
-            if (action === 'next' && g.ok &&
-                    view.colourUi.focus.indexOf('param:') === 0) {
-                var pkey = view.colourUi.focus.slice(6);
-                var param2 = screens.COL_PARAMS.filter(function (x) {
-                    return x.key === pkey;
-                })[0];
-                if (param2) {
-                    var cal2 = colourSettings();
-                    var cur2 = param2.key === 'intensity' || param2.key === 'scale'
-                        ? Math.round(cal2[param2.key] * 100)
-                        : Math.round(cal2[param2.key]);
-                    if (cur2 < param2.steps[param2.steps.length - 1]) {
-                        stepColourParam(param2, 1);
-                        return;
-                    }
-                }
+        // Epaisseur et halo de l'utilisateur conserves ; l'intensite suit la
+        // palette seulement si elle n'a pas ete personnalisee.
+        function patchPreset(id) {
+            const cur = colourSettings();
+            const patch = { mode: 'preset', palette: id };
+            if (Math.abs(cur.intensity - couleurs.paletteById(cur.palette).intensity) < 0.005) {
+                patch.intensity = Math.round(couleurs.paletteById(id).intensity * 100);
             }
-            var res = couleurs.inputUi(view.colourUi, colourSettings(), action, !g.ok);
-            view.colourUi = res.ui;
-            if (res.exit) { view.mode = 'diag'; view.message = ''; return; }
-            if (!g.ok) { view.message = 'Bloque : ' + g.why + '.'; return; }
-            if (res.param) {
-                var param = screens.COL_PARAMS.filter(function (x) {
-                    return x.key === res.param;
-                })[0];
-                if (param) stepColourParam(param, 1);
-                return;
-            }
-            if (res.patch) applyColourPatch(res.patch);
-            else view.message = '';
+            return patch;
+        }
+        function indexPalier(param) {
+            const v = screens.valeurParam(param, colourSettings());
+            return param.paliers.reduce((m, s, i) => Math.abs(s - v) < Math.abs(param.paliers[m] - v) ? i : m, 0);
+        }
+        function agir(a) {
+            const cur = colourSettings();
+            if (a.t === 'page') { view.page = a.v; view.focus = null; dire(''); }
+            else if (a.t === 'origine') {
+                if (settings.get('show') === 'off') regler(() => { settings.set('show', 'on'); dire('Couleurs remises.'); });
+                else { settings.set('show', 'off'); dire('Compteur d\'origine.'); }
+            } else if (a.t === 'mode') choisirCouleur({ mode: a.v });
+            else if (a.t === 'preset') choisirCouleur(patchPreset(a.v));
+            else if (a.t === 'bout') view.bout = a.v;
+            else if (a.t === 'pastille') choisirCouleur({ [cur.mode === 'fade' ? view.bout : 'from']: a.v });
+            else if (a.t === 'pas') regler(() => {
+                const p = screens.PARAMS.find(x => x.cle === a.cle);
+                const i = Math.max(0, Math.min(p.paliers.length - 1, indexPalier(p) + a.dir));
+                settings.set(p.cle, p.paliers[i]);
+                dire(p.nom + ' : ' + p.paliers[i] + p.unite);
+            });
+            else if (a.t === 'bascule') regler(() => {
+                const on = settings.get(a.cle) === 'on' || (a.cle === 'bcCycle' && settings.get(a.cle) !== 'off');
+                settings.set(a.cle, on ? 'off' : 'on');
+                dire(screens.BASCULES.find(b => b.cle === a.cle).nom + (on ? ' : désactivé.' : ' : activé.'));
+            });
         }
 
-        /* ---------- menu BC droit + palette tres long ---------- */
-        var lastBcCycleAt = 0, bcLastAction = 'aucune';
-        var bcPageId = null, bcPageUntil = 0, bcPageData = null, bcPageAt = 0;
-        function showBcPage(id) {
-            bcPageId = id;
-            bcPageUntil = Date.now() + bc.PAGE_MS;
-            bcPageAt = 0; bcPageData = null;
-        }
-        /* Modele compteur : page BC temporaire rafraichie 1 fois/s
-         * maximum, auto-effacee apres bc.PAGE_MS (~8 s). */
+        /* ---------- menu BC et palette par appui tres long ---------- */
+        let lastBcCycleAt = 0, bcLastAction = 'aucune', bcLastPage = null;
+        let bcPageId = null, bcPageUntil = 0, bcPageData = null, bcPageAt = 0;
+        function showBcPage(id) { bcPageId = id; bcPageUntil = Date.now() + bc.PAGE_MS; bcPageAt = 0; bcPageData = null; }
         function currentModel() {
-            var model = state.model(Date.now());
-            if (bcPageId && Date.now() < bcPageUntil &&
-                    settings.get('show') !== 'off') {
+            const model = state.model(Date.now());
+            if (bcPageId && Date.now() < bcPageUntil && settings.get('show') !== 'off') {
                 if (Date.now() - bcPageAt >= 1000 || !bcPageData) {
                     bcPageAt = Date.now();
                     bcPageData = bc.pageData(bcPageId, model, {
@@ -241,270 +160,160 @@ mgu.run({
             return model;
         }
         function bcAction(event, model) {
-            var action = bc.decide(event, {
-                menuEnabled: settings.get('bcMenu') === 'on',
-                cycleEnabled: settings.get('bcCycle') !== 'off',
-                show: settings.get('show') !== 'off',
-                speedKmh: model.speedKmh
+            const action = bc.decide(event, {
+                menuEnabled: settings.get('bcMenu') === 'on', cycleEnabled: settings.get('bcCycle') !== 'off',
+                show: settings.get('show') !== 'off', speedKmh: model.speedKmh
             });
-            if (action === 'none') {
-                if (event === 'long') log.info('BC long sans effet (menu off ou affichage off)');
-                return;
-            }
+            if (action === 'none') return;
             bcLastAction = event + ' -> ' + action;
             log.info('BC ' + bcLastAction);
-            if (action === 'blocked') {
-                view.message = 'BC : palette bloquee en roulant ' +
-                    '(ou vitesse inconnue), arrete-toi.';
-                return;
-            }
-            if (action === 'page-next') {
-                showBcPage(bc.nextPage(bcPageId));
-                return;
-            }
-            if (action === 'palette-next') {
-                var res = core.bcCycle(colourSettings(), model.speedKmh, {
-                    enabled: settings.get('bcCycle') !== 'off',
-                    show: settings.get('show') !== 'off',
-                    autoOn: settings.get('driveModeAuto') === 'on',
-                    now: Date.now(), lastCycleAt: lastBcCycleAt
-                });
-                if (!res.ok) { log.info('BC sans effet : ' + res.why); return; }
-                /* Choix manuel BC : la palette auto par mode conduite
-                 * se desactive, sinon elle ecraserait ce choix. */
-                if (res.turnAutoOff) {
-                    settings.set('driveModeAuto', 'off');
-                    log.info('BC : palette auto mode conduite desactivee (choix manuel)');
-                }
-                if (applyColourPatch(res.patch)) {
-                    lastBcCycleAt = Date.now();
-                    view.colourUi = couleurs.defaultUi(colourSettings());
-                    log.info('BC : palette ' + res.patch.palette + ' (tres long, gare)');
-                    if (settings.get('bcMenu') === 'on') showBcPage('palette');
-                }
+            if (action === 'blocked') { dire('BC : palette bloquée en roulant.', true); return; }
+            if (action === 'page-next') { bcLastPage = bc.nextPage(bcLastPage); showBcPage(bcLastPage); return; }
+            const res = core.bcCycle(colourSettings(), model.speedKmh, {
+                enabled: true, show: true, autoOn: settings.get('driveModeAuto') === 'on',
+                now: Date.now(), lastCycleAt: lastBcCycleAt
+            });
+            if (res.ok && choisirCouleur(patchPreset(res.patch.palette))) {
+                lastBcCycleAt = Date.now();
+                if (settings.get('bcMenu') === 'on') showBcPage('palette');
             }
         }
-        /* Polling 100 ms : etat tenu BC, action au relachement.
-         * Appui court : jamais intercepte, aucune action ici. */
-        var bcDetector = bc.createDetector();
-        var bcTimer = setInterval(function () {
-            try {
-                var model = state.model(Date.now());
-                var event = bcDetector.feed(
-                    !!(model.bc && model.bc.held), Date.now());
-                if (event && event !== 'short') bcAction(event, model);
-            } catch (e) { log.warn('BC : ' + e); }
-        }, 100);
+        const bcDetector = bc.createDetector();
+        const bcTimer = setInterval(safe('BC', () => {
+            const model = state.model(Date.now());
+            const event = bcDetector.feed(!!(model.bc && model.bc.held), Date.now());
+            if (event && event !== 'short') { bcAction(event, model); peindre(); }  // court : jamais intercepte
+        }), 100);
 
-        var overlay;
+        let overlay;
         try {
             overlay = startOverlay({
-                log: log,
-                getModel: currentModel,
-                getColourSettings: effective,
-                isOff: isOff
+                log, getModel: currentModel, getColourSettings: effective, isOff,
+                bcEnabled: () => settings.get('bcMenu') === 'on'
             });
         } catch (e) {
-            /* Lancement : si l'overlay compteur refuse de demarrer,
-             * l'ecran central et le Diagnostic restent vivants,
-             * compteur BMW seul dessous, aucun ecran noir. */
             log.warn('overlay indisponible au demarrage : ' + e);
-            view.message = 'Compteur indisponible, BMW d\'origine.';
-            overlay = {
-                stop: function () {},
-                status: function () {
-                    return { shown: false, ready: false, lastError: String(e),
-                             hideReason: 'overlay indisponible au demarrage' };
-                }
-            };
+            dire('Compteur indisponible : affichage d\'origine.', true);
+            overlay = { stop() {}, status: () => ({ shown: false, ready: false, lastError: String(e), mode: 'arret' }) };
         }
 
         /* ---------- ecran central ---------- */
-        ctx.ui.onClick('BTN_NEXT', safe('BTN_NEXT', function () {
-            if (view.mode === 'diag') { view.mode = 'couleurs'; return; }
-            colourInput('next');
+        const age = ms => ms === null || ms === undefined ? 'jamais' : ms < 1000 ? '< 1 s' : Math.round(ms / 1000) + ' s';
+        const val = (v, unite, dec) => v === null || v === undefined ? 'en attente' : Number(v).toFixed(dec || 0) + unite;
+        function diagLignes(now) {
+            const m = state.model(now), g = state.diag(now), o = overlay.status();
+            const refus = Object.keys(g.sub || {}).filter(k => g.sub[k] !== 'abonne');
+            const p = m.tpms && m.tpms.p;
+            return [
+                ['Version', VERSION],
+                ['Service', o.ready ? 'prêt (' + (o.connects || 0) + ' connexion)' : 'PAS PRÊT', !o.ready],
+                ['Rendu', (o.rendu || o.mode) + ', ' + (o.layers || 0) + ' calques', o.mode === 'arret'],
+                ['Calque', o.shown ? 'affiché (' + o.visibles + ')' : 'caché : ' + (o.hideReason || 'en préparation')],
+                ['Mémoire image', Math.round((o.imageBytes || 0) / 1024) + ' Kio'],
+                ['Envois', (o.framesSent || 0) + ', dernier ' + age(o.lastFrameAgeMs)],
+                ['Dernière erreur', o.lastAlert || o.lastError || 'aucune', !!(o.lastAlert || o.lastError)],
+                ['Masquages', (o.hideCount || 0) + ', watchdog ' + (o.watchdogTrips || 0)],
+                ['File d\'envoi', Math.round((o.pendingBytes || 0) / 1024) + ' Kio'],
+                ['Cible', (o.targets || '?') + ' / ' + (o.backend || '?')],
+                ['Palette', couleurs.themeName(effective().settings) + ' (' + effective().source + ')'],
+                ['Vitesse', val(m.speedKmh, ' km/h', 1) + ', âge ' + age(g.ages.speed), m.speedKmh === null],
+                ['Régime', val(m.rpm, ' tr/min') + ', âge ' + age(g.ages.rpm)],
+                ['Températures', val(m.oilC, '°') + ' / ' + val(m.coolantC, '°') + ' / ' + val(m.outsideC, '°')],
+                ['Pneus AV', p ? val(p.fl, '', 1) + ' / ' + val(p.fr, ' bar', 1) : 'en attente'],
+                ['Pneus AR', p ? val(p.rl, '', 1) + ' / ' + val(p.rr, ' bar', 1) : 'en attente'],
+                ['Boost / g', val(m.boost, ' bar', 2) + ' / ' + val(m.gforce && m.gforce.total, ' g', 2)],
+                ['Média', m.media ? (m.media.title || m.media.artist) : 'en attente'],
+                ['Mode conduite', m.mode || 'en attente'],
+                ['Bouton BC', (g.bc ? g.bc.count : 0) + ' appuis, octet ' + (g.bc && g.bc.byte !== null ? g.bc.byte : '--')],
+                ['Action BC', bcLastAction],
+                ['Signaux refusés', refus.length ? refus.join(', ') : 'aucun', refus.length > 0]
+            ];
+        }
+        function etatEcran() {
+            const g = gate(), eff = effective();
+            return {
+                page: view.page, bout: view.bout, message: view.message, alerte: view.alerte, focus: view.focus,
+                cset: eff.settings, source: eff.source, actif: settings.get('show') !== 'off', verrou: g.ok ? null : g.why,
+                bascules: {
+                    bcMenu: settings.get('bcMenu') === 'on', bcCycle: settings.get('bcCycle') !== 'off',
+                    driveModeAuto: settings.get('driveModeAuto') === 'on'
+                },
+                diag: view.page === 'diag' ? diagLignes(Date.now()) : null
+            };
+        }
+        let zones = [], lastSig = null, lastPaintAt = 0, paintErrors = 0;
+        // Appelee apres chaque saisie (retour immediat) et une fois par seconde.
+        function peindre() {
+            try {
+                const etat = etatEcran(), sig = JSON.stringify(etat), now = Date.now();
+                if (sig === lastSig && now - lastPaintAt < 30000) return undefined;
+                const scene = screens.composer(etat);
+                const cv = ctx.canvas(screens.W, screens.H);
+                draw.replayKit(cv, scene.ops, 0, 0);
+                zones = scene.zones; lastSig = sig; lastPaintAt = now; paintErrors = 0;
+                const envoi = ctx.ui.image('MAIN_GFX', cv);
+                // Si le kit rend une promesse, un rejet ne doit pas arreter l'application.
+                if (envoi && envoi.catch) envoi.catch(e => { lastSig = null; log.warn('ecran central : ' + e); });
+                return envoi;
+            } catch (e) {
+                if (++paintErrors <= 3) log.warn('ecran central : ' + (e && e.stack || e));
+                lastSig = null;
+                return undefined;
+            }
+        }
+        ctx.loop('MAIN', 1, () => peindre());
+
+        ctx.ui.onClick('BTN_NEXT', safe('BTN_NEXT', () => {
+            if (view.page === 'diag') { view.page = 'couleurs'; view.focus = null; peindre(); return; }
+            let cibles = screens.focusables(zones, view.page);
+            const courant = view.focus === null ? null : cibles[view.focus];
+            // Sur un reglage : Suivant monte d'un palier, puis passe au suivant au maximum.
+            if (courant && courant.a.t === 'pas') {
+                const p = screens.PARAMS.find(x => x.cle === courant.a.cle);
+                if (indexPalier(p) < p.paliers.length - 1 && gate().ok) { agir(courant.a); peindre(); return; }
+            }
+            if (!cibles.length) return;
+            view.focus = view.focus === null ? 0 : (view.focus + 1) % cibles.length;
+            const a = cibles[view.focus].a;
+            if (a.t === 'page' || a.t === 'preset' || a.t === 'pastille' || a.t === 'mode') agir(a);
+            peindre();
         }));
-        ctx.ui.onClick('BTN_DIAG', safe('BTN_DIAG', function () {
-            view.mode = view.mode === 'diag' ? 'couleurs' : 'diag';
+        ctx.ui.onClick('BTN_DIAG', safe('BTN_DIAG', () => {
+            view.page = view.page === 'diag' ? 'couleurs' : 'diag'; view.focus = null; peindre();
         }));
         if (ctx.onTap) {
-            ctx.onTap(safe('tap ecran central', function (x, y) {
-                if (view.mode !== 'couleurs') return;
-                var cal = colourSettings();
-                var co = screens.CLUSTER_OFF;
-                if (x >= co.x && x <= co.x + co.w && y >= co.y && y <= co.y + co.h) {
-                    if (settings.get('show') === 'off') {
-                        if (!gate().ok) { view.message = 'Bloque : ' + gate().why + '.'; return; }
-                        settings.set('show', 'on');
-                    } else settings.set('show', 'off');
-                    return;
-                }
-                for (var gi = 0; gi < screens.MENU.length; gi++) {
-                    var gr = screens.menuRect(gi);
-                    if (x >= gr.x && x <= gr.x + gr.w && y >= gr.y && y <= gr.y + gr.h) {
-                        var gid = screens.MENU[gi].id;
-                        if (gid === 'carte') { view.mode = 'diag'; view.message = ''; }
-                        else if (gid === 'reglages') {
-                            view.colourUi.focus = 'cal'; colourInput('press');
-                        } else if (gid === 'themes') {
-                            view.colourUi.focus = 'mode:preset'; colourInput('press');
-                        } else {
-                            view.colourUi.focus = 'mode:fade'; colourInput('press');
-                        }
-                        return;
-                    }
-                }
-                var rr = screens.COLOUR_RETOUR;
-                if (x >= rr.x && x <= rr.x + rr.w && y >= rr.y && y <= rr.y + rr.h) {
-                    view.mode = 'diag'; view.message = ''; return;
-                }
-                var cr = screens.COLOUR_CAL;
-                if (x >= cr.x && x <= cr.x + cr.w && y >= cr.y && y <= cr.y + cr.h) {
-                    view.colourUi.focus = 'cal';
-                    colourInput('press'); return;
-                }
-                for (var mi = 0; mi < 3; mi++) {
-                    var mr = screens.colourModeRect(mi);
-                    if (x >= mr.x && x <= mr.x + mr.w && y >= mr.y && y <= mr.y + mr.h) {
-                        view.colourUi.focus = 'mode:' + couleurs.MODES[mi].id;
-                        colourInput('press'); return;
-                    }
-                }
-                if (cal.mode === 'preset') {
-                    for (var pi = 0; pi < couleurs.PALETTES.length; pi++) {
-                        var pr = screens.colourPaletteRect(pi);
-                        if (x >= pr.x && x <= pr.x + pr.w && y >= pr.y && y <= pr.y + pr.h) {
-                            view.colourUi.focus = 'palette:' + couleurs.PALETTES[pi].id;
-                            colourInput('press'); return;
-                        }
-                    }
-                } else {
-                    for (var wi = 0; wi < couleurs.WHEEL.length; wi++) {
-                        var wd = screens.colourWheelDot(wi);
-                        if (Math.hypot(x - wd.x, y - wd.y) <= 34) {
-                            view.colourUi.focus = 'wheel';
-                            view.colourUi.cursor = wi;
-                            var wp = {}; wp[view.colourUi.row] = wi;
-                            applyColourPatch(wp); return;
-                        }
-                    }
-                    var rows = cal.mode === 'fade' ? ['from', 'to'] : ['from'];
-                    for (var ri = 0; ri < rows.length; ri++) {
-                        var rowId = rows[ri], lbr = screens.colourRowRect(rowId);
-                        if (x >= lbr.x && x <= lbr.x + lbr.w &&
-                                y >= lbr.y && y <= lbr.y + lbr.h) {
-                            view.colourUi.focus = 'row:' + rowId;
-                            colourInput('press'); return;
-                        }
-                        for (var di = 0; di < couleurs.WHEEL.length; di++) {
-                            var dd = screens.colourRowDot(rowId, di);
-                            if (Math.abs(x - dd.x) <= 17 && Math.abs(y - dd.y) <= 32) {
-                                view.colourUi.row = rowId;
-                                view.colourUi.cursor = di;
-                                view.colourUi.focus = 'wheel';
-                                var dp = {}; dp[rowId] = di;
-                                applyColourPatch(dp); return;
-                            }
-                        }
-                    }
-                }
-                var visibleParams = view.colourUi.calib
-                    ? screens.COL_PARAMS.slice(3) : screens.COL_PARAMS.slice(0, 3);
-                for (var qi = 0; qi < visibleParams.length; qi++) {
-                    var qr = screens.colourParamRect(qi);
-                    if (x >= qr.x && x <= qr.x + qr.w && y >= qr.y && y <= qr.y + qr.h) {
-                        view.colourUi.focus = 'param:' + visibleParams[qi].key;
-                        stepColourParam(visibleParams[qi],
-                                        x < qr.x + qr.w / 2 ? -1 : 1);
-                        return;
-                    }
-                }
+            ctx.onTap(safe('tap ecran central', (x, y) => {
+                const a = screens.toucher(zones, x, y);
+                if (!a) return;
+                view.focus = null;
+                agir(a);
+                peindre();
             }));
         }
 
-        /* Reglages modifies en roulant ou vitesse inconnue : refuses,
-         * sauf show (off = retour BMW toujours possible). */
-        var GUARDED = ['colourMode', 'colourPalette', 'colourFrom', 'colourTo',
-            'colourThickness', 'colourHalo', 'colourIntensity',
-            'colourOffsetX', 'colourOffsetY', 'colourScale',
-            'bcCycle', 'bcMenu', 'driveModeAuto'];
-        var lastSettings = {}, reverting = false;
-        GUARDED.forEach(function (k) { lastSettings[k] = settings.get(k); });
-        settings.onChange(function (k, v) {
+        /* Reglages modifies hors de cet ecran en roulant : annules. */
+        const GUARDED = ['colourMode', 'colourPalette', 'colourFrom', 'colourTo', 'colourThickness', 'colourHalo',
+            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcMenu', 'driveModeAuto'];
+        const lastSettings = {};
+        let reverting = false;
+        GUARDED.forEach(k => { lastSettings[k] = settings.get(k); });
+        settings.onChange((k, v) => {
             if (reverting || GUARDED.indexOf(k) < 0) return;
             try {
                 if (!gate().ok && v !== lastSettings[k]) {
                     log.warn('reglage ' + k + ' refuse en roulant/vitesse inconnue');
                     reverting = true;
-                    try { settings.set(k, lastSettings[k]); }
-                    finally { reverting = false; }
-                    view.message = 'Reglages bloques en roulant.';
+                    try { settings.set(k, lastSettings[k]); } finally { reverting = false; }
+                    dire('Réglages bloqués en roulant.', true);
                     return;
                 }
                 lastSettings[k] = v;
             } catch (e) { log.warn('reglage ' + k + ' : ' + e); }
         });
 
-        function statusLine() {
-            return 'BC menu ' + (settings.get('bcMenu') === 'on' ? 'on (long)' : 'off') +
-                ' · palette ' + (settings.get('bcCycle') === 'off' ? 'off' : 'tres long gare') +
-                ' · auto ' + (settings.get('driveModeAuto') === 'on' ? 'on' : 'off');
-        }
-        var lastPaintSig = null, lastPaintAt = 0, paintErrors = 0;
-        ctx.loop('MAIN', 1, function () {
-          try {
-            var now = Date.now();
-            var model = state.model(now);
-            var paintSig = view.mode === 'diag'
-                ? 'diag|' + Math.floor(now / 1000)
-                : ['col', JSON.stringify(view.colourUi), view.message,
-                   settings.get('show'), statusLine(),
-                   JSON.stringify(colourSettings()), model.moving].join('|');
-            if (paintSig === lastPaintSig && now - lastPaintAt < 30000) return;
-            lastPaintSig = paintSig; lastPaintAt = now;
-            var cv = ctx.canvas(screens.W, screens.H);
-            var list;
-            if (view.mode === 'diag') {
-                var eff = effective();
-                list = screens.diagOps({
-                    version: 'v' + VERSION,
-                    model: model,
-                    diag: state.diag(now),
-                    overlay: overlay.status(),
-                    colourLine: couleurs.themeName(eff.settings) + ' (' + eff.source + ')',
-                    settingsLine: 'show=' + settings.get('show') +
-                        ' bcMenu=' + settings.get('bcMenu') +
-                        ' bc=' + settings.get('bcCycle') +
-                        ' (' + bcLastAction + ')' +
-                        ' autoMode=' + settings.get('driveModeAuto') +
-                        ' mode=' + settings.get('colourMode') +
-                        ' palette=' + settings.get('colourPalette')
-                });
-            } else {
-                list = screens.couleursOps({
-                    colour: colourSettings(), ui: view.colourUi,
-                    moving: model.moving, message: view.message,
-                    active: settings.get('show') !== 'off',
-                    statusLine: statusLine()
-                });
-            }
-            draw.replayKit(cv, list, 0, 0);
-            paintErrors = 0;
-            return ctx.ui.image('MAIN_GFX', cv);
-          } catch (e) {
-            /* Peinture ecran central en erreur : on saute l'image,
-             * on reessaiera au prochain changement, jamais de crash
-             * ni de boucle d'erreurs journalisees. */
-            paintErrors++;
-            if (paintErrors <= 3) log.warn('ecran central : ' + (e && e.stack || e));
-            lastPaintSig = null;
-          }
-        });
-
         if (ctx.app && ctx.app.on) {
-            ctx.app.on('shutdown', function () { clearInterval(bcTimer); try { overlay.stop(); } catch (e) {} });
+            ctx.app.on('shutdown', () => { clearInterval(bcTimer); try { overlay.stop(); } catch (e) { /* fin */ } });
         }
-        log.info('ARCANA ' + VERSION + ' demarre, palette ' +
-                 couleurs.themeName(colourSettings()));
+        log.info('ARCANA ' + VERSION + ' demarre, palette ' + couleurs.themeName(colourSettings()));
     }
 });

@@ -1,11 +1,13 @@
 'use strict';
 /**
- * bc.js - menu BC droit ARCANA 0.4.2, logique pure et testable.
+ * bc.js - menu BC droit ARCANA, logique pure et testable.
+ * 0.5.0 : plus aucun "N" affiche en dur (ce n'etait pas le rapport reel),
+ * textes ajustes a la largeur de la page.
  *
  * Bouton BC du commodo gauche : bit 0x40 de
  * body.Light/IndicatorSteeringColumn, tenu tant que presse
  * (core.decodeStalk). Regles :
- *  - appui court (< 600 ms) : JAMAIS intercepte, le BC natif BMW
+ *  - appui court (< 600 ms) : JAMAIS intercepte, le BC natif
  *    garde son comportement (pages ordinateur de bord d'origine) ;
  *  - appui long (600 ms a 2 s, action au relachement) : page
  *    suivante du menu droit (musique, rapport, pneus,
@@ -26,7 +28,7 @@
  *    mention d'attente, progression musique seulement si position
  *    ET duree reelles recues, rapport toujours MANUELLE (jamais
  *    de rapport automatique invente).
- * Design natif BMW d'origine (0.4.2) : aucun redesign, aucune
+ * Design natif d'origine (0.4.2) : aucun redesign, aucune
  * carte, aucun fond, aucune bordure, textes blanc/gris comme les
  * pages d'origine. Seuls accents colores palette par-dessus :
  * barre de progression musique, barres temperatures, points
@@ -58,7 +60,7 @@ var PAGE_TITLES = {
  * 1 (1407,580), 0 (1304,599). La carte (x 1075..1425,
  * y 215..515) reste sous 5, a gauche de 4/3/2, au-dessus de 1/0
  * et de la strip basse : aucun chiffre, aucun voyant couvert.
- * Aucun fond dessine : le compteur BMW reste visible dessous.
+ * Aucun fond dessine : le compteur d'origine reste visible dessous.
  * Dans la tuile droite de l'overlay (x 1000..1720, y 40..680). */
 var PAGE_RECT = { x: 1075, y: 215, w: 350, h: 300 };
 
@@ -128,6 +130,13 @@ function numOrNull(v) {
 }
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
+/* Reduit la taille puis tronque pour que le texte tienne dans la page
+ * (largeur moyenne d'un caractere estimee a 0,56 x la taille). */
+function ajuste(s, taille, largeur) {
+    var t = Math.max(18, Math.min(taille, Math.floor(largeur / (String(s).length * 0.56))));
+    return { s: clip(s, Math.floor(largeur / (t * 0.56))), t: t };
+}
+
 /**
  * pageData(page, model, extra) -> donnees structurees de la page.
  * model : modele core (media{title,artist,progress}, rpm, oilC,
@@ -141,8 +150,8 @@ function pageData(page, model, extra) {
     var d = { id: page, title: PAGE_TITLES[page] || page };
     if (page === 'musique') {
         var m = model.media || null;
-        d.mediaTitle = m && m.title ? clip(m.title, 26) : null;
-        d.mediaArtist = m && m.artist ? clip(m.artist, 30) : null;
+        d.mediaTitle = m && m.title ? clip(m.title, 40) : null;
+        d.mediaArtist = m && m.artist ? clip(m.artist, 40) : null;
         /* Progression seulement si position/duree reelles recues
          * (core.decodeMedia) : sinon null, barre sans remplissage
          * ni pourcentage invente. */
@@ -199,7 +208,7 @@ function accentLut(colourSettings) {
 }
 function accentAt(lut, p) { return couleurs.lutHex(lut, p); }
 
-/* Couleurs natives BMW d'origine : blanc et gris, rien d'autre
+/* Couleurs natives d'origine : blanc et gris, rien d'autre
  * pour les textes, labels, valeurs et silhouettes. */
 var NATIF = { blanc: '#ffffff', label: '#aeb9c8', gris: '#8f9db2' };
 
@@ -231,7 +240,7 @@ function fmtBar(v) {
 
 /**
  * pageOps(data, colourSettings) -> liste d'operations panel
- * 1920x720, zone PAGE_RECT, design natif BMW d'origine : aucun
+ * 1920x720, zone PAGE_RECT, design natif d'origine : aucun
  * fond, aucune carte, aucune bordure, textes blanc/gris. Seuls
  * accents palette : progression musique, barres temperatures,
  * points pneus, icone musique teintee (+ apercu page Palette).
@@ -255,10 +264,12 @@ function pageOps(d, colourSettings) {
         o.line(ix + 53, iy + 46, ix + 53, iy + 6, 4, accentHi);
         o.line(ix + 21, iy + 12, ix + 53, iy + 6, 5, accentHi);
         if (d.mediaTitle || d.mediaArtist) {
-            o.text(d.mediaTitle || d.mediaArtist, cx, r.y + 168, 29,
+            var titre = ajuste(d.mediaTitle || d.mediaArtist, 29, r.w - 24);
+            o.text(titre.s, cx, r.y + 168, titre.t,
                    NATIF.blanc, { align: 'center', font: 'bold' });
             if (d.mediaTitle && d.mediaArtist) {
-                o.text(d.mediaArtist, cx, r.y + 198, 23, NATIF.label,
+                var artiste = ajuste(d.mediaArtist, 23, r.w - 24);
+                o.text(artiste.s, cx, r.y + 198, artiste.t, NATIF.label,
                        { align: 'center' });
             }
         } else {
@@ -274,14 +285,13 @@ function pageOps(d, colourSettings) {
                    NATIF.gris, { align: 'center' });
         }
     } else if (d.id === 'rapport') {
-        /* rapport natif : N blanc, MANUELLE gris, aucun accent */
-        o.text('N', cx, r.y + 140, 92, NATIF.blanc,
-               { align: 'center', font: 'bold' });
-        o.text(d.gear, cx, r.y + 182, 27, NATIF.label,
-               { align: 'center', font: 'bold', spacing: 3 });
-        o.text(d.rpm === null ? 'regime -- tr/min'
-               : 'regime ' + Math.round(d.rpm) + ' tr/min',
-               cx, r.y + 220, 23, NATIF.label, { align: 'center' });
+        /* boite manuelle : le rapport engage n'est pas lu, donc rien
+         * n'est affiche a sa place ; seul le regime reel est montre. */
+        o.text('BOITE ' + d.gear, cx, r.y + 96, 24, NATIF.label,
+               { align: 'center', font: 'bold', spacing: 2 });
+        o.text(d.rpm === null ? '--' : String(Math.round(d.rpm)), cx, r.y + 180, 72,
+               NATIF.blanc, { align: 'center', font: 'bold' });
+        o.text('tr/min', cx, r.y + 212, 23, NATIF.label, { align: 'center' });
         bar(o, lut, r.x + 36, r.y + 240, r.w - 72, d.rpmFrac, false, false);
     } else if (d.id === 'gforce') {
         if (d.gLong === null && d.gLat === null) {
@@ -366,7 +376,8 @@ function pageOps(d, colourSettings) {
             bar(o, lut, r.x + 30, y + 15, r.w - 60, row.frac, true, false);
         });
     } else if (d.id === 'palette') {
-        o.text(d.paletteName, cx, r.y + 146, 38, NATIF.blanc,
+        var nom = ajuste(d.paletteName, 38, r.w - 24);
+        o.text(nom.s, cx, r.y + 146, nom.t, NATIF.blanc,
                { align: 'center', font: 'bold' });
         /* apercu de la palette elle-meme : degrade conserve */
         bar(o, lut, r.x + 36, r.y + 184, r.w - 72, 1, true, false);
@@ -379,7 +390,8 @@ function pageOps(d, colourSettings) {
             o.text('mode en attente du signal', cx, r.y + 172, 19,
                    NATIF.gris, { align: 'center' });
         }
-        o.text('Palette ' + d.paletteName, cx, r.y + 212, 25, NATIF.label,
+        var ligne = ajuste('Palette ' + d.paletteName, 25, r.w - 24);
+        o.text(ligne.s, cx, r.y + 212, ligne.t, NATIF.label,
                { align: 'center', font: 'bold' });
         o.text(d.modePaletteOn ? 'palette selon mode : on (reglage)'
                : 'palette selon mode : off (reglage)',

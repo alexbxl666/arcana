@@ -69,6 +69,37 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.5.0
+
+Refonte du moteur d'affichage, après reproduction de trois pannes
+bloquantes de la 0.4.5 contre un faux service de rendu :
+
+- **Page BC indépendante** : déclarée seulement si le menu BC est
+  activé ; si sa couche image est refusée (mémoire pleine), la bande
+  couleurs s'affiche quand même. En mode shader menu BC off, la
+  mémoire image tombe à **0 octet**.
+- **Repli qui s'affiche vraiment** : si le shader est refusé, le
+  repli en tuiles pleine résolution (~28 tuiles, ~1,15 Mio) est
+  visible, sans boucle d'erreur de référence ; repli intermédiaire
+  shader compact (6 calques) si le nombre de calques est limité.
+- **Fail-safe reconnexion** : après une coupure, rien ne réapparaît
+  sans vitesse fraîche, et le retour au compteur d'origine coupe
+  toujours la bande. Vitesse périmée : masquage en 2,5 s.
+- **Shader allégé** : petits rectangles au plus juste sur la bande,
+  surface calculée 213 104 px au lieu de 1 238 400, tracé à 0,20 px
+  de la courbe, précision sûre même sans highp.
+- **Écran central refait** : menu Couleurs / Réglages / Diagnostic,
+  presets en barres dégradées, aperçu des vrais arceaux (0 km/h, N
+  manuelle), roulette 24 pastilles sans recouvrement, sélection
+  immédiate sans Appliquer, épaisseur et halo conservés quand on
+  change de preset, bouton Compteur d'origine toujours visible,
+  tout dans la zone visible de l'écran.
+- Page BC rapport : plus de « N » en dur, régime réel seulement,
+  aucun rapport inventé.
+
+Tests hors voiture : 33/33, dont les trois pannes reproduites.
+**Non prouvée en voiture** : retest garé requis (procédure plus bas).
+
 ## Nouveautés ARCANA 0.4.5
 
 - **Repli pleine résolution, sans flou** : si le service refuse
@@ -227,7 +258,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.4.5) et le build
+`apps/arcana` (id `arcana`, version 0.5.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

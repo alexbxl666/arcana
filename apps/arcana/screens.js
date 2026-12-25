@@ -1,376 +1,251 @@
 'use strict';
 /**
- * screens.js - ecran central ARCANA : fond violet profond degrade,
- * menu vertical gauche (Themes, Couleurs selectionne pilule rose,
- * Carte, Reglages), grande roulette pastilles jointives avec disque
- * central couleur + nom, onglets pilules One colour / Hue / Presets
- * (actif rose), rangees From/To, grand apercu deux arcs 0 a gauche
- * et N a droite (manuelle, jamais P), presets pilules 3 points + nom
- * (selection rose pleine, application immediate sans bouton
- * Appliquer), texte explicatif bas, boutons haut droite Cluster
- * off / Settings. Calibration derriere Reglages/Settings, bloque
- * en roulant, controleur + tactile. Page Diagnostic conservee.
- * Meme systeme d'operations que draw.js. 1600x520, canvas reel du kit.
- * Zone sure (0.4.3, constate en voiture : boutons haut droite coupes
- * et bord droit colle) : le kit plein ecran n'affiche que la zone
- * x 12..1588, y 38..520 du canvas, agrandie, sous la barre de statut
- * BMW en haut a droite. Tout le contenu reste donc dans
- * x 24..1540, y 46..506, boutons compris.
+ * screens.js - ecran central 1600x520.
+ * composer(etat) -> { ops, zones } : le dessin ET les zones tactiles
+ * viennent de la meme description, ils ne peuvent pas diverger.
+ * Tout tient dans la zone visible x 24..1540, y 46..506.
  */
-var draw = require('./draw');
-var couleursMod = require('./couleurs');
+const draw = require('./draw');
+const couleurs = require('./couleurs');
+const bande = require('./bande');
 
-var W = 1600, H = 520;
-var BG = '#1b0f3d', TEXT = '#ffffff', DIM = '#b9aede', ACCENT = '#d9ccff',
-    ROSE = '#f43f9e', ROSE_D = '#d81b7f', PANEL = '#2a1660',
-    AMBER = '#ffb02e', GREEN = '#2fd27a', RED = '#e22739';
+const W = 1600, H = 520;
+const SURE = { x0: 24, y0: 46, x1: 1540, y1: 506 };
+const ACCENTS = false;   // false si la police du kit n'affiche pas les accents
 
-function clip(s, n) {
-    s = String(s || '');
-    return s.length > n ? s.slice(0, n - 1) + '…' : s;
-}
-function ageText(ms) {
-    if (ms === null || ms === undefined || !isFinite(ms)) return 'jamais';
-    if (ms < 1000) return ms + ' ms';
-    return (ms / 1000).toFixed(1) + ' s';
-}
-
-var COL_PARAMS = [
-    { key: 'thickness', label: 'Epaisseur', unit: ' px', steps: [12, 16, 20, 24, 27, 30, 36, 44], min: 10, max: 44 },
-    { key: 'halo', label: 'Halo', unit: ' px', steps: [0, 10, 20, 26, 36, 48], min: 0, max: 48 },
-    { key: 'intensity', label: 'Intensite', unit: ' %', steps: [40, 55, 65, 75, 85, 100], min: 20, max: 100 },
-    { key: 'offsetX', label: 'Horizontal', unit: ' px', steps: [-40, -24, -12, -6, 0, 6, 12, 24, 40], min: -60, max: 60 },
-    { key: 'offsetY', label: 'Vertical', unit: ' px', steps: [-30, -18, -9, 0, 9, 18, 30], min: -60, max: 60 },
-    { key: 'scale', label: 'Echelle', unit: ' %', steps: [94, 97, 100, 103, 106, 110], min: 90, max: 110 }
-];
-/* Geometrie 1600x520 */
-var MENU = [
-    { id: 'themes', label: 'Themes', icon: '#ffb02e', sub: 'Presets' },
-    { id: 'couleurs', label: 'Couleurs', icon: '#f43f9e', sub: 'One colour / Hue' },
-    { id: 'carte', label: 'Carte', icon: '#2fd9a8', sub: 'Diagnostic' },
-    { id: 'reglages', label: 'Reglages', icon: '#8a7fe0', sub: 'Calibration' }
-];
-function menuRect(i) { return { x: 24, y: 98 + i * 82, w: 196, h: 68 }; }
-var COLOUR_RETOUR = { x: 24, y: 46, w: 44, h: 44 }; /* maison / diagnostic */
-var CLUSTER_OFF = { x: 1092, y: 46, w: 208, h: 42 };
-var SETTINGS_BTN = { x: 1316, y: 46, w: 208, h: 42 };
-var COLOUR_CAL = SETTINGS_BTN;
-var WHEEL_C = { x: 432, y: 300, r: 140 };
-function colourModeRect(i) { return { x: 648 + i * 160, y: 102, w: 148, h: 44 }; }
-function colourPaletteRect(i) {
-    return { x: 648 + (i % 4) * 224, y: 158 + Math.floor(i / 4) * 58, w: 212, h: 48 };
-}
-function colourParamRect(i) { return { x: 648 + i * 300, y: 440, w: 288, h: 62 }; }
-function colourWheelDot(i) {
-    var a = i / couleursMod.WHEEL.length * Math.PI * 2 - Math.PI / 2;
-    return { x: WHEEL_C.x + WHEEL_C.r * Math.cos(a),
-             y: WHEEL_C.y + WHEEL_C.r * Math.sin(a) };
-}
-function colourRowRect(row) {
-    return { x: 648, y: row === 'from' ? 160 : 216, w: 76, h: 44 };
-}
-function colourRowDot(row, i) {
-    return { x: 748 + i * 33, y: (row === 'from' ? 160 : 216) + 22 };
-}
-function colourParamText(param, value) {
-    if (param.key === 'intensity' || param.key === 'scale') {
-        return Math.round(value * 100) + param.unit;
-    }
-    return Math.round(value) + param.unit;
-}
-function colourParamValue(param, cal) {
-    return (param.key === 'intensity' || param.key === 'scale')
-        ? cal[param.key] * 100 : cal[param.key];
-}
-function pill(o, r, fill) { o.rrect(r.x, r.y, r.w, r.h, r.h / 2, fill); }
-function focusHalo(o, r, radius) {
-    o.srrect(r.x - 4, r.y - 4, r.w + 8, r.h + 8, radius + 4, 3, '#ffffff');
-}
-/* Pastille pleine, jointive sur la roulette ; anneau blanc si choisie. */
-function orb(o, x, y, r, c, selected) {
-    if (selected) o.arc(x, y, r + 2, r + 6, 0, 360, '#ffffff');
-    o.circle(x, y, r, c);
-}
-function menuIcon(o, id, x, y, c) {
-    o.rrect(x, y, 34, 34, 9, c);
-    if (id === 'themes') { o.circle(x + 17, y + 17, 8, '#ffffff'); }
-    else if (id === 'couleurs') {
-        o.circle(x + 12, y + 13, 5, '#ffffff'); o.circle(x + 23, y + 13, 5, '#ffe03a');
-        o.circle(x + 17, y + 24, 5, '#4fe4ff');
-    } else if (id === 'carte') {
-        o.line(x + 8, y + 25, x + 15, y + 10, 3, '#ffffff');
-        o.line(x + 15, y + 10, x + 21, y + 19, 3, '#ffffff');
-        o.line(x + 21, y + 19, x + 27, y + 9, 3, '#ffffff');
-    } else {
-        o.arc(x + 17, y + 17, 6, 10, 0, 360, '#ffffff');
-        o.circle(x + 17, y + 17, 3, c);
-    }
-}
-/* state : { colour, ui:{focus,row,cursor,calib}, moving, message,
- *           active, statusLine } */
-function couleursOps(state) {
-    var o = draw.ops();
-    var cal = couleursMod.normalize(state.colour);
-    var ui = state.ui || couleursMod.defaultUi(cal);
-    var eff = Object.assign({}, cal);
-    if (ui.focus === 'wheel') eff[ui.row] = ui.cursor;
-    /* fond violet profond degrade (bandes + lueurs, kit sans degrade) */
-    o.rect(0, 0, W, H, BG);
-    for (var bi = 0; bi < 10; bi++) {
-        o.rect(0, bi * 52, W, 52, draw.alpha(bi < 5 ? '#4b2a9e' : '#12082e',
-               0.10 + Math.abs(bi - 3) * 0.035));
-    }
-    [520, 380].forEach(function (r, i) {
-        o.circle(1120, 240, r, draw.alpha('#6d3df0', 0.04 + i * 0.02));
-    });
-    o.rect(228, 0, 2, H, draw.alpha('#ffffff', 0.10));
-    /* en-tete : maison, titre ARCANA, boutons haut droite */
-    o.poly([[32,66],[44,54],[56,66]], '#ffffff'); o.rect(36,66,16,14,'#ffffff');
-    o.text('ARCANA', 80, 76, 30, '#ffffff', { font: 'bold', spacing: 2 });
-    o.text(state.active ? 'ACTIF' : 'BMW d\'origine (off)', 240, 76, 19,
-           state.active ? GREEN : AMBER);
-    pill(o, CLUSTER_OFF, draw.alpha('#ffffff', state.active ? 0.14 : 0.4));
-    o.srrect(CLUSTER_OFF.x, CLUSTER_OFF.y, CLUSTER_OFF.w, CLUSTER_OFF.h, 21, 1.5,
-             draw.alpha('#ffffff', 0.45));
-    o.text(state.active ? 'CLUSTER OFF' : 'CLUSTER ON', CLUSTER_OFF.x + CLUSTER_OFF.w / 2, CLUSTER_OFF.y + 28, 19,
-           '#ffffff', { align: 'center', font: 'bold' });
-    pill(o, SETTINGS_BTN, ui.calib ? ROSE : draw.alpha('#ffffff', 0.14));
-    o.srrect(SETTINGS_BTN.x, SETTINGS_BTN.y, SETTINGS_BTN.w, SETTINGS_BTN.h, 21, 1.5,
-             draw.alpha('#ffffff', 0.45));
-    o.text('Settings', SETTINGS_BTN.x + SETTINGS_BTN.w / 2, SETTINGS_BTN.y + 29, 20, '#ffffff',
-           { align: 'center', font: 'bold' });
-    if (ui.focus === 'cal') focusHalo(o, SETTINGS_BTN, 21);
-    /* menu vertical gauche, Couleurs selectionne pilule rose */
-    MENU.forEach(function (m, i) {
-        var r = menuRect(i);
-        var selected = m.id === 'couleurs' ||
-            (m.id === 'reglages' && ui.calib) ||
-            (m.id === 'themes' && cal.mode === 'preset');
-        if (m.id === 'couleurs') pill(o, r, ROSE);
-        else if (selected) pill(o, r, draw.alpha('#ffffff', 0.14));
-        menuIcon(o, m.id, r.x + 14, r.y + 19, m.icon);
-        o.text(m.label, r.x + 60, r.y + 32, 23, '#ffffff',
-               { font: m.id === 'couleurs' ? 'bold' : 'label' });
-        o.text(m.sub, r.x + 60, r.y + 56, 16,
-               m.id === 'couleurs' ? '#ffd7ec' : DIM);
-    });
-    o.text(state.statusLine || '', 24, H - 14, 16, DIM);
-    /* grande roulette pastilles jointives, disque central nomme */
-    var wheelOff = cal.mode === 'preset';
-    couleursMod.WHEEL.forEach(function (wc, i) {
-        var d = colourWheelDot(i);
-        orb(o, d.x, d.y, 26, wc[1],
-            i === ui.cursor && !wheelOff);
-    });
-    var selColour = wheelOff ? couleursMod.paletteById(cal.palette).stops[4][1]
-        : couleursMod.WHEEL[ui.cursor][1];
-    o.circle(WHEEL_C.x, WHEEL_C.y, 92, draw.alpha('#12082e', 0.55));
-    o.circle(WHEEL_C.x, WHEEL_C.y, 84, selColour);
-    o.circle(WHEEL_C.x, WHEEL_C.y, 84, draw.alpha('#ffffff', 0.12));
-    o.text(wheelOff ? couleursMod.paletteById(cal.palette).name
-           : couleursMod.WHEEL[ui.cursor][0], WHEEL_C.x, WHEEL_C.y + 2, 27,
-           '#1b0f3d', { align: 'center', font: 'bold' });
-    o.text(cal.mode === 'solid' ? 'Toute la bande'
-           : wheelOff ? 'Preset actif'
-           : ui.row === 'from' ? 'From - en bas' : 'To - en haut',
-           WHEEL_C.x, WHEEL_C.y + 30, 17, '#2a1660', { align: 'center' });
-    if (ui.focus === 'wheel' && !wheelOff) {
-        o.arc(WHEEL_C.x, WHEEL_C.y, WHEEL_C.r + 34, WHEEL_C.r + 38, 0, 360,
-              draw.alpha('#ffffff', 0.85));
-    }
-    /* onglets pilules, actif rose plein */
-    couleursMod.MODES.forEach(function (m, i) {
-        var r = colourModeRect(i);
-        pill(o, r, cal.mode === m.id ? ROSE : draw.alpha('#ffffff', 0.13));
-        o.text(m.name, r.x + r.w / 2, r.y + 31, 21, '#ffffff',
-               { align: 'center', font: cal.mode === m.id ? 'bold' : 'label' });
-        if (ui.focus === 'mode:' + m.id) focusHalo(o, r, 23);
-    });
-    if (cal.mode === 'preset') {
-        /* presets pilules 3 points + nom, selection rose pleine */
-        couleursMod.PALETTES.forEach(function (pal, i) {
-            var r = colourPaletteRect(i);
-            var selected = pal.id === cal.palette;
-            pill(o, r, selected ? ROSE : draw.alpha('#ffffff', 0.12));
-            pal.colors.forEach(function (c, j) {
-                o.circle(r.x + 26 + j * 20, r.y + 25, 8, c);
-            });
-            o.text(pal.name, r.x + 92, r.y + 32, 21, '#ffffff',
-                   { font: selected ? 'bold' : 'label' });
-            if (ui.focus === 'palette:' + pal.id) focusHalo(o, r, 25);
-        });
-    } else {
-        /* rangees From / To pastilles synchronisees roulette */
-        (cal.mode === 'fade' ? ['from', 'to'] : ['from']).forEach(function (row) {
-            var r = colourRowRect(row);
-            o.text(row === 'from' ? 'From' : 'To', r.x + 4, r.y + 30, 20,
-                   ui.row === row ? '#ffffff' : DIM,
-                   { font: ui.row === row ? 'bold' : 'label' });
-            if (ui.focus === 'row:' + row) focusHalo(o, r, 22);
-            couleursMod.WHEEL.forEach(function (wc, i) {
-                var d = colourRowDot(row, i);
-                orb(o, d.x, d.y, 13, wc[1], eff[row] === i);
-            });
-        });
-    }
-    /* grand apercu deux arcs, 0 a gauche, N a droite (manuelle) */
-    var px = 648, py = cal.mode === 'preset' ? 282 : 268, pw = 888, ph = 132;
-    o.rrect(px, py, pw, ph, 24, draw.alpha('#12082e', 0.45));
-    var lut = couleursMod.makeLUT(couleursMod.stopsFor(eff));
-    [0, 1].forEach(function (side) {
-        var cx = px + (side ? pw - 230 : 230), cy = py + ph / 2 + 6;
-        for (var i = 0; i < 44; i++) {
-            var t0 = i / 44, t1 = (i + 1) / 44;
-            function pt(t) {
-                var a = (50 + t * 260) * Math.PI / 180;
-                var x = cx + 122 * Math.cos(a) * (side ? -1 : 1);
-                return [x, cy + 66 * Math.sin(a)];
-            }
-            var a0 = pt(t0), a1 = pt(t1);
-            var c = couleursMod.lutHex(lut, (t0 + t1) / 2);
-            o.line(a0[0], a0[1], a1[0], a1[1], 20, draw.alpha(c, 0.22 * eff.intensity));
-            o.line(a0[0], a0[1], a1[0], a1[1], 11, draw.alpha(c, 0.45 + 0.55 * eff.intensity));
-        }
-    });
-    o.text('0', px + 230, py + ph / 2 + 18, 40, '#ffffff',
-           { align: 'center', font: 'bold' });
-    o.text('N', px + pw - 230, py + ph / 2 + 18, 40, '#ffffff',
-           { align: 'center', font: 'bold' });
-    o.text(couleursMod.themeName(eff), px + pw / 2, py + 30, 21,
-           DIM, { align: 'center' });
-    /* curseurs calibration / reglages, compacts en bas a droite */
-    var params = ui.calib ? COL_PARAMS.slice(3) : COL_PARAMS.slice(0, 3);
-    params.forEach(function (param, i) {
-        var r = colourParamRect(i);
-        var focused = ui.focus === 'param:' + param.key;
-        if (focused) pill(o, r, draw.alpha('#ffffff', 0.16));
-        o.text(param.label, r.x + 14, r.y + 24, 18, DIM);
-        o.text(colourParamText(param, cal[param.key]), r.x + r.w - 14,
-               r.y + 26, 26, '#ffffff', { align: 'right' });
-        var v = colourParamValue(param, cal);
-        var f = Math.max(0, Math.min(1, (v - param.min) / (param.max - param.min)));
-        var tx = r.x + 14, tw = r.w - 28, ty = r.y + 46;
-        o.rrect(tx, ty, tw, 5, 2, draw.alpha('#ffffff', 0.2));
-        o.rrect(tx, ty, Math.max(5, tw * f), 5, 2, ROSE);
-        o.circle(tx + tw * f, ty + 2, 10, '#ffffff');
-        if (focused) focusHalo(o, r, 32);
-    });
-    /* texte explicatif bas, comme la reference */
-    o.text(state.message || (cal.mode === 'preset'
-        ? 'Presets : un appui, le halo et les graduations suivent la palette.'
-        : 'Hue : un halo dans chaque cadran, de ta premiere couleur a ta seconde.'),
-        648, 430, 18, state.message ? AMBER : DIM);
-    if (state.moving) {
-        o.rect(230, 60, W - 230, H - 60, draw.alpha('#12082e', 0.9));
-        o.arc(915, 228, 26, 30, -90, 90, '#ffffff');
-        o.srrect(877, 228, 76, 58, 12, 3, '#ffffff');
-        o.circle(915, 252, 7, '#ffffff');
-        o.text('Reglages en pause', 915, 346, 44, '#ffffff',
-               { align: 'center', font: 'bold' });
-        o.text('Arrete la voiture pour regler les couleurs.', 915, 388, 24,
-               DIM, { align: 'center' });
-    }
-    return o.list;
-}
-
-/* ---------- page Diagnostic ecran central ----------
- * d : { version, model, diag, overlay, settingsLine, colourLine }
- * Pressions pneus / exterieur / g / boost : signaux optionnels
- * 0.4.0, frais seulement ; absent/perime = en attente, jamais
- * invente. Musique : titre/artiste si le signal media est frais. */
-function diagOps(d) {
-    var o = draw.ops();
-    o.rect(0, 0, W, H, BG);
-    o.text('Diagnostic ARCANA ' + (d.version || ''), 28, 76, 36, TEXT, { font: 'bold' });
-    o.text(clip(d.colourLine || '', 34), 1524, 76, 24, ACCENT, { align: 'right' });
-    var m = d.model, g = d.diag, ov = d.overlay || {};
-    function bar1(v) { return v === null || v === undefined ? '--' : Number(v).toFixed(1); }
-    var tp = m.tpms && m.tpms.p ? m.tpms.p : null;
-    var tt = m.tpms && m.tpms.temp ? m.tpms.temp : null;
-    var left = [
-        ['Musique', m.media && (m.media.title || m.media.artist)
-            ? (m.media.title || '') + (m.media.artist ? ' - ' + m.media.artist : '') +
-              ' (' + (m.media.source || '?') + ')'
-            : 'non disponible (signal absent ou rien en lecture)',
-         'age ' + ageText(g.ages.media) + ' · n=' +
-         ((g.counts.mediaHmi || 0) + (g.counts.mediaCarplay || 0))],
-        ['Regime', m.rpm === null ? 'non disponible' : Math.round(m.rpm) + ' tr/min',
-         'age ' + ageText(g.ages.rpm) + ' · n=' + (g.counts.rpm || 0)],
-        ['Temperatures', 'huile ' + (m.oilC == null ? '--' : Math.round(m.oilC) + '°C') +
-              ' · refroid. ' + (m.coolantC == null ? '--' : Math.round(m.coolantC) + '°C') +
-              ' · ext. ' + (m.outsideC == null ? '-- (en attente)' : Math.round(m.outsideC) + '°C'),
-         'age ' + ageText(g.ages.temps) + ' · ext. age ' + ageText(g.ages.outside) +
-         ' · boost ' + (m.boost == null ? '-- (en attente)' : Number(m.boost).toFixed(2) + ' bar') +
-         ' · g ' + (m.gforce ? Number(m.gforce.total).toFixed(2) : '-- (en attente)')],
-        ['Pressions pneus', tp
-            ? 'AV ' + bar1(tp.fl) + '/' + bar1(tp.fr) + ' · AR ' +
-              bar1(tp.rl) + '/' + bar1(tp.rr) + ' bar' +
-              (tt ? ' · temp. ' + [tt.fl, tt.fr, tt.rl, tt.rr].map(function (v) {
-                  return v === null || v === undefined ? '--' : Math.round(v);
-              }).join('/') + '°C' : '')
-            : 'en attente du signal TPMS (non prouve, rien invente)',
-         'age ' + ageText(g.ages.tpms) + ' · n=' +
-         ((g.counts.tpmsP || 0) + (g.counts.tpmsTgt || 0) + (g.counts.tpmsTemp || 0)) +
-         ' ; voyant natif BMW seul en cas d\'alerte'],
-        ['Vitesse', m.speedKmh === null ? 'non disponible' : m.speedKmh.toFixed(1) + ' km/h',
-         'age ' + ageText(g.ages.speed) + ' · n=' + (g.counts.speed || 0) +
-         (m.moving ? ' · en roulant : reglages bloques' : ' · a l\'arret ou inconnue')],
-        ['Mode conduite', m.mode ? m.mode + ' (signal voiture frais)'
-            : 'non disponible (signal absent ou perime, choix manuel garde)',
-         'age ' + ageText(g.ages.mode) + ' · n=' + (g.counts.mode || 0) +
-         ' · brut ' + clip(g.raw.mode || 'jamais recu', 34)],
-        ['Bouton BC', 'appuis ' + (g.bc ? g.bc.count : 0) +
-            (g.bc && g.bc.held ? ' · TENU' : '') +
-            ' · octet commodo ' + (g.bc && g.bc.byte !== null && g.bc.byte !== undefined ? g.bc.byte : '--'),
-         'court = natif jamais intercepte ; long = menu droit (reglage) ; tres long gare = palette'],
-        ['Palette affichee', clip(d.colourLine || '--', 54),
-         'source overlay : ' + (ov.colourSource || 'manuel') +
-         ' · page BC : ' + (ov.bcPage || 'aucune')]
-    ];
-    var y = 122;
-    left.forEach(function (row) {
-        o.text(row[0], 28, y, 23, DIM, { font: 'bold' });
-        o.text(clip(row[1], 42), 262, y, 23, TEXT);
-        o.text(clip(row[2], 48), 262, y + 23, 18, DIM);
-        y += 44;
-    });
-    var right = [
-        'cluster-render : ' + (ov.ready ? 'pret' : 'PAS PRET') +
-            ' · calque ' + (ov.shown ? 'affiche' : 'cache (BMW seul)') +
-            (ov.layersTotal ? ' tuiles ' +
-                (ov.layersTotal - (ov.layersFailed || 0)) + '/' + ov.layersTotal : ''),
-        'cibles : ' + (ov.targets || '?') + ' · backend ' + (ov.backend || '?'),
-        'reconnexions : ' + (ov.connects || 0) +
-            ' · frames ' + (ov.framesSent || 0) + ' · derniere ' + ageText(ov.lastFrameAgeMs),
-        'masquages : ' + (ov.hideCount || 0) + ' · affichages ' + (ov.showCount || 0) +
-            (ov.hideReason ? ' · dernier : ' + clip(ov.hideReason, 40) : ''),
-        'erreur : ' + clip(ov.lastError || 'aucune', 58),
-        'file : ' + (ov.pendingMessages || 0) + ' msg · ' +
-            Math.round((ov.pendingBytes || 0) / 1024) + ' Ko' +
-            (ov.blocked ? ' · BLOQUEE' : ''),
-        'reglages : ' + clip(d.settingsLine || '', 58),
-        'Abonnements signaux :'
-    ];
-    Object.keys(g.sub || {}).sort().forEach(function (k) {
-        right.push('  ' + k + ' : ' + g.sub[k]);
-    });
-    y = 122;
-    right.slice(0, 14).forEach(function (line) {
-        o.text(clip(line, 52), 852, y, 21, /PAS PRET|erreur : [^a]/.test(line) ? RED : TEXT);
-        y += 26;
-    });
-    o.text('Photo de cet ecran = tout ce qu\'il faut pour corriger un signal. Aucun VIN, rien n\'est envoye.',
-           28, H - 16, 21, DIM);
-    return o.list;
-}
-
-module.exports = {
-    W: W, H: H, clip: clip, ageText: ageText,
-    couleursOps: couleursOps, diagOps: diagOps, COL_PARAMS: COL_PARAMS,
-    colourModeRect: colourModeRect, colourPaletteRect: colourPaletteRect,
-    colourParamRect: colourParamRect, colourWheelDot: colourWheelDot,
-    colourRowRect: colourRowRect, colourRowDot: colourRowDot,
-    COLOUR_RETOUR: COLOUR_RETOUR, COLOUR_CAL: COLOUR_CAL, WHEEL_C: WHEEL_C,
-    MENU: MENU, menuRect: menuRect, CLUSTER_OFF: CLUSTER_OFF,
-    SETTINGS_BTN: SETTINGS_BTN
+const C = {
+    fond: '#170c36', surface: '#2b1a5c', surface2: '#3d2779', texte: '#ffffff', doux: '#cdc2f4',
+    rose: '#ff5fae', encre: '#1c0a35', ambre: '#ffc45c', vert: '#52e3a4', rouge: '#ff7a85', verre: '#06030f'
 };
+
+// Cles de reglage et paliers identiques a app.json.
+const PARAMS = [
+    { cle: 'colourThickness', champ: 'thickness', nom: 'Épaisseur', unite: ' px', paliers: [12, 16, 20, 24, 27, 30, 36, 44] },
+    { cle: 'colourHalo', champ: 'halo', nom: 'Halo', unite: ' px', paliers: [0, 10, 20, 26, 36, 48] },
+    { cle: 'colourIntensity', champ: 'intensity', nom: 'Intensité', unite: ' %', paliers: [40, 55, 65, 75, 85, 100], pct: true },
+    { cle: 'colourOffsetX', champ: 'offsetX', nom: 'Calage horizontal', unite: ' px', paliers: [-40, -24, -12, -6, 0, 6, 12, 24, 40] },
+    { cle: 'colourOffsetY', champ: 'offsetY', nom: 'Calage vertical', unite: ' px', paliers: [-30, -18, -9, 0, 9, 18, 30] },
+    { cle: 'colourScale', champ: 'scale', nom: 'Échelle', unite: ' %', paliers: [94, 97, 100, 103, 106, 110], pct: true }
+];
+const BASCULES = [
+    { cle: 'bcMenu', nom: 'Menu BC (appui long)' },
+    { cle: 'bcCycle', nom: 'Palette (très long BC)' },
+    { cle: 'driveModeAuto', nom: 'Palette selon conduite' }
+];
+const valeurParam = (p, cset) => Math.round(p.pct ? cset[p.champ] * 100 : cset[p.champ]);
+
+const propre = s => ACCENTS ? String(s) : String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+function texte(o, s, x, y, taille, couleur, opt) {
+    opt = opt || {};
+    let t = propre(s);
+    const largeur = opt.max || Math.ceil(t.length * taille * 0.6);
+    const n = Math.floor(largeur / (taille * 0.56));
+    if (t.length > n && opt.max) t = t.slice(0, Math.max(1, n - 1)) + '…';
+    o.text(t, x, y, taille, couleur, { align: opt.align, font: opt.gras ? 'bold' : 'label' });
+    o.list[o.list.length - 1].mw = largeur;
+}
+function bouton(o, zones, r, action, fond, rayon) {
+    o.rrect(r.x, r.y, r.w, r.h, rayon === undefined ? r.h / 2 : rayon, fond);
+    zones.push({ x: r.x, y: r.y, w: r.w, h: r.h, a: action });
+}
+const melange = (a, b, k) => '#' + [0, 1, 2].map(i => Math.round(a[i] * (1 - k) + b[i] * k).toString(16).padStart(2, '0')).join('');
+const rvb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const clair = h => { const [r, g, b] = rvb(h); return 0.299 * r + 0.587 * g + 0.114 * b > 150; };
+
+/* ---------- apercu : les vrais arceaux, a l'echelle ---------- */
+function apercu(o, cset, box) {
+    o.rrect(box.x, box.y, box.w, box.h, 24, C.verre);
+    const g = bande.geometrie(cset), p = bande.parametres(cset);
+    const s = Math.min((box.w - 40) / 1600, (box.h - 24) / 660);
+    const ox = box.x + box.w / 2 - 836 * s, oy = box.y + box.h / 2 - 362 * s;
+    const X = x => Math.round((ox + x * s) * 10) / 10, Y = y => Math.round((oy + y * s) * 10) / 10;
+    const lut = couleurs.makeLUT(couleurs.stopsFor(cset)), noir = rvb(C.verre);
+    // Meme profil que la bande : coeur puis halo, en tranches, du plus profond au bord.
+    const N = 6, large = p.th + p.halo;
+    const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let k = N - 1; k >= 0; k--) {
+        const dd = (k + 0.5) * large / N;
+        const profil = dd < p.th ? 1 - 0.55 * lisse(0, p.th, dd) : 0.45 * (1 - lisse(p.th, large, dd));
+        for (const arc of g.arcs) {
+            for (let i = 0; i < arc.pts.length - 1; i++) {
+                const a = arc.pts[i], b = arc.pts[i + 1], prog = (a[2] + b[2]) / 2;
+                const fondu = Math.min(1, prog / 0.03, (1 - prog) / 0.03);
+                if (fondu < 0.4) continue;
+                let nx = -(b[1] - a[1]), ny = b[0] - a[0];
+                const l = Math.hypot(nx, ny) || 1;
+                const sens = nx * (arc.c[0] - a[0]) + ny * (arc.c[1] - a[1]) >= 0 ? 1 : -1;
+                nx *= sens * dd / l; ny *= sens * dd / l;
+                o.line(X(a[0] + nx), Y(a[1] + ny), X(b[0] + nx), Y(b[1] + ny), Math.max(2.5, large / N * s * 1.5),
+                    melange(noir, lut[Math.round(prog * 255)], Math.min(1, fondu * p.intensite * profil * 1.25)));
+            }
+        }
+    }
+    // Repos a l'arret : 0 km/h, point mort. Boite manuelle : jamais de P.
+    [['0', 'km/h', g.arcs[0]], ['N', 'manuelle', g.arcs[1]]].forEach(([gros, petit, arc]) => {
+        const x = X(arc.c[0]), y = Y(arc.c[1]);
+        texte(o, gros, x, y + 14, 56, C.texte, { align: 'center', gras: true });
+        texte(o, petit, x, y + 46, 20, C.doux, { align: 'center' });
+    });
+}
+
+/* ---------- colonne de gauche ---------- */
+function rail(o, zones, e) {
+    texte(o, 'ARCANA', 24, 82, 32, C.texte, { gras: true, max: 190 });
+    texte(o, e.actif ? 'Bande active' : 'Compteur d\'origine', 24, 108, 18, e.actif ? C.vert : C.ambre, { max: 190 });
+    [['couleurs', 'Couleurs'], ['reglages', 'Réglages'], ['diag', 'Diagnostic']].forEach(([id, nom], i) => {
+        const r = { x: 24, y: 126 + i * 68, w: 192, h: 58 }, choisi = e.page === id;
+        bouton(o, zones, r, { t: 'page', v: id }, choisi ? C.rose : C.surface);
+        texte(o, nom, r.x + 24, r.y + 37, 23, choisi ? C.encre : C.texte, { gras: choisi, max: 160 });
+    });
+}
+// Toujours dessine en dernier : le retour a l'origine n'est jamais masque.
+function retourOrigine(o, zones, e) {
+    const r = { x: 24, y: 422, w: 192, h: 84 };
+    bouton(o, zones, r, { t: 'origine' }, e.actif ? C.surface2 : C.vert, 22);
+    o.srrect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 21, 2, C.texte);
+    const encre = e.actif ? C.texte : C.encre;
+    texte(o, e.actif ? 'Compteur' : 'Remettre', 120, 457, 22, encre, { align: 'center', gras: true, max: 170 });
+    texte(o, e.actif ? 'd\'origine' : 'les couleurs', 120, 486, 22, encre, { align: 'center', gras: true, max: 170 });
+}
+function barreEtat(o, e) {
+    o.rrect(724, 454, 816, 52, 26, C.surface);
+    const msg = e.verrou ? 'Verrouillé : ' + e.verrou : e.message ||
+        (e.page === 'reglages' ? 'Chaque réglage s\'applique aussitôt.' : 'Un appui sur une couleur l\'applique aussitôt.');
+    texte(o, msg, 1132, 487, 20, e.verrou || e.alerte ? C.ambre : C.texte, { align: 'center', max: 780 });
+}
+function voile(o, x, y, w, h, avecTexte) {
+    o.rrect(x, y, w, h, 20, draw.alpha(C.fond, 0.88));
+    if (!avecTexte) return;
+    const cx = x + w / 2, cy = y + h / 2;
+    o.srrect(cx - 30, cy - 62, 60, 46, 10, 3, C.ambre);
+    o.arc(cx, cy - 62, 17, 21, -90, 90, C.ambre);
+    texte(o, 'En pause', cx, cy + 30, 34, C.texte, { align: 'center', gras: true, max: w - 40 });
+    texte(o, 'Les réglages reviennent à l\'arrêt.', cx, cy + 64, 20, C.doux, { align: 'center', max: w - 40 });
+}
+
+/* ---------- page Couleurs ---------- */
+const ROUE = { x: 470, y: 309, r: 166, dot: 20 };
+const pastille = i => {
+    const a = i / couleurs.WHEEL.length * Math.PI * 2 - Math.PI / 2;
+    return { x: ROUE.x + ROUE.r * Math.cos(a), y: ROUE.y + ROUE.r * Math.sin(a) };
+};
+function pageCouleurs(o, zones, e) {
+    const cset = e.cset;
+    [['solid', 'Une couleur', 240, 160], ['fade', 'Dégradé', 410, 130], ['preset', 'Presets', 550, 150]].forEach(([id, nom, x, w]) => {
+        const r = { x, y: 46, w, h: 54 }, choisi = cset.mode === id;
+        bouton(o, zones, r, { t: 'mode', v: id }, choisi ? C.rose : C.surface);
+        texte(o, nom, x + w / 2, 80, 21, choisi ? C.encre : C.texte, { align: 'center', gras: choisi, max: w - 12 });
+    });
+
+    if (cset.mode === 'preset') {
+        couleurs.PALETTES.forEach((pal, i) => {
+            const r = { x: 240 + (i % 2) * 235, y: 112 + Math.floor(i / 2) * 101, w: 225, h: 89 };
+            const choisi = cset.palette === pal.id;
+            bouton(o, zones, r, { t: 'preset', v: pal.id }, choisi ? C.rose : C.surface, 20);
+            const lut = couleurs.makeLUT(pal.stops);
+            o.rrect(r.x + 14, r.y + 14, r.w - 28, 30, 8, C.verre);
+            for (let k = 0; k < 24; k++) {
+                o.rect(r.x + 18 + k * 7.875, r.y + 18, 8.5, 22, couleurs.lutHex(lut, (k + 0.5) / 24));
+            }
+            texte(o, pal.name, r.x + r.w / 2, r.y + 73, 23, choisi ? C.encre : C.texte, { align: 'center', gras: choisi, max: r.w - 16 });
+        });
+    } else {
+        const bout = cset.mode === 'fade' ? e.bout : 'from';
+        couleurs.WHEEL.forEach(([, hex], i) => {
+            const d = pastille(i);
+            if (cset[bout] === i) o.arc(d.x, d.y, ROUE.dot + 2, ROUE.dot + 6, 0, 360, C.texte);
+            o.circle(d.x, d.y, ROUE.dot, hex);
+            zones.push({ x: d.x - 21, y: d.y - 21, w: 42, h: 42, r: 21.5, a: { t: 'pastille', v: i } });
+        });
+        if (cset.mode === 'solid') {
+            const [nom, hex] = couleurs.WHEEL[cset.from];
+            o.circle(ROUE.x, ROUE.y, 100, hex);
+            texte(o, nom, ROUE.x, ROUE.y + 9, 27, clair(hex) ? C.encre : C.texte, { align: 'center', gras: true, max: 180 });
+        } else {
+            [['from', 'Bas', ROUE.y - 58], ['to', 'Haut', ROUE.y + 58]].forEach(([id, nom, y]) => {
+                const hex = couleurs.WHEEL[cset[id]][1];
+                if (e.bout === id) o.arc(ROUE.x, y, 52, 57, 0, 360, C.texte);
+                o.circle(ROUE.x, y, 48, hex);
+                texte(o, nom, ROUE.x, y + 8, 23, clair(hex) ? C.encre : C.texte, { align: 'center', gras: true, max: 84 });
+                zones.push({ x: ROUE.x - 52, y: y - 52, w: 104, h: 104, r: 52, a: { t: 'bout', v: id } });
+            });
+        }
+    }
+
+    apercu(o, cset, { x: 724, y: 46, w: 816, h: 396 });
+    const auto = String(e.source).indexOf('mode conduite') === 0 ? ' (' + e.source + ')' : '';
+    texte(o, couleurs.themeName(cset) + auto, 1132, 82, 22, C.doux, { align: 'center', max: 420 });
+    if (e.verrou) voile(o, 232, 46, 480, 460, true);
+}
+
+/* ---------- page Reglages ---------- */
+function pageReglages(o, zones, e) {
+    PARAMS.forEach((p, i) => {
+        const y = 46 + i * 77;
+        o.rrect(232, y, 480, 68, 18, C.surface);
+        texte(o, p.nom, 250, y + 28, 19, C.doux, { max: 220 });
+        const v = valeurParam(p, e.cset);
+        texte(o, v + p.unite, 250, y + 58, 27, C.texte, { gras: true, max: 200 });
+        [[-1, '−', 540], [1, '+', 626]].forEach(([dir, signe, x]) => {
+            const r = { x, y: y + 6, w: 76, h: 56 };
+            bouton(o, zones, r, { t: 'pas', cle: p.cle, dir }, C.surface2, 16);
+            texte(o, signe, x + 38, y + 46, 36, C.texte, { align: 'center', gras: true, max: 40 });
+        });
+    });
+    apercu(o, e.cset, { x: 724, y: 46, w: 816, h: 316 });
+    BASCULES.forEach((b, i) => {
+        const r = { x: 724 + i * 276, y: 372, w: 264, h: 72 }, on = !!e.bascules[b.cle];
+        bouton(o, zones, r, { t: 'bascule', cle: b.cle }, on ? C.rose : C.surface, 20);
+        texte(o, b.nom, r.x + 132, r.y + 30, 19, on ? C.encre : C.texte, { align: 'center', max: 248 });
+        texte(o, on ? 'Activé' : 'Désactivé', r.x + 132, r.y + 58, 21, on ? C.encre : C.doux, { align: 'center', gras: true, max: 248 });
+    });
+    if (e.verrou) { voile(o, 232, 46, 480, 460, true); voile(o, 724, 372, 816, 72, false); }
+}
+
+/* ---------- page Diagnostic : [libelle, valeur, alerte] ---------- */
+function pageDiag(o, e) {
+    const lignes = e.diag || [];
+    lignes.slice(0, 22).forEach(([nom, valeur, alerte], i) => {
+        const col = i < 11 ? 0 : 1, y = 76 + (i % 11) * 37;
+        const x = col ? 900 : 240;
+        texte(o, nom, x, y, 19, C.doux, { max: 170 });
+        texte(o, valeur, x + 176, y, 20, alerte ? C.rouge : C.texte, { max: 460 });
+    });
+    texte(o, 'Une photo de cet écran suffit. Aucun VIN, rien n\'est envoyé.', 240, 496, 19, C.doux, { max: 700 });
+}
+
+function composer(e) {
+    const o = draw.ops(), zones = [];
+    o.rect(0, 0, W, H, C.fond);
+    if (e.page === 'reglages') pageReglages(o, zones, e);
+    else if (e.page === 'diag') pageDiag(o, e);
+    else pageCouleurs(o, zones, e);
+    if (e.page !== 'diag') barreEtat(o, e);
+    rail(o, zones, e);
+    retourOrigine(o, zones, e);
+    // Anneau du controleur iDrive (Suivant).
+    const cibles = focusables(zones, e.page);
+    if (e.focus !== null && e.focus !== undefined && cibles[e.focus]) {
+        const z = cibles[e.focus];
+        if (z.r) o.arc(z.x + z.w / 2, z.y + z.h / 2, z.r - 1, z.r + 3, 0, 360, C.ambre);
+        else {
+            const fx = Math.max(SURE.x0, z.x - 3), fy = Math.max(SURE.y0, z.y - 3);
+            o.srrect(fx, fy, Math.min(SURE.x1, z.x + z.w + 3) - fx,
+                Math.min(SURE.y1, z.y + z.h + 3) - fy, 14, 3, C.ambre);
+        }
+    }
+    return { ops: o.list, zones };
+}
+// Ordre du controleur : contenu de la page, puis les autres pages.
+function focusables(zones, page) {
+    const contenu = zones.filter(z => z.a.t !== 'page' && z.a.t !== 'origine' && z.a.t !== 'bascule' && !(z.a.t === 'pas' && z.a.dir < 0));
+    return contenu.concat(zones.filter(z => z.a.t === 'page' && z.a.v !== page));
+}
+function toucher(zones, x, y) {
+    const z = zones.find(q => q.r ? Math.hypot(x - q.x - q.w / 2, y - q.y - q.h / 2) <= q.r
+        : x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+    return z ? z.a : null;
+}
+
+module.exports = { W, H, SURE, C, PARAMS, BASCULES, valeurParam, composer, focusables, toucher };

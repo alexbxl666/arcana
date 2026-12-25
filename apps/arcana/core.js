@@ -43,10 +43,10 @@ var couleurs = require('./couleurs');
  * (les capteurs n'emettent qu'en roulant, par intermittence).
  * gforce/boost : signaux rapides, perimes vite plutot que figes.
  * outside : broadcast lent, 5 min. */
-var TIMEOUTS = { speed: 3000, rpm: 3000, temps: 60000, mode: 300000, media: 900000,
+var TIMEOUTS = { speed: 2500, rpm: 3000, temps: 60000, mode: 300000, media: 900000,
                  tpms: 600000, gforce: 3000, boost: 5000, outside: 300000 };
 var MOVING_KMH = 3;          // au-dessus : plus aucun changement de reglage
-var STALE_GRACE_MS = 3000;   // vitesse perimee : grace courte, puis retour BMW
+var STALE_GRACE_MS = 0;      // 0.5.0 : vitesse perimee = calque cache aussitot
 var BC_DEBOUNCE_MS = 400;    // deux cycles BC ne peuvent pas se suivre de plus pres
 
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
@@ -126,7 +126,7 @@ function decodeMode(v) {
  * body.Light/IndicatorSteeringColumn (operationColumnStalks),
  * actif tant que tenu. Detection deja presente en Diagnostic dans
  * l'application installee ; l'action (cycle palettes a l'arret) est
- * nouvelle ici et reste a prouver voiture garee. Le BC natif BMW
+ * nouvelle ici et reste a prouver voiture garee. Le BC natif
  * change aussi ses pages : cette application ne peut ni l'empecher
  * ni le masquer, les deux effets coexistent. */
 function decodeStalk(v) {
@@ -295,7 +295,7 @@ function decodeMedia(v, source) {
 /* ---------------- decisions pures (testees) ---------------- */
 
 /* Changement de reglage/palette : bloque en roulant et vitesse
- * inconnue, par prudence. Le retour BMW (off) reste toujours
+ * inconnue, par prudence. Le retour a l'origine (off) reste toujours
  * possible : il ne passe pas par cette porte. */
 function canChange(speedKmh) {
     if (speedKmh === null || speedKmh === undefined) {
@@ -356,17 +356,17 @@ function bcCycle(current, speedKmh, opts) {
 }
 
 /* Garde anti-ecran noir / fail-safe overlay, decision pure :
- *  - off (retour BMW ou voiture verrouillee) : cacher tout de suite ;
+ *  - off (retour a l'origine ou voiture verrouillee) : cacher tout de suite ;
  *  - vitesse fraiche : montrer (le calque est transparent hors bande,
  *    le compteur d'origine reste visible dessous dans tous les cas) ;
  *  - vitesse absente/perimee : ne jamais montrer un calque neuf sans
  *    vitesse fraiche ; si deja montre, grace courte (micro-coupure)
- *    puis cacher durablement = compteur BMW seul.
+ *    puis cacher durablement = compteur d'origine seul.
  * Au redemarrage de l'app, les layers sont crees invisibles cote
  * service et ne deviennent visibles qu'apres une frame fraiche
  * envoyee avec vitesse fraiche : aucun etat noir persistant. */
 function overlayDecision(d) {
-    if (d.off) return { action: 'hide', invalidSince: null, why: 'retour BMW/off' };
+    if (d.off) return { action: 'hide', invalidSince: null, why: 'retour origine/off' };
     if (d.speedKmh !== null && d.speedKmh !== undefined) {
         return { action: 'show', invalidSince: null, why: 'vitesse fraiche' };
     }
@@ -375,7 +375,7 @@ function overlayDecision(d) {
     if (d.now - since < STALE_GRACE_MS) {
         return { action: 'keep', invalidSince: since, why: 'vitesse perimee, grace courte' };
     }
-    return { action: 'hide', invalidSince: since, why: 'vitesse perimee durablement : retour BMW' };
+    return { action: 'hide', invalidSince: since, why: 'vitesse perimee durablement : retour origine' };
 }
 
 /* ---------------- etat complet ---------------- */

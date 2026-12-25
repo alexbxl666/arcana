@@ -5,7 +5,7 @@
  * (replayKit) et convertie en SVG pour les apercus hors voiture
  * (toSvg) : l'apercu et le rendu reel partagent le meme code.
  * Aucun dessin compteur ici : au compteur, seule la bande couleurs
- * transparente (couleurs.js + overlay.js) est posee sur l'origine.
+ * transparente (bande.js + overlay.js) est posee sur l'origine.
  */
 var ZONE = { x: 0, y: 0, w: 1920, h: 720 };
 
