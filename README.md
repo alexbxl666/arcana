@@ -1,9 +1,9 @@
 # ARCANA: ambient colours for your BMW dials (iDrive 7)
 
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
-![MIT licence](https://img.shields.io/badge/licence-MIT-blue)
+![GPL-3.0 licence](https://img.shields.io/badge/licence-GPL--3.0-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.9.0 beta](https://img.shields.io/badge/ARCANA-0.9.0%20beta-d93ad0)
+![ARCANA 0.9.1 beta](https://img.shields.io/badge/ARCANA-0.9.1%20beta-d93ad0)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
@@ -24,7 +24,7 @@ ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument
 - **Smooth:** colours cross-fade, the band draws itself in at start, and it is softer at night.
 - **Your settings:** thickness, glow, intensity and alignment.
 - **One touch back to stock,** even while driving.
-- **Free, with no activation.** MIT licence, no VIN, no telemetry, no network, no account.
+- **Free, with no activation.** GPL-3.0 licence, no VIN, no telemetry, no network, no account.
 
 ### The 8 presets
 
@@ -51,7 +51,7 @@ ARCANA is a **beta**. It is developed on one car: a 2021 BMW 118i F40, manual, i
 | Version | Result |
 |---|---|
 | 0.5.1 | Colour band seen working in the car, but out of line with the dials |
-| 0.9.0 | Realigned from measurements in the car; right-hand pages, covers, fades and the stock 260 km/h cluster added. Automated tests pass, **in-car check still to come** |
+| 0.9.1 | Realigned from measurements in the car; right-hand pages, covers, fades and the stock 260 km/h cluster added. Automated tests pass, **in-car check still to come** |
 
 The stock 260 km/h cluster was drawn from a picture and has not been tried in a car. Other models are not tested. Tell us what you see in an [issue](https://github.com/alexbxl666/f40-cluster-widgets/issues), and never post your VIN.
 
@@ -90,7 +90,7 @@ More detail, in French: [ARCANA documentation](docs/ARCANA.md) and [signals used
 - **Le côté gauche au choix :** un fond doux (pochette ou tes couleurs) et un élément par-dessus : route, trajet, souplesse, horloge ou couple. Éteint par défaut.
 - **Retour au compteur d'origine** en un appui, même en roulant.
 
-**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.9.0 corrige le calage et ajoute les pages de droite, la pochette, le fondu et le compteur 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
+**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.9.1 corrige le calage et ajoute les pages de droite, la pochette, le fondu et le compteur 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
 
 **Installer, voiture garée, contact mis :**
 
@@ -103,4 +103,6 @@ Ne roule avec que si tout est bon. Un souci ou une idée : ouvre une [issue](htt
 
 ---
 
-Community project, not affiliated with or endorsed by BMW AG. Use it at your own risk. [MIT licence](LICENSE), third-party notices in [NOTICE.md](NOTICE.md).
+Community project, not affiliated with or endorsed by BMW AG. Use it at your own risk. 
+
+Copyright (C) 2026 Alex. Licensed under the [GNU GPL v3 or later](LICENSE): you may use, change and share this code, but if you distribute your version you must keep the copyright notices, publish its source code and use the same licence. Third-party notices are in [NOTICE.md](NOTICE.md).

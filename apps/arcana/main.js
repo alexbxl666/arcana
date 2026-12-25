@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// ARCANA - Copyright (C) 2026 Alex (github.com/alexbxl666/f40-cluster-widgets)
 'use strict';
 /**
  * ARCANA - bande coloree seule sur les arceaux du compteur d'origine.
@@ -19,7 +21,7 @@ const { creerMedia } = require('./media');
 const { creerFeux } = require('./feux');
 const gauche = require('./gauche');
 
-const VERSION = '0.9.0';
+const VERSION = '0.9.1';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({

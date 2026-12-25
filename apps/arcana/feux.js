@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// ARCANA - Copyright (C) 2026 Alex (github.com/alexbxl666/f40-cluster-widgets)
 'use strict';
 /**
  * feux.js - ce que la camera dit des feux tricolores. OBSERVATION SEULEMENT :

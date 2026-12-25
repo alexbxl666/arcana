@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// ARCANA - Copyright (C) 2026 Alex (github.com/alexbxl666/f40-cluster-widgets)
 'use strict';
 /**
  * bande.js - la bande sur les arceaux, calculs purs (aucune E/S).

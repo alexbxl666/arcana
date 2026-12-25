@@ -117,7 +117,7 @@ même à titre d'« inspiration » proche. Palettes et formes
 originales uniquement.
 
 ### Activation payante, code unique, VIN, télémétrie
-Refusés par principe : gratuit, MIT, aucun compte, aucun VIN lu ou
+Refusés par principe : gratuit, GPL, aucun compte, aucun VIN lu ou
 envoyé, aucune donnée ne sort de la voiture.
 
 ## Ordre de validation

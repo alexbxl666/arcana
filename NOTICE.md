@@ -1,7 +1,9 @@
 # Notices
 
 - Code de cette application (`apps/arcana/`, `archive/f40-widgets/`, `tools/`) : original,
-  licence MIT (voir `LICENSE`).
+  Copyright (C) 2026 Alex,
+  licence GNU GPL v3 ou ultérieure (GPL-3.0-or-later, voir `LICENSE`) depuis le
+  25 décembre 2026. Les versions publiées avant cette date l'étaient sous MIT.
 - `kit/` : MGU App Kit de cauliflowermossgrape/idrive7-apps, licence MIT
   (voir `kit/LICENSE-MIT.txt`), intégré depuis le dossier `kit/`
   d'eroobeeroo/idrive7-cluster-info au commit

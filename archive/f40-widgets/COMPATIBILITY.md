@@ -171,7 +171,7 @@ Conséquences appliquées dans notre `app.json` :
 
 ## Licences
 
-- Notre code (`apps/f40_widgets/*.js`) : original, MIT (voir `LICENSE`).
+- Notre code (`apps/f40_widgets/*.js`) : original, GPL v3 ou ultérieure (voir `LICENSE`).
   Aucun code Speed Shift (fermé), aucun code eroobeeroo/Raslin repris.
 - Kit MGU App Kit intégré : MIT (cauliflowermossgrape/idrive7-apps, via
   le `kit/` d'eroobeeroo au commit épinglé) — licence conservée dans
