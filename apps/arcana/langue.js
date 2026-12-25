@@ -28,7 +28,7 @@ const MOTS = {
     'affiche son aide à la voie.': 'shows its lane assist.', 'Valeurs d\'exemple': 'Example values', 'lignes en attente': 'waiting for lines', 'distance': 'distance', 'moyenne': 'average', 'souplesse': 'smoothness',
     // messages
     'Couleurs remises.': 'Colours back on.', 'Touche une case pour enregistrer cette couleur.': 'Touch a slot to save this colour.',
-    'Case vide : touche + puis cette case.': 'Empty slot: touch + then this slot.', 'Pas encore disponible sur le compteur 260.': 'Not available on the 260 cluster yet.',
+    'Case vide : touche + puis cette case.': 'Empty slot: touch + then this slot.',
     'BC : palette bloquée en roulant.': 'BC: presets are locked while driving.', 'Réglages bloqués en roulant.': 'Settings are locked while driving.',
     'Compteur indisponible : affichage d\'origine.': 'Cluster not available: stock display.', 'Bande recentrée.': 'Band re-centred.', 'Compteur d\'origine.': 'Stock cluster.',
     // couleurs

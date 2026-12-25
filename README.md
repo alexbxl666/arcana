@@ -3,7 +3,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![GPL-3.0 licence](https://img.shields.io/badge/licence-GPL--3.0-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.9.1 beta](https://img.shields.io/badge/ARCANA-0.9.1%20beta-d93ad0)
+![ARCANA 0.10.0 beta](https://img.shields.io/badge/ARCANA-0.10.0%20beta-d93ad0)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
@@ -20,7 +20,7 @@ ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument
 - **Colours from the music:** the band can take the colours of the cover of the song playing. Off by default.
 - **A right-hand page on the BC button:** music or radio with the cover or station logo on its own blurred background, oil and boost, temperatures, tyres, G-force, drive mode, or nothing. A short press goes to the next one.
 - **The left side, your way:** a soft background (cover or your colours) and one item on top: road, trip, smoothness, clock or torque. Off by default. It hides when the car reports its lane assist on the cluster.
-- **Two clusters:** the 330 km/h M or Alpina style, and the stock 260 km/h F40 (experimental, without the right-hand pages). You pick yours on first launch.
+- **Two clusters:** the 330 km/h M or Alpina style, and the stock 260 km/h F40, now with every option (experimental). You pick yours on first launch.
 - **Smooth:** colours cross-fade, the band draws itself in at start, and it is softer at night.
 - **Your settings:** thickness, glow, intensity and alignment.
 - **One touch back to stock,** even while driving.
@@ -51,9 +51,9 @@ ARCANA is a **beta**. It is developed on one car: a 2021 BMW 118i F40, manual, i
 | Version | Result |
 |---|---|
 | 0.5.1 | Colour band seen working in the car, but out of line with the dials |
-| 0.9.1 | Realigned from measurements in the car; right-hand pages, covers, fades and the stock 260 km/h cluster added. Automated tests pass, **in-car check still to come** |
+| 0.10.0 | Realigned from measurements in the car; right-hand pages, covers, fades and left side added, on both the 330 and the stock 260 km/h clusters. Automated tests pass, **in-car check still to come** |
 
-The stock 260 km/h cluster was drawn from a picture and has not been tried in a car. Tell us what you see in an [issue](https://github.com/alexbxl666/arcana/issues), and never post your VIN.
+The stock 260 km/h layout was measured on photos of a real F40 cluster, but ARCANA has not been tried on one yet. Tell us what you see in an [issue](https://github.com/alexbxl666/arcana/issues), and never post your VIN.
 
 ## Will it work on my BMW?
 
@@ -61,7 +61,7 @@ It is **not only for the F40**. ARCANA should run on other iDrive 7 BMWs with th
 
 - **Two separate screens**, not one curved panel: iDrive 8 and later do not work.
 - **A digital cluster** that can show the map between the dials.
-- **Left dial up to 330:** everything. **Up to 260:** colour band only, experimental. **Another scale:** not calibrated yet.
+- **Left dial up to 330:** everything. **Up to 260:** everything too, experimental. **Another scale:** not calibrated yet.
 
 Full list, risks and how to report your car: **[COMPATIBILITY.md](docs/COMPATIBILITY.md)**
 
@@ -95,14 +95,14 @@ More detail, in French: [ARCANA documentation](docs/ARCANA.md) and [signals used
 
 - **8 presets,** ou tes propres couleurs : une seule, ou un dégradé entre deux, avec 3 cases pour les garder.
 - **Couleurs de la pochette :** la bande peut suivre la chanson en cours. Éteint par défaut.
-- **Deux compteurs :** le 330 style M ou Alpina, et le 260 de série (à l'essai, sans les pages de droite). Tu choisis au premier lancement.
+- **Deux compteurs :** le 330 style M ou Alpina, et le 260 de série, maintenant avec toutes les options (à l'essai). Tu choisis au premier lancement.
 - **Une page à droite avec le bouton BC :** musique ou radio avec la pochette ou le logo de la station sur son propre flou, huile et boost, températures, pneus, G-force, mode de conduite.
 - **Le côté gauche au choix :** un fond doux (pochette ou tes couleurs) et un élément par-dessus : route, trajet, souplesse, horloge ou couple. Éteint par défaut.
 - **Retour au compteur d'origine** en un appui, même en roulant.
 
 **Pas seulement la F40 :** les autres BMW en iDrive 7 avec le même compteur 100 % numérique devraient marcher, mais personne ne les a encore essayées. [Vérifie ta voiture ici](docs/COMPATIBILITY.md#quelles-bmw-peuvent-utiliser-arcana-).
 
-**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.9.1 corrige le calage et ajoute les pages de droite, la pochette, le fondu et le compteur 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
+**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.10.0 corrige le calage et ajoute les pages de droite, la pochette, le fondu et le côté gauche, sur les compteurs 330 et 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
 
 **Installer, voiture garée, contact mis :**
 

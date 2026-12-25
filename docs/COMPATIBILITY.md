@@ -1,6 +1,6 @@
 # Which BMWs can run ARCANA?
 
-*Version française plus bas. Last checked: 25 December 2026, ARCANA 0.9.1.*
+*Version française plus bas. Last checked: 25 December 2026, ARCANA 0.10.0.*
 
 **Short answer:** the 1 Series F40 is the only car ARCANA has been tried in, but it is not limited to it. Other iDrive 7 BMWs with the same fully digital cluster should be able to run it. Until an owner tries one, "should" is all we can say.
 
@@ -16,7 +16,7 @@ You need **four yeses**:
 | Left dial ends at | Right dial ends at | ARCANA |
 |---|---|---|
 | **330** | 8 | Measured in the car. Band, right-hand pages and left side |
-| **260** | 7 | Experimental, drawn from a picture. Colour band only |
+| **260** | 7 | Experimental. Band, right-hand pages and left side, measured on photos of a real F40 cluster, not tried in a car yet |
 | Anything else | | Not calibrated yet: the band may not follow your dials |
 
 The body matters less than these four points. Two identical models can have different clusters.
@@ -66,7 +66,7 @@ Try it **parked first**, then open an [issue](https://github.com/alexbxl666/arca
 1. **iDrive 7 :** l'écran central et le compteur sont deux écrans séparés. Un seul grand écran incurvé, c'est iDrive 8 ou plus : ça ne marche pas.
 2. **Compteur 12,3 pouces tout numérique :** la carte peut s'afficher entre les cadrans. De vraies aiguilles avec un petit écran au milieu : ça ne marche pas.
 3. **Le MGU Store et cluster-render** s'installent sur ta voiture.
-4. **La bonne échelle :** cadran de gauche jusqu'à **330**, tout est disponible. Jusqu'à **260**, bande seule et expérimentale. Autre chiffre : pas encore calé.
+4. **La bonne échelle :** cadran de gauche jusqu'à **330**, tout est disponible. Jusqu'à **260**, tout est disponible aussi, mais à l'essai : positions mesurées sur des photos, pas encore essayé en voiture. Autre chiffre : pas encore calé.
 
 **Boîte automatique :** devrait fonctionner, pas encore testé. Rien dans ARCANA ne dépend de la boîte, mais il n'a été essayé que sur une manuelle. À vérifier : la position (D, N, R) et le rapport affichés sur ton compteur doivent rester lisibles.
 
