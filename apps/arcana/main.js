@@ -18,7 +18,7 @@ const { startOverlay } = require('./overlay');
 const { creerMedia } = require('./media');
 const { creerFeux } = require('./feux');
 
-const VERSION = '0.7.2';
+const VERSION = '0.8.0';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
@@ -66,7 +66,7 @@ mgu.run({
         if (suiviImage) suiviImage.then(s => { if (s && s.proxy && s.proxy.getValue) media.demanderAvec(() => s.proxy.getValue('coverArt', 2500)); });
         watch('de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer', {
             currentItemMetadata: v => { feed('mediaCarplay')(v); safe('pochette CarPlay', media.carplay)(v); },
-            currentItemTime: safe('temps CarPlay', v => media.progression(v)), playerState: safe('lecture', v => media.lecture(v))
+            currentItemTime: safe('temps CarPlay', v => media.progression(v, true)), playerState: safe('lecture', v => media.lecture(v))
         }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 7300 });
         watch('de.bmw.infotainment.vehicle.Vehicle', { statusDayNightChangeOver: v => { const n = core.decodeNuit(v); if (n !== null) nuit = n; } }, 'jour ou nuit', { pollMs: 60000 });
         // Feux vus par la camera : observes pour le Diagnostic, jamais affiches au compteur.
@@ -244,7 +244,7 @@ mgu.run({
         const menuDroit = () => settings.get('bcPages') !== 'off' && settings.get('cadran') !== 'std260';
         function currentModel() {
             const model = state.model(Date.now()), t = Date.now();
-            if (model.media) media.morceau(model.media.title + '|' + (model.media.artist || ''));
+            if (model.media) media.morceau(model.media.cle, model.media.carplay);
             const id = t < paletteJusqua ? 'palette' : pageChoisie;
             if (!menuDroit() || settings.get('show') === 'off' || id === 'vide') { donneesId = null; return model; }
             const img = media.pochette(), noImage = img ? img.id : 0;
@@ -252,7 +252,7 @@ mgu.run({
                 donneesImage = noImage;
                 donneesId = id; donneesAt = t;
                 donneesPage = bc.pageData(id, model, {
-                    paletteName: couleurs.themeName(effective().settings), modePaletteOn: settings.get('driveModeAuto') === 'on', temps: media.temps(), pochette: media.pochette(), langue: langue()
+                    paletteName: couleurs.themeName(effective().settings), modePaletteOn: settings.get('driveModeAuto') === 'on', temps: model.media && model.media.radio ? null : media.temps(), pochette: media.pochette(), langue: langue()
                 });
             }
             model.bcPage = donneesPage;
@@ -338,7 +338,7 @@ mgu.run({
                 ['Pneus AV', p ? val(p.fl, '', 1) + ' / ' + val(p.fr, ' bar', 1) : 'en attente'],
                 ['Pneus AR', p ? val(p.rl, '', 1) + ' / ' + val(p.rr, ' bar', 1) : 'en attente'],
                 ['Boost / g', val(m.boost, ' bar', 2) + ' / ' + val(m.gforce && m.gforce.total, ' g', 2)],
-                ['Média', (m.media ? (m.media.title || m.media.artist) : 'en attente') + (media.temps() ? ', temps OK' : ', sans temps')],
+                ['Média', (m.media ? (m.media.radio ? 'Radio ' : '') + m.media.title : 'en attente') + (media.temps() ? ', temps OK' : ', sans temps')],
                 ['Mode / jour', (m.mode || 'en attente') + ' / ' + (nuit === null ? 'en attente' : nuit ? 'nuit' : 'jour')],
                 ['Bouton BC', (g.bc ? g.bc.count : 0) + ' appuis, page ' + (menuDroit() ? bc.PAGE_TITLES[pageChoisie] : 'off')],
                 ['Pochette', media.etat()],

@@ -69,6 +69,17 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.8.0
+
+- **Page Musique refaite d'après le widget d'origine** : pochette nette sur
+  son propre flou, titre, artiste, temps écoulé, barre à coupe en biais.
+  Les chiffres du compte-tours restent dégagés.
+- **Page Radio** : station, titre en cours annoncé par la station, fréquence
+  et logo, quand la voiture les donne. Pas de barre de temps.
+- L'écran central décide de ce qui joue : une chanson CarPlay en pause ne
+  s'affiche plus pendant la radio.
+- Vérifié par tests automatiques, pas encore en voiture.
+
 ## Nouveautés ARCANA 0.7.1 et 0.7.2
 
 - Diagnostic, ligne **Feux caméra** : note si la caméra signale des feux
@@ -319,7 +330,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.7.2) et le build
+`apps/arcana` (id `arcana`, version 0.8.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

@@ -300,6 +300,47 @@ function decodeMedia(v, source) {
     return out.title || out.artist ? out : null;
 }
 
+/* Ecran central : ce qui joue VRAIMENT, toutes sources. Pour la radio, les
+ * lignes ne sont pas typees : station, puis texte (titre en cours), parfois la
+ * frequence. -> { title, artist, album, radio, freq } ou null. */
+var FREQUENCE = /^\W*(((FM|AM|DAB\+?)\s*)\d{2,4}([.,]\d{1,2})?|\d{2,4}([.,]\d{1,2})?\s*(MHz|kHz|FM|AM)|\d{2,3}[.,]\d{1,2})\W*$/i;
+function decodeEcran(v) {
+    var d = holder(v, 'firstLineText') || holder(v, 'threeRowText') || holder(v, 'secondLineText') || v;
+    if (!d || typeof d !== 'object') return null;
+    var role = function (t) { return { 1: 'artist', 2: 'album', 3: 'title' }[t] || mediaRole(t); };
+    var l1 = mediaText(d.firstLineText), l2 = mediaText(d.secondLineText), r1 = role(d.firstLineType), r2 = role(d.secondLineType);
+    var trois = typeof d.threeRowText === 'string' ? d.threeRowText.split(/[\r\n]+/).map(mediaText) : [mediaText(d.threeRowText)];
+    var u = d.uiType, ui = String(u && typeof u === 'object' ? (u.name !== undefined ? u.name : u.value) : u || '').toUpperCase();
+    var lignes = [l1, l2].concat(trois).filter(function (x, i, l) { return x && !mediaJunk(x) && l.indexOf(x) === i; });
+    if (!lignes.length) return null;
+    if (/THREE_ROWS|RADIO|TUNER/.test(ui) || (!r1 && !r2 && lignes.some(function (x) { return FREQUENCE.test(x); }))) {
+        var bandes = /^(FM|AM|DAB\+?|UKW)$/i;
+        var freq = lignes.filter(function (x) { return FREQUENCE.test(x); })[0] || '';
+        var noms = lignes.filter(function (x) { return !FREQUENCE.test(x) && !bandes.test(x); });
+        return { title: noms[0] || freq, artist: noms.slice(1, 3).join(' - '), album: '', radio: true, freq: noms.length ? freq : '' };
+    }
+    var out = { title: '', artist: '', album: '', radio: false, freq: '' };
+    [[l1, r1, 'title'], [l2, r2, 'artist']].forEach(function (x) {
+        var k = x[1] || (r1 || r2 ? null : x[2]);
+        if (x[0] && k && !mediaJunk(x[0]) && !out[k]) out[k] = x[0];
+    });
+    if (!r1 && !r2 && !out.title) out.title = lignes[0];
+    return out.title || out.artist || out.album ? out : null;
+}
+/* L'ecran central decide. CarPlay continue d'envoyer sa chanson en arriere-plan
+ * pendant la radio : il ne sert qu'a completer la MEME chanson, ou si l'ecran
+ * ne dit rien. cle : change quand la pochette doit changer. */
+function choisirMedia(ecran, cp) {
+    var pareil = function (a, b) { return !!a && !!b && a.toLowerCase() === b.toLowerCase(); };
+    var fini = function (m) { m.cle = m.radio ? 'radio|' + m.title : m.title + '|' + m.artist; return m; };
+    if (!ecran) return cp ? fini({ title: cp.title, artist: cp.artist, radio: false, freq: '', carplay: true }) : null;
+    if (ecran.radio) return fini({ title: ecran.title, artist: ecran.artist, radio: true, freq: ecran.freq, carplay: false });
+    var titre = ecran.title, meme = !!cp && (titre ? pareil(titre, cp.title) : pareil(ecran.artist, cp.artist));
+    if (!titre && meme) titre = cp.title;
+    var artiste = ecran.artist || (meme ? cp.artist : '');
+    return fini({ title: titre || artiste || ecran.album, artist: titre ? artiste : '', radio: false, freq: '', carplay: meme });
+}
+
 /* ---------------- decisions pures (testees) ---------------- */
 
 /* Changement de reglage/palette : bloque en roulant et vitesse
@@ -395,7 +436,7 @@ function createState(opts) {
     var s = {
         speed: null, speedAt: 0, rpm: null, rpmAt: 0,
         temps: null, tempsAt: 0, mode: null, modeAt: 0,
-        media: null, mediaAt: 0,
+        ecran: null, ecranAt: 0, carplay: null, carplayAt: 0,
         tpmsP: null, tpmsPAt: 0, tpmsTgt: null, tpmsTgtAt: 0,
         tpmsTemp: null, tpmsTempAt: 0,
         gLong: null, gLongAt: 0, gLat: null, gLatAt: 0,
@@ -427,27 +468,17 @@ function createState(opts) {
                 else if (key === 'rpm') { var v2 = decodeRpm(value); if (v2 !== null) { s.rpm = v2; s.rpmAt = now; } }
                 else if (key === 'temps') { var v3 = decodeTemps(value); if (v3) { s.temps = v3; s.tempsAt = now; } }
                 else if (key === 'mode') { var vm = decodeMode(value); if (vm) { s.mode = vm; s.modeAt = now; } }
-                else if (key === 'mediaHmi' || key === 'mediaCarplay') {
-                    var vm2 = decodeMedia(value, key === 'mediaCarplay' ? 'carplay' : 'hmi');
-                    if (vm2) {
-                        /* Fusion des deux sources : titre different =
-                         * nouveau morceau (pas d'ancien artiste), sinon
-                         * titre/artiste se completent. Une source vide
-                         * transitoire n'efface rien : le timeout s'en charge. */
-                        var prev = s.media;
-                        if (prev && vm2.title && prev.title && vm2.title !== prev.title) {
-                            s.media = vm2;
-                        } else if (prev) {
-                            s.media = { title: vm2.title || prev.title || '',
-                                        artist: vm2.artist || prev.artist || '',
-                                        source: vm2.source,
-                                        progress: vm2.progress != null
-                                            ? vm2.progress
-                                            : (vm2.title && prev.title &&
-                                               vm2.title === prev.title
-                                               ? prev.progress : null) };
-                        } else s.media = vm2;
-                        s.mediaAt = now;
+                else if (key === 'mediaHmi') {
+                    /* Une valeur vide transitoire n'efface rien : le delai s'en charge. */
+                    var ve = decodeEcran(value);
+                    if (ve) { s.ecran = ve; s.ecranAt = now; }
+                }
+                else if (key === 'mediaCarplay') {
+                    var vc = decodeMedia(value, 'carplay');
+                    if (vc) {
+                        /* Envoi partiel de la meme chanson : l'artiste deja recu reste. */
+                        if (!vc.artist && s.carplay && vc.title && vc.title === s.carplay.title) vc.artist = s.carplay.artist;
+                        s.carplay = vc; s.carplayAt = now;
                     }
                 }
                 /* Signaux optionnels menu BC : memes cles feed que
@@ -514,7 +545,7 @@ function createState(opts) {
                 coolantC: temps ? temps.coolantC : null,
                 mode: modeFresh ? s.mode : null,
                 modeFresh: modeFresh,
-                media: fresh(s.mediaAt, 'media') ? s.media : null,
+                media: choisirMedia(fresh(s.ecranAt, 'media') ? s.ecran : null, fresh(s.carplayAt, 'media') ? s.carplay : null),
                 /* Menu BC compteur (droite) : tpms {p,tgt,temp} en
                  * bar / bar / degres C par coin {fl,fr,rl,rr},
                  * gforce {long,lat,total} en g, boost en bar,
@@ -533,7 +564,6 @@ function createState(opts) {
                     rpm: s.rpmAt ? now - s.rpmAt : null,
                     temps: s.tempsAt ? now - s.tempsAt : null,
                     mode: s.modeAt ? now - s.modeAt : null,
-                    media: s.mediaAt ? now - s.mediaAt : null,
                     tpms: Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt)
                         ? now - Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt) : null,
                     gforce: Math.max(s.gLongAt, s.gLatAt)
@@ -547,7 +577,7 @@ function createState(opts) {
             return {
                 sub: s.sub, counts: s.counts, raw: s.raw,
                 speed: s.speed, rpm: s.rpm, temps: s.temps,
-                mode: s.mode, media: s.media,
+                mode: s.mode,
                 /* Bruts decodes optionnels (Diagnostic) : la
                  * fraicheur se lit dans ages, model() fait foi. */
                 tpms: { p: s.tpmsP, tgt: s.tpmsTgt, temp: s.tpmsTemp },
@@ -559,7 +589,6 @@ function createState(opts) {
                     rpm: s.rpmAt ? now - s.rpmAt : null,
                     temps: s.tempsAt ? now - s.tempsAt : null,
                     mode: s.modeAt ? now - s.modeAt : null,
-                    media: s.mediaAt ? now - s.mediaAt : null,
                     tpms: Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt)
                         ? now - Math.max(s.tpmsPAt, s.tpmsTgtAt, s.tpmsTempAt) : null,
                     gforce: Math.max(s.gLongAt, s.gLatAt)
@@ -578,7 +607,7 @@ module.exports = {
     DRIVE_MODE_PALETTES: DRIVE_MODE_PALETTES,
     num: num, holder: holder,
     decodeSpeed: decodeSpeed, decodeRpm: decodeRpm, decodeTemps: decodeTemps,
-    decodeNuit: decodeNuit, decodeMode: decodeMode, decodeMedia: decodeMedia, decodeStalk: decodeStalk,
+    decodeNuit: decodeNuit, decodeMode: decodeMode, decodeMedia: decodeMedia, decodeEcran: decodeEcran, choisirMedia: choisirMedia, decodeStalk: decodeStalk,
     decodeTpms: decodeTpms, decodeGforce: decodeGforce,
     decodeBoost: decodeBoost, decodeOutside: decodeOutside, mediaProgress: mediaProgress,
     canChange: canChange, effectiveColourSettings: effectiveColourSettings,

@@ -7,6 +7,7 @@
  * Aucun dessin compteur ici : au compteur, seule la bande couleurs
  * transparente (bande.js + overlay.js) est posee sur l'origine.
  */
+var couleurs = require('./couleurs');
 var ZONE = { x: 0, y: 0, w: 1920, h: 720 };
 
 function ops() {
@@ -19,7 +20,11 @@ function ops() {
         circle: function (x, y, r, c) { list.push({ k: 'circle', x: x, y: y, r: r, c: c }); },
         arc: function (x, y, r0, r1, a0, a1, c) { list.push({ k: 'arc', x: x, y: y, r0: r0, r1: r1, a0: a0, a1: a1, c: c }); },
         line: function (x1, y1, x2, y2, lw, c) { list.push({ k: 'line', x1: x1, y1: y1, x2: x2, y2: y2, lw: lw, c: c }); },
-        // Image RGBA carree n x n (pochette), aux coins arrondis.
+        // Fond deja calcule, exactement a la taille du calque : copie directe.
+        fond: function (r, rgba) { list.push({ k: 'fond', x: r.x, y: r.y, w: r.w, h: r.h, rgba: rgba }); },
+        // Ligne en degrade de palette ; total = longueur qui vaut la palette entiere.
+        degrade: function (x, y, w, h, total, lut) { list.push({ k: 'degrade', x: x, y: y, w: w, h: h, total: total, lut: lut }); },
+        // Image RGBA carree n x n (pochette), aux coins a peine arrondis.
         image: function (x, y, n, rgba) { list.push({ k: 'image', x: x, y: y, n: n, rgba: rgba }); },
         poly: function (pts, c) { list.push({ k: 'poly', pts: pts, c: c }); },
         spoly: function (pts, lw, c, closed) { list.push({ k: 'spoly', pts: pts, lw: lw, c: c, closed: !!closed }); },
@@ -46,11 +51,17 @@ function replayKit(cv, list, dx, dy) {
         else if (op.k === 'circle') cv.circle(op.x + dx, op.y + dy, op.r, op.c);
         else if (op.k === 'arc') cv.arc(op.x + dx, op.y + dy, op.r0, op.r1, op.a0, op.a1, op.c);
         else if (op.k === 'line') cv.line(op.x1 + dx, op.y1 + dy, op.x2 + dx, op.y2 + dy, op.lw, op.c);
+        else if (op.k === 'fond') {
+            if (cv.d && cv.d.length === op.rgba.length && op.x + dx === 0 && op.y + dy === 0) cv.d.set(op.rgba);
+        }
+        else if (op.k === 'degrade') {
+            for (var gx = 0; gx < op.w; gx += 4) cv.fillRect(op.x + dx + gx, op.y + dy, Math.min(4, op.w - gx), op.h, couleurs.lutHex(op.lut, Math.min(1, gx / op.total)));
+        }
         else if (op.k === 'image') {
             if (cv.drawImage) cv.drawImage(op.rgba, op.n, op.n, op.x + dx, op.y + dy, op.n, op.n);
             // drawImage est opaque : les coins sont effaces directement dans les pixels.
-            for (var iy = 0; cv.d && iy < 8; iy++) for (var ix = 0; ix < 8; ix++) {
-                var m = Math.max(0, Math.min(1, 8.5 - Math.hypot(7.5 - ix, 7.5 - iy)));
+            for (var iy = 0; cv.d && iy < 3; iy++) for (var ix = 0; ix < 3; ix++) {
+                var m = Math.max(0, Math.min(1, 3.5 - Math.hypot(2.5 - ix, 2.5 - iy)));
                 if (m >= 1) continue;
                 [[ix, iy], [op.n - 1 - ix, iy], [ix, op.n - 1 - iy], [op.n - 1 - ix, op.n - 1 - iy]].forEach(function (q) {
                     var i = ((op.y + dy + q[1]) * (cv.w || cv.width) + op.x + dx + q[0]) * 4 + 3;

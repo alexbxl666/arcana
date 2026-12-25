@@ -1,6 +1,6 @@
 {
  "cpuLimit": 40,
- "description": "Bande de couleur sur les arcs du compteur d'origine F40 (330/8 mesure en voiture, 260/7 de serie a verifier). 8 presets, tes couleurs, fondu, version douce la nuit. Menu de droite au bouton BC : musique avec pochette, pneus, temperatures. Reglages bloques en roulant. Lecture seule, aucun VIN, aucune telemetrie, aucun reseau.",
+ "description": "Bande de couleur sur les arcs du compteur d'origine F40 (330/8 mesure en voiture, 260/7 de serie a verifier). 8 presets, tes couleurs, fondu, version douce la nuit. Menu de droite au bouton BC : musique ou radio avec image, pneus, temperatures. Reglages bloques en roulant. Lecture seule, aucun VIN, aucune telemetrie, aucun reseau.",
  "iconGlyph": "gauge",
  "id": "arcana",
  "loggingId": "F40C",
@@ -473,5 +473,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.7.2"
+ "version": "0.8.0"
 }
