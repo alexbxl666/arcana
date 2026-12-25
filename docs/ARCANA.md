@@ -69,6 +69,19 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.9.0
+
+- **Page Gauche** dans le menu : un fond (pochette floue ou couleurs de la
+  bande) et un élément par-dessus (route, trajet, souplesse, horloge,
+  couple). Tout est éteint par défaut. Compteur 330 seulement.
+- Tout reste au-dessus de la vitesse d'origine, qui s'élargit à trois
+  chiffres. Ligne blanche, chiffres et panneau restent dégagés.
+- Le côté gauche s'efface dès que la voiture annonce l'affichage de son
+  aide à la voie (`displaySteeringWheel`), et revient 3 s après.
+- Route : lignes de la caméra, jamais complétées ni devinées. Ce n'est pas
+  une aide à la conduite.
+- Vérifié par tests automatiques, pas encore en voiture.
+
 ## Nouveautés ARCANA 0.8.0
 
 - **Page Musique refaite d'après le widget d'origine** : pochette nette sur
@@ -330,7 +343,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.8.0) et le build
+`apps/arcana` (id `arcana`, version 0.9.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

@@ -20,6 +20,7 @@
 const couleurs = require('./couleurs');
 const bande = require('./bande');
 const bc = require('./bc');
+const gauche = require('./gauche');
 const draw = require('./draw');
 const { ClusterClient } = require('./cluster_client');
 
@@ -67,12 +68,10 @@ function startOverlay(opts) {
     let intensite = null;                   // { de, a, t0, v }
     let ouverture = null, dejaOuverte = false;   // instant de la premiere apparition
     let timerAnim = null;
-    const visibles = new Set();
+    const visibles = new Set(), zones = [];
     let refSuivante = 1;
     let plan = 0, quarantaine = false, arret = null;
     let echecsImage = 0, incidents = 0, repriseA = 0;
-    let page = { ref: null, sig: null, declareeA: 0, echecs: 0, repriseA: 0 };
-    let canvasPage = null, pixelsPage = null;
     let stopped = false, dernierTickOk = 0, erreurs = 0, raison = '';
     const diag = { frames: 0, hideCount: 0, showCount: 0, watchdogTrips: 0, lastAlert: '', dernierEnvoi: 0, source: '' };
 
@@ -95,12 +94,10 @@ function startOverlay(opts) {
         for (const l of b.layers) { masquer(l.ref); client.send({ op: 'drop', ref: l.ref }); }
     }
     function lacherBande() { lacher(courante); lacher(suivante); courante = suivante = null; }
-    function lacherPage() {
-        if (page.ref !== null) { masquer(page.ref); client.send({ op: 'drop', ref: page.ref }); }
-        page.ref = null; page.sig = null; pixelsPage = null;
-    }
+    function lacherPage() { zones.forEach(z => z.lacher()); }
     function oublier() {      // coupure : le service a tout efface
-        visibles.clear(); courante = suivante = null; page.ref = null; page.sig = null; pixelsPage = null; fondu = null;
+        visibles.clear(); courante = suivante = null; fondu = null;
+        zones.forEach(z => z.oublier());
     }
 
     /* ---------- construction d'une bande ---------- */
@@ -210,55 +207,74 @@ function startOverlay(opts) {
         if (t - b.declareeA > 10000) { incidents = 0; echecsImage = 0; }
     }
 
-    /* ---------- page BC ---------- */
-    function dessinerPage(donnees, cset) {
-        const r = bc.CALQUE;
-        if (!canvasPage) canvasPage = new Canvas(r.w, r.h);
-        canvasPage.clear([0, 0, 0, 0]);
-        draw.replayKit(canvasPage, bc.pageOps(donnees, cset, getPochette()), -r.x, -r.y);
-        return Buffer.from(Buffer.from(canvasPage.d.buffer, canvasPage.d.byteOffset, canvasPage.d.byteLength));
-    }
-    /* Seul le rectangle qui a change part : une seconde de musique ne
-     * coute que la barre de progression. */
-    function envoyerPage(px, r) {
-        let x0 = 0, y0 = 0, x1 = r.w, y1 = r.h;
-        if (pixelsPage && pixelsPage.length === px.length) {
-            const ligne = r.w * 4;
-            const pareil = y => px.compare(pixelsPage, y * ligne, (y + 1) * ligne, y * ligne, (y + 1) * ligne) === 0;
-            while (y0 < r.h && pareil(y0)) y0++;
-            if (y0 === r.h) return true;                       // rien de visible n'a change
-            while (pareil(y1 - 1)) y1--;
-            x0 = r.w; x1 = 0;
-            for (let y = y0; y < y1; y++) for (let x = 0; x < r.w; x++) {
-                const i = (y * r.w + x) * 4;
-                if (px.readUInt32LE(i) !== pixelsPage.readUInt32LE(i)) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; }
+    /* ---------- images : page de droite, fond et element de gauche ---------- */
+    /* Trois zones independantes : l'une peut echouer sans toucher aux autres,
+     * ni a la bande. ops(donnees, cset) -> operations draw.js. */
+    function creerZone(r, plan, ops, suitPalette) {
+        const e = { ref: null, sig: null, declareeA: 0, echecs: 0, repriseA: 0 };
+        let toile = null, pixels = null;
+        const vider = () => { e.ref = null; e.sig = null; pixels = null; };
+        function dessiner(donnees, cset) {
+            if (!toile) toile = new Canvas(r.w, r.h);
+            toile.clear([0, 0, 0, 0]);
+            draw.replayKit(toile, ops(donnees, cset), -r.x, -r.y);
+            return Buffer.from(Buffer.from(toile.d.buffer, toile.d.byteOffset, toile.d.byteLength));
+        }
+        /* Seul le rectangle qui a change part : une seconde de musique ne
+         * coute que la barre de progression. */
+        function envoyer(px) {
+            let x0 = 0, y0 = 0, x1 = r.w, y1 = r.h;
+            if (pixels && pixels.length === px.length) {
+                const ligne = r.w * 4;
+                const pareil = y => px.compare(pixels, y * ligne, (y + 1) * ligne, y * ligne, (y + 1) * ligne) === 0;
+                while (y0 < r.h && pareil(y0)) y0++;
+                if (y0 === r.h) return true;                       // rien de visible n'a change
+                while (pareil(y1 - 1)) y1--;
+                x0 = r.w; x1 = 0;
+                for (let y = y0; y < y1; y++) for (let x = 0; x < r.w; x++) {
+                    const i = (y * r.w + x) * 4;
+                    if (px.readUInt32LE(i) !== pixels.readUInt32LE(i)) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; }
+                }
             }
+            const w = x1 - x0, h = y1 - y0, bout = Buffer.alloc(w * h * 4);
+            for (let y = 0; y < h; y++) px.copy(bout, y * w * 4, ((y0 + y) * r.w + x0) * 4, ((y0 + y) * r.w + x1) * 4);
+            if (!client.frame(e.ref, [{ x: x0, y: y0, w, h }], bout)) return false;
+            pixels = px; diag.frames++;
+            return true;
         }
-        const w = x1 - x0, h = y1 - y0, bout = Buffer.alloc(w * h * 4);
-        for (let y = 0; y < h; y++) px.copy(bout, y * w * 4, ((y0 + y) * r.w + x0) * 4, ((y0 + y) * r.w + x1) * 4);
-        if (!client.frame(page.ref, [{ x: x0, y: y0, w, h }], bout)) return false;
-        pixelsPage = px; diag.frames++;
-        return true;
+        return {
+            ref: () => e.ref,
+            octets: () => (e.ref !== null ? r.w * r.h * 8 : 0),
+            oublier: vider,
+            refus() { visibles.delete(e.ref); vider(); e.echecs++; e.repriseA = now() + 30000; },
+            lacher() {
+                if (e.ref !== null) { masquer(e.ref); client.send({ op: 'drop', ref: e.ref }); }
+                vider();
+            },
+            reconcilier(actif, donnees, cle, cset, t) {
+                if (!actif || !Canvas) { this.lacher(); return; }
+                if (e.ref === null) {
+                    if (t < e.repriseA || e.echecs >= 3) return;
+                    e.ref = refSuivante++; e.declareeA = t; e.sig = null; pixels = null;
+                    client.send({ op: 'layer', ref: e.ref, target: 'panel', kind: 'image', 'class': 'content', z: plan,
+                        x: r.x, y: r.y, w: r.w, h: r.h, iw: r.w, ih: r.h, visible: 0, exclusive: 0, contend: 0,
+                        opacity: 1, fps: 5, sampling: 'nearest' });
+                }
+                if (!donnees) { masquer(e.ref); return; }
+                const sig = cle + (suitPalette ? '|' + couleurs.keyOf(cset) : '');
+                if (sig !== e.sig) {
+                    if (client.busy()) return;
+                    if (!envoyer(dessiner(donnees, cset))) return;
+                    e.sig = sig;
+                }
+                if (t - e.declareeA >= ACCEPT_MS) montrer(e.ref);
+            }
+        };
     }
-    function reconcilierPage(donnees, cset, t) {
-        if (!bcActif() || !Canvas) { lacherPage(); return; }
-        const r = bc.CALQUE;
-        if (page.ref === null) {
-            if (t < page.repriseA || page.echecs >= 3) return;
-            page.ref = refSuivante++; page.declareeA = t; page.sig = null; pixelsPage = null;
-            client.send({ op: 'layer', ref: page.ref, target: 'panel', kind: 'image', 'class': 'content', z: 12,
-                x: r.x, y: r.y, w: r.w, h: r.h, iw: r.w, ih: r.h, visible: 0, exclusive: 0, contend: 0,
-                opacity: 1, fps: 5, sampling: 'nearest' });
-        }
-        if (!donnees) { masquer(page.ref); return; }
-        const sig = bc.pageSig(donnees) + '|' + couleurs.keyOf(cset);
-        if (sig !== page.sig) {
-            if (client.busy()) return;
-            if (!envoyerPage(dessinerPage(donnees, cset), r)) return;
-            page.sig = sig;
-        }
-        if (t - page.declareeA >= ACCEPT_MS) montrer(page.ref);
-    }
+    const droite = creerZone(bc.CALQUE, 12, (d, cset) => bc.pageOps(d, cset, getPochette()), true);
+    const fondG = creerZone(gauche.CALQUE, 11, img => [{ k: 'fond', x: gauche.CALQUE.x, y: gauche.CALQUE.y, w: gauche.CALQUE.w, h: gauche.CALQUE.h, rgba: gauche.fondGauche(img) }], false);
+    const vueG = creerZone(gauche.VUE, 12, (d, cset) => gauche.vueOps(d, cset), true);
+    zones.push(droite, fondG, vueG);
 
     /* ---------- erreurs du service ---------- */
     client.on('serviceError', ev => {
@@ -266,11 +282,8 @@ function startOverlay(opts) {
             diag.lastAlert = (ev.op ? ev.op + ' : ' : '') + (ev.reason || ev.ev);
             log.warn('cluster-render : ' + diag.lastAlert);
             if (ev.ev === 'quarantine') { quarantaine = true; toutCacher('quarantaine'); lacherBande(); lacherPage(); return; }
-            if (ev.ref === page.ref && page.ref !== null) {
-                visibles.delete(page.ref);
-                page.ref = null; page.sig = null; pixelsPage = null; page.echecs++; page.repriseA = now() + 30000;
-                return;
-            }
+            const zone = zones.find(z => z.ref() !== null && z.ref() === ev.ref);
+            if (zone) { zone.refus(); return; }
             const b = [courante, suivante].find(x => x && x.layers.some(l => l.ref === ev.ref));
             if (!b) return;                                   // erreur d'un layer deja abandonne
             toutCacher('refus du service');
@@ -312,7 +325,11 @@ function startOverlay(opts) {
                 const cset = couleurs.normalize(eff.settings || eff);
                 diag.source = String(eff.source || 'manuel');
                 reconcilierBande(cset, model, diag.source, t);
-                reconcilierPage(model.bcPage || null, cset, t);
+                droite.reconcilier(bcActif(), model.bcPage || null, bc.pageSig(model.bcPage), cset, t);
+                // Cote gauche : hors service = aucune memoire ; efface pendant l'aide a la voie.
+                const g = model.gauche || {};
+                fondG.reconcilier(!!g.fondActif, g.fond || null, g.fond ? String(g.fond.id) : '', cset, t);
+                vueG.reconcilier(!!g.vueActive, g.vue || null, JSON.stringify(g.vue || null), cset, t);
             }
             dernierTickOk = t; erreurs = 0;
         } catch (e) {
@@ -344,11 +361,11 @@ function startOverlay(opts) {
                 shown: visibles.size > 0, visibles: visibles.size, ready: client.ready, connects: client.connects,
                 mode: arret ? 'arret' : b ? b.mode : 'aucun', rendu: arret ? 'arret' : b ? b.nom : 'aucun',
                 layers: b ? b.layers.length : 0,
-                imageBytes: (b ? b.octets : 0) + (page.ref !== null ? bc.CALQUE.w * bc.CALQUE.h * 8 : 0),
+                imageBytes: (b ? b.octets : 0) + zones.reduce((n, z) => n + z.octets(), 0),
                 framesSent: diag.frames, lastFrameAgeMs: diag.dernierEnvoi ? now() - diag.dernierEnvoi : null,
                 lastError: client.lastError, lastAlert: diag.lastAlert, hideReason: raison,
                 hideCount: diag.hideCount, showCount: diag.showCount, watchdogTrips: diag.watchdogTrips,
-                pendingBytes: client.pendingBytes(), colourSource: diag.source, bcPage: page.ref,
+                pendingBytes: client.pendingBytes(), colourSource: diag.source, bcPage: droite.ref(),
                 targets: client.hello && client.hello.targets || null,
                 backend: client.hello && client.hello.backend || null
             };

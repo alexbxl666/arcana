@@ -8,6 +8,7 @@
 const draw = require('./draw');
 const couleurs = require('./couleurs');
 const bande = require('./bande');
+const gauche = require('./gauche');
 const { traduire, valeurDiag } = require('./langue');
 
 let langue = 'fr';           // posee par composer(), le temps d'un dessin
@@ -113,7 +114,7 @@ function apercu(o, cset, box, bouts) {
 function rail(o, zones, e) {
     texte(o, 'ARCANA', 24, 82, 32, C.texte, { gras: true, max: 190 });
     texte(o, e.page === 'cadran' && !e.cadran ? 'A regler' : e.actif ? 'Bande active' : 'Compteur d\'origine', 24, 108, 18, e.actif ? C.vert : C.ambre, { max: 190 });
-    [['couleurs', 'Couleurs'], ['reglages', 'Réglages'], ['diag', 'Diagnostic']].forEach(([id, nom], i) => {
+    [['couleurs', 'Couleurs'], ['gauche', 'Gauche'], ['reglages', 'Réglages'], ['diag', 'Diagnostic']].forEach(([id, nom], i) => {
         const r = { x: 24, y: 126 + i * 68, w: 192, h: 58 }, choisi = e.page === id;
         bouton(o, zones, r, { t: 'page', v: id }, choisi ? C.rose : C.surface);
         texte(o, nom, r.x + 24, r.y + 37, 23, choisi ? C.encre : C.texte, { gras: choisi, max: 160 });
@@ -131,7 +132,7 @@ function retourOrigine(o, zones, e) {
 function barreEtat(o, e, dx) {
     o.rrect(724 + dx, 454, 816 - dx, 52, 26, C.surface);
     const msg = e.verrou ? 'Verrouillé : ' + e.verrou : e.message ||
-        (e.page === 'cadran' ? 'Touche ton compteur.' : e.page === 'reglages' ? 'S\'applique aussitôt.' : 'Un appui sur une couleur l\'applique aussitôt.');
+        (e.page === 'cadran' ? 'Touche ton compteur.' : e.page === 'reglages' || e.page === 'gauche' ? 'S\'applique aussitôt.' : 'Un appui sur une couleur l\'applique aussitôt.');
     texte(o, msg, 1132 + dx / 2, 487, 20, e.verrou || e.alerte ? C.ambre : C.texte, { align: 'center', max: 780 - dx });
 }
 function voile(o, x, y, w, h, avecTexte) {
@@ -230,6 +231,74 @@ function pageCouleurs(o, zones, e) {
     if (e.verrou) voile(o, 232, 46, 480, 460, true);
 }
 
+/* ---------- page Gauche : fond et element, chacun de son cote ---------- */
+// Operations du compteur (1920x720) ramenees a l'echelle de l'apercu.
+function reduites(ops, s, ox, oy) {
+    const X = v => ox + v * s, Y = v => oy + v * s;
+    return ops.map(p => {
+        const q = Object.assign({}, p);
+        if (p.pts) q.pts = p.pts.map(a => [X(a[0]), Y(a[1])]);
+        if (p.x !== undefined) { q.x = X(p.x); q.y = Y(p.y); }
+        if (p.x1 !== undefined) { q.x1 = X(p.x1); q.y1 = Y(p.y1); q.x2 = X(p.x2); q.y2 = Y(p.y2); }
+        for (const k of ['w', 'h', 'r', 'r0', 'r1', 'size', 'lw']) if (p[k] !== undefined) q[k] = p[k] * s;
+        if (q.k === 'text') { q.s = propre(p.s); q.mw = Math.ceil(q.s.length * q.size * 0.6); }
+        return q;
+    });
+}
+const TEXTES_GAUCHE = {
+    rien: ['Rien par-dessus', 'Le compteur d\'origine seul.'], route: ['Route', 'Les lignes vues par ta caméra.'],
+    trajet: ['Trajet', 'Durée, distance et moyenne.'], souplesse: ['Souplesse', 'Pleine quand tu conduis en douceur.'],
+    horloge: ['Horloge', 'Trotteuse à ta couleur.'], couple: ['Couple', 'La poussée du moteur, en direct.']
+};
+function pageGauche(o, zones, e) {
+    const vue = e.gaucheVue || 'rien', fondChoisi = e.gaucheFond || 'non', cset = e.cset;
+    texte(o, 'Fond', 240, 72, 20, C.doux, { max: 200 });
+    gauche.FONDS.forEach(([id, nom], i) => {
+        const r = { x: 240 + i * 156, y: 84, w: 148, h: 58 }, choisi = fondChoisi === id;
+        bouton(o, zones, r, { t: 'gauche', cle: 'gaucheFond', v: id }, choisi ? C.rose : C.surface);
+        texte(o, nom, r.x + 74, r.y + 37, 20, choisi ? C.encre : C.texte, { align: 'center', gras: choisi, max: 136 });
+    });
+    texte(o, 'Par-dessus', 240, 176, 20, C.doux, { max: 300 });
+    gauche.VUES.forEach(([id, nom], i) => {
+        const r = { x: 240 + (i % 2) * 235, y: 188 + Math.floor(i / 2) * 108, w: 225, h: 98 }, choisi = vue === id;
+        bouton(o, zones, r, { t: 'gauche', cle: 'gaucheVue', v: id }, choisi ? C.rose : C.surface, 20);
+        texte(o, nom, r.x + 112, r.y + 58, 25, choisi ? C.encre : C.texte, { align: 'center', gras: choisi, max: 200 });
+    });
+    // Apercu : la moitie gauche du compteur, valeurs d'exemple.
+    o.rrect(724, 46, 816, 396, 24, C.verre);
+    const s = 0.6, ox = 700, oy = 28, lut = couleurs.makeLUT(couleurs.stopsFor(cset));
+    const P = gauche.PLAGE;
+    const teintes = fondChoisi === 'couleur' ? lut : fondChoisi === 'pochette' && e.duo ? couleurs.makeLUT(couleurs.stopsFor(couleurs.normalize({ mode: 'duo', duo: e.duo }))) : null;
+    for (let e4 = 92; e4 < 378; e4 += 2) {              // lignes entieres de l'ecran : pas de rayures
+        const y = (e4 - oy) / s;
+        const xs = [];
+        P.forEach((a, i) => { const b = P[(i + 1) % P.length], m = y + 1 / s; if ((a[1] > m) !== (b[1] > m)) xs.push(a[0] + (b[0] - a[0]) * (m - a[1]) / (b[1] - a[1])); });
+        xs.sort((a, b) => a - b);
+        const k = Math.max(0, Math.min(1, (326 - y) / 140));
+        for (let i = 0; i + 1 < xs.length; i += 2) {
+            const c = teintes ? melange([38, 40, 46], teintes[Math.round(150 + 100 * k)].map(v => v * 0.5), k) : '#26282e';
+            o.rect(ox + xs[i] * s, e4, (xs[i + 1] - xs[i]) * s, 2, c);
+        }
+    }
+    const arc = bande.geometrie(couleurs.normalize(Object.assign({}, cset, { cadran: 'm330', offsetX: 0, offsetY: 0, scale: 1 }))).arcs[0];
+    for (let i = 1; i < arc.pts.length; i++) {
+        const a = arc.pts[i - 1], b = arc.pts[i];
+        o.line(ox + a[0] * s, oy + a[1] * s, ox + b[0] * s, oy + b[1] * s, 9, couleurs.lutHex(lut, (a[2] + b[2]) / 2));
+    }
+    // La vitesse d'origine, a trois chiffres : on voit que rien ne la touche.
+    o.rect(ox + 285 * s, oy + 411 * s, 415 * s, 2, C.texte);
+    texte(o, '120', ox + 618 * s, oy + 396 * s, 52, C.texte, { align: 'right', gras: true });
+    texte(o, 'km/h', ox + 634 * s, oy + 392 * s, 18, C.texte);
+    if (vue !== 'rien') reduites(gauche.vueOps(Object.assign({ langue }, gauche.EXEMPLES[vue]), cset), s, ox, oy).forEach(p => o.list.push(p));
+    const [titre, detail] = TEXTES_GAUCHE[vue];
+    texte(o, titre, 1180, 170, 30, C.texte, { gras: true, max: 340 });
+    texte(o, detail, 1180, 204, 20, C.doux, { max: 350 });
+    texte(o, 'S\'efface dès que la voiture', 1180, 262, 19, C.doux, { max: 350 });
+    texte(o, 'affiche son aide à la voie.', 1180, 288, 19, C.doux, { max: 350 });
+    texte(o, 'Valeurs d\'exemple', 1180, 410, 18, C.ambre, { max: 340 });
+    if (e.verrou) voile(o, 232, 46, 480, 460, true);
+}
+
 /* ---------- page Reglages ---------- */
 function pageReglages(o, zones, e) {
     PARAMS.forEach((p, i) => {
@@ -289,6 +358,7 @@ function composer(e) {
     o.rect(0, 0, W, H, C.fond);
     if (e.page === 'cadran') pageCadran(o, zones, e);
     else if (e.page === 'reglages') pageReglages(o, zones, e);
+    else if (e.page === 'gauche') pageGauche(o, zones, e);
     else if (e.page === 'diag') pageDiag(o, e);
     else pageCouleurs(o, zones, e);
     if (e.page === 'reglages' && !e.verrou) {
