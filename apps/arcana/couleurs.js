@@ -422,5 +422,6 @@ module.exports = {
     normalize: normalize, stopsFor: stopsFor, themeName: themeName, keyOf: keyOf,
     focusIds: focusIds, defaultUi: defaultUi, inputUi: inputUi,
     render: render, cacheSize: cacheSize, clearCache: clearCache,
+    catmullRom: catmullRom,
     previewSegments: previewSegments, makeLUT: makeLUT, lutHex: lutHex
 };

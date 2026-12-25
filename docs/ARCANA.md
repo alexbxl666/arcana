@@ -1,25 +1,13 @@
-# ARCANA — couleurs sur les arceaux d'origine
-
-![Gratuit](https://img.shields.io/badge/prix-gratuit-2ea44f) ![Licence MIT](https://img.shields.io/badge/licence-MIT-blue) ![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea) ![ARCANA 0.4.3](https://img.shields.io/badge/ARCANA-0.4.3-d93ad0)
+# ARCANA
 
 Bande colorée gratuite sur les arceaux du compteur d'origine d'une
 BMW F40 (iDrive 7, échelle 330 km/h / compte-tours 8) : une palette
 dégradée posée sur les arcs existants, **sans redessiner aucun
 chiffre**. Le centre, le bas, les voyants et les chiffres BMW restent
 entièrement visibles dessous : hors bande, le calque est 100 %
-transparent. Application séparée : concept couleurs + menu BC droit temporaire.
+transparent. Application séparée, uniquement le concept couleurs.
 
-![ARCANA — compteur Sunset et Nuit](../previews/arcana-compteur-sunset-nuit.svg)
-
-![ARCANA — écran central violet](../previews/arcana-ecran-central-violet.svg)
-
-![ARCANA — les 8 palettes Presets](../previews/arcana-presets-8.svg)
-
-![ARCANA — roulette Hue](../previews/arcana-roulette-hue.svg)
-
-*Rendus d'exemple générés par le même code que l'application, pas
-des photos. Version 0.4.3 : tests hors voiture verts, **à retester garée
-en voiture**, premier essai garé selon la procédure plus bas.*
+![Palettes Presets](previews/palettes.svg)
 
 ## Fonctions
 
@@ -68,7 +56,7 @@ en voiture**, premier essai garé selon la procédure plus bas.*
 - **Palette selon mode conduite réel** (option, off par défaut) :
   Comfort = Sunset, Sport = M, Eco Pro = Ice, appliquée seulement
   si le signal du mode est frais ; absent ou périmé, le choix manuel
-  est gardé, aucun mode n'est inventé. Un appui BC très long (choix manuel)
+  est gardé, aucun mode n'est inventé. Un appui BC (choix manuel)
   désactive cette option.
 - **Page Diagnostic** sur l'écran central : musique titre/artiste
   (si le signal est frais), régime, températures
@@ -80,6 +68,10 @@ en voiture**, premier essai garé selon la procédure plus bas.*
   valeur inventée.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
+
+## Nouveautés ARCANA 0.4.4
+
+- **Bande pleine qualité, sans compromis** : la bande couleurs est désormais un shader dessiné par le service à la résolution native du compteur, zéro mémoire pixel. Fini l'erreur « pixel memory is full » et fini la demi-résolution. Si le service refuse l'effet, repli automatique en image, compteur BMW toujours intact dessous. Page BC en pleine résolution.
 
 ## Nouveautés ARCANA 0.4.3
 
@@ -125,7 +117,7 @@ testée en voiture** : au test garé, vérifier en plus la
 lisibilité sans fond sur le centre natif affiché (carte/rapport
 d'origine dessous) et l'absence de chevauchement gênant.
 
-![Menu BC natif — musique, rapport, pneus, températures](../previews/arcana-menu-bc-natif.svg)
+![Menu BC natif — musique, rapport, pneus, températures](previews/arcana-menu-bc-natif.svg)
 
 ## Nouveautés 0.4.1
 
@@ -151,7 +143,7 @@ optionnels TPMS/g-force/boost/température extérieure déclarés en
 optionnel et affichés frais seulement, sinon en attente.
 Progression musique seulement si position/durée réelles reçues.
 
-![Menu BC droit, page Musique](../previews/arcana-menu-bc-musique.svg)
+![Menu BC droit natif, page Musique](previews/arcana-menu-bc-musique.svg)
 
 ## Nouveautés 0.3.1
 
@@ -174,7 +166,7 @@ accessible via Settings/Reglages, réglages bloqués en roulant,
 contrôleur et tactile, fail-safe inchangé. Adapté au canvas
 central réel 1600x520.
 
-![Écran central violet](../previews/arcana-ecran-central-violet.svg)
+![Écran central violet](previews/ecran-central-violet.svg)
 
 ## Nouveautés 0.2.0
 
@@ -188,19 +180,18 @@ pause » en roulant (retour Diagnostic toujours accessible).
 Adapté à la taille réelle du canvas central du kit (1600x520).
 Halo, palettes, bouton BC et fail-safe inchangés.
 
-![Écran central premium](../previews/arcana-ecran-central-premium.svg)
+![Écran central premium](previews/ecran-central-premium.svg)
 
-![Écran central](../previews/couleurs-ecran-central.svg)
+![Écran central](previews/ecran-central.svg)
 
-![Diagnostic](../previews/diagnostic.svg)
+![Diagnostic](previews/diagnostic.svg)
 
 ## Sécurité / fail-safe
 
-- Calque transparent hors bande et hors page BC temporaire :
+- Calque transparent hors bande et hors carte BC temporaire :
   aucun backdrop opaque, aucun masque, aucun hébergement de carte.
-  La page BC native (~8 s, sans fond ni bordure) reste dans la
-  zone intérieure droite, sans couvrir chiffres ni voyants ;
-  seuls les accents palette listés sont colorés.
+  La carte BC (semi-transparente, ~8 s) reste dans la zone
+  intérieure droite, sans couvrir chiffres ni voyants.
 - Anti-écran noir : les layers sont créés invisibles et ne deviennent
   visibles qu'après une frame fraîche envoyée avec une vitesse
   fraîche. Au redémarrage de l'application, on repart du compteur
@@ -210,19 +201,19 @@ Halo, palettes, bouton BC et fail-safe inchangés.
 - Changements de réglages bloqués en roulant ou vitesse inconnue
   (sauf retour BMW/off). En roulant, seule la palette automatique
   par mode conduite peut changer la couleur de la bande, si l'option
-  est activée, et l'appui long BC ne montre qu'une page temporaire.
+  est activée : aucun élément ne bouge.
 - Lecture seule : aucun signal écrit vers la voiture, aucun VIN lu,
   aucune télémétrie, aucun réseau, aucune activation, aucun compte.
   Gratuit, licence MIT.
 
 Ce qui n'est volontairement pas inclus (carte au compteur via BC,
 affichage tête haute, paroles, jeux, thèmes sous licence) et
-pourquoi : voir `AUDIT-FONCTIONS.md`.
+pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.4.3) et le build
+`apps/arcana` (id `arcana`, version 0.4.4) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.
@@ -273,8 +264,9 @@ python3 kit/tools/build.py arcana   # build installable
 ```
 
 Structure : `apps/arcana/` (main, core signaux/décisions,
-couleurs palettes/roulette/rendu, overlay tuiles transparentes,
-screens écran central, cluster_client protocole), `kit/` (kit de
+couleurs palettes/roulette/rendu, bc menu droit, overlay tuiles
+transparentes, screens écran central, cluster_client protocole),
+`kit/` (kit de
 build/runtime, MIT), `previews/` (rendus SVG générés, aucune photo),
 `docs/AUDIT-FONCTIONS.md` (inclus/exclus et raisons).
 

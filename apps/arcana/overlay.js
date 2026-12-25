@@ -17,14 +17,15 @@
  *   le mode conduite reel (source « mode conduite ... », reglage
  *   explicite de l'utilisateur) : seule la couleur de la bande change,
  *   aucun element ne bouge.
- * - Memoire pixel (0.4.3) : tuiles image en demi-resolution
- *   (360x320 etirees en 720x640, bilinear). Un layer image coute
- *   iw*ih*8 octets du plafond partage 16 Mo : en pleine resolution
- *   les 2 tuiles coutaient ~7,4 Mo et le service refusait les
- *   layers (« the service's pixel memory is full », constate en
- *   voiture le 2026-12-25, tuiles 0/2) quand les autres apps et la
- *   carte occupaient deja le plafond. En demi-resolution : ~1,8 Mo
- *   au total, la bande degradee et le halo restent doux en bilinear.
+ * - Memoire pixel (0.4.4) : la bande est un shader (layer effect,
+ *   fxarc.js) dessine par le GPU du service a la resolution native
+ *   du panel : ZERO memoire pixel, aucun compromis de qualite. Les
+ *   tuiles image pleine resolution coutaient ~7,4 Mo du plafond
+ *   partage 16 Mo et etaient refusees en voiture le 2026-12-25
+ *   (« the service's pixel memory is full », tuiles 0/2) ; la
+ *   demi-resolution 0.4.3 ne reste que le repli automatique si le
+ *   service refuse l'effet. Seule la page BC temporaire est une
+ *   image, pleine resolution 350x300 (~0,84 Mo).
  * - Menu BC droit (0.4.2) : page temporaire design natif BMW
  *   d'origine (bc.PAGE_RECT, zone interieure droite, aucun fond,
  *   aucune carte, aucun chiffre/voyant couvert) dessinee sur la
@@ -39,6 +40,7 @@ var bc = require('./bc');
 var draw = require('./draw');
 var core = require('./core');
 var ClusterClient = require('./cluster_client').ClusterClient;
+var fxarc = require('./fxarc');
 
 var W = 1920, H = 720;
 var COULEUR_TILES = [{ x: 0, y: 40, w: 720, h: 640 },
@@ -105,7 +107,19 @@ function packRects(buf, w, rects) {
     return out;
 }
 
+/* Layers principaux (0.4.4) : 2 effets shader (bande, zero
+ * memoire pixel) + 1 image pleine resolution pour la page BC. */
 function couleurLayerOpts() {
+    return fxarc.layerOpts().concat([{
+        target: 'panel', x: bc.PAGE_RECT.x, y: bc.PAGE_RECT.y,
+        w: bc.PAGE_RECT.w, h: bc.PAGE_RECT.h,
+        iw: bc.PAGE_RECT.w, ih: bc.PAGE_RECT.h,
+        klass: 'content', z: 12, opacity: 1, fps: 5, sampling: 'nearest'
+    }]);
+}
+/* Repli si le service refuse l'effet : anciennes tuiles image
+ * demi-resolution 0.4.3 (bande visible, qualite degradee). */
+function fallbackLayerOpts() {
     return COULEUR_TILES.map(function (tl, ti) {
         return { target: 'panel', x: tl.x, y: tl.y, w: tl.w, h: tl.h,
                  iw: Math.round(tl.w * TILE_SCALE),
@@ -114,11 +128,11 @@ function couleurLayerOpts() {
                  opacity: 1, fps: 5, sampling: 'bilinear' };
     });
 }
-/* Cout memoire pixel service des layers (iw*ih*8, plafond partage
- * 16 Mo) : borne et teste, jamais les ~7,4 Mo de la 0.4.2. */
+/* Cout memoire pixel service des layers image (iw*ih*8, plafond
+ * partage 16 Mo) ; les effets shader ne coutent rien. */
 function pixelMemoryBytes() {
     return couleurLayerOpts().reduce(function (sum, l) {
-        return sum + l.iw * l.ih * 8;
+        return l.kind === 'effect' ? sum : sum + l.iw * l.ih * 8;
     }, 0);
 }
 /* Sous-echantillonne une tuile du canvas 1920x720 en image de layer
@@ -183,15 +197,31 @@ function startOverlay(opts) {
     var timer = null, watchdogTimer = null;
     var hideReason = '', hideCount = 0, showCount = 0, invalidSince = null;
     var layerState = '';
+    var fxMode = typeof client.uniform === 'function';
+    var fxGeoSent = false, fxColourSig = null, bcSentImg = null, bcPageSig = null;
 
-    function resetSent() { lastSent = null; colourSig = null; frameSig = null; }
+    function resetSent() { lastSent = null; colourSig = null; frameSig = null;
+        fxGeoSent = false; fxColourSig = null; bcSentImg = null; bcPageSig = null; }
     client.on('ready', function (hello) {
         log.info('cluster-render pret : ' + (hello && hello.targets || 'cibles inconnues'));
         resetSent(); // renvoi complet apres reconnexion, layers recrees invisibles
     });
     client.on('down', function () { shown = false; resetSent(); });
-    client.on('serviceError', function (msg) {
+    client.on('serviceError', function (msg, ev) {
         log.warn('cluster-render : ' + msg);
+        /* Effet shader refuse : repli tuiles image demi-resolution,
+         * la bande reste visible, jamais d'ecran noir. */
+        if (fxMode && ev && (ev.ref === 1 || ev.ref === 2) &&
+                (ev.op === 'layer' || ev.op === 'uniform') &&
+                client.replaceFrom) {
+            fxMode = false;
+            lastAlert = 'effet refuse, repli image : ' + msg;
+            log.warn(lastAlert);
+            try { client.replaceFrom(1, fallbackLayerOpts(), shown); }
+            catch (e) { /* fail-safe : BMW seul */ }
+            resetSent();
+            return;
+        }
         var st = client.status ? client.status() : {};
         /* Erreur frame transitoire : renvoi complet au prochain tick,
          * bande gardee ; seul un layer refuse cache (fail-safe). */
@@ -264,6 +294,64 @@ function startOverlay(opts) {
             try { pending = (client.status && client.status().pendingBytes) || 0; }
             catch (e2) { pending = 0; }
             if (pending > MAX_PENDING_BYTES) { lastTickAt = t; return; }
+            if (fxMode) {
+                /* Bande shader pleine resolution : uniforms seulement,
+                 * aucune image, aucune memoire pixel. Page BC en
+                 * image pleine resolution sur son layer dedie. */
+                var fxSent = false, fxOk = true;
+                if (!fxGeoSent) {
+                    for (var gi = 0; gi < 2; gi++) {
+                        fxarc.geometryUniforms(gi).forEach(function (u) {
+                            if (!client.uniform(gi + 1, u[0], u[1])) fxOk = false;
+                        });
+                    }
+                    fxGeoSent = fxOk; fxSent = true;
+                }
+                if (fxColourSig !== csig) {
+                    var cu = fxarc.colourUniforms(cset);
+                    for (var cj = 0; cj < 2; cj++) {
+                        cu.forEach(function (u) {
+                            if (!client.uniform(cj + 1, u[0], u[1])) fxOk = false;
+                        });
+                    }
+                    if (fxOk) fxColourSig = csig;
+                    fxSent = true;
+                }
+                var psig = bc.pageSig(page);
+                if (psig !== bcPageSig || !bcSentImg) {
+                    canvas.clear([0, 0, 0, 0]);
+                    if (page) draw.replayKit(canvas, bc.pageOps(page, cset), 0, 0);
+                    var fb = Buffer.from(canvas.d.buffer, canvas.d.byteOffset,
+                                         canvas.d.byteLength);
+                    var pr = bc.PAGE_RECT;
+                    var crop = Buffer.alloc(pr.w * pr.h * 4);
+                    for (var ry = 0; ry < pr.h; ry++) {
+                        var src = ((pr.y + ry) * W + pr.x) * 4;
+                        fb.copy(crop, ry * pr.w * 4, src, src + pr.w * 4);
+                    }
+                    var brects = tileImageDiffRects(bcSentImg, crop, pr.w, pr.h);
+                    if (brects.length &&
+                            !client.pixels(brects, packTileRects(crop, pr.w, brects), 3)) {
+                        fxOk = false;
+                    } else { bcSentImg = crop; bcPageSig = psig; }
+                    fxSent = true;
+                }
+                if (!fxOk) {
+                    resetSent(); lastTickAt = t;
+                    sendFails++;
+                    nextTryAt = t + Math.min(4000, 250 * Math.pow(2, sendFails));
+                    return;
+                }
+                sendFails = 0; nextTryAt = 0;
+                colourSig = csig; frameSig = fsig; lastCset = cset;
+                bcPageId = page ? page.id : null;
+                colourSource = String(eff.source || 'manuel');
+                lastTickAt = t;
+                if (fxSent) { lastFrameAt = now(); framesSent++; }
+                if (!shown) { client.setVisible(true); shown = true; showCount++; }
+                errors = 0; errorBursts = 0;
+                return;
+            }
             var rendered = couleurs.render(cset);
             canvas.clear([0, 0, 0, 0]);
             canvas.d.set(rendered.data);
@@ -349,7 +437,7 @@ function startOverlay(opts) {
                 framesSent: framesSent, colourSig: colourSig, bcPage: bcPageId,
                 errors: errors, watchdogTrips: watchdogTrips,
                 lastAlert: lastAlert, sendFails: sendFails,
-                colourSource: colourSource,
+                colourSource: colourSource, fxMode: fxMode,
                 pendingBytes: cs.pendingBytes || 0,
                 pendingMessages: cs.pendingMessages || 0,
                 blocked: !!cs.blocked,
@@ -365,6 +453,7 @@ module.exports = {
     startOverlay: startOverlay, COULEUR_TILES: COULEUR_TILES,
     couleurLayerOpts: couleurLayerOpts, tileDiffRects: tileDiffRects,
     packRects: packRects, TILE_SCALE: TILE_SCALE,
+    fallbackLayerOpts: fallbackLayerOpts, fxarc: fxarc,
     pixelMemoryBytes: pixelMemoryBytes, downsampleTile: downsampleTile,
     tileImageDiffRects: tileImageDiffRects,
     TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS,
