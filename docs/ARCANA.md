@@ -69,6 +69,13 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.5.1
+
+- Correction : la bande restait invisible sur le compteur alors que le Diagnostic
+  affichait 16 calques sans erreur. Les tableaux envoyés au shader partaient sans
+  leur type et le service n'en gardait que 4 nombres. Tests hors voiture verts,
+  essai en voiture à faire.
+
 ## Nouveautés ARCANA 0.5.0
 
 Refonte du moteur d'affichage, après reproduction de trois pannes
@@ -258,7 +265,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.5.0) et le build
+`apps/arcana` (id `arcana`, version 0.5.1) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

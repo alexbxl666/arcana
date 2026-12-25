@@ -118,7 +118,7 @@ function startOverlay(opts) {
             if (l.lut === cleLut && l.param === cleParam) continue;
             if (client.busy()) return false;
             if (b.mode === 'shader') {
-                const u = nom => client.send({ op: 'uniform', ref: l.ref, name: nom, v: bande.texte(bande.uniforme(nom, b.g, p, l.t, lut, b.lim)) });
+                const u = nom => client.send({ op: 'uniform', ref: l.ref, name: nom, type: bande.TYPES[nom], v: bande.texte(bande.uniforme(nom, b.g, p, l.t, lut, b.lim)) });
                 if (!l.geo) { if (!bande.UNI_GEOMETRIE.every(u)) return false; l.geo = true; }
                 if (l.param !== cleParam && !u('uParam')) return false;
                 if (l.lut !== cleLut && !u('uLut')) return false;

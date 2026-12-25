@@ -16,7 +16,7 @@ const screens = require('./screens');
 const bc = require('./bc');
 const { startOverlay } = require('./overlay');
 
-const VERSION = '0.5.0';
+const VERSION = '0.5.1';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({

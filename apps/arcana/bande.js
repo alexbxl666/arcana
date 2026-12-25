@@ -318,6 +318,9 @@ function uniforme(nom, g, p, t, lut256, lim = FIN) {
     default: throw new Error('uniform inconnu : ' + nom);
     }
 }
+// Type obligatoire pour les tableaux : sans lui, le service ne garde que les
+// 4 premiers nombres, sans erreur, et la bande est invisible (0.5.0 en voiture).
+const TYPES = { uTaille: 'vec2', uCentre: 'vec2', uInfo: 'vec2', uPt: 'vec4', uEll: 'vec4', uParam: 'vec4', uLut: 'vec3' };
 const texte = valeurs => valeurs.map(v => Math.round(v * 10000) / 10000).join(' ');
 
 /* ---------- shader GLSL ES 1.00 ---------- */
@@ -386,5 +389,5 @@ const SHADER_COMPACT = shader(COMPACT);
 module.exports = {
     PANEL, TOL, MAXSEG, MAXELL, SEUIL, FIN, COMPACT, SHADER, SHADER_COMPACT, ARCS, UNI_GEOMETRIE,
     geometrie, parametres, cleGeometrie, alphaPixel, decouper, rasteriser,
-    tuilesImage, colorer, octets, uniforme, texte
+    tuilesImage, colorer, octets, uniforme, texte, TYPES
 };
