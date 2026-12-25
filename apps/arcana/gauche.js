@@ -23,12 +23,12 @@ const PLAGE = [[747, 107], [743, 123], [653, 141], [630, 153], [547, 267], [518,
 /* Les memes mesures pour chaque compteur. Sur le 260 (deux photos redressees
  * d'une F40 de serie) la partie grise est plus etroite : l'element se decale. */
 const ZONES = {
-    m330: { calque: CALQUE, vue: VUE, plage: PLAGE, bord: [9, 17], bas: 326, dx: 0, dy: 0, vitesse: { x0: 285, x1: 700, droite: 618, unite: 634 } },
-    std260: { calque: { x: 150, y: 92, w: 520, h: 228 }, vue: { x: VUE.x - 54, y: VUE.y - 6, w: VUE.w, h: VUE.h }, bas: 316, dx: -54, dy: -6,
+    m330: { calque: CALQUE, vue: VUE, plage: PLAGE, bord: [9, 17], bas: 326, dx: 0, dy: 0, vitesse: { haut: 336, x0: 285, x1: 700, droite: 618, unite: 634 } },
+    std260: { calque: { x: 150, y: 92, w: 520, h: 228 }, vue: { x: VUE.x - 50, y: VUE.y - 6, w: VUE.w, h: VUE.h }, bas: 316, dx: -50, dy: -6,
         plage: [[660, 98], [655, 105], [575, 119], [552, 127], [538, 137], [500, 200], [458, 266], [430, 305], [417, 330], [415, 350],
             [425, 400], [480, 535], [503, 592], [385, 594], [330, 594], [303, 586], [266, 552], [226, 497], [199, 448], [176, 404],
             [159, 364], [156, 336], [162, 304], [184, 268], [219, 229], [262, 192], [313, 159], [362, 136], [440, 119], [540, 106]],
-        bord: [13, 29], vitesse: { x0: 375, x1: 700, droite: 530, unite: 545 } }
+        bord: [13, 29], vitesse: { haut: 321, x0: 375, x1: 700, droite: 530, unite: 545 } }
 };
 const zone = cset => ZONES[cset && cset.cadran === 'std260' ? 'std260' : 'm330'];
 const FONDS = [['non', 'Sans'], ['pochette', 'Pochette'], ['couleur', 'Ma couleur']];

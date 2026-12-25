@@ -186,7 +186,10 @@ function startOverlay(opts) {
     /* ---------- bande ---------- */
     function reconcilierBande(cset, model, source, t) {
         // En roulant, seules les couleurs automatiques (mode de conduite, pochette) peuvent changer.
-        if (courante && model.moving && !/^(mode conduite|pochette)/.test(String(source))) cset = courante.cset;
+        if (courante && model.moving && !/^(mode conduite|pochette)/.test(String(source))) {
+            // Sauf l'anneau du 260 : si les chiffres ne peuvent plus etre teintes, il redevient d'origine aussitot.
+            cset = cset.couvre === courante.cset.couvre ? courante.cset : couleurs.normalize(Object.assign({}, courante.cset, { couvre: cset.couvre }));
+        }
         const cle = bande.cleGeometrie(cset);
         if (arret && arret !== cle) arret = null;           // nouveau reglage : nouvel essai
         if (arret) { raison = 'bande arretee apres refus repetes'; return; }
@@ -300,8 +303,10 @@ function startOverlay(opts) {
                 const voulue = this.possible() && courante && courante.cset.couvre && anime ? bande.chiffres(courante.cset) : [];
                 // 64 calques au plus par application : la bande passe d'abord.
                 if (!voulue.length || occupes() + voulue.length > MAX_CALQUES) { this.lacher(); return; }
-                if (cle !== courante.cle) {
-                    this.lacher(); cle = courante.cle; declareeA = t;
+                // Epaisseur, halo ou style ne deplacent pas les chiffres : rien a refaire.
+                const place = JSON.stringify(voulue);
+                if (cle !== place) {
+                    this.lacher(); cle = place; declareeA = t;
                     layers = voulue.map(q => ({ ref: refSuivante++, prog: q.prog, sig: null, q }));
                     for (const l of layers) {
                         client.send({ op: 'layer', ref: l.ref, target: 'panel', kind: 'effect', 'class': 'content', z: 13, x: l.q.x, y: l.q.y, w: l.q.w, h: l.q.h,

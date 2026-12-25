@@ -125,7 +125,7 @@ function creerMedia(opts) {
         else if (!partie || partie.cle !== cle || pos > partie.recu) return;       // morceau manquant : on attend le prochain envoi
         b.copy(partie.buf, pos, 0, Math.max(0, total - pos));
         partie.recu = Math.max(partie.recu, Math.min(total, pos + b.length));
-        if (partie.recu >= total) { const fini = partie.buf; partie = null; recevoir(fini, 'ecran'); }
+        if (partie.recu >= total) { const fini = partie.buf; partie = null; recevoir(fini, 'écran'); }
     }
     function lireFichier() {
         const f = fichier;

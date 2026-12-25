@@ -17,7 +17,6 @@ let langue = 'fr';           // posee par composer(), le temps d'un dessin
 
 const W = 1600, H = 520;
 const SURE = { x0: 24, y0: 46, x1: 1540, y1: 506 };
-const ACCENTS = false;   // false si la police du kit n'affiche pas les accents
 
 const C = {
     fond: '#170c36', surface: '#2b1a5c', surface2: '#3d2779', texte: '#ffffff', doux: '#cdc2f4',
@@ -41,14 +40,12 @@ const BASCULES = [
 ];
 const valeurParam = (p, cset) => Math.round(p.pct ? cset[p.champ] * 100 : cset[p.champ]);
 
-const propre = s => ACCENTS ? String(s) : String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 function texte(o, s, x, y, taille, couleur, opt) {
     opt = opt || {};
-    let t = propre(traduire(s, langue));
-    const largeur = opt.max || Math.ceil(t.length * taille * 0.6);
-    const n = Math.floor(largeur / (taille * 0.56));
-    if (t.length > n && opt.max) t = t.slice(0, Math.max(1, n - 1)) + '…';
+    let t = draw.lisible(traduire(s, langue));
+    if (opt.max) t = draw.tronquer(t, taille, opt.max, opt.gras);
+    const largeur = opt.max || Math.ceil(draw.largeur(t, taille, opt.gras));
     o.text(t, x, y, taille, couleur, { align: opt.align, font: opt.gras ? 'bold' : 'label' });
     o.list[o.list.length - 1].mw = largeur;
 }
@@ -69,13 +66,13 @@ function apercu(o, cset, box, bouts) {
     const X = x => Math.round((ox + x * s) * 10) / 10, Y = y => Math.round((oy + y * s) * 10) / 10;
     const lut = couleurs.makeLUT(couleurs.stopsFor(cset)), noir = rvb(C.verre);
     // Meme profil que la bande : coeur puis halo, en tranches, du plus profond au bord.
-    const N = bouts ? 5 : 9, large = p.th + p.halo;
+    const large = p.th + p.halo, N = bouts ? 5 : Math.max(9, Math.min(16, Math.round(large / 5)));
     const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     // Bouts recoupes finement : le fondu des extremites se voit.
     const fins = new Map(g.arcs.map(arc => {
         const l = [arc.pts[0]];
         for (let i = 1; i < arc.pts.length; i++) {
-            const a = arc.pts[i - 1], b = arc.pts[i], n = a[2] < 0.03 || b[2] > 0.97 ? 5 : 1;
+            const a = arc.pts[i - 1], b = arc.pts[i], n = a[2] < 0.02 ? 4 : 1;
             for (let j = 1; j <= n; j++) l.push([0, 1, 2].map(c => a[c] + (b[c] - a[c]) * j / n));
         }
         return [arc, l];
@@ -86,7 +83,7 @@ function apercu(o, cset, box, bouts) {
         for (const arc of g.arcs) {
             for (let i = 0; i < fins.get(arc).length - 1; i++) {
                 const a = fins.get(arc)[i], b = fins.get(arc)[i + 1], prog = (a[2] + b[2]) / 2;
-                const fondu = Math.min(1, prog / 0.02, (1 - prog) / 0.008);
+                const fondu = Math.min(1, prog / 0.02);
                 if (fondu < 0.06) continue;
                 let nx = -(b[1] - a[1]), ny = b[0] - a[0];
                 const l = Math.hypot(nx, ny) || 1;
@@ -115,7 +112,7 @@ function apercu(o, cset, box, bouts) {
 /* ---------- colonne de gauche ---------- */
 function rail(o, zones, e) {
     texte(o, 'ARCANA', 24, 82, 32, C.texte, { gras: true, max: 190 });
-    texte(o, e.page === 'cadran' && !e.cadran ? 'A regler' : e.actif ? 'Bande active' : 'Compteur d\'origine', 24, 108, 18, e.actif ? C.vert : C.ambre, { max: 190 });
+    texte(o, e.page === 'cadran' && !e.cadran ? 'À régler' : e.actif ? 'Bande active' : 'Compteur d\'origine', 24, 108, 18, e.actif && e.cadran !== null ? C.vert : C.ambre, { max: 190 });
     [['couleurs', 'Couleurs'], ['gauche', 'Gauche'], ['reglages', 'Réglages'], ['diag', 'Diagnostic']].forEach(([id, nom], i) => {
         const r = { x: 24, y: 126 + i * 68, w: 192, h: 58 }, choisi = e.page === id;
         bouton(o, zones, r, { t: 'page', v: id }, choisi ? C.rose : C.surface);
@@ -156,7 +153,7 @@ const pastille = i => {
     return { x: ROUE.x + ROUE.r * Math.cos(a), y: ROUE.y + ROUE.r * Math.sin(a) };
 };
 function pageCouleurs(o, zones, e) {
-    const cset = e.cset;
+    const cset = e.cset, ton = h => (cset.style === 'flash' ? couleurs.vive(h) : h);      // les pastilles suivent Doux ou Flash
     [['solid', 'Une couleur', 240, 134], ['fade', 'Dégradé', 380, 102], ['preset', 'Presets', 488, 98], ['pochette', 'Pochette', 592, 108]].forEach(([id, nom, x, w]) => {
         const r = { x, y: 46, w, h: 54 }, choisi = e.pochetteAuto ? id === 'pochette' : cset.mode === id;
         bouton(o, zones, r, { t: 'mode', v: id }, choisi ? C.rose : C.surface);
@@ -179,28 +176,27 @@ function pageCouleurs(o, zones, e) {
             const r = { x: 240 + (i % 2) * 235, y: 112 + Math.floor(i / 2) * 101, w: 225, h: 89 };
             const choisi = cset.palette === pal.id;
             bouton(o, zones, r, { t: 'preset', v: pal.id }, choisi ? C.rose : C.surface, 20);
-            const lut = couleurs.makeLUT(pal.stops);
+            const lut = couleurs.makeLUT(couleurs.stopsFor({ mode: 'preset', palette: pal.id, style: cset.style }));
             o.rrect(r.x + 14, r.y + 14, r.w - 28, 30, 8, C.verre);
-            for (let k = 0; k < 24; k++) {
-                o.rect(r.x + 18 + k * 7.875, r.y + 18, 8.5, 22, couleurs.lutHex(lut, (k + 0.5) / 24));
-            }
+            o.degrade(r.x + 18, r.y + 18, r.w - 36, 22, r.w - 36, lut);
             texte(o, pal.name, r.x + r.w / 2, r.y + 73, 23, choisi ? C.encre : C.texte, { align: 'center', gras: choisi, max: r.w - 16 });
         });
     } else {
         const bout = cset.mode === 'fade' ? e.bout : 'from';
-        couleurs.WHEEL.forEach(([, hex], i) => {
-            const d = pastille(i);
+        couleurs.WHEEL.forEach((c, i) => {
+            const d = pastille(i), hex = ton(c[1]);
             if (cset[bout] === i) o.arc(d.x, d.y, ROUE.dot + 2, ROUE.dot + 6, 0, 360, C.texte);
             o.circle(d.x, d.y, ROUE.dot, hex);
             zones.push({ x: d.x - 21, y: d.y - 21, w: 42, h: 42, r: 21.5, a: { t: 'pastille', v: i } });
         });
         if (cset.mode === 'solid') {
-            const [nom, hex] = couleurs.WHEEL[cset.from];
+            const nom = couleurs.WHEEL[cset.from][0], hex = ton(couleurs.WHEEL[cset.from][1]);
             o.circle(ROUE.x, ROUE.y, 100, hex);
             texte(o, nom, ROUE.x, ROUE.y + 9, 27, clair(hex) ? C.encre : C.texte, { align: 'center', gras: true, max: 180 });
         } else {
-            [['from', 'Bas', ROUE.y - 58], ['to', 'Haut', ROUE.y + 58]].forEach(([id, nom, y]) => {
-                const hex = couleurs.WHEEL[cset[id]][1];
+            // Dans le meme sens que l'arc : le haut en haut.
+            [['to', 'Haut', ROUE.y - 58], ['from', 'Bas', ROUE.y + 58]].forEach(([id, nom, y]) => {
+                const hex = ton(couleurs.WHEEL[cset[id]][1]);
                 if (e.bout === id) o.arc(ROUE.x, y, 52, 57, 0, 360, C.texte);
                 o.circle(ROUE.x, y, 48, hex);
                 texte(o, nom, ROUE.x, y + 8, 23, clair(hex) ? C.encre : C.texte, { align: 'center', gras: true, max: 84 });
@@ -214,8 +210,8 @@ function pageCouleurs(o, zones, e) {
         COINS.forEach(([x, y], i) => {
             const f = (e.favoris || [])[i];
             if (f) {
-                o.circle(x, y, 24, couleurs.WHEEL[f.mode === 'fade' ? f.to : f.from][1]);
-                if (f.mode === 'fade') o.circle(x, y, 13, couleurs.WHEEL[f.from][1]);
+                o.circle(x, y, 24, ton(couleurs.WHEEL[f.mode === 'fade' ? f.to : f.from][1]));
+                if (f.mode === 'fade') o.circle(x, y, 13, ton(couleurs.WHEEL[f.from][1]));
             } else {
                 o.circle(x, y, 24, C.surface);
                 texte(o, String(i + 1), x, y + 8, 21, C.doux, { align: 'center', max: 30 });
@@ -250,14 +246,14 @@ function reduites(ops, s, ox, oy) {
         if (p.x !== undefined) { q.x = X(p.x); q.y = Y(p.y); }
         if (p.x1 !== undefined) { q.x1 = X(p.x1); q.y1 = Y(p.y1); q.x2 = X(p.x2); q.y2 = Y(p.y2); }
         for (const k of ['w', 'h', 'r', 'r0', 'r1', 'size', 'lw']) if (p[k] !== undefined) q[k] = p[k] * s;
-        if (q.k === 'text') { q.s = propre(p.s); q.mw = Math.ceil(q.s.length * q.size * 0.6); }
+        if (q.k === 'text') q.mw = Math.ceil(draw.largeur(q.s, q.size, q.font === 'bold'));
         return q;
     });
 }
 const TEXTES_GAUCHE = {
     rien: ['Rien par-dessus', 'Le compteur d\'origine seul.'], route: ['Route', 'Les lignes vues par ta caméra.'],
     trajet: ['Trajet', 'Durée, distance et moyenne.'], souplesse: ['Souplesse', 'Pleine quand tu conduis en douceur.'],
-    horloge: ['Horloge', 'Trotteuse à ta couleur.'], couple: ['Couple', 'La poussée du moteur, en direct.']
+    horloge: ['Horloge', 'Trotteuse à ta couleur.'], couple: ['Couple', 'La force du moteur, en direct.']
 };
 function pageGauche(o, zones, e) {
     const vue = e.gaucheVue || 'rien', fondChoisi = e.gaucheFond || 'non', cset = e.cset;
@@ -278,15 +274,15 @@ function pageGauche(o, zones, e) {
     const s = 0.6, ox = 700, oy = 28, lut = couleurs.makeLUT(couleurs.stopsFor(cset));
     const Z = gauche.zone(cset), P = Z.plage;
     const teintes = fondChoisi === 'couleur' ? lut : fondChoisi === 'pochette' && e.duo ? couleurs.makeLUT(couleurs.stopsFor(couleurs.normalize({ mode: 'duo', duo: e.duo }))) : null;
-    for (let e4 = 86; e4 < 378; e4 += 2) {              // lignes entieres de l'ecran : pas de rayures
+    for (let e4 = 86; e4 < 378; e4++) {                 // lignes entieres de l'ecran : pas de rayures
         const y = (e4 - oy) / s;
         const xs = [];
-        P.forEach((a, i) => { const b = P[(i + 1) % P.length], m = y + 1 / s; if ((a[1] > m) !== (b[1] > m)) xs.push(a[0] + (b[0] - a[0]) * (m - a[1]) / (b[1] - a[1])); });
+        P.forEach((a, i) => { const b = P[(i + 1) % P.length], m = y + 0.5 / s; if ((a[1] > m) !== (b[1] > m)) xs.push(a[0] + (b[0] - a[0]) * (m - a[1]) / (b[1] - a[1])); });
         xs.sort((a, b) => a - b);
         const k = Math.max(0, Math.min(1, (Z.bas - y) / 140));
         for (let i = 0; i + 1 < xs.length; i += 2) {
             const c = teintes ? melange([38, 40, 46], teintes[Math.round(150 + 100 * k)].map(v => v * 0.5), k) : '#26282e';
-            o.rect(ox + xs[i] * s, e4, (xs[i + 1] - xs[i]) * s, 2, c);
+            o.rect(ox + xs[i] * s, e4, (xs[i + 1] - xs[i]) * s, 1, c);
         }
     }
     const arc = bande.geometrie(couleurs.normalize(Object.assign({}, cset, { offsetX: 0, offsetY: 0, scale: 1 }))).arcs[0];
@@ -312,11 +308,11 @@ function pageGauche(o, zones, e) {
 function pageReglages(o, zones, e) {
     PARAMS.forEach((p, i) => {
         const y = 46 + i * 77;
-        o.rrect(232, y, 480, 68, 18, C.surface);
-        texte(o, p.nom, 250, y + 28, 19, C.doux, { max: 220 });
+        o.rrect(240, y, 460, 68, 18, C.surface);
+        texte(o, p.nom, 258, y + 28, 19, C.doux, { max: 220 });
         const v = valeurParam(p, e.cset);
-        texte(o, v + p.unite, 250, y + 58, 27, C.texte, { gras: true, max: 200 });
-        [[-1, '–', 540], [1, '+', 626]].forEach(([dir, signe, x]) => {
+        texte(o, v + p.unite, 258, y + 58, 27, C.texte, { gras: true, max: 200 });
+        [[-1, '–', 528], [1, '+', 614]].forEach(([dir, signe, x]) => {
             const r = { x, y: y + 6, w: 76, h: 56 };
             bouton(o, zones, r, { t: 'pas', cle: p.cle, dir }, C.surface2, 16);
             texte(o, signe, x + 38, y + 46, 36, C.texte, { align: 'center', gras: true, max: 40 });
@@ -338,7 +334,7 @@ function pageCadran(o, zones, e) {
     texte(o, 'Regarde le dernier chiffre, tout en haut de l\'arc de gauche.', 240, 118, 21, C.doux, { max: 900 });
     const l = { x: 240, y: 454, w: 230, h: 52 };
     bouton(o, zones, l, { t: 'langue' }, C.surface2);
-    texte(o, langue === 'en' ? 'Francais' : 'English', l.x + l.w / 2, l.y + 33, 21, C.texte, { align: 'center', max: 210 });
+    texte(o, langue === 'en' ? 'Français' : 'English', l.x + l.w / 2, l.y + 33, 21, C.texte, { align: 'center', max: 210 });
     [['m330', '330', '8', 'Style M ou Alpina'], ['std260', '260', '7', 'F40 de série, à vérifier']].forEach(([id, gauche, droite, nom], i) => {
         const r = { x: 240 + i * 656, y: 140, w: 644, h: 300 }, choisi = e.cadran === id;
         bouton(o, zones, r, { t: 'cadran', v: id }, choisi ? C.rose : C.surface, 24);
@@ -396,7 +392,7 @@ function composer(e) {
 }
 // Ordre du controleur : contenu de la page, puis les autres pages.
 function focusables(zones, page) {
-    const contenu = zones.filter(z => z.a.t !== 'page' && z.a.t !== 'origine' && z.a.t !== 'bascule' && z.a.t !== 'favori' && z.a.t !== 'memo' && !(z.a.t === 'pas' && z.a.dir < 0));
+    const contenu = zones.filter(z => z.a.t !== 'page' && z.a.t !== 'origine' && z.a.t !== 'bascule' && z.a.t !== 'favori' && z.a.t !== 'memo' && z.a.t !== 'style' && !(z.a.t === 'pas' && z.a.dir < 0));
     return contenu.concat(zones.filter(z => z.a.t === 'page' && z.a.v !== page));
 }
 function toucher(zones, x, y) {

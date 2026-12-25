@@ -9,7 +9,10 @@
   d'eroobeeroo/idrive7-cluster-info au commit
   `9c4553532b1f5a1cf1e19d42ad2a614ff0c7f691` épinglé dans
   `tools/vendor_kit.sh`. Ses polices gardent leurs licences propres dans
-  `kit/runtime/fonts`.
+  `kit/runtime/fonts`. Seule modification : lettres accentuées, grecques et
+  cyrilliques ajoutées à `label.json` et `bold.json` par
+  `tools/ajoute_accents.py`, depuis Ubuntu Sans (Copyright 2011, 2022, 2023
+  Canonical Ltd, Ubuntu Font Licence 1.0), la police déjà utilisée par le kit.
 - `apps/arcana/jpeg_js.js` : décodeur de jpeg-js 0.4.4, copié sans
   modification. Copyright (c) 2014 Eugene Ware, licence BSD-3-Clause ;
   décodeur d'origine Copyright 2011 notmasteryet, licence Apache-2.0

@@ -13,7 +13,7 @@ const ARRET_MS = 4000, VU_MS = 1500, PAIRES_MAX = 12;
 const nombre = v => { v = v && typeof v === 'object' ? (v.value !== undefined ? v.value : v.name) : v; const n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) ? null : n; };
 
 function creerFeux(sauve) {
-    let bmw = 0, bmwDernier = '', camera = 0, vus = new Map();
+    let bmw = 0, bmwDernier = '', vus = new Map();
     let arretDepuis = null, codeArret = null, codeRecent = null, codeAt = -1e12;
     const codes = {}, paires = {};
     let service = false;             // la camera a propose le service au moins une fois
@@ -43,7 +43,6 @@ function creerFeux(sauve) {
             v = v && v.trafficLightColor === undefined && typeof v === 'object' ? Object.values(v).find(x => x && typeof x === 'object' && x.trafficLightColor !== undefined) : v;
             const code = v && nombre(v.trafficLightColor);
             if (code === null || code === undefined || code < 0 || code > 255) return;
-            camera++;
             codes[code] = (codes[code] || 0) + 1;
             const y = nombre(v.trafficLightPositionY);
             vus.set(String(nombre(v.trafficLightID)), { code, t, cote: y === null ? 1e6 : Math.abs(y) });
@@ -72,7 +71,8 @@ function creerFeux(sauve) {
             return (bmw ? 'BMW ' + bmw + ' ' + bmwDernier + ' ' : '') + (c ? 'codes ' + c : '') + (p ? ' suites ' + p : '');
         },
         memoire: () => JSON.stringify({ codes, paires, service }),
-        recus: () => camera + bmw + (service ? 1 : 0)
+        // Change quand il y a quelque chose de neuf a garder.
+        nouveautes: () => [Object.keys(codes).sort().join(','), Object.keys(paires).map(k => k + paires[k]).sort().join(','), service].join('|')
     };
 }
 module.exports = { creerFeux };

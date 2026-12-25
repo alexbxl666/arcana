@@ -3,7 +3,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![GPL-3.0 licence](https://img.shields.io/badge/licence-GPL--3.0-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.11.0 beta](https://img.shields.io/badge/ARCANA-0.11.0%20beta-d93ad0)
+![ARCANA 0.12.0 beta](https://img.shields.io/badge/ARCANA-0.12.0%20beta-d93ad0)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
@@ -54,7 +54,7 @@ ARCANA is a **beta**. It is developed on one car: a 2021 BMW 118i F40, manual, i
 | Version | Result |
 |---|---|
 | 0.5.1 | Colour band seen working in the car, but out of line with the dials |
-| 0.11.0 | Realigned from measurements in the car; right-hand pages, covers, fades left side and Soft / Vivid styles added, on both the 330 and the stock 260 km/h clusters. Automated tests pass, **in-car check still to come** |
+| 0.12.0 | Realigned from measurements in the car; right-hand pages, covers, fades left side and Soft / Vivid styles added, on both the 330 and the stock 260 km/h clusters. Full review of the code and of every screen. Automated tests pass, **in-car check still to come** |
 
 The stock 260 km/h layout was measured on photos of a real F40 cluster, but ARCANA has not been tried on one yet. Tell us what you see in an [issue](https://github.com/alexbxl666/arcana/issues), and never post your VIN.
 
@@ -106,7 +106,7 @@ More detail, in French: [ARCANA documentation](docs/ARCANA.md) and [signals used
 
 **Pas seulement la F40 :** les autres BMW en iDrive 7 avec le même compteur 100 % numérique devraient marcher, mais personne ne les a encore essayées. [Vérifie ta voiture ici](docs/COMPATIBILITY.md#quelles-bmw-peuvent-utiliser-arcana-).
 
-**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.11.0 corrige le calage et ajoute les pages de droite, la pochette, le fondu, le côté gauche et les styles Doux / Flash, sur les compteurs 330 et 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
+**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.12.0 corrige le calage et ajoute les pages de droite, la pochette, le fondu, le côté gauche et les styles Doux / Flash, sur les compteurs 330 et 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
 
 **Installer, voiture garée, contact mis :**
 

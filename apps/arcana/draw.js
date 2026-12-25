@@ -37,6 +37,37 @@ function ops() {
         }
     };
 }
+/* ---------------- texte ---------------- */
+/* Largeurs exactes avec les polices du kit ; estimation hors de la voiture. */
+var polices = null;
+try { polices = require('./kit/fonts'); } catch (e) { /* tests hors voiture */ }
+function largeur(s, taille, gras) {
+    s = String(s);
+    var f = polices && polices.get(gras ? 'bold' : 'label', taille, s);
+    return f ? polices.measure(f, s) * taille / f.size : s.length * taille * (gras ? 0.5 : 0.46);
+}
+/* Coupe a la fin avec "…" seulement si le texte ne tient vraiment pas. */
+function tronquer(s, taille, max, gras) {
+    s = String(s);
+    if (largeur(s, taille, gras) <= max) return s;
+    var a = 0, b = s.length - 1;                         // plus long debut qui tient avec "…"
+    while (a < b) { var m = (a + b + 1) >> 1; if (largeur(s.slice(0, m).trim() + '…', taille, gras) <= max) a = m; else b = m - 1; }
+    return s.slice(0, a).trim() + '…';
+}
+/* Lettres presentes dans les polices (tools/ajoute_accents.py). Le reste est
+ * ramene a sa lettre de base, ou retire : jamais de "?" a l'ecran. */
+var AFFICHABLE = /[\u0020-\u007e\u00a1-\u00ac\u00ae-\u017f\u0386-\u038a\u038c\u038e-\u03a1\u03a3-\u03ce\u0400-\u045f\u0490\u0491\u2013\u2014\u2018\u2019\u201c-\u201e\u2022\u2026\u20ac\u2122]/;
+function lisible(s) {
+    var out = '';
+    s = String(s === null || s === undefined ? '' : s).normalize('NFC');
+    for (var i = 0; i < s.length; i++) {
+        if (AFFICHABLE.test(s[i])) { out += s[i]; continue; }
+        if (/\s/.test(s[i])) { out += ' '; continue; }
+        var base = s[i].normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+        for (var j = 0; j < base.length; j++) if (AFFICHABLE.test(base[j])) out += base[j];
+    }
+    return out.replace(/\s+/g, ' ').trim();
+}
 function alpha(hex, a) {
     var s = String(hex).replace('#', '');
     if (s.length === 3) s = s.split('').map(function (x) { return x + x; }).join('');
@@ -148,5 +179,6 @@ function toSvg(list, w, h, bg) {
 
 module.exports = {
     ZONE: ZONE, ops: ops, alpha: alpha,
-    replayKit: replayKit, toSvg: toSvg
+    replayKit: replayKit, toSvg: toSvg,
+    largeur: largeur, tronquer: tronquer, lisible: lisible
 };

@@ -21,7 +21,7 @@ const { creerMedia } = require('./media');
 const { creerFeux } = require('./feux');
 const gauche = require('./gauche');
 
-const VERSION = '0.11.0';
+const VERSION = '0.12.0';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
@@ -95,11 +95,13 @@ mgu.run({
                     .catch(e => log.info('lignes de la route absentes : ' + e));
             }
         } catch (e) { log.info('lignes de la route absentes : ' + e); }
-        let feuxNotes = 0;
+        let feuxNotes = feux.nouveautes();
         const feuxVitesse = setInterval(() => { const t = Date.now(), m = state.model(t); feux.vitesse(m.speedKmh, t); cote.suivre(m, t); }, 250);
         const feuxGarde = setInterval(() => {
-            if (feux.recus() === feuxNotes) return;
-            feuxNotes = feux.recus(); settings.set('feuxVus', feux.memoire());
+            // Ecrit seulement s'il y a du nouveau (code, suite ou service), pas a chaque message.
+            const n = feux.nouveautes();
+            if (n === feuxNotes) return;
+            feuxNotes = n; settings.set('feuxVus', feux.memoire());
         }, 60000);
         // Second chemin du bouton BC : le compteur annonce le changement de sa propre page.
         let pageBmw = null, surChoixBmw = () => {};
@@ -157,8 +159,10 @@ mgu.run({
         const isOff = () => !cadranChoisi() || settings.get('show') === 'off' || !!(awake && awake.parked());
         const gate = () => core.canChange(state.model(Date.now()).speedKmh);
 
-        const view = { page: cadranChoisi() ? 'couleurs' : 'cadran', memo: false, bout: 'from', message: '', alerte: false, focus: null };
-        const dire = (message, alerte) => { view.message = message; view.alerte = !!alerte; };
+        const view = { page: cadranChoisi() ? 'couleurs' : 'cadran', memo: false, bout: 'from', message: '', alerte: false, messageAt: 0, focus: null };
+        // Un message reste quelques secondes, puis l'aide de la page revient.
+        const MESSAGE_MS = 7000;
+        const dire = (message, alerte) => { view.message = message; view.alerte = !!alerte; view.messageAt = Date.now(); };
         function regler(fn) {
             const g = gate();
             if (!g.ok) { dire('Bloqué : ' + g.why + '.', true); return false; }
@@ -296,7 +300,7 @@ mgu.run({
             const id = t < paletteJusqua ? 'palette' : pageChoisie;
             if (!menuDroit() || settings.get('show') === 'off' || id === 'vide') { donneesId = null; return model; }
             const img = media.pochette(), noImage = img ? img.id : 0;
-            if (id !== donneesId || langue() !== (donneesPage && donneesPage.langue) || noImage !== donneesImage || t - donneesAt >= 1000) {
+            if (id !== donneesId || langue() !== (donneesPage && donneesPage.langue) || noImage !== donneesImage || t - donneesAt >= (bc.CADENCE[id] || 1000)) {
                 donneesImage = noImage;
                 donneesId = id; donneesAt = t;
                 donneesPage = bc.pageData(id, model, {
@@ -375,10 +379,11 @@ mgu.run({
                 ['Calque', o.shown ? 'affiché (' + o.visibles + ')' : 'caché : ' + (o.hideReason || 'en préparation')],
                 ['Mémoire image', Math.round((o.imageBytes || 0) / 1024) + ' Kio'],
                 ['Envois', (o.framesSent || 0) + ', dernier ' + age(o.lastFrameAgeMs)],
-                ['Dernière erreur', o.lastAlert || o.lastError || 'aucune', !!(o.lastAlert || o.lastError)],
+                // En rouge seulement si le probleme dure : une erreur passee et reparee reste lisible, sans alarmer.
+                ['Dernière erreur', o.lastAlert || o.lastError || 'aucune', !!(o.lastAlert || o.lastError) && !(o.ready && o.shown)],
                 ['Masquages', (o.hideCount || 0) + ', watchdog ' + (o.watchdogTrips || 0)],
                 ['Feux caméra', feux.texte()],
-                ['Cible', (o.targets || '?') + ' / ' + (o.backend || '?')],
+                ['Cible', ((/panel:\d+x\d+/.exec(o.targets) || [])[0] || o.targets || '?') + ' / ' + (o.backend || '?')],
                 ['Palette', couleurs.themeName(effective().settings) + ' (' + effective().source + ')'],
                 ['Vitesse', val(m.speedKmh, ' km/h', 1) + ', âge ' + age(g.ages.speed), m.speedKmh === null],
                 ['Régime', val(m.rpm, ' tr/min') + ', âge ' + age(g.ages.rpm)],
@@ -394,9 +399,9 @@ mgu.run({
             ];
         }
         function etatEcran() {
-            const g = gate(), eff = effective();
+            const g = gate(), eff = effective(), recent = Date.now() - view.messageAt < MESSAGE_MS || view.memo;
             return {
-                page: view.page, bout: view.bout, message: view.message, alerte: view.alerte, focus: view.focus,
+                page: view.page, bout: view.bout, message: recent ? view.message : '', alerte: recent && view.alerte, focus: view.focus,
                 cset: eff.settings, source: eff.source, actif: settings.get('show') !== 'off', verrou: g.ok ? null : g.why,
                 bascules: {
                     bcPages: menuDroit(), bcCycle: settings.get('bcCycle') !== 'off',
