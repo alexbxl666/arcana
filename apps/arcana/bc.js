@@ -17,6 +17,7 @@
  */
 var couleurs = require('./couleurs');
 var draw = require('./draw');
+var traduire = require('./langue').traduire;
 
 var SHORT_MS = 600;
 var VERY_LONG_MS = 2000;
@@ -124,7 +125,7 @@ function minutes(s) {
 function pageData(page, model, extra) {
     model = model || {};
     extra = extra || {};
-    var d = { id: page, title: PAGE_TITLES[page] || page };
+    var d = { id: page, title: PAGE_TITLES[page] || page, langue: extra.langue === 'en' ? 'en' : 'fr' };
     if (page === 'musique') {
         var m = model.media || null;
         d.mediaTitle = m && m.title ? clip(lisible(m.title), 40) : null;
@@ -225,8 +226,9 @@ function fmtBar(v) {
  */
 function pageOps(d, colourSettings, pochette) {
     if (!d) return [];
-    var o = draw.ops(), r = PAGE_RECT, lut = accentLut(colourSettings);
-    var accentHi = accentAt(lut, 0.9);
+    var o = draw.ops(), texte = o.text, r = PAGE_RECT, lut = accentLut(colourSettings);
+    // Titre et artiste ne sont jamais traduits (page musique).
+    if (d.langue === 'en') o.text = function (s, x, y, t, c, opt) { texte(d.id === 'musique' && s !== 'Aucun titre' ? s : traduire(s, 'en'), x, y, t, c, opt); };
     var cx = r.x + r.w / 2;
     /* Titre natif : petit label gris centre. La musique n'en a pas. */
     if (d.id !== 'musique') o.text(String(d.title || ''), cx, r.y + 34, 21, NATIF.label, { align: 'center' });

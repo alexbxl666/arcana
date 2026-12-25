@@ -15,7 +15,7 @@
    "buttons": [
     [
      "BTN_NEXT",
-     "Suivant (applique tout seul)"
+     "Suivant / Next"
     ],
     [
      "BTN_DIAG",
@@ -23,7 +23,7 @@
     ],
     [
      "BTN_SETTINGS",
-     "Reglages"
+     "Reglages / Settings"
     ]
    ],
    "kind": "canvas",
@@ -64,6 +64,22 @@
     [
      "std260",
      "260 / 7, F40 de serie (a verifier)"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "fr",
+   "key": "langue",
+   "label": "Langue / Language",
+   "options": [
+    [
+     "fr",
+     "Francais"
+    ],
+    [
+     "en",
+     "English"
     ]
    ],
    "type": "choice"
@@ -430,5 +446,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.6.0"
+ "version": "0.6.1"
 }

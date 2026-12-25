@@ -3,7 +3,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![MIT licence](https://img.shields.io/badge/licence-MIT-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.6.0 beta](https://img.shields.io/badge/ARCANA-0.6.0%20beta-d93ad0)
+![ARCANA 0.6.1 beta](https://img.shields.io/badge/ARCANA-0.6.1%20beta-d93ad0)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
@@ -32,7 +32,7 @@ ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument
 
 ![ARCANA menu: presets, one colour, fade, settings](previews/arcana-menu.png)
 
-The menu is in French for now. On first launch, touch the cluster that matches yours: look at the last number on the left-hand arc.
+The menu is in English and French: touch **English** on the first screen. Then touch the cluster that matches yours, by looking at the last number on the left-hand arc.
 
 ### The right-hand pages
 
@@ -47,7 +47,7 @@ ARCANA is a **beta**. It is developed on one car: a 2021 BMW 118i F40, manual, i
 | Version | Result |
 |---|---|
 | 0.5.1 | Colour band seen working in the car, but out of line with the dials |
-| 0.6.0 | Realigned from measurements in the car; right-hand pages, covers, fades and the stock 260 km/h cluster added. Automated tests pass, **in-car check still to come** |
+| 0.6.1 | Realigned from measurements in the car; right-hand pages, covers, fades and the stock 260 km/h cluster added. Automated tests pass, **in-car check still to come** |
 
 The stock 260 km/h cluster was drawn from a picture and has not been tried in a car. Other models are not tested. Tell us what you see in an [issue](https://github.com/alexbxl666/f40-cluster-widgets/issues), and never post your VIN.
 
@@ -58,9 +58,9 @@ You need iDrive 7 with the [MGU Store](https://github.com/robertnisipeanu/mgu-st
 1. Park the car, ignition on.
 2. In the Store, open **Settings**, then **Add source**: `alexbxl666/f40-cluster-widgets`, branch **main**.
 3. Install **ARCANA** and open it on the centre screen.
-4. Touch your cluster, then a preset. The band should follow both arcs, with every number readable.
+4. Touch **English**, then your cluster, then a preset. The band should follow both arcs, with every number readable.
 5. Check that the warning lights still show: unbuckle the seat belt, for example.
-6. Touch **Compteur d'origine** and check that the stock cluster comes back.
+6. Touch **Stock cluster** and check that the stock cluster comes back.
 
 Drive with it only once all of this is right.
 
@@ -73,10 +73,6 @@ Drive with it only once all of this is right.
 
 More detail, in French: [ARCANA documentation](docs/ARCANA.md) and [signals used](docs/SIGNAUX.md).
 
-## Also in this source: F40 Widgets
-
-A full replacement cluster with Waze large in the centre, as two separate apps for manual (0.9.1) and automatic (0.3.1) cars. It is on hold: the latest versions have not been tested in a car. See the [F40 Widgets documentation](docs/F40-WIDGETS.md), in French.
-
 ---
 
 ## Français
@@ -88,7 +84,7 @@ A full replacement cluster with Waze large in the centre, as two separate apps f
 - **Une page à droite avec le bouton BC :** musique avec pochette, huile et boost, températures, pneus, G-force, mode de conduite.
 - **Retour au compteur d'origine** en un appui, même en roulant.
 
-**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.6.0 corrige le calage et ajoute les pages de droite, la pochette, le fondu et le compteur 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
+**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.6.1 corrige le calage et ajoute les pages de droite, la pochette, le fondu et le compteur 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
 
 **Installer, voiture garée, contact mis :**
 
