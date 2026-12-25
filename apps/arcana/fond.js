@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ARCANA - Copyright (C) 2026 Alex (github.com/alexbxl666/f40-cluster-widgets)
+// ARCANA - Copyright (C) 2026 Alex (github.com/alexbxl666/arcana)
 'use strict';
 /**
  * fond.js - fond flou pose dans une plage du compteur : contour, chiffres

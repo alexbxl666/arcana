@@ -53,14 +53,14 @@ ARCANA is a **beta**. It is developed on one car: a 2021 BMW 118i F40, manual, i
 | 0.5.1 | Colour band seen working in the car, but out of line with the dials |
 | 0.9.1 | Realigned from measurements in the car; right-hand pages, covers, fades and the stock 260 km/h cluster added. Automated tests pass, **in-car check still to come** |
 
-The stock 260 km/h cluster was drawn from a picture and has not been tried in a car. Other models are not tested. Tell us what you see in an [issue](https://github.com/alexbxl666/f40-cluster-widgets/issues), and never post your VIN.
+The stock 260 km/h cluster was drawn from a picture and has not been tried in a car. Other models are not tested. Tell us what you see in an [issue](https://github.com/alexbxl666/arcana/issues), and never post your VIN.
 
 ## Install
 
 You need iDrive 7 with the [MGU Store](https://github.com/robertnisipeanu/mgu-store) and its **cluster-render** component.
 
 1. Park the car, ignition on.
-2. In the Store, open **Settings**, then **Add source**: `alexbxl666/f40-cluster-widgets`, branch **main**.
+2. In the Store, open **Settings**, then **Add source**: `alexbxl666/arcana`, branch **main**.
 3. Install **ARCANA** and open it on the centre screen.
 4. Touch **English**, then your cluster, then a preset. The band should follow both arcs, with every number readable.
 5. Check that the warning lights still show: unbuckle the seat belt, for example.
@@ -94,12 +94,12 @@ More detail, in French: [ARCANA documentation](docs/ARCANA.md) and [signals used
 
 **Installer, voiture garée, contact mis :**
 
-1. Dans le Store : **Settings**, **Add source**, `alexbxl666/f40-cluster-widgets`, branche **main**.
+1. Dans le Store : **Settings**, **Add source**, `alexbxl666/arcana`, branche **main**.
 2. Installe **ARCANA** et ouvre-la sur l'écran central.
 3. Touche ton compteur, puis un preset, et vérifie que la bande suit les deux arcs, avec des chiffres bien lisibles.
 4. Vérifie que les voyants s'affichent toujours, puis que **Compteur d'origine** enlève tout.
 
-Ne roule avec que si tout est bon. Un souci ou une idée : ouvre une [issue](https://github.com/alexbxl666/f40-cluster-widgets/issues), sans jamais donner ton VIN.
+Ne roule avec que si tout est bon. Un souci ou une idée : ouvre une [issue](https://github.com/alexbxl666/arcana/issues), sans jamais donner ton VIN.
 
 ---
 
