@@ -20,6 +20,17 @@ const CALQUE = { x: 200, y: 100, w: 556, h: 236 };          // fond
 const VUE = { x: 322, y: 166, w: 208, h: 158 };             // element, bien plus petit : il bouge
 const PLAGE = [[747, 107], [743, 123], [653, 141], [630, 153], [547, 267], [518, 327], [515, 353], [530, 427], [597, 580],
     [373, 583], [327, 560], [263, 473], [220, 393], [209, 343], [220, 293], [287, 227], [373, 170], [493, 133]];
+/* Les memes mesures pour chaque compteur. Sur le 260 (deux photos redressees
+ * d'une F40 de serie) la partie grise est plus etroite : l'element se decale. */
+const ZONES = {
+    m330: { calque: CALQUE, vue: VUE, plage: PLAGE, bord: [9, 17], bas: 326, dx: 0, dy: 0, vitesse: { x0: 285, x1: 700, droite: 618, unite: 634 } },
+    std260: { calque: { x: 150, y: 92, w: 520, h: 228 }, vue: { x: VUE.x - 54, y: VUE.y - 6, w: VUE.w, h: VUE.h }, bas: 316, dx: -54, dy: -6,
+        plage: [[660, 98], [655, 105], [575, 119], [552, 127], [538, 137], [500, 200], [458, 266], [430, 305], [417, 330], [415, 350],
+            [425, 400], [480, 535], [503, 592], [385, 594], [330, 594], [303, 586], [266, 552], [226, 497], [199, 448], [176, 404],
+            [159, 364], [156, 336], [162, 304], [184, 268], [219, 229], [262, 192], [313, 159], [362, 136], [440, 119], [540, 106]],
+        bord: [13, 29], vitesse: { x0: 375, x1: 700, droite: 530, unite: 545 } }
+};
+const zone = cset => ZONES[cset && cset.cadran === 'std260' ? 'std260' : 'm330'];
 const FONDS = [['non', 'Sans'], ['pochette', 'Pochette'], ['couleur', 'Ma couleur']];
 const VUES = [['rien', 'Rien'], ['route', 'Route'], ['trajet', 'Trajet'], ['souplesse', 'Souplesse'], ['horloge', 'Horloge'], ['couple', 'Couple']];
 const CADENCE = { route: 200, couple: 200 };                // les autres : une fois par seconde
@@ -196,15 +207,24 @@ function vueOps(d, cset) {
         o.text(d.nm === null ? '--' : String(d.nm), CX, CY + 12, 46, BLANC, gras);
         o.text('Nm', CX, CY + 38, 18, GRIS, centre);
     }
+    const z = zone(cset);
+    if (z.dx || z.dy) for (const p of o.list) {
+        if (p.pts) p.pts = p.pts.map(a => [a[0] + z.dx, a[1] + z.dy]);
+        if (p.x !== undefined) { p.x += z.dx; p.y += z.dy; }
+        if (p.x1 !== undefined) { p.x1 += z.dx; p.x2 += z.dx; p.y1 += z.dy; p.y2 += z.dy; }
+    }
     return o.list;
 }
 
 /* ---------- fond ---------- */
 let masque = null;
-function masqueFond() {
-    if (!masque) masque = creerMasque({ rect: CALQUE, plage: PLAGE, chiffres: couleurs.KEEP_CLEAR.filter(z => z[0] < 800), exterieur: [9, 17],
-        // Fondu vers le bas : rien sous 325, la vitesse d'origine commence la.
-        attenue: (x, y) => borne((326 - y) / 80, 0, 1), ombre: (x, y) => borne(1.15 - Math.hypot((x - CX) / 170, (y - CY) / 120), 0, 0.55) });
+function masqueFond(cadran) {
+    const z = ZONES[cadran];
+    if (masque && masque.cadran === cadran) return masque;
+    masque = creerMasque({ rect: z.calque, plage: z.plage, chiffres: couleurs.CADRANS[cadran].chiffres.filter(c => c[0] < 800), exterieur: z.bord,
+        // Fondu vers le bas : la vitesse d'origine commence juste dessous.
+        attenue: (x, y) => borne((z.bas - y) / 80, 0, 1), ombre: (x, y) => borne(1.15 - Math.hypot((x - z.dx - CX) / 170, (y - z.dy - CY) / 120), 0, 0.55) });
+    masque.cadran = cadran;
     return masque;
 }
 /* Image carree dont le flou sert de fond : la pochette, ou la palette de la bande. */
@@ -217,8 +237,9 @@ function sourceCouleur(cset) {
     return { id: 'c' + couleurs.cleCouleurs(cset), n, rgba };
 }
 let cache = { id: null, rgba: null };
-function fondGauche(img) {
-    if (cache.id !== img.id) cache = { id: img.id, rgba: fondFlou(img, CALQUE, masqueFond(), true) };
+function fondGauche(img, cset) {
+    const cadran = cset && cset.cadran === 'std260' ? 'std260' : 'm330';
+    if (cache.id !== img.id || cache.cadran !== cadran) cache = { id: img.id, cadran, rgba: fondFlou(img, ZONES[cadran].calque, masqueFond(cadran), true) };
     return cache.rgba;
 }
 
@@ -228,4 +249,4 @@ const EXEMPLES = {
     trajet: { id: 'trajet', min: 24, km: 18.4, moyenne: 46 }, souplesse: { id: 'souplesse', note: 82 },
     horloge: { id: 'horloge', s: 36536 }, couple: { id: 'couple', nm: 146, max: 250 }
 };
-module.exports = { CALQUE, VUE, PLAGE, FONDS, VUES, CADENCE, EXEMPLES, decodeVoie, decodeAide, decodeCouple, decodeFuseau, creerGauche, vueOps, sourceCouleur, fondGauche };
+module.exports = { CALQUE, VUE, PLAGE, ZONES, zone, FONDS, VUES, CADENCE, EXEMPLES, decodeVoie, decodeAide, decodeCouple, decodeFuseau, creerGauche, vueOps, sourceCouleur, fondGauche };

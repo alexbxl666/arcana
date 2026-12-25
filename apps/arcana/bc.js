@@ -48,18 +48,63 @@ var PLAGE = [[1166, 108], [1262, 113], [1380, 120], [1470, 132], [1540, 152], [1
     [1407, 392], [1408, 342], [1392, 298], [1352, 236], [1310, 172], [1282, 144], [1250, 132], [1166, 116]];
 var MUSIQUE = { cx: 1524, image: 189, titre: 372, artiste: 407, temps: 463, barre: 476, x0: 1404, x1: 1626 };
 
-/* Fond facon constructeur : la pochette elle-meme, tres floue et assombrie
- * sous l'image et les textes. Calcule une seule fois par image. */
-var masque = null, fondCache = { id: 0, rgba: null };
-function fondPochette(img) {
-    if (fondCache.id === img.id && fondCache.rgba) return fondCache.rgba;
-    var doux = function (t) { t = clamp01(t); return t * t * (3 - 2 * t); };
-    if (!masque) masque = fond.creerMasque({ rect: CALQUE, plage: PLAGE, exterieur: [0, 12],
-        chiffres: couleurs.KEEP_CLEAR.filter(function (z) { return z[0] > 1150; }),
+/* Les memes mesures pour chaque compteur. 330 : ci-dessus. 260 : relevees sur
+ * deux photos redressees d'une F40 de serie. La partie grise y commence plus a
+ * droite : la page prend exactement la place du widget musique d'origine, a
+ * cheval sur le bord de la carte, d'ou une ombre douce sous les textes. */
+var ZONES = {
+    m330: { rect: PAGE_RECT, calque: CALQUE, plage: PLAGE, musique: MUSIQUE, bord: 12,
         /* Bas droit : le halo rouge du regime d'origine reste visible. */
         attenue: function (x, y) { return 1 - 0.6 * doux((x + y - 2085) / 90); },
-        ombre: function (x, y) { return 1 - doux((Math.hypot((x - (MUSIQUE.cx - 24)) / 185, (y - 350) / 215) - 0.45) / 0.75); } });
-    fondCache = { id: img.id, rgba: fond.fondFlou(img, CALQUE, masque, false) };
+        ombre: function (x, y) { return 1 - doux((Math.hypot((x - (MUSIQUE.cx - 24)) / 185, (y - 350) / 215) - 0.45) / 0.75); } },
+    std260: { rect: { x: 1265, y: 215, w: 306, h: 300 }, calque: { x: 1220, y: 90, w: 552, h: 480 }, bord: 17,
+        plage: [[1250, 94], [1380, 104], [1455, 113], [1528, 126], [1582, 143], [1627, 171], [1676, 208], [1711, 247], [1741, 278],
+            [1761, 307], [1768, 336], [1764, 364], [1746, 404], [1721, 449], [1686, 507], [1651, 553], [1617, 582], [1585, 593],
+            [1425, 593], [1442, 535], [1480, 455], [1495, 400], [1505, 345], [1495, 305], [1460, 250], [1420, 190], [1383, 137], [1362, 124], [1250, 105]],
+        musique: { cx: 1418, image: 193, titre: 398, artiste: 438, temps: 490, barre: 499, x0: 1280, x1: 1538 },
+        /* Tout s'efface avant l'aiguille au repos, '1/min' et le 0 d'origine. */
+        attenue: function (x, y) { return (565 - y) / 130; },
+        ombre: function (x, y) { return 1 - doux((Math.hypot((x - 1418) / 175, (y - 350) / 230) - 0.62) / 0.5); } }
+};
+function zone(cadran) { return cadran === 'std260' ? ZONES.std260 : ZONES.m330; }
+function doux(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
+
+/* Ombre douce sous la page du 260 (une seule fois en memoire). */
+var ombrePage = null;
+function fondOmbre() {
+    if (ombrePage) return ombrePage;
+    var z = ZONES.std260, r = z.calque, px = Buffer.alloc(r.w * r.h * 4);
+    for (var y = 0; y < r.h; y++) for (var x = 0; x < r.w; x++) {
+        var X = x + r.x + 0.5, Y = y + r.y + 0.5;
+        px[(y * r.w + x) * 4 + 3] = Math.round(225 * z.ombre(X, Y) * doux((562 - Y) / 50));
+    }
+    ombrePage = px;
+    return px;
+}
+
+/* Fond facon constructeur : la pochette elle-meme, tres floue et assombrie
+ * sous l'image et les textes. Calcule une seule fois par image. */
+var masque = null, fondCache = { id: 0, rgba: null, cadran: '' };
+function fondPochette(img, cadran) {
+    if (fondCache.id === img.id && fondCache.cadran === cadran && fondCache.rgba) return fondCache.rgba;
+    var z = zone(cadran);
+    if (!masque || masque.cadran !== cadran) {
+        masque = fond.creerMasque({ rect: z.calque, plage: z.plage, exterieur: [0, z.bord],
+            chiffres: couleurs.CADRANS[cadran].chiffres.filter(function (c) { return c[0] > 1150; }),
+            attenue: z.attenue, ombre: z.ombre });
+        masque.cadran = cadran;
+    }
+    var px = fond.fondFlou(img, z.calque, masque, false);
+    if (cadran === 'std260') {                            // la pochette floue posee sur l'ombre
+        var om = fondOmbre();
+        for (var i = 3; i < px.length; i += 4) {
+            var a = px[i] / 255, b = om[i] / 255 * (1 - a), t = a + b;
+            if (!t) continue;
+            px[i - 3] = Math.round(px[i - 3] * a / t); px[i - 2] = Math.round(px[i - 2] * a / t); px[i - 1] = Math.round(px[i - 1] * a / t);
+            px[i] = Math.round(t * 255);
+        }
+    }
+    fondCache = { id: img.id, cadran: cadran, rgba: px };
     return fondCache.rgba;
 }
 
@@ -264,7 +309,9 @@ function fmtBar(v) {
  */
 function pageOps(d, colourSettings, pochette) {
     if (!d) return [];
-    var o = draw.ops(), texte = o.text, r = PAGE_RECT, lut = accentLut(colourSettings);
+    var cadran = colourSettings && colourSettings.cadran === 'std260' ? 'std260' : 'm330', G = zone(cadran);
+    var o = draw.ops(), texte = o.text, r = G.rect, lut = accentLut(colourSettings);
+    if (cadran === 'std260' && !(d.id === 'musique' && pochette && pochette.id === d.pochette && pochette.n === 144)) o.fond(G.calque, fondOmbre());
     // Titre et artiste ne sont jamais traduits (page musique).
     if (d.langue === 'en') o.text = function (s, x, y, t, c, opt) { texte(d.id === 'musique' && s !== 'Aucun titre' ? s : traduire(s, 'en'), x, y, t, c, opt); };
     var cx = r.x + r.w / 2;
@@ -274,11 +321,11 @@ function pageOps(d, colourSettings, pochette) {
         /* Disposition du widget d'origine : pochette nette sur son propre flou,
          * titre, artiste, temps ecoule au bout d'une barre a coupe en biais.
          * Jamais une fausse pochette : sans image, une note sur fond sombre. */
-        var u = MUSIQUE, c = 144, px0 = u.cx - c / 2, py0 = u.image, large = 234;
+        var u = G.musique, c = 144, px0 = u.cx - c / 2, py0 = u.image, large = 234;
         var vraie = !!(pochette && pochette.id === d.pochette && pochette.n === c);
         cx = u.cx;
         if (vraie) {
-            o.fond(CALQUE, fondPochette(pochette));
+            o.fond(G.calque, fondPochette(pochette, cadran));
             o.image(px0, py0, c, pochette.rgba);
         } else {
             o.rrect(px0, py0, c, c, 3, '#20242c');
@@ -420,7 +467,7 @@ function pageOps(d, colourSettings, pochette) {
 module.exports = {
     SHORT_MS: SHORT_MS, VERY_LONG_MS: VERY_LONG_MS, STUCK_MS: STUCK_MS,
     PAGE_MS: PAGE_MS, MOVING_KMH: MOVING_KMH,
-    PAGES: PAGES, PAGE_TITLES: PAGE_TITLES, PAGE_RECT: PAGE_RECT, CALQUE: CALQUE, PLAGE: PLAGE,
+    PAGES: PAGES, PAGE_TITLES: PAGE_TITLES, PAGE_RECT: PAGE_RECT, CALQUE: CALQUE, PLAGE: PLAGE, ZONES: ZONES,
     createDetector: createDetector, parked: parked, decide: decide,
     nextPage: nextPage, pageData: pageData, pageSig: pageSig,
     pageOps: pageOps, lisible: lisible, NATIF: NATIF

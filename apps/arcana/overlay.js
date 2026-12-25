@@ -211,10 +211,11 @@ function startOverlay(opts) {
 
     /* ---------- images : page de droite, fond et element de gauche ---------- */
     /* Trois zones independantes : l'une peut echouer sans toucher aux autres,
-     * ni a la bande. ops(donnees, cset) -> operations draw.js. */
-    function creerZone(r, plan, ops, suitPalette) {
+     * ni a la bande. ops(donnees, cset) -> operations draw.js.
+     * rects : la place du calque sur chaque compteur (330 et 260). */
+    function creerZone(rects, plan, ops, suitPalette) {
         const e = { ref: null, sig: null, declareeA: 0, echecs: 0, repriseA: 0 };
-        let toile = null, pixels = null;
+        let r = rects.m330, toile = null, pixels = null;
         const vider = () => { e.ref = null; e.sig = null; pixels = null; };
         function dessiner(donnees, cset) {
             if (!toile) toile = new Canvas(r.w, r.h);
@@ -255,6 +256,8 @@ function startOverlay(opts) {
             },
             reconcilier(actif, donnees, cle, cset, t) {
                 if (!actif || !Canvas) { this.lacher(); return; }
+                const place = rects[cset.cadran] || rects.m330;
+                if (place !== r) { this.lacher(); r = place; toile = null; }      // autre compteur : autre calque
                 if (e.ref === null) {
                     if (t < e.repriseA || e.echecs >= 3) return;
                     e.ref = refSuivante++; e.declareeA = t; e.sig = null; pixels = null;
@@ -273,9 +276,10 @@ function startOverlay(opts) {
             }
         };
     }
-    const droite = creerZone(bc.CALQUE, 12, (d, cset) => bc.pageOps(d, cset, getPochette()), true);
-    const fondG = creerZone(gauche.CALQUE, 11, img => [{ k: 'fond', x: gauche.CALQUE.x, y: gauche.CALQUE.y, w: gauche.CALQUE.w, h: gauche.CALQUE.h, rgba: gauche.fondGauche(img) }], false);
-    const vueG = creerZone(gauche.VUE, 12, (d, cset) => gauche.vueOps(d, cset), true);
+    const droite = creerZone({ m330: bc.ZONES.m330.calque, std260: bc.ZONES.std260.calque }, 12, (d, cset) => bc.pageOps(d, cset, getPochette()), true);
+    const fondG = creerZone({ m330: gauche.ZONES.m330.calque, std260: gauche.ZONES.std260.calque }, 11,
+        (img, cset) => [Object.assign({ k: 'fond', rgba: gauche.fondGauche(img, cset) }, gauche.zone(cset).calque)], false);
+    const vueG = creerZone({ m330: gauche.ZONES.m330.vue, std260: gauche.ZONES.std260.vue }, 12, (d, cset) => gauche.vueOps(d, cset), true);
     zones.push(droite, fondG, vueG);
 
     /* ---------- erreurs du service ---------- */

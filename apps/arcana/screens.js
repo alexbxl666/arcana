@@ -269,28 +269,28 @@ function pageGauche(o, zones, e) {
     // Apercu : la moitie gauche du compteur, valeurs d'exemple.
     o.rrect(724, 46, 816, 396, 24, C.verre);
     const s = 0.6, ox = 700, oy = 28, lut = couleurs.makeLUT(couleurs.stopsFor(cset));
-    const P = gauche.PLAGE;
+    const Z = gauche.zone(cset), P = Z.plage;
     const teintes = fondChoisi === 'couleur' ? lut : fondChoisi === 'pochette' && e.duo ? couleurs.makeLUT(couleurs.stopsFor(couleurs.normalize({ mode: 'duo', duo: e.duo }))) : null;
-    for (let e4 = 92; e4 < 378; e4 += 2) {              // lignes entieres de l'ecran : pas de rayures
+    for (let e4 = 86; e4 < 378; e4 += 2) {              // lignes entieres de l'ecran : pas de rayures
         const y = (e4 - oy) / s;
         const xs = [];
         P.forEach((a, i) => { const b = P[(i + 1) % P.length], m = y + 1 / s; if ((a[1] > m) !== (b[1] > m)) xs.push(a[0] + (b[0] - a[0]) * (m - a[1]) / (b[1] - a[1])); });
         xs.sort((a, b) => a - b);
-        const k = Math.max(0, Math.min(1, (326 - y) / 140));
+        const k = Math.max(0, Math.min(1, (Z.bas - y) / 140));
         for (let i = 0; i + 1 < xs.length; i += 2) {
             const c = teintes ? melange([38, 40, 46], teintes[Math.round(150 + 100 * k)].map(v => v * 0.5), k) : '#26282e';
             o.rect(ox + xs[i] * s, e4, (xs[i + 1] - xs[i]) * s, 2, c);
         }
     }
-    const arc = bande.geometrie(couleurs.normalize(Object.assign({}, cset, { cadran: 'm330', offsetX: 0, offsetY: 0, scale: 1 }))).arcs[0];
+    const arc = bande.geometrie(couleurs.normalize(Object.assign({}, cset, { offsetX: 0, offsetY: 0, scale: 1 }))).arcs[0];
     for (let i = 1; i < arc.pts.length; i++) {
         const a = arc.pts[i - 1], b = arc.pts[i];
         o.line(ox + a[0] * s, oy + a[1] * s, ox + b[0] * s, oy + b[1] * s, 9, couleurs.lutHex(lut, (a[2] + b[2]) / 2));
     }
     // La vitesse d'origine, a trois chiffres : on voit que rien ne la touche.
-    o.rect(ox + 285 * s, oy + 411 * s, 415 * s, 2, C.texte);
-    texte(o, '120', ox + 618 * s, oy + 396 * s, 52, C.texte, { align: 'right', gras: true });
-    texte(o, 'km/h', ox + 634 * s, oy + 392 * s, 18, C.texte);
+    o.rect(ox + Z.vitesse.x0 * s, oy + 411 * s, (Z.vitesse.x1 - Z.vitesse.x0) * s, 2, C.texte);
+    texte(o, '120', ox + Z.vitesse.droite * s, oy + 396 * s, 52, C.texte, { align: 'right', gras: true });
+    texte(o, 'km/h', ox + Z.vitesse.unite * s, oy + 392 * s, 18, C.texte);
     if (vue !== 'rien') reduites(gauche.vueOps(Object.assign({ langue }, gauche.EXEMPLES[vue]), cset), s, ox, oy).forEach(p => o.list.push(p));
     const [titre, detail] = TEXTES_GAUCHE[vue];
     texte(o, titre, 1180, 170, 30, C.texte, { gras: true, max: 340 });

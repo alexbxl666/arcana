@@ -63,7 +63,8 @@ var DEFAULTS = {
  * 1920x720, et les zones des chiffres [cx, cy, rx, ry] ou la bande s'attenue.
  *  m330   : compteur 330 / 8 (style M), mesure en voiture.
  *  std260 : compteur F40 de serie 260 / 7, forme relevee sur un visuel de face,
- *           recalee sur les arcs mesures en voiture. A verifier en voiture. */
+ *           puis controlee sur deux photos redressees d'une vraie F40 (ecart de
+ *           2 a 3 px). Chiffres releves sur ces photos. A essayer en voiture. */
 var CADRANS = {
     m330: { nom: '330 / 8 (style M)', arcs: [
         { center: [420, 345], points: [
@@ -95,10 +96,10 @@ var CADRANS = {
             [1788.7, 231.8], [1739.3, 183.8], [1688.9, 140.4], [1637.3, 107.9], [1580, 84.3], [1516, 68.1],
             [1447.8, 58.3], [1377.3, 52.4], [1306.3, 47.7], [1235.4, 40.8]] }
     ], chiffres: [
-        [383, 595, 18, 24], [281, 561, 28, 24], [200, 460, 28, 24], [155, 343, 30, 24], [247, 228, 40, 24],
-        [362, 145, 36, 24], [513, 110, 38, 24], [686, 90, 38, 24], [1238, 93, 20, 24], [1405, 110, 20, 24],
-        [1560, 143, 20, 24], [1688, 218, 24, 24], [1770, 337, 20, 24], [1729, 449, 20, 24], [1656, 544, 20, 24],
-        [1544, 586, 20, 24]
+        [385, 592, 18, 24], [283, 562, 28, 24], [204, 460, 28, 24], [155, 343, 30, 24], [248, 228, 40, 24],
+        [369, 141, 36, 24], [522, 106, 38, 24], [696, 93, 38, 24], [1214, 89, 20, 24], [1396, 99, 20, 24],
+        [1568, 134, 20, 24], [1700, 216, 24, 24], [1794, 335, 20, 24], [1740, 453, 20, 24], [1662, 560, 20, 24],
+        [1537, 586, 20, 24]
     ] }
 };
 var ARCS = CADRANS.m330.arcs, KEEP_CLEAR = CADRANS.m330.chiffres;

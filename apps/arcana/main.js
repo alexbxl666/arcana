@@ -21,7 +21,7 @@ const { creerMedia } = require('./media');
 const { creerFeux } = require('./feux');
 const gauche = require('./gauche');
 
-const VERSION = '0.9.1';
+const VERSION = '0.10.0';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
@@ -223,7 +223,6 @@ mgu.run({
                 if (settings.get('show') === 'off') regler(() => { settings.set('show', 'on'); dire('Couleurs remises.'); });
                 else { settings.set('show', 'off'); dire('Compteur d\'origine.'); }
             } else if (a.t === 'gauche') {
-                if (settings.get('cadran') === 'std260') { dire('Pas encore disponible sur le compteur 260.', true); return; }
                 regler(() => {
                     settings.set(a.cle, a.v); settings.set('show', 'on');
                     const l = a.cle === 'gaucheFond' ? gauche.FONDS : gauche.VUES;
@@ -247,7 +246,6 @@ mgu.run({
                 settings.set('colourOffsetX', 0); settings.set('colourOffsetY', 0); settings.set('colourScale', 100);
                 dire('Bande recentrée.');
             });
-            else if (a.t === 'bascule' && a.cle === 'bcPages' && settings.get('cadran') === 'std260') dire('Pas encore disponible sur le compteur 260.', true);
             else if (a.t === 'bascule') regler(() => {
                 const on = settings.get(a.cle) === 'on' || (a.cle !== 'driveModeAuto' && settings.get(a.cle) !== 'off');
                 settings.set(a.cle, on ? 'off' : 'on');
@@ -262,14 +260,12 @@ mgu.run({
         // La derniere page choisie revient au demarrage suivant.
         let pageChoisie = bc.PAGES.indexOf(settings.get('pageBC')) >= 0 ? settings.get('pageBC') : bc.PAGES[0];
         let donneesPage = null, donneesId = null, donneesAt = 0, donneesImage = 0;
-        // Compteur de serie : le rapport et le mode sont affiches au meme endroit, pas de page.
-        const menuDroit = () => settings.get('bcPages') !== 'off' && settings.get('cadran') !== 'std260';
-        /* Cote gauche : positions relevees sur le compteur 330 seulement. */
+        const menuDroit = () => settings.get('bcPages') !== 'off';
         const choixFond = () => (gauche.FONDS.some(f => f[0] === settings.get('gaucheFond')) ? settings.get('gaucheFond') : 'non');
         const choixVue = () => (gauche.VUES.some(f => f[0] === settings.get('gaucheVue')) ? settings.get('gaucheVue') : 'rien');
         let vueData = null, vueAt = 0, fondImage = null, fondAt = 0, palFond = null;
         function coteGauche(t) {
-            const f = choixFond(), v = choixVue(), permis = settings.get('cadran') === 'm330' && settings.get('show') !== 'off';
+            const f = choixFond(), v = choixVue(), permis = cadranChoisi() && settings.get('show') !== 'off';
             const g = { fondActif: permis && f !== 'non', vueActive: permis && v !== 'rien', fond: null, vue: null };
             if (cote.masque(t)) return g;
             if (g.fondActif && f === 'couleur') {
