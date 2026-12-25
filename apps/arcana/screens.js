@@ -8,6 +8,9 @@
 const draw = require('./draw');
 const couleurs = require('./couleurs');
 const bande = require('./bande');
+const { traduire, valeurDiag } = require('./langue');
+
+let langue = 'fr';           // posee par composer(), le temps d'un dessin
 
 const W = 1600, H = 520;
 const SURE = { x0: 24, y0: 46, x1: 1540, y1: 506 };
@@ -39,7 +42,7 @@ const propre = s => ACCENTS ? String(s) : String(s).normalize('NFD').replace(/[\
 
 function texte(o, s, x, y, taille, couleur, opt) {
     opt = opt || {};
-    let t = propre(s);
+    let t = propre(traduire(s, langue));
     const largeur = opt.max || Math.ceil(t.length * taille * 0.6);
     const n = Math.floor(largeur / (taille * 0.56));
     if (t.length > n && opt.max) t = t.slice(0, Math.max(1, n - 1)) + '…';
@@ -63,16 +66,25 @@ function apercu(o, cset, box, bouts) {
     const X = x => Math.round((ox + x * s) * 10) / 10, Y = y => Math.round((oy + y * s) * 10) / 10;
     const lut = couleurs.makeLUT(couleurs.stopsFor(cset)), noir = rvb(C.verre);
     // Meme profil que la bande : coeur puis halo, en tranches, du plus profond au bord.
-    const N = 6, large = p.th + p.halo;
+    const N = bouts ? 5 : 9, large = p.th + p.halo;
     const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    // Bouts recoupes finement : le fondu des extremites se voit.
+    const fins = new Map(g.arcs.map(arc => {
+        const l = [arc.pts[0]];
+        for (let i = 1; i < arc.pts.length; i++) {
+            const a = arc.pts[i - 1], b = arc.pts[i], n = a[2] < 0.03 || b[2] > 0.97 ? 5 : 1;
+            for (let j = 1; j <= n; j++) l.push([0, 1, 2].map(c => a[c] + (b[c] - a[c]) * j / n));
+        }
+        return [arc, l];
+    }));
     for (let k = N - 1; k >= 0; k--) {
         const dd = (k + 0.5) * large / N;
         const profil = dd < p.th ? 1 - 0.55 * lisse(0, p.th, dd) : 0.45 * (1 - lisse(p.th, large, dd));
         for (const arc of g.arcs) {
-            for (let i = 0; i < arc.pts.length - 1; i++) {
-                const a = arc.pts[i], b = arc.pts[i + 1], prog = (a[2] + b[2]) / 2;
+            for (let i = 0; i < fins.get(arc).length - 1; i++) {
+                const a = fins.get(arc)[i], b = fins.get(arc)[i + 1], prog = (a[2] + b[2]) / 2;
                 const fondu = Math.min(1, prog / 0.03, (1 - prog) / 0.03);
-                if (fondu < 0.4) continue;
+                if (fondu < 0.06) continue;
                 let nx = -(b[1] - a[1]), ny = b[0] - a[0];
                 const l = Math.hypot(nx, ny) || 1;
                 const sens = nx * (arc.c[0] - a[0]) + ny * (arc.c[1] - a[1]) >= 0 ? 1 : -1;
@@ -89,8 +101,8 @@ function apercu(o, cset, box, bouts) {
         });
         return;
     }
-    // Repos a l'arret : 0 km/h, point mort. Boite manuelle : jamais de P.
-    [['0', 'km/h', g.arcs[0]], ['N', 'manuelle', g.arcs[1]]].forEach(([gros, petit, arc]) => {
+    // Repos a l'arret : 0 km/h, point mort : vrai pour toutes les boites.
+    [['0', 'km/h', g.arcs[0]], ['N', 'point mort', g.arcs[1]]].forEach(([gros, petit, arc]) => {
         const x = X(arc.c[0]), y = Y(arc.c[1]);
         texte(o, gros, x, y + 14, 56, C.texte, { align: 'center', gras: true });
         texte(o, petit, x, y + 46, 20, C.doux, { align: 'center' });
@@ -119,7 +131,7 @@ function retourOrigine(o, zones, e) {
 function barreEtat(o, e, dx) {
     o.rrect(724 + dx, 454, 816 - dx, 52, 26, C.surface);
     const msg = e.verrou ? 'Verrouillé : ' + e.verrou : e.message ||
-        (e.page === 'cadran' ? 'Touche ton compteur.' : e.page === 'reglages' ? 'Chaque réglage s\'applique aussitôt.' : 'Un appui sur une couleur l\'applique aussitôt.');
+        (e.page === 'cadran' ? 'Touche ton compteur.' : e.page === 'reglages' ? 'S\'applique aussitôt.' : 'Un appui sur une couleur l\'applique aussitôt.');
     texte(o, msg, 1132 + dx / 2, 487, 20, e.verrou || e.alerte ? C.ambre : C.texte, { align: 'center', max: 780 - dx });
 }
 function voile(o, x, y, w, h, avecTexte) {
@@ -235,6 +247,9 @@ function pageReglages(o, zones, e) {
 function pageCadran(o, zones, e) {
     texte(o, 'Quel compteur as-tu ?', 240, 84, 34, C.texte, { gras: true, max: 700 });
     texte(o, 'Regarde le dernier chiffre, tout en haut de l\'arc de gauche.', 240, 118, 21, C.doux, { max: 900 });
+    const l = { x: 240, y: 454, w: 230, h: 52 };
+    bouton(o, zones, l, { t: 'langue' }, C.surface2);
+    texte(o, langue === 'en' ? 'Francais' : 'English', l.x + l.w / 2, l.y + 33, 21, C.texte, { align: 'center', max: 210 });
     [['m330', '330', '8', 'Style M ou Alpina'], ['std260', '260', '7', 'F40 de série, à vérifier']].forEach(([id, gauche, droite, nom], i) => {
         const r = { x: 240 + i * 656, y: 140, w: 644, h: 300 }, choisi = e.cadran === id;
         bouton(o, zones, r, { t: 'cadran', v: id }, choisi ? C.rose : C.surface, 24);
@@ -252,12 +267,13 @@ function pageDiag(o, e) {
         const col = i < 11 ? 0 : 1, y = 76 + (i % 11) * 37;
         const x = col ? 900 : 240;
         texte(o, nom, x, y, 19, C.doux, { max: 170 });
-        texte(o, valeur, x + 176, y, 20, alerte ? C.rouge : C.texte, { max: 460 });
+        texte(o, valeurDiag(valeur, langue), x + 176, y, 20, alerte ? C.rouge : C.texte, { max: 460 });
     });
     texte(o, 'Une photo de cet écran suffit. Aucun VIN, rien n\'est envoyé.', 240, 496, 19, C.doux, { max: 700 });
 }
 
 function composer(e) {
+    langue = e.langue === 'en' ? 'en' : 'fr';
     const o = draw.ops(), zones = [];
     o.rect(0, 0, W, H, C.fond);
     if (e.page === 'cadran') pageCadran(o, zones, e);
@@ -268,7 +284,10 @@ function composer(e) {
         const r = { x: 724, y: 454, w: 230, h: 52 };
         bouton(o, zones, r, { t: 'page', v: 'cadran' }, C.surface2);
         texte(o, 'Compteur : ' + (e.cset.cadran === 'std260' ? '260' : '330'), r.x + r.w / 2, r.y + 33, 20, C.texte, { align: 'center', max: 214 });
-        barreEtat(o, e, 242);
+        const q = { x: 966, y: 454, w: 160, h: 52 };
+        bouton(o, zones, q, { t: 'recentrer' }, C.surface2);
+        texte(o, 'Recentrer', q.x + q.w / 2, q.y + 33, 20, C.texte, { align: 'center', max: 144 });
+        barreEtat(o, e, 414);
     } else if (e.page !== 'diag') barreEtat(o, e, 0);
     rail(o, zones, e);
     retourOrigine(o, zones, e);

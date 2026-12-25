@@ -17,7 +17,7 @@ const bc = require('./bc');
 const { startOverlay } = require('./overlay');
 const { creerMedia } = require('./media');
 
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
@@ -105,6 +105,7 @@ mgu.run({
         const effective = () => core.effectiveColourSettings(colourSettings(), state.model(Date.now()), settings.get('driveModeAuto') === 'on');
         const cadranChoisi = () => /^(m330|std260)$/.test(settings.get('cadran'));
         // Compteur pas encore choisi : rien n'est dessine, plutot qu'une bande mal placee.
+        const langue = () => (settings.get('langue') === 'en' ? 'en' : 'fr');
         const isOff = () => !cadranChoisi() || settings.get('show') === 'off' || !!(awake && awake.parked());
         const gate = () => core.canChange(state.model(Date.now()).speedKmh);
 
@@ -150,6 +151,8 @@ mgu.run({
         function agir(a) {
             const cur = colourSettings();
             if (a.t !== 'favori' && a.t !== 'memo') view.memo = false;
+            // Changer la langue ne change rien au compteur : possible avant tout autre choix.
+            if (a.t === 'langue') { regler(() => { settings.set('langue', langue() === 'en' ? 'fr' : 'en'); dire(''); }); return; }
             if (a.t === 'cadran') {
                 regler(() => { settings.set('cadran', a.v); view.page = 'couleurs'; dire('Compteur ' + (a.v === 'std260' ? '260' : '330') + ' choisi. Vérifie que la bande suit les arcs.'); });
                 return;
@@ -180,6 +183,10 @@ mgu.run({
                 settings.set(p.cle, p.paliers[i]);
                 dire(p.nom + ' : ' + p.paliers[i] + p.unite);
             });
+            else if (a.t === 'recentrer') regler(() => {
+                settings.set('colourOffsetX', 0); settings.set('colourOffsetY', 0); settings.set('colourScale', 100);
+                dire('Bande recentrée.');
+            });
             else if (a.t === 'bascule' && a.cle === 'bcPages' && settings.get('cadran') === 'std260') dire('Pas encore disponible sur le compteur 260.', true);
             else if (a.t === 'bascule') regler(() => {
                 const on = settings.get(a.cle) === 'on' || (a.cle !== 'driveModeAuto' && settings.get(a.cle) !== 'off');
@@ -190,7 +197,9 @@ mgu.run({
 
         /* ---------- menu BC et palette par appui tres long ---------- */
         // La page choisie reste affichee. Seule la page Palette est temporaire.
-        let lastBcCycleAt = 0, pageChoisie = bc.PAGES[0], paletteJusqua = 0;
+        let lastBcCycleAt = 0, paletteJusqua = 0, pageTimer = null;
+        // La derniere page choisie revient au demarrage suivant.
+        let pageChoisie = bc.PAGES.indexOf(settings.get('pageBC')) >= 0 ? settings.get('pageBC') : bc.PAGES[0];
         let donneesPage = null, donneesId = null, donneesAt = 0, donneesImage = 0;
         // Compteur de serie : le rapport et le mode sont affiches au meme endroit, pas de page.
         const menuDroit = () => settings.get('bcPages') !== 'off' && settings.get('cadran') !== 'std260';
@@ -200,11 +209,11 @@ mgu.run({
             const id = t < paletteJusqua ? 'palette' : pageChoisie;
             if (!menuDroit() || settings.get('show') === 'off' || id === 'vide') { donneesId = null; return model; }
             const img = media.pochette(), noImage = img ? img.id : 0;
-            if (id !== donneesId || noImage !== donneesImage || t - donneesAt >= 1000) {
+            if (id !== donneesId || langue() !== (donneesPage && donneesPage.langue) || noImage !== donneesImage || t - donneesAt >= 1000) {
                 donneesImage = noImage;
                 donneesId = id; donneesAt = t;
                 donneesPage = bc.pageData(id, model, {
-                    paletteName: couleurs.themeName(effective().settings), modePaletteOn: settings.get('driveModeAuto') === 'on', temps: media.temps(), pochette: media.pochette()
+                    paletteName: couleurs.themeName(effective().settings), modePaletteOn: settings.get('driveModeAuto') === 'on', temps: media.temps(), pochette: media.pochette(), langue: langue()
                 });
             }
             model.bcPage = donneesPage;
@@ -218,7 +227,12 @@ mgu.run({
             if (action === 'none') return;
             log.info('BC ' + event + ' -> ' + action);
             if (action === 'blocked') { dire('BC : palette bloquée en roulant.', true); return; }
-            if (action === 'page-next') { pageChoisie = bc.nextPage(pageChoisie); paletteJusqua = 0; return; }
+            if (action === 'page-next') {
+                pageChoisie = bc.nextPage(pageChoisie); paletteJusqua = 0;
+                clearTimeout(pageTimer);                      // une seule ecriture, une fois la page trouvee
+                pageTimer = setTimeout(() => settings.set('pageBC', pageChoisie), 3000);
+                return;
+            }
             const res = core.bcCycle(colourSettings(), model.speedKmh, {
                 enabled: true, show: true, autoOn: settings.get('driveModeAuto') === 'on',
                 now: Date.now(), lastCycleAt: lastBcCycleAt
@@ -301,7 +315,7 @@ mgu.run({
                     bcPages: menuDroit(), bcCycle: settings.get('bcCycle') !== 'off',
                     driveModeAuto: settings.get('driveModeAuto') === 'on', nightDim: settings.get('nightDim') !== 'off'
                 },
-                favoris: favoris(), memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
+                langue: langue(), favoris: favoris(), memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
                 diag: view.page === 'diag' ? diagLignes(Date.now()) : null
             };
         }
@@ -376,7 +390,7 @@ mgu.run({
         });
 
         if (ctx.app && ctx.app.on) {
-            ctx.app.on('shutdown', () => { try { overlay.stop(); } catch (e) { /* fin */ } });
+            ctx.app.on('shutdown', () => { clearTimeout(pageTimer); try { overlay.stop(); } catch (e) { /* fin */ } });
         }
         log.info('ARCANA ' + VERSION + ' demarre, palette ' + couleurs.themeName(colourSettings()));
     }

@@ -1,6 +1,6 @@
 # F40 Widgets : documentation
 
-Retour à la [page principale](../README.md).
+Retour à la [page principale](../../README.md).
 
 ## F40 Widgets — compteur ID8 Road
 
@@ -26,13 +26,13 @@ Installez **une seule** des deux, celle de votre boîte.
 
 Exemple de rendu avec Waze en grand au centre (simulation, pas une photo) :
 
-![ID8 Road — exemple avec Waze](../previews/id8-road-waze-exemple.svg)
+![ID8 Road — exemple avec Waze](../../previews/id8-road-waze-exemple.svg)
 
 Rendus de la maquette ID8 Road v14 (ville et autoroute) :
 
-![ID8 Road — rendu ville](../previews/id8-road-v14-ville.svg)
+![ID8 Road — rendu ville](../../previews/id8-road-v14-ville.svg)
 
-![ID8 Road — rendu autoroute](../previews/id8-road-v14-autoroute.svg)
+![ID8 Road — rendu autoroute](../../previews/id8-road-v14-autoroute.svg)
 
 ## Nouveautés 0.9.0 / Auto 0.3.0
 
@@ -75,7 +75,7 @@ Rendus de la maquette ID8 Road v14 (ville et autoroute) :
   aucune cible HUD prouvée sur cette voiture, aucun layer HUD créé,
   le HUD BMW natif reste intact (ligne Diagnostic dédiée).
 
-![Nouveautés 0.9.0 — page BC temporaire et palettes par mode](../previews/nouveautes-0.9.0.svg)
+![Nouveautés 0.9.0 — page BC temporaire et palettes par mode](../../previews/nouveautes-0.9.0.svg)
 
 *Rendu d'exemple simulé, pas une photo. Tests hors voiture verts ;
 premier essai **voiture garée** : mise à jour Store, Diagnostic
@@ -101,7 +101,7 @@ tester court/long/très long à l'arrêt, retour Off vérifié.*
   bloqués en roulant ou vitesse inconnue, retour BMW d'origine
   toujours possible. ID8 M toujours en pause.
 
-![Nouveautés 0.8.1 — roulette De/Vers sur l'écran central et compteur Sunset](../previews/nouveautes-0.8.1.svg)
+![Nouveautés 0.8.1 — roulette De/Vers sur l'écran central et compteur Sunset](../../previews/nouveautes-0.8.1.svg)
 
 *Rendu d'exemple simulé, pas une photo. Tests hors voiture verts ;
 premier essai **voiture garée** : mise à jour dans le Store, mode
@@ -125,7 +125,7 @@ Couleurs, essayer Presets puis Dégradé à la roulette, photo compteur
 - Sélecteur : **BMW d'origine (off) / ID8 Road / Couleurs**
   (automatique : ID8 Road Automatique / Couleurs).
 
-![Nouveautés 0.8.0 — écran central Couleurs, palettes et aperçu arceaux](../previews/nouveautes-0.8.0.svg)
+![Nouveautés 0.8.0 — écran central Couleurs, palettes et aperçu arceaux](../../previews/nouveautes-0.8.0.svg)
 
 *Rendu d'exemple simulé, pas une photo. Tests hors voiture verts ;
 premier essai **voiture garée** : mise à jour dans le Store, mode
@@ -152,7 +152,7 @@ Trois corrections issues de retours en conditions réelles :
   système est indisponible (pluie, lignes perdues), aucun logo :
   pas de vert trompeur à basse vitesse.
 
-![Nouveautés 0.7.6 — panneau persistant, cible limiteur et ligne verte, lane assist actif](../previews/nouveautes-0.7.6.svg)
+![Nouveautés 0.7.6 — panneau persistant, cible limiteur et ligne verte, lane assist actif](../../previews/nouveautes-0.7.6.svg)
 
 *Rendu d'exemple simulé, pas une photo. Tests hors voiture verts
 (21 159 assertions + overlay + automatique) ; premier essai

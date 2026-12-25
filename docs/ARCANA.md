@@ -69,6 +69,14 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.6.1
+
+- Menu et pages en **anglais** ou en français (bouton sur l'écran de choix
+  du compteur). Les titres de musique ne sont jamais traduits.
+- **Recentrer** : remet le calage à zéro d'un seul appui.
+- La dernière page choisie au bouton BC revient au démarrage suivant.
+- Aperçu plus lisse dans le menu. Rien de changé sur les arcs.
+
 ## Nouveautés ARCANA 0.6.0
 
 - **Choix du compteur** au premier lancement : 330 / 8 (style M ou Alpina,
@@ -294,7 +302,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.6.0) et le build
+`apps/arcana` (id `arcana`, version 0.6.1) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.
