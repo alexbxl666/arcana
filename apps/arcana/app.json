@@ -380,6 +380,22 @@
     ]
    ],
    "type": "choice"
+  },
+  {
+   "default": "off",
+   "key": "coverAuto",
+   "label": "Bande aux couleurs de la pochette",
+   "options": [
+    [
+     "off",
+     "Non"
+    ],
+    [
+     "on",
+     "Oui"
+    ]
+   ],
+   "type": "choice"
   }
  ],
  "signals": {
@@ -446,5 +462,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.6.1"
+ "version": "0.7.0"
 }
