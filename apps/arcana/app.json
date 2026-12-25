@@ -1,6 +1,6 @@
 {
  "cpuLimit": 40,
- "description": "Bande de couleur sur les arceaux du compteur d'origine F40. Une couleur, degrade ou 8 presets, appliques au toucher sans bouton Appliquer. Shader pleine resolution sans memoire pixel, repli en tuiles si l'effet est refuse. Aucun chiffre redessine. Menu de droite dessine par ARCANA (musique, pneus, temperatures), page suivante au bouton BC. Reglages bloques en roulant. Lecture seule, aucun VIN, aucune telemetrie, aucun reseau.",
+ "description": "Bande de couleur sur les arcs du compteur d'origine F40 (330/8 mesure en voiture, 260/7 de serie a verifier). 8 presets, tes couleurs, fondu, version douce la nuit. Menu de droite au bouton BC : musique avec pochette, pneus, temperatures. Reglages bloques en roulant. Lecture seule, aucun VIN, aucune telemetrie, aucun reseau.",
  "iconGlyph": "gauge",
  "id": "arcana",
  "loggingId": "F40C",
@@ -44,6 +44,26 @@
     [
      "off",
      "Compteur d'origine (off)"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "a_choisir",
+   "key": "cadran",
+   "label": "Ton compteur (a l'arret)",
+   "options": [
+    [
+     "a_choisir",
+     "A choisir"
+    ],
+    [
+     "m330",
+     "330 / 8, style M ou Alpina"
+    ],
+    [
+     "std260",
+     "260 / 7, F40 de serie (a verifier)"
     ]
    ],
    "type": "choice"
@@ -328,6 +348,22 @@
     ]
    ],
    "type": "choice"
+  },
+  {
+   "default": "on",
+   "key": "nightDim",
+   "label": "Bande plus douce la nuit",
+   "options": [
+    [
+     "on",
+     "Oui"
+    ],
+    [
+     "off",
+     "Non"
+    ]
+   ],
+   "type": "choice"
   }
  ],
  "signals": {
@@ -336,6 +372,10 @@
    "_instances": "1",
    "_optional": "bouton BC : court page suivante du menu droit, tres long gare palette"
   },
+  "de.bmw.infotainment.KombiIF": {
+   "_optional": "bouton BC, second chemin",
+   "statusKombiSelection": "rs"
+  },
   "de.bmw.infotainment.drivingexcitement.FES": {
    "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO et boost sport displays (menu BC)",
    "statusFESVehicleDynamicSwitchHMI": "rs",
@@ -343,13 +383,17 @@
   },
   "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
    "_instances": "CarPlayMedia",
-   "_optional": "media texte titre/chanteur CarPlay, sans pochette (menu BC musique)",
-   "currentItemMetadata": "rs"
+   "_optional": "titre, artiste et temps CarPlay (page Musique)",
+   "currentItemMetadata": "rs",
+   "currentItemTime": "rs",
+   "playerState": "rs"
   },
   "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
    "_instances": "HMI_CID",
-   "_optional": "media texte titre/chanteur toutes sources, sans pochette (menu BC musique)",
-   "playerMetadata": "rs"
+   "_optional": "titre, artiste, pochette et temps (page Musique)",
+   "playerMetadata": "rs",
+   "coverArt": "rs",
+   "trackProgress": "rs"
   },
   "de.bmw.infotainment.vehicle.CDS": {
    "_optional": "regime et temperatures huile/refroidissement (menu BC + Diagnostic)",
@@ -367,6 +411,10 @@
    "statusTyrePressure": "rs",
    "statusTyreTemperature": "rs"
   },
+  "de.bmw.infotainment.vehicle.Vehicle": {
+   "_optional": "jour ou nuit (bande plus douce la nuit)",
+   "statusDayNightChangeOver": "rs"
+  },
   "de.bmw.infotainment.vehicle.Vehicle2": {
    "statusCarSpeed2": "rs"
   },
@@ -382,5 +430,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.5.2"
+ "version": "0.6.0"
 }

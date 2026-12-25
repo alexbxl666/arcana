@@ -47,19 +47,22 @@ function simplifier(d) {
     }
     return garde;
 }
-const ARCS = couleurs.ARCS.map(arc => {
+const polyligne = arc => {
     const d = couleurs.catmullRom(arc.points, 48), long = [0];
     for (let i = 1; i < d.length; i++) long.push(long[i - 1] + Math.hypot(d[i][0] - d[i - 1][0], d[i][1] - d[i - 1][1]));
     return { c: arc.center, pts: simplifier(d).map(i => [d[i][0], d[i][1], long[i] / long[long.length - 1]]) };
-});
+};
+const CADRANS = {};
+Object.keys(couleurs.CADRANS).forEach(k => { CADRANS[k] = couleurs.CADRANS[k].arcs.map(polyligne); });
+const ARCS = CADRANS.m330;
 
 /* ---------- reglages -> geometrie et parametres ---------- */
 function geometrie(cset) {
     const k = couleurs.normalize(cset);
     const T = p => [960 + (p[0] - 960) * k.scale + k.offsetX, 360 + (p[1] - 360) * k.scale + k.offsetY];
     return {
-        arcs: ARCS.map(a => ({ c: T(a.c), pts: a.pts.map(p => { const q = T(p); return [q[0], q[1], p[2]]; }) })),
-        ell: couleurs.KEEP_CLEAR.map(z => { const q = T(z); return [q[0], q[1], z[2] * k.scale, z[3] * k.scale]; })
+        arcs: CADRANS[k.cadran].map(a => ({ c: T(a.c), pts: a.pts.map(p => { const q = T(p); return [q[0], q[1], p[2]]; }) })),
+        ell: couleurs.CADRANS[k.cadran].chiffres.map(z => { const q = T(z); return [q[0], q[1], z[2] * k.scale, z[3] * k.scale]; })
     };
 }
 function parametres(cset) {
@@ -69,7 +72,7 @@ function parametres(cset) {
 /* Change quand les rectangles doivent etre recalcules. */
 function cleGeometrie(cset) {
     const k = couleurs.normalize(cset);
-    return [k.thickness, k.halo, k.offsetX, k.offsetY, k.scale].join('|');
+    return [k.thickness, k.halo, k.offsetX, k.offsetY, k.scale, k.cadran].join('|');
 }
 
 /* ---------- modele de reference d'un pixel (identique au shader) ---------- */
@@ -288,8 +291,9 @@ const octets = tuiles => tuiles.reduce((s, t) => s + t.w * t.h * 8, 0);
 
 /* ---------- uniforms ---------- */
 const UNI_GEOMETRIE = ['uTaille', 'uCentre', 'uInfo', 'uPt', 'uEll'];
-function uniforme(nom, g, p, t, lut256, lim = FIN) {
+function uniforme(nom, g, p, t, lut256, lim = FIN, ouvert = 1) {
     switch (nom) {
+    case 'uOuvert': return [ouvert];
     case 'uTaille': return [t.w, t.h];
     case 'uCentre': return [g.arcs[t.arc].c[0] - t.x, g.arcs[t.arc].c[1] - t.y];
     case 'uInfo': return [t.n, t.ell.length];
@@ -320,7 +324,7 @@ function uniforme(nom, g, p, t, lut256, lim = FIN) {
 }
 // Type obligatoire pour les tableaux : sans lui, le service ne garde que les
 // 4 premiers nombres, sans erreur, et la bande est invisible (0.5.0 en voiture).
-const TYPES = { uTaille: 'vec2', uCentre: 'vec2', uInfo: 'vec2', uPt: 'vec4', uEll: 'vec4', uParam: 'vec4', uLut: 'vec3' };
+const TYPES = { uTaille: 'vec2', uCentre: 'vec2', uInfo: 'vec2', uPt: 'vec4', uEll: 'vec4', uParam: 'vec4', uOuvert: 'float', uLut: 'vec3' };
 const texte = valeurs => valeurs.map(v => Math.round(v * 10000) / 10000).join(' ');
 
 /* ---------- shader GLSL ES 1.00 ---------- */
@@ -336,6 +340,7 @@ uniform vec2 uInfo;
 uniform vec4 uPt[${lim.seg + 1}];
 uniform vec4 uEll[${lim.ell}];
 uniform vec4 uParam;
+uniform float uOuvert;
 uniform vec3 uLut[16];
 void main() {
   vec2 p = v_uv * uTaille;
@@ -370,6 +375,8 @@ void main() {
   else if (dd < th) al = 1.0 - 0.55 * smoothstep(0.0, th, dd);
   else al = 0.45 * (1.0 - smoothstep(th, th + max(uParam.y, 0.001), dd));
   al *= smoothstep(0.0, 0.03, prog) * (1.0 - smoothstep(0.97, 1.0, prog)) * uParam.z;
+  // Apparition du bas vers le haut : 0 = rien, 1 = bande entiere.
+  al *= 1.0 - smoothstep(uOuvert * 1.1 - 0.1, uOuvert * 1.1, prog);
   for (int i = 0; i < ${lim.ell}; i++) {
     if (float(i) < uInfo.y) {
       float r = length((p - uEll[i].xy) / uEll[i].zw);
@@ -387,7 +394,7 @@ const SHADER = shader(FIN);
 const SHADER_COMPACT = shader(COMPACT);
 
 module.exports = {
-    PANEL, TOL, MAXSEG, MAXELL, SEUIL, FIN, COMPACT, SHADER, SHADER_COMPACT, ARCS, UNI_GEOMETRIE,
+    PANEL, TOL, MAXSEG, MAXELL, SEUIL, FIN, COMPACT, SHADER, SHADER_COMPACT, ARCS, CADRANS, UNI_GEOMETRIE,
     geometrie, parametres, cleGeometrie, alphaPixel, decouper, rasteriser,
     tuilesImage, colorer, octets, uniforme, texte, TYPES
 };

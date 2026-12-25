@@ -3,7 +3,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![MIT licence](https://img.shields.io/badge/licence-MIT-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.5.2 beta](https://img.shields.io/badge/ARCANA-0.5.2%20beta-d93ad0)
+![ARCANA 0.6.0 beta](https://img.shields.io/badge/ARCANA-0.6.0%20beta-d93ad0)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
@@ -16,8 +16,10 @@ ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument
 ## What you get
 
 - **8 presets:** M fade, M stripes, Ice, Sunset, Aurora, Toxic, Mono, Nuit.
-- **Your own colours:** 24 colours, as one colour or a fade between two.
-- **A right-hand page on the BC button:** music, oil and boost, temperatures, tyres, G-force, drive mode, or nothing. A short press goes to the next one.
+- **Your own colours:** 24 colours, as one colour or a fade between two, with three slots to save your favourites.
+- **A right-hand page on the BC button:** music with its cover and playing time, oil and boost, temperatures, tyres, G-force, drive mode, or nothing. A short press goes to the next one.
+- **Two clusters:** the 330 km/h M or Alpina style, and the stock 260 km/h F40 (experimental, without the right-hand pages). You pick yours on first launch.
+- **Smooth:** colours cross-fade, the band draws itself in at start, and it is softer at night.
 - **Your settings:** thickness, glow, intensity and alignment.
 - **One touch back to stock,** even while driving.
 - **Free, with no activation.** MIT licence, no VIN, no telemetry, no network, no account.
@@ -30,7 +32,7 @@ ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument
 
 ![ARCANA menu: presets, one colour, fade, settings](previews/arcana-menu.png)
 
-The menu is in French for now.
+The menu is in French for now. On first launch, touch the cluster that matches yours: look at the last number on the left-hand arc.
 
 ### The right-hand pages
 
@@ -45,9 +47,9 @@ ARCANA is a **beta**. It is developed on one car: a 2021 BMW 118i F40, manual, i
 | Version | Result |
 |---|---|
 | 0.5.1 | Colour band seen working in the car, but out of line with the dials |
-| 0.5.2 | Realigned from measurements in the car, right-hand pages added. Automated tests pass, **in-car check still to come** |
+| 0.6.0 | Realigned from measurements in the car; right-hand pages, covers, fades and the stock 260 km/h cluster added. Automated tests pass, **in-car check still to come** |
 
-Other models and scales are not tested. Tell us what you see in an [issue](https://github.com/alexbxl666/f40-cluster-widgets/issues), and never post your VIN.
+The stock 260 km/h cluster was drawn from a picture and has not been tried in a car. Other models are not tested. Tell us what you see in an [issue](https://github.com/alexbxl666/f40-cluster-widgets/issues), and never post your VIN.
 
 ## Install
 
@@ -56,7 +58,7 @@ You need iDrive 7 with the [MGU Store](https://github.com/robertnisipeanu/mgu-st
 1. Park the car, ignition on.
 2. In the Store, open **Settings**, then **Add source**: `alexbxl666/f40-cluster-widgets`, branch **main**.
 3. Install **ARCANA** and open it on the centre screen.
-4. Touch a preset. The band should follow both arcs, with every number readable.
+4. Touch your cluster, then a preset. The band should follow both arcs, with every number readable.
 5. Check that the warning lights still show: unbuckle the seat belt, for example.
 6. Touch **Compteur d'origine** and check that the stock cluster comes back.
 
@@ -81,17 +83,18 @@ A full replacement cluster with Waze large in the centre, as two separate apps f
 
 **ARCANA pose une bande de couleur sur les arcs du compteur BMW d'origine.** Les chiffres, les aiguilles et la carte restent en place. Gratuit, open source, sans VIN, sans télémétrie et sans réseau.
 
-- **8 presets,** ou tes propres couleurs : une seule, ou un dégradé entre deux.
-- **Une page à droite avec le bouton BC :** musique, huile et boost, températures, pneus, G-force, mode de conduite.
+- **8 presets,** ou tes propres couleurs : une seule, ou un dégradé entre deux, avec 3 cases pour les garder.
+- **Deux compteurs :** le 330 style M ou Alpina, et le 260 de série (à l'essai, sans les pages de droite). Tu choisis au premier lancement.
+- **Une page à droite avec le bouton BC :** musique avec pochette, huile et boost, températures, pneus, G-force, mode de conduite.
 - **Retour au compteur d'origine** en un appui, même en roulant.
 
-**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.5.2 corrige le calage et ajoute les pages de droite ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
+**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.6.0 corrige le calage et ajoute les pages de droite, la pochette, le fondu et le compteur 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
 
 **Installer, voiture garée, contact mis :**
 
 1. Dans le Store : **Settings**, **Add source**, `alexbxl666/f40-cluster-widgets`, branche **main**.
 2. Installe **ARCANA** et ouvre-la sur l'écran central.
-3. Touche un preset et vérifie que la bande suit les deux arcs, avec des chiffres bien lisibles.
+3. Touche ton compteur, puis un preset, et vérifie que la bande suit les deux arcs, avec des chiffres bien lisibles.
 4. Vérifie que les voyants s'affichent toujours, puis que **Compteur d'origine** enlève tout.
 
 Ne roule avec que si tout est bon. Un souci ou une idée : ouvre une [issue](https://github.com/alexbxl666/f40-cluster-widgets/issues), sans jamais donner ton VIN.

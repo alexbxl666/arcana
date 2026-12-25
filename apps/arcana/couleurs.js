@@ -57,29 +57,49 @@ var DEFAULTS = {
     thickness: 27, halo: 20, intensity: 0.75,
     offsetX: 0, offsetY: 0, scale: 1, protect: 0.9
 };
-/* Du 0 (bas) vers le maximum (haut), repere panel 1920x720.
- * 0.5.2 : mesure en voiture. La bande 0.5.1, dont la position est connue, a
- * servi de mire sur la photo ; les arcs sont ceux du compteur 330/8 reel. */
-var ARCS = [
-    { center: [420, 345], points: [
-        [380, 649], [305, 647], [291, 643], [267, 634], [259, 626], [234, 602],
-        [189, 549], [150, 493], [122, 448], [95, 383], [88, 345], [89, 330],
-        [97, 300], [114, 270], [140, 239], [189, 189], [236, 149], [287, 115],
-        [325, 100], [353, 88], [428, 73], [513, 60], [604, 51], [701, 44]] },
-    { center: [1500, 345], points: [
-        [1552, 644], [1623, 643], [1635, 641], [1662, 631], [1669, 626], [1700, 598],
-        [1748, 537], [1793, 464], [1821, 406], [1840, 356], [1843, 333], [1843, 319],
-        [1833, 289], [1827, 277], [1784, 224], [1763, 202], [1713, 166], [1652, 123],
-        [1595, 90], [1553, 76], [1490, 65], [1401, 54], [1311, 47], [1212, 40]] }
-];
-/* Zones des chiffres d'origine [cx, cy, rx, ry] : bande attenuee. */
-var KEEP_CLEAR = [
-    [446, 583, 20, 20], [343, 583, 28, 20], [276, 514, 28, 20], [220, 429, 28, 20], [187, 343, 36, 20],
-    [232, 263, 36, 20], [302, 202, 36, 20], [360, 153, 36, 20], [439, 127, 36, 20], [528, 110, 36, 20],
-    [615, 103, 36, 20], [701, 98, 36, 20], [1211, 98, 20, 20], [1340, 105, 20, 20], [1463, 122, 20, 20],
-    [1579, 166, 20, 20], [1675, 239, 20, 20], [1729, 335, 20, 20], [1686, 449, 20, 20], [1612, 559, 20, 20],
-    [1493, 580, 20, 20]
-];
+/* Un cadran = deux arcs, du 0 (bas) vers le maximum (haut), repere panel
+ * 1920x720, et les zones des chiffres [cx, cy, rx, ry] ou la bande s'attenue.
+ *  m330   : compteur 330 / 8 (style M), mesure en voiture.
+ *  std260 : compteur F40 de serie 260 / 7, forme relevee sur un visuel de face,
+ *           recalee sur les arcs mesures en voiture. A verifier en voiture. */
+var CADRANS = {
+    m330: { nom: '330 / 8 (style M)', arcs: [
+        { center: [420, 345], points: [
+            [380.2, 647.8], [321.9, 648.9], [292.3, 643.3], [262.7, 627.5], [224, 592.4], [183.6, 541.7],
+            [144.3, 482.8], [111.1, 426.8], [93.3, 379.7], [89.1, 343.2], [94.9, 308.4], [110.9, 274.1],
+            [144.8, 232.8], [195.1, 184.4], [246.8, 140.9], [295.2, 111.4], [352.2, 89.7], [418.1, 74.2],
+            [487.5, 63.2], [558.2, 55.4], [629.4, 49.4], [700.7, 43.7]] },
+        { center: [1500, 345], points: [
+            [1551.7, 643.5], [1611.7, 644.4], [1642.2, 638], [1673.5, 620.7], [1712.7, 584.2], [1751.5, 533],
+            [1787.4, 472.2], [1820.2, 408.3], [1839, 359.1], [1842.1, 328.9], [1835.9, 298.1], [1817.1, 261.4],
+            [1781.9, 220.3], [1731.5, 179], [1672.5, 136.4], [1615.9, 100.5], [1565.8, 79.7], [1501.6, 66.5],
+            [1429.9, 56.9], [1357.5, 50], [1284.7, 44.8], [1211.8, 40.4]] }
+    ], chiffres: [
+        [446, 583, 20, 20], [343, 583, 28, 20], [276, 514, 28, 20], [220, 429, 28, 20], [187, 343, 36, 20],
+        [232, 263, 36, 20], [302, 202, 36, 20], [360, 153, 36, 20], [439, 127, 36, 20], [528, 110, 36, 20],
+        [615, 103, 36, 20], [701, 98, 36, 20], [1211, 98, 20, 20], [1340, 105, 20, 20], [1463, 122, 20, 20],
+        [1579, 166, 20, 20], [1675, 239, 20, 20], [1729, 335, 20, 20], [1686, 449, 20, 20], [1612, 559, 20, 20],
+        [1493, 580, 20, 20]
+    ] },
+    std260: { nom: '260 / 7 (serie)', arcs: [
+        { center: [420, 345], points: [
+            [369.6, 641.7], [336.3, 648.4], [303.7, 645.3], [266.1, 631], [228, 603.9], [191.6, 562.7],
+            [156, 506.3], [122.4, 446.5], [100, 392.4], [93.4, 351.2], [97.7, 311.9], [110.8, 277.7],
+            [139.6, 239.4], [188.3, 191], [238.1, 147.2], [289.1, 114.3], [346, 90.2], [409.6, 73.4],
+            [477.4, 62.9], [547.6, 56.3], [618.3, 50.9], [688.9, 43.2]] },
+        { center: [1500, 345], points: [
+            [1562.2, 638], [1595.6, 644.4], [1628.4, 641], [1665.9, 626.2], [1703.8, 598.6], [1739.9, 556.9],
+            [1775.1, 499.9], [1808.2, 439.5], [1830.1, 384.9], [1836.2, 343.5], [1831.5, 304.2], [1818, 270],
+            [1788.7, 231.8], [1739.3, 183.8], [1688.9, 140.4], [1637.3, 107.9], [1580, 84.3], [1516, 68.1],
+            [1447.8, 58.3], [1377.3, 52.4], [1306.3, 47.7], [1235.4, 40.8]] }
+    ], chiffres: [
+        [383, 595, 18, 24], [281, 561, 28, 24], [200, 460, 28, 24], [155, 343, 30, 24], [247, 228, 40, 24],
+        [362, 145, 36, 24], [513, 110, 38, 24], [686, 90, 38, 24], [1238, 93, 20, 24], [1405, 110, 20, 24],
+        [1560, 143, 20, 24], [1688, 218, 24, 24], [1770, 337, 20, 24], [1729, 449, 20, 24], [1656, 544, 20, 24],
+        [1544, 586, 20, 24]
+    ] }
+};
+var ARCS = CADRANS.m330.arcs, KEEP_CLEAR = CADRANS.m330.chiffres;
 var W = 1920, H = 720;
 function clamp(v, a, b) {
     v = Number(v);
@@ -110,6 +130,7 @@ function normalize(s) {
     return {
         mode: modeById(s.mode).id,
         palette: pal.id,
+        cadran: s.cadran === 'std260' ? 'std260' : 'm330',
         from: wheelIndex(s.from === undefined ? DEFAULTS.from : s.from, DEFAULTS.from),
         to: wheelIndex(s.to === undefined ? DEFAULTS.to : s.to, DEFAULTS.to),
         thickness: clamp(s.thickness === undefined ? pal.thickness : s.thickness, 8, 44),
@@ -137,10 +158,16 @@ function themeName(cal) {
     if (cal.mode === 'solid') return WHEEL[cal.from][0];
     return WHEEL[cal.from][0] + ' > ' + WHEEL[cal.to][0];
 }
+/* Couleurs seules : change quand un fondu est utile. */
+function cleCouleurs(cal) { return JSON.stringify(stopsFor(cal)); }
+/* Melange de deux tables de couleurs, k de 0 a 1. */
+function melangeLUT(a, b, k) {
+    return a.map(function (c, i) { return [0, 1, 2].map(function (j) { return c[j] + (b[i][j] - c[j]) * k; }); });
+}
 function keyOf(cal) {
     cal = normalize(cal);
     return [cal.mode, cal.palette, cal.from, cal.to, cal.thickness, cal.halo,
-            cal.intensity, cal.offsetX, cal.offsetY, cal.scale].join('|');
+            cal.intensity, cal.offsetX, cal.offsetY, cal.scale, cal.cadran].join('|');
 }
 /* ---------- OKLab (borne, aucun NaN) ---------- */
 function toLin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -215,8 +242,8 @@ function catmullRom(pts, steps) {
 }
 module.exports = {
     PALETTES: PALETTES, WHEEL: WHEEL, MODES: MODES, DEFAULTS: DEFAULTS,
-    ARCS: ARCS, KEEP_CLEAR: KEEP_CLEAR, W: W, H: H,
+    CADRANS: CADRANS, ARCS: ARCS, KEEP_CLEAR: KEEP_CLEAR, W: W, H: H,
     paletteById: paletteById, modeById: modeById, wheelIndex: wheelIndex,
-    normalize: normalize, stopsFor: stopsFor, themeName: themeName, keyOf: keyOf,
+    normalize: normalize, stopsFor: stopsFor, themeName: themeName, keyOf: keyOf, cleCouleurs: cleCouleurs, melangeLUT: melangeLUT,
     catmullRom: catmullRom, makeLUT: makeLUT, lutHex: lutHex
 };
