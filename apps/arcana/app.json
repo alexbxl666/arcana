@@ -1,6 +1,6 @@
 {
  "cpuLimit": 40,
- "description": "Bande de couleur sur les arceaux du compteur d'origine F40. Une couleur, degrade ou 8 presets, appliques au toucher sans bouton Appliquer. Shader pleine resolution sans memoire pixel, repli en tuiles si l'effet est refuse. Aucun chiffre redessine. Menu BC temporaire optionnel (off par defaut), appui court jamais intercepte. Reglages bloques en roulant. Lecture seule, aucun VIN, aucune telemetrie, aucun reseau.",
+ "description": "Bande de couleur sur les arceaux du compteur d'origine F40. Une couleur, degrade ou 8 presets, appliques au toucher sans bouton Appliquer. Shader pleine resolution sans memoire pixel, repli en tuiles si l'effet est refuse. Aucun chiffre redessine. Menu de droite dessine par ARCANA (musique, pneus, temperatures), page suivante au bouton BC. Reglages bloques en roulant. Lecture seule, aucun VIN, aucune telemetrie, aucun reseau.",
  "iconGlyph": "gauge",
  "id": "arcana",
  "loggingId": "F40C",
@@ -55,11 +55,11 @@
    "options": [
     [
      "solid",
-     "One colour"
+     "Une couleur"
     ],
     [
      "fade",
-     "Hue (De vers Vers)"
+     "Degrade"
     ],
     [
      "preset",
@@ -226,15 +226,19 @@
    "key": "colourOffsetX",
    "label": "Couleurs : calibration decalage X",
    "steps": [
-    -40,
-    -24,
     -12,
+    -10,
+    -8,
     -6,
+    -4,
+    -2,
     0,
+    2,
+    4,
     6,
-    12,
-    24,
-    40
+    8,
+    10,
+    12
    ],
    "type": "number",
    "unit": "px"
@@ -244,13 +248,19 @@
    "key": "colourOffsetY",
    "label": "Couleurs : calibration decalage Y",
    "steps": [
-    -30,
-    -18,
-    -9,
+    -12,
+    -10,
+    -8,
+    -6,
+    -4,
+    -2,
     0,
-    9,
-    18,
-    30
+    2,
+    4,
+    6,
+    8,
+    10,
+    12
    ],
    "type": "number",
    "unit": "px"
@@ -260,12 +270,13 @@
    "key": "colourScale",
    "label": "Couleurs : calibration echelle",
    "steps": [
-    94,
     97,
+    98,
+    99,
     100,
-    103,
-    106,
-    110
+    101,
+    102,
+    103
    ],
    "type": "number",
    "unit": "%"
@@ -287,17 +298,17 @@
    "type": "choice"
   },
   {
-   "default": "off",
-   "key": "bcMenu",
-   "label": "Menu BC droit : appui long = page suivante (activer apres test gare, court = natif)",
+   "default": "on",
+   "key": "bcPages",
+   "label": "Menu de droite : musique, pneus, temperatures (bouton BC court)",
    "options": [
     [
-     "off",
-     "Off (detection Diagnostic seulement)"
+     "on",
+     "Oui"
     ],
     [
-     "on",
-     "On : long = menu droit temporaire"
+     "off",
+     "Non"
     ]
    ],
    "type": "choice"
@@ -323,7 +334,7 @@
   "de.bmw.body.Light": {
    "IndicatorSteeringColumn": "s",
    "_instances": "1",
-   "_optional": "bouton BC commodo gauche : court natif jamais intercepte, long menu droit, tres long gare palette"
+   "_optional": "bouton BC : court page suivante du menu droit, tres long gare palette"
   },
   "de.bmw.infotainment.drivingexcitement.FES": {
    "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO et boost sport displays (menu BC)",
@@ -371,5 +382,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.5.1"
+ "version": "0.5.2"
 }

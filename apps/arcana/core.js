@@ -267,6 +267,34 @@ function mediaProgress(list) {
     if (pos === null || dur === null || dur <= 0 || pos > dur) return null;
     return pos / dur;
 }
+/* Cherche si les metadonnees contiennent une pochette, SANS garder ni
+ * afficher leur contenu : cles presentes, et type/taille d'une image. */
+function sondeMedia(v) {
+    var cles = [], image = null, vus = 0;
+    function octets(b) {
+        var sig = b[0] === 0xff && b[1] === 0xd8 ? 'JPEG' : b[0] === 0x89 && b[1] === 0x50 ? 'PNG' : 'octets';
+        if (!image || sig !== 'octets') image = sig + ' ' + Math.round(b.length / 1024) + ' Kio';
+    }
+    (function visite(x, prof) {
+        if (x === null || x === undefined || prof > 6 || ++vus > 400) return;
+        if (typeof x === 'string') {
+            if (/^\/9j\/|^iVBOR/.test(x)) image = 'image base64 ' + Math.round(x.length / 1365) + ' Kio';
+            else if (!image && /\.(jpe?g|png|bmp|webp)(\?|$)/i.test(x)) image = 'chemin ' + (/^https?:/i.test(x) ? 'web' : 'fichier');
+            return;
+        }
+        if (typeof x !== 'object') return;
+        if (ArrayBuffer.isView(x) || (Array.isArray(x) && x.length > 64 && typeof x[0] === 'number')) { octets(x); return; }
+        if (x.key !== undefined && cles.length < 16) {
+            var k = x.key && typeof x.key === 'object' ? (x.key.name !== undefined ? x.key.name : x.key.value) : x.key;
+            cles.push(String(k).slice(0, 14));
+        }
+        Object.keys(x).slice(0, 60).forEach(function (n) {
+            if (/cover|artwork|image|picture/i.test(n) && cles.indexOf(n) < 0 && cles.length < 16) cles.push(n.slice(0, 14));
+            visite(x[n], prof + 1);
+        });
+    })(v, 0);
+    return { cles: cles, image: image };
+}
 function decodeMedia(v, source) {
     var out = { title: '', artist: '', source: source || 'hmi', progress: null };
     if (source === 'carplay') {
@@ -393,7 +421,7 @@ function createState(opts) {
         gLong: null, gLongAt: 0, gLat: null, gLatAt: 0,
         boost: null, boostAt: 0, outside: null, outsideAt: 0,
         stalkByte: null, bcHeld: false, bcCount: 0, bcAt: 0,
-        raw: {}, counts: {}, sub: {}
+        raw: {}, counts: {}, sub: {}, sonde: {}, sondeAt: {}
     };
     function note(key, value) {
         s.counts[key] = (s.counts[key] || 0) + 1;
@@ -421,6 +449,7 @@ function createState(opts) {
                 else if (key === 'mode') { var vm = decodeMode(value); if (vm) { s.mode = vm; s.modeAt = now; } }
                 else if (key === 'mediaHmi' || key === 'mediaCarplay') {
                     var vm2 = decodeMedia(value, key === 'mediaCarplay' ? 'carplay' : 'hmi');
+                    if (now - (s.sondeAt[key] || -1e9) > 20000) { s.sondeAt[key] = now; s.sonde[key] = sondeMedia(value); }
                     if (vm2) {
                         /* Fusion des deux sources : titre different =
                          * nouveau morceau (pas d'ancien artiste), sinon
@@ -537,7 +566,7 @@ function createState(opts) {
         },
         diag: function (now) {
             return {
-                sub: s.sub, counts: s.counts, raw: s.raw,
+                sub: s.sub, counts: s.counts, raw: s.raw, sonde: s.sonde,
                 speed: s.speed, rpm: s.rpm, temps: s.temps,
                 mode: s.mode, media: s.media,
                 /* Bruts decodes optionnels (Diagnostic) : la
@@ -570,7 +599,7 @@ module.exports = {
     DRIVE_MODE_PALETTES: DRIVE_MODE_PALETTES,
     num: num, holder: holder,
     decodeSpeed: decodeSpeed, decodeRpm: decodeRpm, decodeTemps: decodeTemps,
-    decodeMode: decodeMode, decodeMedia: decodeMedia, decodeStalk: decodeStalk,
+    sondeMedia: sondeMedia, decodeMode: decodeMode, decodeMedia: decodeMedia, decodeStalk: decodeStalk,
     decodeTpms: decodeTpms, decodeGforce: decodeGforce,
     decodeBoost: decodeBoost, decodeOutside: decodeOutside, mediaProgress: mediaProgress,
     canChange: canChange, effectiveColourSettings: effectiveColourSettings,

@@ -69,6 +69,18 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.5.2
+
+- Arcs, zones des chiffres et menu recalés d'après un essai en voiture ;
+  calage par pas de 2 px et 1 %.
+- Menu de droite permanent : musique ou radio, huile/boost, températures,
+  pneus, G-force, mode, puis page vide. Un appui **court** sur BC passe à la
+  page suivante. Remplace le menu temporaire décrit plus bas : la voiture
+  retire son propre widget de droite dès qu'un calque couvre le compteur.
+- Bouton « moins » des réglages lisible, titres accentués lisibles.
+- Diagnostic : indique si la voiture fournit une pochette, sans contenu.
+- Tests hors voiture verts, essai en voiture à faire.
+
 ## Nouveautés ARCANA 0.5.1
 
 - Correction : la bande restait invisible sur le compteur alors que le Diagnostic
@@ -265,7 +277,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.5.1) et le build
+`apps/arcana` (id `arcana`, version 0.5.2) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.
