@@ -17,8 +17,9 @@ const bc = require('./bc');
 const { startOverlay } = require('./overlay');
 const { creerMedia } = require('./media');
 const { creerFeux } = require('./feux');
+const gauche = require('./gauche');
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
@@ -80,8 +81,20 @@ mgu.run({
                     .catch(e => log.info('feux camera absents : ' + e));
             }
         } catch (e) { log.info('feux camera absents : ' + e); }
+        // Cote gauche du compteur : lignes de la route, aide a la voie, couple, fuseau.
+        const cote = gauche.creerGauche();
+        watch('de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated', { displaySteeringWheel: safe('aide a la voie', v => cote.aide(v, Date.now())) }, 'aide a la voie');
+        watch('de.bmw.infotainment.drivingexcitement.FES', { statusActualValueTorque2: safe('couple', v => cote.couple(v, Date.now())) }, 'couple', { pollMs: 400 });
+        watch('de.bmw.infotainment.KombiIF', { timeDateUTC: safe('fuseau', v => cote.fuseau(v)) }, 'fuseau horaire', { pollMs: 60000 });
+        try {
+            if (ctx.signals.proxy && ctx.signals.on) {
+                ctx.signals.proxy('de.bmw.environmentalmodel.LaneBoundaries', '1')
+                    .then(p => ctx.signals.on(p, 'LaneBoundaries', safe('lignes', v => cote.voie(v, Date.now())), log))
+                    .catch(e => log.info('lignes de la route absentes : ' + e));
+            }
+        } catch (e) { log.info('lignes de la route absentes : ' + e); }
         let feuxNotes = 0;
-        const feuxVitesse = setInterval(() => { const t = Date.now(); feux.vitesse(state.model(t).speedKmh, t); }, 250);
+        const feuxVitesse = setInterval(() => { const t = Date.now(), m = state.model(t); feux.vitesse(m.speedKmh, t); cote.suivre(m, t); }, 250);
         const feuxGarde = setInterval(() => {
             if (feux.recus() === feuxNotes) return;
             feuxNotes = feux.recus(); settings.set('feuxVus', feux.memoire());
@@ -207,6 +220,13 @@ mgu.run({
             else if (a.t === 'origine') {
                 if (settings.get('show') === 'off') regler(() => { settings.set('show', 'on'); dire('Couleurs remises.'); });
                 else { settings.set('show', 'off'); dire('Compteur d\'origine.'); }
+            } else if (a.t === 'gauche') {
+                if (settings.get('cadran') === 'std260') { dire('Pas encore disponible sur le compteur 260.', true); return; }
+                regler(() => {
+                    settings.set(a.cle, a.v); settings.set('show', 'on');
+                    const l = a.cle === 'gaucheFond' ? gauche.FONDS : gauche.VUES;
+                    dire((a.cle === 'gaucheFond' ? 'Fond' : 'Élément') + ' : ' + l.find(x => x[0] === a.v)[1] + '.');
+                });
             } else if (a.t === 'mode' && a.v === 'pochette') regler(() => {
                 settings.set('driveModeAuto', 'off'); settings.set('coverAuto', 'on'); settings.set('show', 'on');
                 dire('La bande suit les couleurs de la pochette.');
@@ -242,9 +262,34 @@ mgu.run({
         let donneesPage = null, donneesId = null, donneesAt = 0, donneesImage = 0;
         // Compteur de serie : le rapport et le mode sont affiches au meme endroit, pas de page.
         const menuDroit = () => settings.get('bcPages') !== 'off' && settings.get('cadran') !== 'std260';
+        /* Cote gauche : positions relevees sur le compteur 330 seulement. */
+        const choixFond = () => (gauche.FONDS.some(f => f[0] === settings.get('gaucheFond')) ? settings.get('gaucheFond') : 'non');
+        const choixVue = () => (gauche.VUES.some(f => f[0] === settings.get('gaucheVue')) ? settings.get('gaucheVue') : 'rien');
+        let vueData = null, vueAt = 0, fondImage = null, fondAt = 0, palFond = null;
+        function coteGauche(t) {
+            const f = choixFond(), v = choixVue(), permis = settings.get('cadran') === 'm330' && settings.get('show') !== 'off';
+            const g = { fondActif: permis && f !== 'non', vueActive: permis && v !== 'rien', fond: null, vue: null };
+            if (cote.masque(t)) return g;
+            if (g.fondActif && f === 'couleur') {
+                const cs = effective().settings, cle = couleurs.cleCouleurs(cs);
+                if (!palFond || palFond.cle !== cle) palFond = { cle, img: gauche.sourceCouleur(cs) };
+                g.fond = palFond.img;
+            } else if (g.fondActif) {
+                // Meme regle que la bande : l'ancienne pochette tient 6 s, le temps que la suivante arrive.
+                const img = media.pochette();
+                if (img) { fondImage = img; fondAt = t; } else if (t - fondAt > 6000) fondImage = null;
+                g.fond = fondImage;
+            }
+            if (g.vueActive) {
+                if (!vueData || vueData.id !== v || vueData.langue !== langue() || t - vueAt >= (gauche.CADENCE[v] || 1000)) { vueData = cote.donnees(v, t, langue()); vueAt = t; }
+                g.vue = vueData;
+            }
+            return g;
+        }
         function currentModel() {
             const model = state.model(Date.now()), t = Date.now();
             if (model.media) media.morceau(model.media.cle, model.media.carplay);
+            model.gauche = coteGauche(t);
             const id = t < paletteJusqua ? 'palette' : pageChoisie;
             if (!menuDroit() || settings.get('show') === 'off' || id === 'vide') { donneesId = null; return model; }
             const img = media.pochette(), noImage = img ? img.id : 0;
@@ -335,8 +380,8 @@ mgu.run({
                 ['Vitesse', val(m.speedKmh, ' km/h', 1) + ', âge ' + age(g.ages.speed), m.speedKmh === null],
                 ['Régime', val(m.rpm, ' tr/min') + ', âge ' + age(g.ages.rpm)],
                 ['Températures', val(m.oilC, '°') + ' / ' + val(m.coolantC, '°') + ' / ' + val(m.outsideC, '°')],
-                ['Pneus AV', p ? val(p.fl, '', 1) + ' / ' + val(p.fr, ' bar', 1) : 'en attente'],
-                ['Pneus AR', p ? val(p.rl, '', 1) + ' / ' + val(p.rr, ' bar', 1) : 'en attente'],
+                ['Pneus', p ? 'AV ' + val(p.fl, '', 1) + ' / ' + val(p.fr, '', 1) + ', AR ' + val(p.rl, '', 1) + ' / ' + val(p.rr, ' bar', 1) : 'en attente'],
+                ['Gauche', cote.etat(now)],
                 ['Boost / g', val(m.boost, ' bar', 2) + ' / ' + val(m.gforce && m.gforce.total, ' g', 2)],
                 ['Média', (m.media ? (m.media.radio ? 'Radio ' : '') + m.media.title : 'en attente') + (media.temps() ? ', temps OK' : ', sans temps')],
                 ['Mode / jour', (m.mode || 'en attente') + ' / ' + (nuit === null ? 'en attente' : nuit ? 'nuit' : 'jour')],
@@ -355,6 +400,7 @@ mgu.run({
                     driveModeAuto: settings.get('driveModeAuto') === 'on', nightDim: settings.get('nightDim') !== 'off'
                 },
                 pochetteAuto: pochetteAuto(), duo: pochetteAuto() ? duoActuel() : null, chanson: media.pochette() ? 1 : 0,
+                gaucheFond: choixFond(), gaucheVue: choixVue(),
                 langue: langue(), favoris: favoris(), memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
                 diag: view.page === 'diag' ? diagLignes(Date.now()) : null
             };
@@ -393,7 +439,7 @@ mgu.run({
             if (!cibles.length) return;
             view.focus = view.focus === null ? 0 : (view.focus + 1) % cibles.length;
             const a = cibles[view.focus].a;
-            if (a.t === 'page' || a.t === 'preset' || a.t === 'pastille' || a.t === 'mode') agir(a);
+            if (a.t === 'page' || a.t === 'preset' || a.t === 'pastille' || a.t === 'mode' || a.t === 'gauche') agir(a);
             peindre();
         }));
         ctx.ui.onClick('BTN_DIAG', safe('BTN_DIAG', () => {
@@ -411,7 +457,7 @@ mgu.run({
 
         /* Reglages modifies hors de cet ecran en roulant : annules. */
         const GUARDED = ['colourMode', 'colourPalette', 'colourFrom', 'colourTo', 'colourThickness', 'colourHalo',
-            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'nightDim', 'cadran', 'coverAuto'];
+            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'nightDim', 'cadran', 'coverAuto', 'gaucheFond', 'gaucheVue'];
         const lastSettings = {};
         let reverting = false;
         GUARDED.forEach(k => { lastSettings[k] = settings.get(k); });

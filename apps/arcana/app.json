@@ -1,6 +1,6 @@
 {
  "cpuLimit": 40,
- "description": "Bande de couleur sur les arcs du compteur d'origine F40 (330/8 mesure en voiture, 260/7 de serie a verifier). 8 presets, tes couleurs, fondu, version douce la nuit. Menu de droite au bouton BC : musique ou radio avec image, pneus, temperatures. Reglages bloques en roulant. Lecture seule, aucun VIN, aucune telemetrie, aucun reseau.",
+ "description": "Bande de couleur sur les arcs du compteur d'origine F40 (330/8 mesure en voiture, 260/7 de serie a verifier). 8 presets, tes couleurs, fondu, version douce la nuit. Menu de droite au bouton BC : musique ou radio avec image, pneus, temperatures. Cote gauche au choix : route, trajet, souplesse, horloge, couple. Reglages bloques en roulant. Lecture seule, aucun VIN, aucune telemetrie, aucun reseau.",
  "iconGlyph": "gauge",
  "id": "arcana",
  "loggingId": "F40C",
@@ -396,6 +396,58 @@
     ]
    ],
    "type": "choice"
+  },
+  {
+   "default": "non",
+   "key": "gaucheFond",
+   "label": "Cote gauche : fond",
+   "options": [
+    [
+     "non",
+     "Sans"
+    ],
+    [
+     "pochette",
+     "Pochette floue"
+    ],
+    [
+     "couleur",
+     "Couleurs de la bande"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "rien",
+   "key": "gaucheVue",
+   "label": "Cote gauche : element",
+   "options": [
+    [
+     "rien",
+     "Rien"
+    ],
+    [
+     "route",
+     "Route vue par la camera"
+    ],
+    [
+     "trajet",
+     "Trajet"
+    ],
+    [
+     "souplesse",
+     "Souplesse"
+    ],
+    [
+     "horloge",
+     "Horloge"
+    ],
+    [
+     "couple",
+     "Couple moteur"
+    ]
+   ],
+   "type": "choice"
   }
  ],
  "signals": {
@@ -417,12 +469,14 @@
   },
   "de.bmw.infotainment.KombiIF": {
    "_optional": "bouton BC, second chemin",
-   "statusKombiSelection": "rs"
+   "statusKombiSelection": "rs",
+   "timeDateUTC": "rs"
   },
   "de.bmw.infotainment.drivingexcitement.FES": {
    "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO et boost sport displays (menu BC)",
    "statusFESVehicleDynamicSwitchHMI": "rs",
-   "statusSwitchDriveDynamicSport2": "rs"
+   "statusSwitchDriveDynamicSport2": "rs",
+   "statusActualValueTorque2": "rs"
   },
   "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
    "_instances": "CarPlayMedia",
@@ -468,10 +522,21 @@
   "de.bmw.infrastructure.VehicleCondition": {
    "VehicleCondition": "s",
    "_optional": "etat voiture pour laisser dormir la voiture verrouillee"
+  },
+  "de.bmw.environmentalmodel.LaneBoundaries": {
+   "_broadcasts": [
+    "LaneBoundaries"
+   ],
+   "_instances": "1",
+   "_optional": "lignes de la route (element Route)"
+  },
+  "de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated": {
+   "_optional": "aide a la voie affichee : le cote gauche s'efface",
+   "displaySteeringWheel": "s"
   }
  },
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.8.0"
+ "version": "0.9.0"
 }

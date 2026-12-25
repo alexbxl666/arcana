@@ -3,7 +3,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![MIT licence](https://img.shields.io/badge/licence-MIT-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.8.0 beta](https://img.shields.io/badge/ARCANA-0.8.0%20beta-d93ad0)
+![ARCANA 0.9.0 beta](https://img.shields.io/badge/ARCANA-0.9.0%20beta-d93ad0)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
@@ -19,6 +19,7 @@ ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument
 - **Your own colours:** 24 colours, as one colour or a fade between two, with three slots to save your favourites.
 - **Colours from the music:** the band can take the colours of the cover of the song playing. Off by default.
 - **A right-hand page on the BC button:** music or radio with the cover or station logo on its own blurred background, oil and boost, temperatures, tyres, G-force, drive mode, or nothing. A short press goes to the next one.
+- **The left side, your way:** a soft background (cover or your colours) and one item on top: road, trip, smoothness, clock or torque. Off by default. It hides when the car reports its lane assist on the cluster.
 - **Two clusters:** the 330 km/h M or Alpina style, and the stock 260 km/h F40 (experimental, without the right-hand pages). You pick yours on first launch.
 - **Smooth:** colours cross-fade, the band draws itself in at start, and it is softer at night.
 - **Your settings:** thickness, glow, intensity and alignment.
@@ -39,6 +40,8 @@ The menu is in English and French: touch **English** on the first screen. Then t
 
 ![ARCANA pages: music, oil and boost, temperatures, tyres, G-force, drive mode](previews/arcana-pages.png)
 
+![ARCANA left side: road, trip, smoothness, clock, torque](previews/arcana-left.png)
+
 *These pictures are not photos. The dial is a neutral drawing with example values; the colours, pages and menus are rendered by the app's own code.*
 
 ## Status
@@ -48,7 +51,7 @@ ARCANA is a **beta**. It is developed on one car: a 2021 BMW 118i F40, manual, i
 | Version | Result |
 |---|---|
 | 0.5.1 | Colour band seen working in the car, but out of line with the dials |
-| 0.8.0 | Realigned from measurements in the car; right-hand pages, covers, fades and the stock 260 km/h cluster added. Automated tests pass, **in-car check still to come** |
+| 0.9.0 | Realigned from measurements in the car; right-hand pages, covers, fades and the stock 260 km/h cluster added. Automated tests pass, **in-car check still to come** |
 
 The stock 260 km/h cluster was drawn from a picture and has not been tried in a car. Other models are not tested. Tell us what you see in an [issue](https://github.com/alexbxl666/f40-cluster-widgets/issues), and never post your VIN.
 
@@ -84,9 +87,10 @@ More detail, in French: [ARCANA documentation](docs/ARCANA.md) and [signals used
 - **Couleurs de la pochette :** la bande peut suivre la chanson en cours. Éteint par défaut.
 - **Deux compteurs :** le 330 style M ou Alpina, et le 260 de série (à l'essai, sans les pages de droite). Tu choisis au premier lancement.
 - **Une page à droite avec le bouton BC :** musique ou radio avec la pochette ou le logo de la station sur son propre flou, huile et boost, températures, pneus, G-force, mode de conduite.
+- **Le côté gauche au choix :** un fond doux (pochette ou tes couleurs) et un élément par-dessus : route, trajet, souplesse, horloge ou couple. Éteint par défaut.
 - **Retour au compteur d'origine** en un appui, même en roulant.
 
-**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.8.0 corrige le calage et ajoute les pages de droite, la pochette, le fondu et le compteur 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
+**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.9.0 corrige le calage et ajoute les pages de droite, la pochette, le fondu et le compteur 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
 
 **Installer, voiture garée, contact mis :**
 

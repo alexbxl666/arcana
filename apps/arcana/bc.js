@@ -17,6 +17,7 @@
  */
 var couleurs = require('./couleurs');
 var draw = require('./draw');
+var fond = require('./fond');
 var traduire = require('./langue').traduire;
 
 var SHORT_MS = 600;
@@ -45,76 +46,19 @@ var PLAGE = [[1166, 108], [1262, 113], [1380, 120], [1470, 132], [1540, 152], [1
     [1407, 392], [1408, 342], [1392, 298], [1352, 236], [1310, 172], [1282, 144], [1250, 132], [1166, 116]];
 var MUSIQUE = { cx: 1524, image: 189, titre: 372, artiste: 407, temps: 463, barre: 476, x0: 1404, x1: 1626 };
 
-/* Masque du fond, calcule une fois : bord adouci, chiffres d'origine
- * degages, centre assombri sous la pochette et les textes. */
-var masque = null;
-function masqueFond() {
-    if (masque) return masque;
-    var w = CALQUE.w, h = CALQUE.h, a = new Float32Array(w * h), ombre = new Float32Array(w * h), n = PLAGE.length;
-    var ZONES = couleurs.KEEP_CLEAR.filter(function (z) { return z[0] > 1150; });
-    var doux = function (t) { t = clamp01(t); return t * t * (3 - 2 * t); };
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-        var px = x + CALQUE.x + 0.5, py = y + CALQUE.y + 0.5, dedans = false, d2 = 1e9;
-        for (var i = 0, j = n - 1; i < n; j = i++) {
-            var A = PLAGE[i], B = PLAGE[j], ex = B[0] - A[0], ey = B[1] - A[1];
-            if ((A[1] > py) !== (B[1] > py) && px < ex * (py - A[1]) / ey + A[0]) dedans = !dedans;
-            var t = clamp01(((px - A[0]) * ex + (py - A[1]) * ey) / (ex * ex + ey * ey));
-            var qx = px - A[0] - t * ex, qy = py - A[1] - t * ey;
-            d2 = Math.min(d2, qx * qx + qy * qy);
-        }
-        if (!dedans) continue;
-        var v = doux(Math.sqrt(d2) / 9);
-        /* Bas droit : le halo rouge du regime d'origine reste visible. */
-        v *= 1 - 0.75 * doux((px + py - 2085) / 90);
-        for (var z = 0; z < ZONES.length; z++) v *= doux((Math.hypot((px - ZONES[z][0]) / 34, (py - ZONES[z][1]) / 27) - 0.8) / 0.55);
-        a[y * w + x] = v;
-        ombre[y * w + x] = 1 - doux((Math.hypot((px - (MUSIQUE.cx - 24)) / 185, (py - 350) / 215) - 0.45) / 0.75);
-    }
-    masque = { a: a, ombre: ombre };
-    return masque;
-}
-/* Fond facon constructeur : la pochette elle-meme, tres floue et assombrie.
- * Calcule une seule fois par image. */
-var fondCache = { id: 0, rgba: null };
+/* Fond facon constructeur : la pochette elle-meme, tres floue et assombrie
+ * sous l'image et les textes. Calcule une seule fois par image. */
+var masque = null, fondCache = { id: 0, rgba: null };
 function fondPochette(img) {
     if (fondCache.id === img.id && fondCache.rgba) return fondCache.rgba;
-    var N = 12, g = new Float32Array(N * N * 3), n = img.n, c = new Float32Array(N * N), x, y, k, p;
-    for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
-        var q = Math.floor(y * N / n) * N + Math.floor(x * N / n);
-        c[q]++;
-        for (k = 0; k < 3; k++) g[q * 3 + k] += img.rgba[(y * n + x) * 4 + k];
-    }
-    for (p = 0; p < N * N; p++) for (k = 0; k < 3; k++) g[p * 3 + k] /= c[p] || 1;
-    for (var passe = 0; passe < 2; passe++) {              /* flou 3 x 3 */
-        var f = new Float32Array(g.length);
-        for (y = 0; y < N; y++) for (x = 0; x < N; x++) for (k = 0; k < 3; k++) {
-            var s = 0;
-            for (var dy = -1; dy < 2; dy++) for (var dx = -1; dx < 2; dx++) s += g[(Math.max(0, Math.min(N - 1, y + dy)) * N + Math.max(0, Math.min(N - 1, x + dx))) * 3 + k];
-            f[(y * N + x) * 3 + k] = s / 9;
-        }
-        g = f;
-    }
-    /* Pochette sombre : fond releve, sinon il disparait dans le noir. */
-    var vif = 1, gain;
-    for (p = 0; p < g.length; p++) vif = Math.max(vif, g[p]);
-    gain = Math.max(1, Math.min(2.2, 190 / vif));
-    var m = masqueFond(), w = CALQUE.w, h = CALQUE.h, out = Buffer.alloc(w * h * 4);
-    for (y = 0; y < h; y++) {
-        var gy = Math.max(0, Math.min(N - 1.001, y / h * N - 0.5)), y0 = Math.floor(gy), ty = gy - y0;
-        for (x = 0; x < w; x++) {
-            var i = y * w + x, al = m.a[i];
-            if (al <= 0.004) continue;
-            var gx = Math.max(0, Math.min(N - 1.001, x / w * N - 0.5)), x0 = Math.floor(gx), tx = gx - x0, o = (y0 * N + x0) * 3;
-            var lum = 0.62 * gain * (1 - 0.9 * m.ombre[i]);
-            for (k = 0; k < 3; k++) {
-                var hx = g[o + k] * (1 - tx) + g[o + 3 + k] * tx, bx = g[o + N * 3 + k] * (1 - tx) + g[o + N * 3 + 3 + k] * tx;
-                out[i * 4 + k] = Math.round((hx * (1 - ty) + bx * ty) * lum);
-            }
-            out[i * 4 + 3] = Math.round(255 * al * 0.9);
-        }
-    }
-    fondCache = { id: img.id, rgba: out };
-    return out;
+    var doux = function (t) { t = clamp01(t); return t * t * (3 - 2 * t); };
+    if (!masque) masque = fond.creerMasque({ rect: CALQUE, plage: PLAGE, exterieur: [0, 12],
+        chiffres: couleurs.KEEP_CLEAR.filter(function (z) { return z[0] > 1150; }),
+        /* Bas droit : le halo rouge du regime d'origine reste visible. */
+        attenue: function (x, y) { return 1 - 0.6 * doux((x + y - 2085) / 90); },
+        ombre: function (x, y) { return 1 - doux((Math.hypot((x - (MUSIQUE.cx - 24)) / 185, (y - 350) / 215) - 0.45) / 0.75); } });
+    fondCache = { id: img.id, rgba: fond.fondFlou(img, CALQUE, masque, false) };
+    return fondCache.rgba;
 }
 
 function createDetector() {
