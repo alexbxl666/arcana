@@ -13,6 +13,7 @@ const MOTS = {
     'La bande suit les couleurs de la pochette.': 'The band follows the cover\'s colours.', 'Couleurs de la chanson en cours': 'Colours of this song',
     'Pochette sans couleur vive': 'No bright colour in this cover', 'Pas encore de pochette': 'No cover yet', 'Elles changent avec la musique.': 'They change with the music.',
     'Ta couleur habituelle reste affichée.': 'Your usual colour stays on.',
+    'Doux': 'Soft', 'Flash': 'Vivid', 'Flash : couleurs vives et fortes.': 'Vivid: bright, strong colours.', 'Doux : couleurs plus calmes.': 'Soft: calmer colours.',
     'Une couleur': 'One colour', 'Dégradé': 'Fade', 'Presets': 'Presets', 'Bas': 'Low', 'Haut': 'High', 'point mort': 'neutral',
     'Épaisseur': 'Thickness', 'Halo': 'Glow', 'Intensité': 'Intensity', 'Calage horizontal': 'Move left or right', 'Calage vertical': 'Move up or down', 'Échelle': 'Size',
     'Menu droit (BC)': 'Right page (BC)', 'Palette (BC 2 s)': 'Preset (BC 2 s)', 'Selon conduite': 'By drive mode', 'Douce la nuit': 'Softer at night',

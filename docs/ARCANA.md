@@ -69,6 +69,18 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.11.0
+
+- **Bouton Doux / Flash** sur la page Couleurs. Doux : couleurs habituelles.
+  Flash : même teinte, plus vive, plus large et plus forte. Bloqué en roulant.
+- **Compteur 260 : l'anneau orange s'éteint** sous la bande et les chiffres
+  prennent sa teinte (mélange `min` de cluster-render : les chiffres BMW ne
+  sont ni redessinés ni cachés). Le 0, la lueur du bas et le centre de
+  l'aiguille restent d'origine ; le bout de l'aiguille passe sous la bande.
+  Mélange refusé ou service trop ancien : affichage simple, orange visible.
+- **La bande va jusqu'au bout des arcs** sur les deux compteurs.
+- Sur le 330, les chiffres restent blancs. **À essayer en voiture.**
+
 ## Nouveautés ARCANA 0.10.0
 
 - **Compteur 260 de série : toutes les options.** Pages de droite (musique,
@@ -77,7 +89,7 @@ transparent. Application séparée, uniquement le concept couleurs.
 - Positions relevées sur deux photos redressées d'une vraie F40 de série.
   La page de droite prend la place exacte du widget musique d'origine, avec
   une ombre douce dessous, car elle est à cheval sur le bord de la carte.
-- L'anneau orange d'origine reste visible sous la bande. **À essayer en
+- **À essayer en
   voiture.** Rien ne change sur le 330.
 
 ## Nouveautés ARCANA 0.9.0
@@ -354,7 +366,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.10.0) et le build
+`apps/arcana` (id `arcana`, version 0.11.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

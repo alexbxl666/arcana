@@ -243,6 +243,22 @@
    "unit": "px"
   },
   {
+   "default": "doux",
+   "key": "colourStyle",
+   "label": "Couleurs : style (a l'arret)",
+   "options": [
+    [
+     "doux",
+     "Doux"
+    ],
+    [
+     "flash",
+     "Flash"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
    "default": 75,
    "key": "colourIntensity",
    "label": "Couleurs : intensite",
@@ -538,5 +554,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.10.0"
+ "version": "0.11.0"
 }

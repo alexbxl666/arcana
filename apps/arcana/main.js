@@ -21,7 +21,7 @@ const { creerMedia } = require('./media');
 const { creerFeux } = require('./feux');
 const gauche = require('./gauche');
 
-const VERSION = '0.10.0';
+const VERSION = '0.11.0';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
@@ -133,7 +133,7 @@ mgu.run({
             thickness: settings.get('colourThickness'), halo: settings.get('colourHalo'),
             intensity: (settings.get('colourIntensity') || 75) / 100,
             offsetX: settings.get('colourOffsetX') || 0, offsetY: settings.get('colourOffsetY') || 0,
-            scale: (settings.get('colourScale') || 100) / 100, cadran: settings.get('cadran')
+            scale: (settings.get('colourScale') || 100) / 100, cadran: settings.get('cadran'), style: settings.get('colourStyle')
         });
         // Couleurs de la pochette : l'ancienne reste 6 s, le temps que la suivante arrive.
         const pochetteAuto = () => settings.get('coverAuto') === 'on';
@@ -222,6 +222,11 @@ mgu.run({
             else if (a.t === 'origine') {
                 if (settings.get('show') === 'off') regler(() => { settings.set('show', 'on'); dire('Couleurs remises.'); });
                 else { settings.set('show', 'off'); dire('Compteur d\'origine.'); }
+            } else if (a.t === 'style') {
+                regler(() => {
+                    settings.set('colourStyle', a.v); settings.set('show', 'on');
+                    dire(a.v === 'flash' ? 'Flash : couleurs vives et fortes.' : 'Doux : couleurs plus calmes.');
+                });
             } else if (a.t === 'gauche') {
                 regler(() => {
                     settings.set(a.cle, a.v); settings.set('show', 'on');
@@ -455,7 +460,7 @@ mgu.run({
 
         /* Reglages modifies hors de cet ecran en roulant : annules. */
         const GUARDED = ['colourMode', 'colourPalette', 'colourFrom', 'colourTo', 'colourThickness', 'colourHalo',
-            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'nightDim', 'cadran', 'coverAuto', 'gaucheFond', 'gaucheVue'];
+            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'nightDim', 'cadran', 'coverAuto', 'colourStyle', 'gaucheFond', 'gaucheVue'];
         const lastSettings = {};
         let reverting = false;
         GUARDED.forEach(k => { lastSettings[k] = settings.get(k); });
