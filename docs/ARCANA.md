@@ -69,6 +69,20 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.4.5
+
+- **Repli pleine résolution, sans flou** : si le service refuse
+  l'effet shader, la bande bascule sur des tuiles image découpées
+  au plus juste sur la bande réelle (grille 48 px, rognées à
+  l'alpha) : ~26 tuiles, ~1,25 Mio aux réglages par défaut,
+  ~1,82 Mio au maximum épaisseur/halo, page BC incluse à part.
+  La demi-résolution 0.4.3 disparaît.
+- **Shader allégé** : précision highp si le GPU la propose et
+  rejet radial précoce, la plupart des pixels hors anneau ne
+  testent aucun segment.
+- Page BC déclarée dès le démarrage, mémoire pixel réservée
+  avant que le plafond partagé se remplisse.
+
 ## Nouveautés ARCANA 0.4.4
 
 - **Bande pleine qualité, sans compromis** : la bande couleurs est désormais un shader dessiné par le service à la résolution native du compteur, zéro mémoire pixel. Fini l'erreur « pixel memory is full » et fini la demi-résolution. Si le service refuse l'effet, repli automatique en image, compteur BMW toujours intact dessous. Page BC en pleine résolution.
@@ -213,7 +227,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.4.4) et le build
+`apps/arcana` (id `arcana`, version 0.4.5) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

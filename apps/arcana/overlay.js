@@ -23,9 +23,13 @@
  *   tuiles image pleine resolution coutaient ~7,4 Mo du plafond
  *   partage 16 Mo et etaient refusees en voiture le 2026-12-25
  *   (« the service's pixel memory is full », tuiles 0/2) ; la
- *   demi-resolution 0.4.3 ne reste que le repli automatique si le
- *   service refuse l'effet. Seule la page BC temporaire est une
- *   image, pleine resolution 350x300 (~0,84 Mo).
+ *   demi-resolution 0.4.3 est remplacee en 0.4.5 par un repli
+ *   pleine resolution decoupe au plus juste sur la bande (grille
+ *   48 px, runs fusionnes, rogne a l'alpha reel : ~26 tuiles,
+ *   ~1,25 Mio aux reglages par defaut, aucun flou). Seule la page
+ *   BC temporaire est une image en mode shader, pleine resolution
+ *   350x300 (~0,84 Mo), declaree des le demarrage pour reserver sa
+ *   memoire pixel avant que le plafond partage se remplisse.
  * - Menu BC droit (0.4.2) : page temporaire design natif BMW
  *   d'origine (bc.PAGE_RECT, zone interieure droite, aucun fond,
  *   aucune carte, aucun chiffre/voyant couvert) dessinee sur la
@@ -110,23 +114,81 @@ function packRects(buf, w, rects) {
 /* Layers principaux (0.4.4) : 2 effets shader (bande, zero
  * memoire pixel) + 1 image pleine resolution pour la page BC. */
 function couleurLayerOpts() {
-    return fxarc.layerOpts().concat([{
-        target: 'panel', x: bc.PAGE_RECT.x, y: bc.PAGE_RECT.y,
-        w: bc.PAGE_RECT.w, h: bc.PAGE_RECT.h,
-        iw: bc.PAGE_RECT.w, ih: bc.PAGE_RECT.h,
-        klass: 'content', z: 12, opacity: 1, fps: 5, sampling: 'nearest'
-    }]);
+    /* Page BC declaree des le demarrage : sa memoire pixel est
+     * reservee avant que le plafond partage se remplisse. */
+    return fxarc.layerOpts().concat([bcLayerOpt()]);
 }
-/* Repli si le service refuse l'effet : anciennes tuiles image
- * demi-resolution 0.4.3 (bande visible, qualite degradee). */
-function fallbackLayerOpts() {
-    return COULEUR_TILES.map(function (tl, ti) {
-        return { target: 'panel', x: tl.x, y: tl.y, w: tl.w, h: tl.h,
-                 iw: Math.round(tl.w * TILE_SCALE),
-                 ih: Math.round(tl.h * TILE_SCALE),
-                 klass: 'content', z: 10 + ti,
-                 opacity: 1, fps: 5, sampling: 'bilinear' };
-    });
+/* Repli si le service refuse l'effet (0.4.5) : tuiles image
+ * PLEINE resolution decoupees au plus juste sur la bande reelle.
+ * Grille 48 px, runs horizontaux fusionnes, chaque tuile rognee
+ * au rectangle alpha reel : ~26 tuiles, ~1,25 Mio aux reglages
+ * par defaut (27/20), ~1,82 Mio au maximum (44/48), contre
+ * 7,4 Mo refuses et 1,76 Mo en demi-resolution floue. Les
+ * rectangles suivent la geometrie courante : un changement
+ * d'epaisseur/halo/calibration les redeclare (garage seulement
+ * pour un reglage manuel). Page BC incluse, pleine resolution. */
+var FALLBACK_CELL = 48;
+function fallbackRects(settings) {
+    var rendered = couleurs.render(settings), data = rendered.data;
+    var rects = [];
+    for (var cy = 0; cy * FALLBACK_CELL < H; cy++) {
+        var run = -1;
+        for (var cx = 0; cx * FALLBACK_CELL <= W; cx++) {
+            var has = false;
+            if (cx * FALLBACK_CELL < W) {
+                for (var y = cy * FALLBACK_CELL;
+                     y < Math.min(H, (cy + 1) * FALLBACK_CELL) && !has; y++) {
+                    for (var x = cx * FALLBACK_CELL;
+                         x < Math.min(W, (cx + 1) * FALLBACK_CELL); x++) {
+                        if (data[(y * W + x) * 4 + 3]) { has = true; break; }
+                    }
+                }
+            }
+            if (has && run < 0) run = cx;
+            if (!has && run >= 0) {
+                var minx = 1e9, maxx = -1, miny = 1e9, maxy = -1;
+                for (var y2 = cy * FALLBACK_CELL;
+                     y2 < Math.min(H, (cy + 1) * FALLBACK_CELL); y2++) {
+                    for (var x2 = run * FALLBACK_CELL;
+                         x2 < Math.min(W, cx * FALLBACK_CELL); x2++) {
+                        if (data[(y2 * W + x2) * 4 + 3]) {
+                            if (x2 < minx) minx = x2;
+                            if (x2 > maxx) maxx = x2;
+                            if (y2 < miny) miny = y2;
+                            if (y2 > maxy) maxy = y2;
+                        }
+                    }
+                }
+                rects.push({ x: minx, y: miny,
+                             w: maxx - minx + 1, h: maxy - miny + 1 });
+                run = -1;
+            }
+        }
+    }
+    return rects;
+}
+function bcLayerOpt() {
+    return { target: 'panel', x: bc.PAGE_RECT.x, y: bc.PAGE_RECT.y,
+             w: bc.PAGE_RECT.w, h: bc.PAGE_RECT.h,
+             iw: bc.PAGE_RECT.w, ih: bc.PAGE_RECT.h,
+             klass: 'content', z: 12, opacity: 1, fps: 5,
+             sampling: 'nearest' };
+}
+function fallbackLayerOpts(settings) {
+    return fallbackRects(settings).map(function (r) {
+        return { target: 'panel', x: r.x, y: r.y, w: r.w, h: r.h,
+                 iw: r.w, ih: r.h, klass: 'content', z: 10,
+                 opacity: 1, fps: 5, sampling: 'nearest' };
+    }).concat([bcLayerOpt()]);
+}
+function fallbackPixelBytes(settings) {
+    return fallbackLayerOpts(settings).reduce(function (sum, l) {
+        return sum + l.iw * l.ih * 8;
+    }, 0);
+}
+function geoKeyOf(cset) {
+    return [cset.thickness, cset.halo, cset.offsetX, cset.offsetY,
+            cset.scale].join('|');
 }
 /* Cout memoire pixel service des layers image (iw*ih*8, plafond
  * partage 16 Mo) ; les effets shader ne coutent rien. */
@@ -199,6 +261,7 @@ function startOverlay(opts) {
     var layerState = '';
     var fxMode = typeof client.uniform === 'function';
     var fxGeoSent = false, fxColourSig = null, bcSentImg = null, bcPageSig = null;
+    var fbRects = null, fbGeoKey = null;
 
     function resetSent() { lastSent = null; colourSig = null; frameSig = null;
         fxGeoSent = false; fxColourSig = null; bcSentImg = null; bcPageSig = null; }
@@ -209,15 +272,23 @@ function startOverlay(opts) {
     client.on('down', function () { shown = false; resetSent(); });
     client.on('serviceError', function (msg, ev) {
         log.warn('cluster-render : ' + msg);
-        /* Effet shader refuse : repli tuiles image demi-resolution,
-         * la bande reste visible, jamais d'ecran noir. */
+        /* Effet shader refuse : repli tuiles image pleine
+         * resolution decoupees, la bande reste nette et visible,
+         * jamais d'ecran noir. */
         if (fxMode && ev && (ev.ref === 1 || ev.ref === 2) &&
                 (ev.op === 'layer' || ev.op === 'uniform') &&
                 client.replaceFrom) {
             fxMode = false;
             lastAlert = 'effet refuse, repli image : ' + msg;
             log.warn(lastAlert);
-            try { client.replaceFrom(1, fallbackLayerOpts(), shown); }
+            try {
+                var fopts = fallbackLayerOpts(lastCset || {});
+                fbRects = fopts.slice(0, -1).map(function (l) {
+                    return { x: l.x, y: l.y, w: l.w, h: l.h };
+                });
+                fbGeoKey = lastCset ? geoKeyOf(lastCset) : null;
+                client.replaceFrom(1, fopts, shown);
+            }
             catch (e) { /* fail-safe : BMW seul */ }
             resetSent();
             return;
@@ -352,24 +423,66 @@ function startOverlay(opts) {
                 errors = 0; errorBursts = 0;
                 return;
             }
+            /* Repli pleine resolution decoupe : rectangles recalcules
+             * si la geometrie change, bande rognee tuile par tuile,
+             * page BC sur son layer dedie comme en mode shader. */
+            var gkey = geoKeyOf(cset);
+            if (!fbRects || gkey !== fbGeoKey) {
+                var rectsNow = fallbackRects(cset);
+                var same = fbRects && rectsNow.length === fbRects.length &&
+                    rectsNow.every(function (r, i) {
+                        var o = fbRects[i];
+                        return r.x === o.x && r.y === o.y &&
+                               r.w === o.w && r.h === o.h;
+                    });
+                if (!same && client.replaceFrom) {
+                    client.replaceFrom(1, fallbackLayerOpts(cset), shown);
+                    resetSent();
+                }
+                fbRects = rectsNow; fbGeoKey = gkey;
+            }
             var rendered = couleurs.render(cset);
-            canvas.clear([0, 0, 0, 0]);
-            canvas.d.set(rendered.data);
-            if (page) draw.replayKit(canvas, bc.pageOps(page, cset), 0, 0);
-            var cbuf = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
+            var cbuf = Buffer.from(rendered.data.buffer,
+                                   rendered.data.byteOffset,
+                                   rendered.data.byteLength);
             var sent = true, any = false, tileImgs = [];
-            for (var ci = 0; ci < COULEUR_TILES.length; ci++) {
-                var tile = COULEUR_TILES[ci];
-                var img = downsampleTile(cbuf, W, tile);
+            for (var ci = 0; ci < fbRects.length; ci++) {
+                var tile = fbRects[ci];
+                var img = Buffer.alloc(tile.w * tile.h * 4);
+                for (var ry2 = 0; ry2 < tile.h; ry2++) {
+                    var src2 = ((tile.y + ry2) * W + tile.x) * 4;
+                    cbuf.copy(img, ry2 * tile.w * 4, src2,
+                              src2 + tile.w * 4);
+                }
                 tileImgs.push(img);
-                var iw = Math.round(tile.w * TILE_SCALE);
-                var ih = Math.round(tile.h * TILE_SCALE);
                 var rects = tileImageDiffRects(
-                    lastSent && lastSent[ci], img, iw, ih);
+                    lastSent && lastSent[ci], img, tile.w, tile.h);
                 if (!rects.length) continue;
                 any = true;
-                if (!client.pixels(rects, packTileRects(img, iw, rects),
+                if (!client.pixels(rects, packTileRects(img, tile.w, rects),
                                    ci + 1)) sent = false;
+            }
+            var psig2 = bc.pageSig(page);
+            if (psig2 !== bcPageSig || !bcSentImg) {
+                canvas.clear([0, 0, 0, 0]);
+                if (page) draw.replayKit(canvas, bc.pageOps(page, cset), 0, 0);
+                var fb2 = Buffer.from(canvas.d.buffer, canvas.d.byteOffset,
+                                      canvas.d.byteLength);
+                var pr2 = bc.PAGE_RECT;
+                var crop2 = Buffer.alloc(pr2.w * pr2.h * 4);
+                for (var ry3 = 0; ry3 < pr2.h; ry3++) {
+                    var src3 = ((pr2.y + ry3) * W + pr2.x) * 4;
+                    fb2.copy(crop2, ry3 * pr2.w * 4, src3, src3 + pr2.w * 4);
+                }
+                var brects2 = tileImageDiffRects(bcSentImg, crop2,
+                                                 pr2.w, pr2.h);
+                if (brects2.length &&
+                        !client.pixels(brects2,
+                                       packTileRects(crop2, pr2.w, brects2),
+                                       fbRects.length + 1)) {
+                    sent = false;
+                } else { bcSentImg = crop2; bcPageSig = psig2; }
+                any = true;
             }
             if (!sent) {
                 resetSent(); lastTickAt = t;
@@ -453,7 +566,9 @@ module.exports = {
     startOverlay: startOverlay, COULEUR_TILES: COULEUR_TILES,
     couleurLayerOpts: couleurLayerOpts, tileDiffRects: tileDiffRects,
     packRects: packRects, TILE_SCALE: TILE_SCALE,
-    fallbackLayerOpts: fallbackLayerOpts, fxarc: fxarc,
+    fallbackLayerOpts: fallbackLayerOpts, fallbackRects: fallbackRects,
+    fallbackPixelBytes: fallbackPixelBytes, FALLBACK_CELL: FALLBACK_CELL,
+    fxarc: fxarc,
     pixelMemoryBytes: pixelMemoryBytes, downsampleTile: downsampleTile,
     tileImageDiffRects: tileImageDiffRects,
     TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS,

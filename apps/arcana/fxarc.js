@@ -12,8 +12,10 @@
  * image : aucun compromis de qualite, aucun octet du plafond.
  * Meme geometrie, meme degrade OKLab (LUT 16 echantillons), meme
  * alpha bande/halo et meme protection des chiffres que le rendu
- * CPU de couleurs.js. Repli image demi-resolution cote overlay si
- * le service refuse l'effet.
+ * CPU de couleurs.js. Repli image pleine resolution decoupee cote
+ * overlay si le service refuse l'effet (0.4.5). Precision highp si
+ * le GPU la propose, rejet radial precoce avant la boucle segments :
+ * la plupart des pixels des deux boites ne coutent qu'une distance.
  */
 var couleurs = require('./couleurs');
 
@@ -26,10 +28,15 @@ var NZONES = 12; /* zones chiffres par cote (gauche 12, droite 9) */
 var NLUT = 16;
 
 var BAND_FS = [
+    '#ifdef GL_FRAGMENT_PRECISION_HIGH',
+    'precision highp float;',
+    '#else',
     'precision mediump float;',
+    '#endif',
     'varying vec2 v_uv;',
     'uniform vec4 u_box;',
     'uniform vec2 u_center;',
+    'uniform vec2 u_rad;', /* rayons min/max de la polyligne */
     'uniform vec2 u_pts[' + NPTS + '];',
     'uniform float u_prog[' + NPTS + '];',
     'uniform vec3 u_lut[' + NLUT + '];',
@@ -56,6 +63,10 @@ var BAND_FS = [
     '           + vec2(960.0, 360.0);',
     '  float th = u_param.x / u_cal.z;',
     '  float reach = (u_param.x + u_param.y) / u_cal.z;',
+    /* rejet radial : hors anneau, aucun segment a tester */
+    '  float rc = length(q - u_center);',
+    '  if (rc < u_rad.x - reach - 2.0 || rc > u_rad.y + reach + 2.0)',
+    '    discard;',
     '  float best = 1e9; float prog = 0.0; float side = 0.0;',
     '  for (int i = 0; i < ' + (NPTS - 1) + '; i++) {',
     '    vec2 a = u_pts[i]; vec2 b = u_pts[i + 1];',
@@ -132,8 +143,15 @@ function geometryUniforms(side) {
         zones.push(z[0], z[1], z[2], z[3]);
     }
     var b = FX_BOXES[side];
+    var ctr = couleurs.ARCS[side].center, rMin = 1e9, rMax = 0;
+    arc.pts.forEach(function (pt) {
+        var r = Math.hypot(pt[0] - ctr[0], pt[1] - ctr[1]);
+        if (r < rMin) rMin = r;
+        if (r > rMax) rMax = r;
+    });
     return [['u_box', [b.x, b.y, b.w, b.h]],
-            ['u_center', couleurs.ARCS[side].center.slice()],
+            ['u_center', ctr.slice()],
+            ['u_rad', [Math.floor(rMin), Math.ceil(rMax)]],
             ['u_pts', pts],
             ['u_prog', arc.prog.map(function (v) {
                 return Math.round(v * 10000) / 10000;
