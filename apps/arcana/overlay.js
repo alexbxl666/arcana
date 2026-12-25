@@ -185,8 +185,8 @@ function startOverlay(opts) {
 
     /* ---------- bande ---------- */
     function reconcilierBande(cset, model, source, t) {
-        // En roulant, seule la palette automatique du mode de conduite peut changer.
-        if (courante && model.moving && String(source).indexOf('mode conduite') !== 0) cset = courante.cset;
+        // En roulant, seules les couleurs automatiques (mode de conduite, pochette) peuvent changer.
+        if (courante && model.moving && !/^(mode conduite|pochette)/.test(String(source))) cset = courante.cset;
         const cle = bande.cleGeometrie(cset);
         if (arret && arret !== cle) arret = null;           // nouveau reglage : nouvel essai
         if (arret) { raison = 'bande arretee apres refus repetes'; return; }

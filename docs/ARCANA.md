@@ -69,6 +69,15 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.7.0
+
+- Onglet **Pochette** (éteint par défaut) : la bande prend deux couleurs de
+  la pochette en cours, rendues plus lumineuses, avec le fondu habituel.
+  Sans pochette, ou si elle est grise, la couleur choisie reste affichée.
+  Choisir une autre couleur l'éteint. Comme la palette selon conduite, elle
+  peut changer en roulant ; les réglages, eux, restent bloqués.
+- Tests hors voiture verts, essai en voiture à faire.
+
 ## Nouveautés ARCANA 0.6.1
 
 - Menu et pages en **anglais** ou en français (bouton sur l'écran de choix
@@ -302,7 +311,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.6.1) et le build
+`apps/arcana` (id `arcana`, version 0.7.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

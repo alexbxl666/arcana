@@ -8,6 +8,9 @@ const MOTS = {
     // menu
     'Couleurs': 'Colours', 'Réglages': 'Settings', 'Diagnostic': 'Diagnostics', 'Bande active': 'Band on', 'Compteur d\'origine': 'Stock cluster',
     'Compteur': 'Stock', 'd\'origine': 'cluster', 'Remettre': 'Colours', 'les couleurs': 'back on', 'A regler': 'To set up',
+    'La bande suit les couleurs de la pochette.': 'The band follows the cover\'s colours.', 'Couleurs de la chanson en cours': 'Colours of this song',
+    'Pochette sans couleur vive': 'No bright colour in this cover', 'Pas encore de pochette': 'No cover yet', 'Elles changent avec la musique.': 'They change with the music.',
+    'Ta couleur habituelle reste affichée.': 'Your usual colour stays on.',
     'Une couleur': 'One colour', 'Dégradé': 'Fade', 'Presets': 'Presets', 'Bas': 'Low', 'Haut': 'High', 'point mort': 'neutral',
     'Épaisseur': 'Thickness', 'Halo': 'Glow', 'Intensité': 'Intensity', 'Calage horizontal': 'Move left or right', 'Calage vertical': 'Move up or down', 'Échelle': 'Size',
     'Menu droit (BC)': 'Right page (BC)', 'Palette (BC 2 s)': 'Preset (BC 2 s)', 'Selon conduite': 'By drive mode', 'Douce la nuit': 'Softer at night',
@@ -52,7 +55,7 @@ const MODELES = [
 // Valeurs du Diagnostic : mot a mot.
 const VALEURS = [['en attente', 'waiting'], ['aucune', 'none'], ['aucun', 'none'], ['calques', 'layers'], ['affiché', 'shown'], ['caché', 'hidden'], ['connexion', 'connection'],
     ['PAS PRÊT', 'NOT READY'], ['prêt', 'ready'], ['dernier', 'last'], ['âge', 'age'], ['jamais', 'never'], ['tr/min', 'rpm'], ['appuis', 'presses'], ['nuit', 'night'], ['jour', 'day'],
-    ['manuel', 'manual'], ['mode conduite', 'drive mode'], ['temps OK', 'time OK'], ['sans temps', 'no time'], ['pour ce titre', 'for this song'], ['OUI', 'YES'], ['Kio', 'KiB']];
+    ['manuel', 'manual'], ['Pochette', 'Cover'], ['pochette', 'cover'], ['mode conduite', 'drive mode'], ['temps OK', 'time OK'], ['sans temps', 'no time'], ['pour ce titre', 'for this song'], ['OUI', 'YES'], ['Kio', 'KiB']];
 const aPart = m => new RegExp('(^|[^A-Za-zÀ-ÿ])' + m.replace('/', '\\/') + '(?![A-Za-zÀ-ÿ])', 'g');
 const REGLES = VALEURS.map(([a, b]) => [aPart(a), '$1' + b]);
 const nom = s => (Object.prototype.hasOwnProperty.call(MOTS, s) ? MOTS[s] : s);

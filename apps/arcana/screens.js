@@ -154,13 +154,24 @@ const pastille = i => {
 };
 function pageCouleurs(o, zones, e) {
     const cset = e.cset;
-    [['solid', 'Une couleur', 240, 160], ['fade', 'Dégradé', 410, 130], ['preset', 'Presets', 550, 150]].forEach(([id, nom, x, w]) => {
-        const r = { x, y: 46, w, h: 54 }, choisi = cset.mode === id;
+    [['solid', 'Une couleur', 240, 134], ['fade', 'Dégradé', 380, 102], ['preset', 'Presets', 488, 98], ['pochette', 'Pochette', 592, 108]].forEach(([id, nom, x, w]) => {
+        const r = { x, y: 46, w, h: 54 }, choisi = e.pochetteAuto ? id === 'pochette' : cset.mode === id;
         bouton(o, zones, r, { t: 'mode', v: id }, choisi ? C.rose : C.surface);
-        texte(o, nom, x + w / 2, 80, 21, choisi ? C.encre : C.texte, { align: 'center', gras: choisi, max: w - 12 });
+        texte(o, nom, x + w / 2, 80, 19, choisi ? C.encre : C.texte, { align: 'center', gras: choisi, max: w - 12 });
     });
 
-    if (cset.mode === 'preset') {
+    if (e.pochetteAuto) {
+        // Deux pastilles tirees de l'image en cours, et ce qui se passe sans image.
+        const d = e.duo;
+        o.rrect(240, 112, 460, 394, 24, C.surface);
+        [['Haut', 1, 200], ['Bas', 0, 324]].forEach(([nom, i, y]) => {
+            const hex = d ? d[i] : C.surface2;
+            o.circle(470, y, 54, hex);
+            texte(o, nom, 470, y + 8, 24, d && clair(hex) ? C.encre : C.texte, { align: 'center', gras: true, max: 96 });
+        });
+        texte(o, d ? 'Couleurs de la chanson en cours' : e.chanson ? 'Pochette sans couleur vive' : 'Pas encore de pochette', 470, 424, 23, C.texte, { align: 'center', gras: true, max: 430 });
+        texte(o, d ? 'Elles changent avec la musique.' : 'Ta couleur habituelle reste affichée.', 470, 460, 20, C.doux, { align: 'center', max: 430 });
+    } else if (cset.mode === 'preset') {
         couleurs.PALETTES.forEach((pal, i) => {
             const r = { x: 240 + (i % 2) * 235, y: 112 + Math.floor(i / 2) * 101, w: 225, h: 89 };
             const choisi = cset.palette === pal.id;
@@ -195,7 +206,7 @@ function pageCouleurs(o, zones, e) {
         }
     }
 
-    if (cset.mode !== 'preset') {
+    if (cset.mode !== 'preset' && !e.pochetteAuto) {
         // Mes couleurs : 3 cases dans les coins de la roulette, et + pour enregistrer.
         COINS.forEach(([x, y], i) => {
             const f = (e.favoris || [])[i];

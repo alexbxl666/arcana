@@ -17,7 +17,7 @@ const bc = require('./bc');
 const { startOverlay } = require('./overlay');
 const { creerMedia } = require('./media');
 
-const VERSION = '0.6.1';
+const VERSION = '0.7.0';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
@@ -102,7 +102,22 @@ mgu.run({
             offsetX: settings.get('colourOffsetX') || 0, offsetY: settings.get('colourOffsetY') || 0,
             scale: (settings.get('colourScale') || 100) / 100, cadran: settings.get('cadran')
         });
-        const effective = () => core.effectiveColourSettings(colourSettings(), state.model(Date.now()), settings.get('driveModeAuto') === 'on');
+        // Couleurs de la pochette : l'ancienne reste 6 s, le temps que la suivante arrive.
+        const pochetteAuto = () => settings.get('coverAuto') === 'on';
+        let duo = null, duoId = 0, duoAt = 0;
+        function duoActuel() {
+            const img = media.pochette(), t = Date.now();
+            if (img) {
+                if (img.id !== duoId) { duoId = img.id; duo = couleurs.couleursImage(img.rgba); }
+                duoAt = t;
+            } else if (t - duoAt > 6000) { duo = null; duoId = 0; }
+            return duo;
+        }
+        const effective = () => {
+            const base = colourSettings(), d = pochetteAuto() ? duoActuel() : null;
+            if (d) return { settings: couleurs.normalize(Object.assign({}, base, { mode: 'duo', duo: d })), source: 'pochette', palette: base.palette };
+            return core.effectiveColourSettings(base, state.model(Date.now()), settings.get('driveModeAuto') === 'on');
+        };
         const cadranChoisi = () => /^(m330|std260)$/.test(settings.get('cadran'));
         // Compteur pas encore choisi : rien n'est dessine, plutot qu'une bande mal placee.
         const langue = () => (settings.get('langue') === 'en' ? 'en' : 'fr');
@@ -122,6 +137,7 @@ mgu.run({
             return regler(() => {
                 const autoCoupe = settings.get('driveModeAuto') === 'on';
                 if (autoCoupe) settings.set('driveModeAuto', 'off');
+                if (pochetteAuto()) settings.set('coverAuto', 'off');
                 Object.keys(patch).forEach(k => settings.set(CLES[k], patch[k]));
                 settings.set('show', 'on');
                 dire('Appliqué : ' + couleurs.themeName(colourSettings()) + '.' + (autoCoupe ? ' Palette selon conduite coupée.' : ''));
@@ -173,7 +189,11 @@ mgu.run({
             else if (a.t === 'origine') {
                 if (settings.get('show') === 'off') regler(() => { settings.set('show', 'on'); dire('Couleurs remises.'); });
                 else { settings.set('show', 'off'); dire('Compteur d\'origine.'); }
-            } else if (a.t === 'mode') choisirCouleur({ mode: a.v });
+            } else if (a.t === 'mode' && a.v === 'pochette') regler(() => {
+                settings.set('driveModeAuto', 'off'); settings.set('coverAuto', 'on'); settings.set('show', 'on');
+                dire('La bande suit les couleurs de la pochette.');
+            });
+            else if (a.t === 'mode') choisirCouleur({ mode: a.v });
             else if (a.t === 'preset') choisirCouleur(patchPreset(a.v));
             else if (a.t === 'bout') view.bout = a.v;
             else if (a.t === 'pastille') choisirCouleur({ [cur.mode === 'fade' ? view.bout : 'from']: a.v });
@@ -191,6 +211,7 @@ mgu.run({
             else if (a.t === 'bascule') regler(() => {
                 const on = settings.get(a.cle) === 'on' || (a.cle !== 'driveModeAuto' && settings.get(a.cle) !== 'off');
                 settings.set(a.cle, on ? 'off' : 'on');
+                if (a.cle === 'driveModeAuto' && !on) settings.set('coverAuto', 'off');
                 dire(screens.BASCULES.find(b => b.cle === a.cle).nom + (on ? ' : désactivé.' : ' : activé.'));
             });
         }
@@ -315,6 +336,7 @@ mgu.run({
                     bcPages: menuDroit(), bcCycle: settings.get('bcCycle') !== 'off',
                     driveModeAuto: settings.get('driveModeAuto') === 'on', nightDim: settings.get('nightDim') !== 'off'
                 },
+                pochetteAuto: pochetteAuto(), duo: pochetteAuto() ? duoActuel() : null, chanson: media.pochette() ? 1 : 0,
                 langue: langue(), favoris: favoris(), memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
                 diag: view.page === 'diag' ? diagLignes(Date.now()) : null
             };
@@ -371,7 +393,7 @@ mgu.run({
 
         /* Reglages modifies hors de cet ecran en roulant : annules. */
         const GUARDED = ['colourMode', 'colourPalette', 'colourFrom', 'colourTo', 'colourThickness', 'colourHalo',
-            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'nightDim', 'cadran'];
+            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'nightDim', 'cadran', 'coverAuto'];
         const lastSettings = {};
         let reverting = false;
         GUARDED.forEach(k => { lastSettings[k] = settings.get(k); });

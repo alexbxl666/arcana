@@ -124,11 +124,49 @@ function wheelIndex(v, fallback) {
     if (!isFinite(v)) return fallback;
     return ((v % WHEEL.length) + WHEEL.length) % WHEEL.length;
 }
+/* Deux couleurs tirees d'une image RGBA (pochette) : la plus presente parmi
+ * les couleurs vives, et une seconde bien differente. Image grise ou noire :
+ * null, la couleur choisie par l'utilisateur reste. [bas, haut] du compteur. */
+function couleursImage(rgba) {
+    var CASES = 24, t = [], i, k, vif = 0, n = rgba.length / 4;
+    for (i = 0; i < CASES; i++) t.push({ p: 0, r: 0, v: 0, b: 0 });
+    for (i = 0; i < rgba.length; i += 4) {
+        var R = rgba[i], V = rgba[i + 1], B = rgba[i + 2], max = Math.max(R, V, B), d = max - Math.min(R, V, B);
+        if (max < 40 || d < 24) continue;
+        var h = max === R ? ((V - B) / d + 6) % 6 : max === V ? (B - R) / d + 2 : (R - V) / d + 4;
+        var poids = d / max * (max / 255), q = t[Math.floor(h * 4) % CASES];
+        q.p += poids; q.r += R * poids; q.v += V * poids; q.b += B * poids; vif += poids;
+    }
+    if (vif < n * 0.02) return null;
+    // Voisines regroupees, pour ne pas couper une teinte entre deux cases.
+    var somme = function (j) { return t[j].p + 0.5 * (t[(j + 1) % CASES].p + t[(j + CASES - 1) % CASES].p); };
+    var a = 0, b = -1;
+    for (i = 1; i < CASES; i++) if (somme(i) > somme(a)) a = i;
+    for (i = 0; i < CASES; i++) {
+        var e = Math.abs(i - a); e = Math.min(e, CASES - e);
+        if (e >= 3 && t[i].p > 0 && somme(i) >= 0.12 * somme(a) && (b < 0 || somme(i) > somme(b))) b = i;
+    }
+    // Rendue lumineuse et coloree : une teinte sombre ne se verrait pas.
+    var vive = function (j, lum) {
+        var q = t[j], x = [q.r / q.p, q.v / q.p, q.b / q.p], M = Math.max.apply(null, x);
+        x = x.map(function (v) { return v / M; });
+        var m = Math.min.apply(null, x);
+        if (m > 0.5) x = x.map(function (v) { return 1 - (1 - v) * 0.5 / (1 - m); });
+        return '#' + x.map(function (v) { return ('0' + Math.round(255 * lum * v).toString(16)).slice(-2); }).join('');
+    };
+    if (t[a].p <= 0) return null;
+    var un = vive(a, 0.94), deux = b < 0 ? vive(a, 0.62) : vive(b, 0.94);
+    var L = function (x) { return 0.3 * parseInt(x.slice(1, 3), 16) + 0.59 * parseInt(x.slice(3, 5), 16) + 0.11 * parseInt(x.slice(5, 7), 16); };
+    return L(un) >= L(deux) ? [un, deux] : [deux, un];           // la plus claire en bas, comme les presets
+}
 function normalize(s) {
     s = s || {};
     var pal = paletteById(s.palette);
+    var duo = s.mode === 'duo' && Array.isArray(s.duo) && s.duo.length === 2 &&
+        s.duo.every(function (h) { return /^#[0-9a-f]{6}$/.test(h); }) ? s.duo.slice() : null;
     return {
-        mode: modeById(s.mode).id,
+        mode: duo ? 'duo' : modeById(s.mode).id,
+        duo: duo,
         palette: pal.id,
         cadran: s.cadran === 'std260' ? 'std260' : 'm330',
         from: wheelIndex(s.from === undefined ? DEFAULTS.from : s.from, DEFAULTS.from),
@@ -146,6 +184,7 @@ function normalize(s) {
  * unie (roulette De), ou degrade De -> Vers le long de l'arceau. */
 function stopsFor(cal) {
     cal = normalize(cal);
+    if (cal.mode === 'duo') return [[0, cal.duo[0]], [1, cal.duo[1]]];
     if (cal.mode === 'preset') return paletteById(cal.palette).stops;
     if (cal.mode === 'solid') {
         return [[0, WHEEL[cal.from][1]], [1, WHEEL[cal.from][1]]];
@@ -154,6 +193,7 @@ function stopsFor(cal) {
 }
 function themeName(cal) {
     cal = normalize(cal);
+    if (cal.mode === 'duo') return 'Pochette';
     if (cal.mode === 'preset') return paletteById(cal.palette).name;
     if (cal.mode === 'solid') return WHEEL[cal.from][0];
     return WHEEL[cal.from][0] + ' > ' + WHEEL[cal.to][0];
@@ -167,7 +207,7 @@ function melangeLUT(a, b, k) {
 function keyOf(cal) {
     cal = normalize(cal);
     return [cal.mode, cal.palette, cal.from, cal.to, cal.thickness, cal.halo,
-            cal.intensity, cal.offsetX, cal.offsetY, cal.scale, cal.cadran].join('|');
+            cal.intensity, cal.offsetX, cal.offsetY, cal.scale, cal.cadran, cal.duo].join('|');
 }
 /* ---------- OKLab (borne, aucun NaN) ---------- */
 function toLin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -244,6 +284,6 @@ module.exports = {
     PALETTES: PALETTES, WHEEL: WHEEL, MODES: MODES, DEFAULTS: DEFAULTS,
     CADRANS: CADRANS, ARCS: ARCS, KEEP_CLEAR: KEEP_CLEAR, W: W, H: H,
     paletteById: paletteById, modeById: modeById, wheelIndex: wheelIndex,
-    normalize: normalize, stopsFor: stopsFor, themeName: themeName, keyOf: keyOf, cleCouleurs: cleCouleurs, melangeLUT: melangeLUT,
+    normalize: normalize, stopsFor: stopsFor, themeName: themeName, keyOf: keyOf, cleCouleurs: cleCouleurs, couleursImage: couleursImage, melangeLUT: melangeLUT,
     catmullRom: catmullRom, makeLUT: makeLUT, lutHex: lutHex
 };
