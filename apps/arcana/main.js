@@ -20,7 +20,7 @@ var screens = require('./screens');
 var bc = require('./bc');
 var startOverlay = require('./overlay').startOverlay;
 
-var VERSION = '0.4.2';
+var VERSION = '0.4.3';
 
 mgu.run({
     async start(ctx) {
@@ -179,6 +179,27 @@ mgu.run({
         }
         function colourInput(action) {
             var g = gate();
+            /* Sans bouton Appliquer (0.4.3) : Suivant sur un curseur
+             * l'augmente d'un pas ; au maximum, Suivant avance au
+             * focus suivant. Presets, modes et roulette s'appliquent
+             * tout seuls (couleurs.inputUi / tactile). */
+            if (action === 'next' && g.ok &&
+                    view.colourUi.focus.indexOf('param:') === 0) {
+                var pkey = view.colourUi.focus.slice(6);
+                var param2 = screens.COL_PARAMS.filter(function (x) {
+                    return x.key === pkey;
+                })[0];
+                if (param2) {
+                    var cal2 = colourSettings();
+                    var cur2 = param2.key === 'intensity' || param2.key === 'scale'
+                        ? Math.round(cal2[param2.key] * 100)
+                        : Math.round(cal2[param2.key]);
+                    if (cur2 < param2.steps[param2.steps.length - 1]) {
+                        stepColourParam(param2, 1);
+                        return;
+                    }
+                }
+            }
             var res = couleurs.inputUi(view.colourUi, colourSettings(), action, !g.ok);
             view.colourUi = res.ui;
             if (res.exit) { view.mode = 'diag'; view.message = ''; return; }
@@ -299,10 +320,6 @@ mgu.run({
         }
 
         /* ---------- ecran central ---------- */
-        ctx.ui.onClick('BTN_APPLY', safe('BTN_APPLY', function () {
-            if (view.mode === 'diag') { view.mode = 'couleurs'; return; }
-            colourInput('press');
-        }));
         ctx.ui.onClick('BTN_NEXT', safe('BTN_NEXT', function () {
             if (view.mode === 'diag') { view.mode = 'couleurs'; return; }
             colourInput('next');

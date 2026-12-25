@@ -17,6 +17,14 @@
  *   le mode conduite reel (source « mode conduite ... », reglage
  *   explicite de l'utilisateur) : seule la couleur de la bande change,
  *   aucun element ne bouge.
+ * - Memoire pixel (0.4.3) : tuiles image en demi-resolution
+ *   (360x320 etirees en 720x640, bilinear). Un layer image coute
+ *   iw*ih*8 octets du plafond partage 16 Mo : en pleine resolution
+ *   les 2 tuiles coutaient ~7,4 Mo et le service refusait les
+ *   layers (« the service's pixel memory is full », constate en
+ *   voiture le 2026-12-25, tuiles 0/2) quand les autres apps et la
+ *   carte occupaient deja le plafond. En demi-resolution : ~1,8 Mo
+ *   au total, la bande degradee et le halo restent doux en bilinear.
  * - Menu BC droit (0.4.2) : page temporaire design natif BMW
  *   d'origine (bc.PAGE_RECT, zone interieure droite, aucun fond,
  *   aucune carte, aucun chiffre/voyant couvert) dessinee sur la
@@ -35,6 +43,7 @@ var ClusterClient = require('./cluster_client').ClusterClient;
 var W = 1920, H = 720;
 var COULEUR_TILES = [{ x: 0, y: 40, w: 720, h: 640 },
                      { x: 1000, y: 40, w: 720, h: 640 }];
+var TILE_SCALE = 0.5; // image du layer = moitie de la tuile affichee
 var TICK_MS = 100;        // bande statique : aucun besoin de 60 images/s
 var WATCHDOG_MS = 2500;   // 0.4.1 : pas de tick frais depuis 2,5 s -> cache
 var MAX_PENDING_BYTES = 512 * 1024; // anti-latence : ne pas empiler les frames
@@ -99,9 +108,56 @@ function packRects(buf, w, rects) {
 function couleurLayerOpts() {
     return COULEUR_TILES.map(function (tl, ti) {
         return { target: 'panel', x: tl.x, y: tl.y, w: tl.w, h: tl.h,
-                 iw: tl.w, ih: tl.h, klass: 'content', z: 10 + ti,
+                 iw: Math.round(tl.w * TILE_SCALE),
+                 ih: Math.round(tl.h * TILE_SCALE),
+                 klass: 'content', z: 10 + ti,
                  opacity: 1, fps: 5, sampling: 'bilinear' };
     });
+}
+/* Cout memoire pixel service des layers (iw*ih*8, plafond partage
+ * 16 Mo) : borne et teste, jamais les ~7,4 Mo de la 0.4.2. */
+function pixelMemoryBytes() {
+    return couleurLayerOpts().reduce(function (sum, l) {
+        return sum + l.iw * l.ih * 8;
+    }, 0);
+}
+/* Sous-echantillonne une tuile du canvas 1920x720 en image de layer
+ * (moyenne 2x2 ponderee par alpha : les bords transparents ne
+ * noircissent pas la bande). Buffer iw*ih*4, coordonnees image. */
+function downsampleTile(buf, w, tile) {
+    var iw = Math.round(tile.w * TILE_SCALE), ih = Math.round(tile.h * TILE_SCALE);
+    var out = Buffer.alloc(iw * ih * 4);
+    var step = Math.round(1 / TILE_SCALE);
+    for (var iy = 0; iy < ih; iy++) {
+        for (var ix = 0; ix < iw; ix++) {
+            var aSum = 0, rSum = 0, gSum = 0, bSum = 0;
+            for (var dy = 0; dy < step; dy++) {
+                var row = (tile.y + iy * step + dy) * w + tile.x + ix * step;
+                for (var dx = 0; dx < step; dx++) {
+                    var i = (row + dx) * 4, a = buf[i + 3];
+                    aSum += a; rSum += buf[i] * a;
+                    gSum += buf[i + 1] * a; bSum += buf[i + 2] * a;
+                }
+            }
+            var o = (iy * iw + ix) * 4;
+            if (aSum > 0) {
+                out[o] = Math.round(rSum / aSum);
+                out[o + 1] = Math.round(gSum / aSum);
+                out[o + 2] = Math.round(bSum / aSum);
+                out[o + 3] = Math.round(aSum / (step * step));
+            }
+        }
+    }
+    return out;
+}
+/* Rects modifies entre deux images de tuile (iw x ih), memes blocs
+ * 4x2 que tileDiffRects mais en coordonnees image du layer. */
+function tileImageDiffRects(a, b, iw, ih) {
+    var fake = { x: 0, y: 0, w: iw, h: ih };
+    return tileDiffRects(a, b, iw, fake);
+}
+function packTileRects(img, iw, rects) {
+    return packRects(img, iw, rects);
 }
 
 /**
@@ -213,15 +269,19 @@ function startOverlay(opts) {
             canvas.d.set(rendered.data);
             if (page) draw.replayKit(canvas, bc.pageOps(page, cset), 0, 0);
             var cbuf = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
-            var sent = true, any = false;
+            var sent = true, any = false, tileImgs = [];
             for (var ci = 0; ci < COULEUR_TILES.length; ci++) {
                 var tile = COULEUR_TILES[ci];
-                var rects = tileDiffRects(lastSent, cbuf, W, tile);
+                var img = downsampleTile(cbuf, W, tile);
+                tileImgs.push(img);
+                var iw = Math.round(tile.w * TILE_SCALE);
+                var ih = Math.round(tile.h * TILE_SCALE);
+                var rects = tileImageDiffRects(
+                    lastSent && lastSent[ci], img, iw, ih);
                 if (!rects.length) continue;
                 any = true;
-                if (!client.pixels(rects, packRects(cbuf, W, rects.map(function (r) {
-                    return { x: tile.x + r.x, y: tile.y + r.y, w: r.w, h: r.h };
-                })), ci + 1)) sent = false;
+                if (!client.pixels(rects, packTileRects(img, iw, rects),
+                                   ci + 1)) sent = false;
             }
             if (!sent) {
                 resetSent(); lastTickAt = t;
@@ -230,8 +290,7 @@ function startOverlay(opts) {
                 return;
             }
             sendFails = 0; nextTryAt = 0;
-            if (!lastSent || lastSent.length !== cbuf.length) lastSent = Buffer.alloc(cbuf.length);
-            lastSent.set(cbuf);
+            lastSent = tileImgs;
             colourSig = csig; frameSig = fsig; lastCset = cset;
             bcPageId = page ? page.id : null;
             colourSource = String(eff.source || 'manuel');
@@ -305,6 +364,9 @@ function startOverlay(opts) {
 module.exports = {
     startOverlay: startOverlay, COULEUR_TILES: COULEUR_TILES,
     couleurLayerOpts: couleurLayerOpts, tileDiffRects: tileDiffRects,
-    packRects: packRects, TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS,
+    packRects: packRects, TILE_SCALE: TILE_SCALE,
+    pixelMemoryBytes: pixelMemoryBytes, downsampleTile: downsampleTile,
+    tileImageDiffRects: tileImageDiffRects,
+    TICK_MS: TICK_MS, WATCHDOG_MS: WATCHDOG_MS,
     MAX_ERRORS: MAX_ERRORS, MAX_PENDING_BYTES: MAX_PENDING_BYTES
 };

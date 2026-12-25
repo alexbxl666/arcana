@@ -331,9 +331,11 @@ function previewSegments(settings) {
 /* ---------- ecran central : logique roulette / De-Vers / modes ----------
  * Pure et testable. ui = { focus, row, cursor } ; action 'next'
  * (Suivant : focus suivant, ou tourne la roulette quand elle a le
- * focus) / 'press' (Appliquer : valider, couleur suivante sur la
- * roulette validee avance au focus suivant). locked = en roulant
- * ou vitesse inconnue : aucun changement, sauf Retour. */
+ * focus) / 'press' (tactile : toucher une couleur, un preset ou un
+ * mode l'active tout de suite). Selection immediate (0.4.3) :
+ * arriver sur un preset ou un mode avec Suivant l'applique aussitot,
+ * aucun bouton Appliquer. locked = en roulant ou vitesse inconnue :
+ * aucun changement, sauf Retour. */
 var PARAM_KEYS = ['thickness', 'halo', 'intensity', 'offsetX', 'offsetY', 'scale'];
 function focusIds(cal, ui) {
     cal = normalize(cal);
@@ -372,7 +374,23 @@ function inputUi(ui, cal, action, locked) {
         if (ui.focus === 'wheel') {
             ui.cursor = wheelIndex(ui.cursor + 1, 0);
             out.patch = {}; out.patch[ui.row] = ui.cursor;
-        } else advance();
+            return out;
+        }
+        advance();
+        /* Selection immediate : le preset ou le mode sur lequel on
+         * arrive s'active tout seul, sans bouton Appliquer. */
+        var landed = ui.focus.split(':');
+        if (landed[0] === 'palette') {
+            var pal2 = paletteById(landed[1]);
+            out.patch = { mode: 'preset', palette: pal2.id,
+                          thickness: pal2.thickness, halo: pal2.halo,
+                          intensity: pal2.intensity };
+        } else if (landed[0] === 'mode' && landed[1] !== cal.mode) {
+            out.patch = { mode: landed[1] };
+            ui.row = 'from'; ui.cursor = cal.from;
+        } else if (landed[0] === 'row') {
+            ui.row = landed[1]; ui.cursor = cal[ui.row];
+        }
         return out;
     }
     if (action !== 'press') return out;

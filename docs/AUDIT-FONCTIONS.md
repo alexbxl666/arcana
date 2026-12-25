@@ -1,4 +1,4 @@
-# Audit fonctions — ARCANA 0.4.2
+# Audit fonctions — ARCANA 0.4.3
 
 Ce qui est inclus, ce qui ne l'est pas, et pourquoi. Règle de base :
 rien n'est inventé (aucun signal, aucune valeur, aucun voyant),

@@ -6,10 +6,16 @@
  * central couleur + nom, onglets pilules One colour / Hue / Presets
  * (actif rose), rangees From/To, grand apercu deux arcs 0 a gauche
  * et N a droite (manuelle, jamais P), presets pilules 3 points + nom
- * (selection rose pleine), texte explicatif bas, boutons haut droite
- * Cluster off / Settings. Calibration derriere Reglages/Settings,
- * bloque en roulant, controleur + tactile. Page Diagnostic conservee.
+ * (selection rose pleine, application immediate sans bouton
+ * Appliquer), texte explicatif bas, boutons haut droite Cluster
+ * off / Settings. Calibration derriere Reglages/Settings, bloque
+ * en roulant, controleur + tactile. Page Diagnostic conservee.
  * Meme systeme d'operations que draw.js. 1600x520, canvas reel du kit.
+ * Zone sure (0.4.3, constate en voiture : boutons haut droite coupes
+ * et bord droit colle) : le kit plein ecran n'affiche que la zone
+ * x 12..1588, y 38..520 du canvas, agrandie, sous la barre de statut
+ * BMW en haut a droite. Tout le contenu reste donc dans
+ * x 24..1540, y 46..506, boutons compris.
  */
 var draw = require('./draw');
 var couleursMod = require('./couleurs');
@@ -44,27 +50,27 @@ var MENU = [
     { id: 'carte', label: 'Carte', icon: '#2fd9a8', sub: 'Diagnostic' },
     { id: 'reglages', label: 'Reglages', icon: '#8a7fe0', sub: 'Calibration' }
 ];
-function menuRect(i) { return { x: 16, y: 86 + i * 86, w: 196, h: 72 }; }
-var COLOUR_RETOUR = { x: 16, y: 10, w: 44, h: 44 }; /* maison / diagnostic */
-var CLUSTER_OFF = { x: 1212, y: 12, w: 176, h: 42 };
-var SETTINGS_BTN = { x: 1400, y: 12, w: 184, h: 42 };
+function menuRect(i) { return { x: 24, y: 98 + i * 82, w: 196, h: 68 }; }
+var COLOUR_RETOUR = { x: 24, y: 46, w: 44, h: 44 }; /* maison / diagnostic */
+var CLUSTER_OFF = { x: 1092, y: 46, w: 208, h: 42 };
+var SETTINGS_BTN = { x: 1316, y: 46, w: 208, h: 42 };
 var COLOUR_CAL = SETTINGS_BTN;
-var WHEEL_C = { x: 432, y: 292, r: 146 };
-function colourModeRect(i) { return { x: 664 + i * 168, y: 70, w: 156, h: 46 }; }
+var WHEEL_C = { x: 432, y: 300, r: 140 };
+function colourModeRect(i) { return { x: 648 + i * 160, y: 102, w: 148, h: 44 }; }
 function colourPaletteRect(i) {
-    return { x: 664 + (i % 4) * 232, y: 132 + Math.floor(i / 4) * 62, w: 220, h: 50 };
+    return { x: 648 + (i % 4) * 224, y: 158 + Math.floor(i / 4) * 58, w: 212, h: 48 };
 }
-function colourParamRect(i) { return { x: 664 + i * 310, y: 442, w: 298, h: 64 }; }
+function colourParamRect(i) { return { x: 648 + i * 300, y: 440, w: 288, h: 62 }; }
 function colourWheelDot(i) {
     var a = i / couleursMod.WHEEL.length * Math.PI * 2 - Math.PI / 2;
     return { x: WHEEL_C.x + WHEEL_C.r * Math.cos(a),
              y: WHEEL_C.y + WHEEL_C.r * Math.sin(a) };
 }
 function colourRowRect(row) {
-    return { x: 664, y: row === 'from' ? 132 : 188, w: 76, h: 44 };
+    return { x: 648, y: row === 'from' ? 160 : 216, w: 76, h: 44 };
 }
 function colourRowDot(row, i) {
-    return { x: 766 + i * 34.6, y: (row === 'from' ? 132 : 188) + 22 };
+    return { x: 748 + i * 33, y: (row === 'from' ? 160 : 216) + 22 };
 }
 function colourParamText(param, value) {
     if (param.key === 'intensity' || param.key === 'scale') {
@@ -119,19 +125,19 @@ function couleursOps(state) {
     });
     o.rect(228, 0, 2, H, draw.alpha('#ffffff', 0.10));
     /* en-tete : maison, titre ARCANA, boutons haut droite */
-    o.poly([[26,30],[38,18],[50,30]], '#ffffff'); o.rect(30,30,16,14,'#ffffff');
-    o.text('ARCANA', 72, 42, 30, '#ffffff', { font: 'bold', spacing: 2 });
-    o.text(state.active ? 'ACTIF' : 'BMW d\'origine (off)', 232, 42, 19,
+    o.poly([[32,66],[44,54],[56,66]], '#ffffff'); o.rect(36,66,16,14,'#ffffff');
+    o.text('ARCANA', 80, 76, 30, '#ffffff', { font: 'bold', spacing: 2 });
+    o.text(state.active ? 'ACTIF' : 'BMW d\'origine (off)', 240, 76, 19,
            state.active ? GREEN : AMBER);
     pill(o, CLUSTER_OFF, draw.alpha('#ffffff', state.active ? 0.14 : 0.4));
     o.srrect(CLUSTER_OFF.x, CLUSTER_OFF.y, CLUSTER_OFF.w, CLUSTER_OFF.h, 21, 1.5,
              draw.alpha('#ffffff', 0.45));
-    o.text(state.active ? 'CLUSTER OFF' : 'CLUSTER ON', CLUSTER_OFF.x + 88, 40, 19,
+    o.text(state.active ? 'CLUSTER OFF' : 'CLUSTER ON', CLUSTER_OFF.x + CLUSTER_OFF.w / 2, CLUSTER_OFF.y + 28, 19,
            '#ffffff', { align: 'center', font: 'bold' });
     pill(o, SETTINGS_BTN, ui.calib ? ROSE : draw.alpha('#ffffff', 0.14));
     o.srrect(SETTINGS_BTN.x, SETTINGS_BTN.y, SETTINGS_BTN.w, SETTINGS_BTN.h, 21, 1.5,
              draw.alpha('#ffffff', 0.45));
-    o.text('Settings', SETTINGS_BTN.x + 92, 40, 20, '#ffffff',
+    o.text('Settings', SETTINGS_BTN.x + SETTINGS_BTN.w / 2, SETTINGS_BTN.y + 29, 20, '#ffffff',
            { align: 'center', font: 'bold' });
     if (ui.focus === 'cal') focusHalo(o, SETTINGS_BTN, 21);
     /* menu vertical gauche, Couleurs selectionne pilule rose */
@@ -148,7 +154,7 @@ function couleursOps(state) {
         o.text(m.sub, r.x + 60, r.y + 56, 16,
                m.id === 'couleurs' ? '#ffd7ec' : DIM);
     });
-    o.text(state.statusLine || '', 16, H - 14, 16, DIM);
+    o.text(state.statusLine || '', 24, H - 14, 16, DIM);
     /* grande roulette pastilles jointives, disque central nomme */
     var wheelOff = cal.mode === 'preset';
     couleursMod.WHEEL.forEach(function (wc, i) {
@@ -180,7 +186,6 @@ function couleursOps(state) {
                { align: 'center', font: cal.mode === m.id ? 'bold' : 'label' });
         if (ui.focus === 'mode:' + m.id) focusHalo(o, r, 23);
     });
-    o.text('Arrete la voiture pour regler', 1576, 98, 17, DIM, { align: 'right' });
     if (cal.mode === 'preset') {
         /* presets pilules 3 points + nom, selection rose pleine */
         couleursMod.PALETTES.forEach(function (pal, i) {
@@ -209,7 +214,7 @@ function couleursOps(state) {
         });
     }
     /* grand apercu deux arcs, 0 a gauche, N a droite (manuelle) */
-    var px = 664, py = cal.mode === 'preset' ? 262 : 248, pw = 920, ph = 156;
+    var px = 648, py = cal.mode === 'preset' ? 282 : 268, pw = 888, ph = 132;
     o.rrect(px, py, pw, ph, 24, draw.alpha('#12082e', 0.45));
     var lut = couleursMod.makeLUT(couleursMod.stopsFor(eff));
     [0, 1].forEach(function (side) {
@@ -254,7 +259,7 @@ function couleursOps(state) {
     o.text(state.message || (cal.mode === 'preset'
         ? 'Presets : un appui, le halo et les graduations suivent la palette.'
         : 'Hue : un halo dans chaque cadran, de ta premiere couleur a ta seconde.'),
-        664, 428, 18, state.message ? AMBER : DIM);
+        648, 430, 18, state.message ? AMBER : DIM);
     if (state.moving) {
         o.rect(230, 60, W - 230, H - 60, draw.alpha('#12082e', 0.9));
         o.arc(915, 228, 26, 30, -90, 90, '#ffffff');
@@ -276,8 +281,8 @@ function couleursOps(state) {
 function diagOps(d) {
     var o = draw.ops();
     o.rect(0, 0, W, H, BG);
-    o.text('Diagnostic ARCANA ' + (d.version || ''), 28, 50, 38, TEXT, { font: 'bold' });
-    o.text(clip(d.colourLine || '', 44), W - 28, 50, 26, ACCENT, { align: 'right' });
+    o.text('Diagnostic ARCANA ' + (d.version || ''), 28, 76, 36, TEXT, { font: 'bold' });
+    o.text(clip(d.colourLine || '', 34), 1524, 76, 24, ACCENT, { align: 'right' });
     var m = d.model, g = d.diag, ov = d.overlay || {};
     function bar1(v) { return v === null || v === undefined ? '--' : Number(v).toFixed(1); }
     var tp = m.tpms && m.tpms.p ? m.tpms.p : null;
@@ -322,11 +327,11 @@ function diagOps(d) {
          'source overlay : ' + (ov.colourSource || 'manuel') +
          ' · page BC : ' + (ov.bcPage || 'aucune')]
     ];
-    var y = 104;
+    var y = 122;
     left.forEach(function (row) {
-        o.text(row[0], 28, y, 24, DIM, { font: 'bold' });
-        o.text(clip(row[1], 56), 300, y, 24, TEXT);
-        o.text(clip(row[2], 62), 300, y + 23, 19, DIM);
+        o.text(row[0], 28, y, 23, DIM, { font: 'bold' });
+        o.text(clip(row[1], 42), 262, y, 23, TEXT);
+        o.text(clip(row[2], 48), 262, y + 23, 18, DIM);
         y += 44;
     });
     var right = [
@@ -349,13 +354,13 @@ function diagOps(d) {
     Object.keys(g.sub || {}).sort().forEach(function (k) {
         right.push('  ' + k + ' : ' + g.sub[k]);
     });
-    y = 104;
-    right.slice(0, 15).forEach(function (line) {
-        o.text(clip(line, 62), 880, y, 23, /PAS PRET|erreur : [^a]/.test(line) ? RED : TEXT);
-        y += 27;
+    y = 122;
+    right.slice(0, 14).forEach(function (line) {
+        o.text(clip(line, 52), 852, y, 21, /PAS PRET|erreur : [^a]/.test(line) ? RED : TEXT);
+        y += 26;
     });
     o.text('Photo de cet ecran = tout ce qu\'il faut pour corriger un signal. Aucun VIN, rien n\'est envoye.',
-           28, H - 16, 23, DIM);
+           28, H - 16, 21, DIM);
     return o.list;
 }
 

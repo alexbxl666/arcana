@@ -4,7 +4,7 @@
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-blue)
 ![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea)
 ![Sans télémétrie](https://img.shields.io/badge/t%C3%A9l%C3%A9m%C3%A9trie-aucune-555)
-![ARCANA 0.4.2](https://img.shields.io/badge/ARCANA-0.4.2-d93ad0)
+![ARCANA 0.4.3](https://img.shields.io/badge/ARCANA-0.4.3-d93ad0)
 ![F40 Widgets 0.9.0](https://img.shields.io/badge/F40%20Widgets-0.9.0-3290f5)
 
 **Deux applications gratuites et open source pour BMW Série 1 F40,
@@ -14,18 +14,19 @@ aucun compte à créer. Le code est public, sous licence MIT —
 lisez-le, essayez-le, remontez les bugs, proposez des améliorations.
 
 Développé sur une **BMW 118i F40 de 2021, boîte manuelle, iDrive 7,
-HUD d'origine**.
+sans HUD**.
 
 | Application | Ce qu'elle fait | Version |
 |---|---|---|
-| **ARCANA** | Couleurs dégradées sur les arceaux du compteur **d'origine**, chiffres BMW intacts, menu BC droit temporaire design natif | 0.4.2 |
+| **ARCANA** | Couleurs dégradées sur les arceaux du compteur **d'origine**, chiffres BMW intacts, menu BC droit temporaire design natif | 0.4.3 |
 | **F40 Widgets** | Compteur ID8 Road complet, Waze en grand au centre | 0.9.0 manuelle / 0.3.0 auto |
 
 > Projet communautaire, non affilié à BMW AG. À installer et tester
 > **voiture garée**, sur votre propre voiture et à vos risques. Le
 > retour au compteur BMW d'origine reste toujours disponible.
-> **ARCANA 0.4.2 n'est pas encore testée en voiture** : tests hors
-> voiture verts, premier essai garé à faire (procédure plus bas).
+> **ARCANA 0.4.3 corrige le premier test garé de la 0.4.2** (calque
+> refusé mémoire pixel, écran coupé) : tests hors voiture verts,
+> retest garé à faire (procédure plus bas).
 
 ---
 
@@ -132,6 +133,37 @@ Détail complet, limites et raisons des exclusions :
 Prérequis : compteur tout digital iDrive 7, Store débloqué, service
 cluster-render. Géométrie mesurée pour l'échelle 330/8 : calibre
 garé si besoin.
+
+---
+
+## Nouveautés ARCANA 0.4.3
+
+Correctifs du premier test garé en voiture (0.4.2 : calque refusé,
+« the service's pixel memory is full », tuiles 0/2, boutons haut
+droite coupés) :
+
+- **Mémoire pixel bornée** : les deux tuiles image passent en
+  demi-résolution (360×320 étirées en 720×640, bilinear), soit
+  ~1,8 Mo au lieu de ~7,4 Mo du plafond pixel partagé (16 Mo, déjà
+  occupé par la carte et les autres applications). La bande
+  dégradée et le halo restent doux ; une seule palette pré-rendue
+  à la fois, comme avant.
+- **Écran central dans la zone visible** : tout le contenu (menu,
+  roulette, presets, curseurs, boutons CLUSTER OFF / Settings,
+  Diagnostic) reste dans la zone réellement affichée par le kit
+  plein écran, plus rien de coupé à droite ni en haut.
+- **Sélection immédiate, sans bouton Appliquer** : toucher une
+  couleur, un preset ou un mode l'active tout de suite ; avec le
+  bouton **Suivant**, arriver sur un preset ou un mode l'applique
+  aussitôt, la roulette tourne et applique, un curseur augmente
+  d'un pas. Le retour BMW d'origine (CLUSTER OFF) reste toujours
+  accessible, réglages toujours bloqués en roulant.
+
+Tests hors voiture verts (475 assertions), **à retester garé** :
+mettre à jour dans le Store garé, ouvrir ARCANA, photo compteur +
+écran central + Diagnostic (tuiles 2/2, erreur « aucune » attendues),
+toucher deux presets et vérifier la bande sur les arceaux, puis
+CLUSTER OFF = compteur BMW seul.
 
 ---
 

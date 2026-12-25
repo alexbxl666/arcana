@@ -1,6 +1,6 @@
 # ARCANA — couleurs sur les arceaux d'origine
 
-![Gratuit](https://img.shields.io/badge/prix-gratuit-2ea44f) ![Licence MIT](https://img.shields.io/badge/licence-MIT-blue) ![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea) ![ARCANA 0.4.2](https://img.shields.io/badge/ARCANA-0.4.2-d93ad0)
+![Gratuit](https://img.shields.io/badge/prix-gratuit-2ea44f) ![Licence MIT](https://img.shields.io/badge/licence-MIT-blue) ![Sans VIN](https://img.shields.io/badge/VIN-jamais%20lu-8a3fea) ![ARCANA 0.4.3](https://img.shields.io/badge/ARCANA-0.4.3-d93ad0)
 
 Bande colorée gratuite sur les arceaux du compteur d'origine d'une
 BMW F40 (iDrive 7, échelle 330 km/h / compte-tours 8) : une palette
@@ -18,7 +18,7 @@ transparent. Application séparée : concept couleurs + menu BC droit temporaire
 ![ARCANA — roulette Hue](../previews/arcana-roulette-hue.svg)
 
 *Rendus d'exemple générés par le même code que l'application, pas
-des photos. Version 0.4.2 : tests hors voiture verts, **non testée
+des photos. Version 0.4.3 : tests hors voiture verts, **à retester garée
 en voiture**, premier essai garé selon la procédure plus bas.*
 
 ## Fonctions
@@ -80,6 +80,35 @@ en voiture**, premier essai garé selon la procédure plus bas.*
   valeur inventée.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
+
+## Nouveautés ARCANA 0.4.3
+
+Correctifs du premier test garé en voiture (0.4.2 : calque refusé,
+« the service's pixel memory is full », tuiles 0/2, boutons haut
+droite coupés) :
+
+- **Mémoire pixel bornée** : les deux tuiles image passent en
+  demi-résolution (360×320 étirées en 720×640, bilinear), soit
+  ~1,8 Mo au lieu de ~7,4 Mo du plafond pixel partagé (16 Mo, déjà
+  occupé par la carte et les autres applications). La bande
+  dégradée et le halo restent doux ; une seule palette pré-rendue
+  à la fois, comme avant.
+- **Écran central dans la zone visible** : tout le contenu (menu,
+  roulette, presets, curseurs, boutons CLUSTER OFF / Settings,
+  Diagnostic) reste dans la zone réellement affichée par le kit
+  plein écran, plus rien de coupé à droite ni en haut.
+- **Sélection immédiate, sans bouton Appliquer** : toucher une
+  couleur, un preset ou un mode l'active tout de suite ; avec le
+  bouton **Suivant**, arriver sur un preset ou un mode l'applique
+  aussitôt, la roulette tourne et applique, un curseur augmente
+  d'un pas. Le retour BMW d'origine (CLUSTER OFF) reste toujours
+  accessible, réglages toujours bloqués en roulant.
+
+Tests hors voiture verts (475 assertions), **à retester garé** :
+mettre à jour dans le Store garé, ouvrir ARCANA, photo compteur +
+écran central + Diagnostic (tuiles 2/2, erreur « aucune » attendues),
+toucher deux presets et vérifier la bande sur les arceaux, puis
+CLUSTER OFF = compteur BMW seul.
 
 ## Nouveautés 0.4.2
 
@@ -193,7 +222,7 @@ pourquoi : voir `AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.4.2) et le build
+`apps/arcana` (id `arcana`, version 0.4.3) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

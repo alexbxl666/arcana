@@ -1,6 +1,6 @@
 {
  "cpuLimit": 40,
- "description": "Bande coloree gratuite sur les arceaux du compteur d'origine F40 : palettes Presets, une couleur ou degrade De vers Vers (roulette 24), calibration, menu BC droit temporaire design natif BMW d'origine, aucun redesign (appui long, reglage off par defaut : musique, rapport MANUELLE, g-force, huile/boost, pneus, temperatures, mode conduite, seuls accents palette : progression musique, barres temperatures, points pneus, icone musique teintee, ~8 s, aucun fond, aucun chiffre couvert), appui court BC natif jamais intercepte, appui tres long gare palette suivante, palette selon mode conduite reel en option. Aucun chiffre redessine, compteur BMW intact dessous, retour BMW d'origine. Lecture seule, aucun VIN, aucune telemetrie, aucun reseau.",
+ "description": "Bande coloree gratuite sur les arceaux du compteur d'origine F40 : palettes Presets, une couleur ou degrade De vers Vers (roulette 24), selection immediate au toucher ou avec Suivant, sans bouton Appliquer, ecran central dans la zone visible, tuiles demi-resolution (memoire pixel bornee), calibration, menu BC droit temporaire design natif BMW d'origine, aucun redesign (appui long, reglage off par defaut : musique, rapport MANUELLE, g-force, huile/boost, pneus, temperatures, mode conduite, seuls accents palette : progression musique, barres temperatures, points pneus, icone musique teintee, ~8 s, aucun fond, aucun chiffre couvert), appui court BC natif jamais intercepte, appui tres long gare palette suivante, palette selon mode conduite reel en option. Aucun chiffre redessine, compteur BMW intact dessous, retour BMW d'origine. Lecture seule, aucun VIN, aucune telemetrie, aucun reseau.",
  "iconGlyph": "gauge",
  "id": "arcana",
  "loggingId": "F40C",
@@ -14,12 +14,8 @@
   {
    "buttons": [
     [
-     "BTN_APPLY",
-     "Appliquer"
-    ],
-    [
      "BTN_NEXT",
-     "Suivant"
+     "Suivant (applique tout seul)"
     ],
     [
      "BTN_DIAG",
@@ -375,5 +371,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.4.2"
+ "version": "0.4.3"
 }
