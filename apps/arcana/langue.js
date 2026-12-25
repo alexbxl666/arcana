@@ -8,28 +8,21 @@
  */
 const MOTS = {
     // menu
-    'Couleurs': 'Colours', 'Réglages': 'Settings', 'Diagnostic': 'Diagnostics', 'Bande active': 'Band on', 'Compteur d\'origine': 'Stock cluster',
-    'Compteur': 'Stock', 'd\'origine': 'cluster', 'Remettre': 'Colours', 'les couleurs': 'back on', 'À régler': 'To set up',
-    'La bande suit les couleurs de la pochette.': 'The band follows the cover\'s colours.', 'Couleurs de la chanson en cours': 'Colours of this song',
-    'Pochette sans couleur vive': 'No bright colour in this cover', 'Pas encore de pochette': 'No cover yet', 'Elles changent avec la musique.': 'They change with the music.',
-    'Ta couleur habituelle reste affichée.': 'Your usual colour stays on.',
-    'Doux': 'Soft', 'Flash': 'Vivid', 'Flash : couleurs vives et fortes.': 'Vivid: bright, strong colours.', 'Doux : couleurs plus calmes.': 'Soft: calmer colours.',
-    'Une couleur': 'One colour', 'Dégradé': 'Fade', 'Presets': 'Presets', 'Bas': 'Low', 'Haut': 'High', 'point mort': 'neutral',
-    'Épaisseur': 'Thickness', 'Halo': 'Glow', 'Intensité': 'Intensity', 'Calage horizontal': 'Move left or right', 'Calage vertical': 'Move up or down', 'Échelle': 'Size',
-    'Menu droit (BC)': 'Right page (BC)', 'Palette (BC 2 s)': 'Preset (BC 2 s)', 'Selon conduite': 'By drive mode', 'Douce la nuit': 'Softer at night',
-    'Oui': 'Yes', 'Non': 'No', 'Recentrer': 'Re-centre', 'En pause': 'Paused', 'Les réglages reviennent à l\'arrêt.': 'Settings come back when you stop.',
-    'Un appui sur une couleur l\'applique aussitôt.': 'Touch a colour to apply it at once.', 'S\'applique aussitôt.': 'Applied at once.',
+    'Couleurs': 'Colours', 'Couleur': 'Colour', 'Droite': 'Right', 'Origine': 'Stock', 'Bande': 'Band', 'Options': 'Options', 'Langue': 'Language', 'Remplacer': 'Replace', 'Touche le favori à remplacer.': 'Touch the favourite to replace.', 'Les deux': 'Both', 'Réglages': 'Settings', 'Diagnostic': 'Diagnostics', 'Couleurs de la chanson en cours': 'Colours of this song',
+    'Pochette sans couleur vive': 'No bright colour in this cover', 'Pas encore de pochette': 'No cover yet',
+    'Doux': 'Soft', 'Flash': 'Vivid',
+    'Une couleur': 'One colour', 'Dégradé': 'Fade', 'Presets': 'Presets', 'Bas': 'Bottom', 'Haut': 'Top',
+    'Épaisseur': 'Thickness', 'Halo': 'Glow', 'Intensité': 'Intensity', 'Gauche-droite': 'Left or right', 'Haut-bas': 'Up or down', 'Taille': 'Size',
+    'Page de droite': 'Right page', 'Palette par BC (2 s)': 'Preset by BC (2 s)', 'Palette selon conduite': 'Preset by drive mode', 'Plus douce la nuit': 'Softer at night',
+    'Recentrer': 'Re-centre', 'En pause': 'Paused', 'Les réglages reviennent à l\'arrêt.': 'Settings come back when you stop.',
+    'Vitesse inconnue : rien ne change par prudence.': 'Speed unknown: nothing changes, to be safe.',
     'Quel compteur as-tu ?': 'Which cluster do you have?', 'Regarde le dernier chiffre, tout en haut de l\'arc de gauche.': 'Look at the last number, at the top of the left-hand arc.',
-    'Style M ou Alpina': 'M or Alpina style', 'F40 de série, à vérifier': 'Stock F40, experimental', 'Touche ton compteur.': 'Touch your cluster.',
+    'Style M ou Alpina': 'M or Alpina style', 'F40 de série, à vérifier': 'Stock F40, experimental',
     'Une photo de cet écran suffit. Aucun VIN, rien n\'est envoyé.': 'A photo of this screen is enough. No VIN, nothing is sent.',
-    'Gauche': 'Left side', 'Fond': 'Background', 'Par-dessus': 'On top', 'Sans': 'None', 'Ma couleur': 'My colour', 'Rien': 'Nothing', 'Route': 'Road', 'Trajet': 'Trip',
-    'Souplesse': 'Smoothness', 'Horloge': 'Clock', 'Couple': 'Torque', 'Rien par-dessus': 'Nothing on top', 'Le compteur d\'origine seul.': 'Just the stock cluster.',
-    'Les lignes vues par ta caméra.': 'The lines your camera sees.', 'Durée, distance et moyenne.': 'Time, distance and average.', 'Pleine quand tu conduis en douceur.': 'Full when you drive gently.',
-    'Trotteuse à ta couleur.': 'Second hand in your colour.', 'La force du moteur, en direct.': 'The engine\'s pull, live.', 'S\'efface dès que la voiture': 'Hides as soon as the car',
-    'affiche son aide à la voie.': 'shows its lane assist.', 'Valeurs d\'exemple': 'Example values', 'lignes en attente': 'waiting for lines', 'distance': 'distance', 'moyenne': 'average', 'souplesse': 'smoothness',
+    'Gauche': 'Left', 'Sans fond': 'Plain', 'Ma couleur': 'My colour', 'Rien': 'Nothing', 'Route': 'Road', 'Trajet': 'Trip',
+    'Souplesse': 'Smoothness', 'Horloge': 'Clock', 'Couple': 'Torque', 'Musique': 'Music', 'Huile': 'Oil', 'Mode': 'Mode', 'lignes en attente': 'waiting for lines', 'distance': 'distance', 'moyenne': 'average', 'souplesse': 'smoothness',
     // messages
-    'Couleurs remises.': 'Colours back on.', 'Touche une case pour enregistrer cette couleur.': 'Touch a slot to save this colour.',
-    'Case vide : touche + puis cette case.': 'Empty slot: touch + then this slot.',
+    'Palette selon conduite coupée.': 'Preset by drive mode is off.',
     'BC : palette bloquée en roulant.': 'BC: presets are locked while driving.', 'Réglages bloqués en roulant.': 'Settings are locked while driving.',
     'Compteur indisponible : affichage d\'origine.': 'Cluster not available: stock display.', 'Bande recentrée.': 'Band re-centred.', 'Compteur d\'origine.': 'Stock cluster.',
     // couleurs
@@ -48,25 +41,20 @@ const MOTS = {
     'Mode / jour': 'Mode / day', 'Bouton BC': 'BC button', 'Pochette': 'Cover', 'Signaux refusés': 'Refused signals'
 };
 const MODELES = [
-    [/^Compteur : (\d+)$/, (m, a) => 'Cluster: ' + a], [/^Jusqu'à (\d+)$/, (m, a) => 'Up to ' + a],
+    [/^Compteur (\d+)$/, (m, a) => 'Cluster: ' + a], [/^Jusqu'à (\d+)$/, (m, a) => 'Up to ' + a],
     [/^Compteur (\d+) choisi\..*$/, (m, a) => 'Cluster ' + a + ' chosen. Check that the band follows the arcs.'],
-    [/^Enregistré dans la case (\d)\.$/, (m, a) => 'Saved in slot ' + a + '.'],
-    [/^Appliqué : (.+?)\.( Palette selon conduite coupée\.)?$/, (m, a, b) => 'Applied: ' + traduire(a, 'en') + '.' + (b ? ' Drive mode presets off.' : '')],
-    [/^(Bloqué|Verrouillé) : en roulant \((\d+) km\/h\).*$/, (m, a, b) => 'Locked: driving (' + b + ' km/h). Stop to change colours.'],
-    [/^(Bloqué|Verrouillé) : vitesse inconnue.*$/, () => 'Locked: speed unknown.'],
-    [/^(Fond|Élément) : (.+)\.$/, (m, a, b) => (a === 'Fond' ? 'Background: ' : 'On top: ') + nom(b) + '.'],
-    [/^(.+) : (activé|désactivé)\.$/, (m, a, b) => nom(a) + ': ' + (b === 'activé' ? 'on' : 'off') + '.'],
-    [/^(.+) : (-?\d+ (?:px|%))$/, (m, a, b) => nom(a) + ': ' + b],
+    [/^Favori (\d)$/, (m, a) => 'Favourite ' + a], [/^Favori (\d) enregistré\.$/, (m, a) => 'Favourite ' + a + ' saved.'],
+    [/^Selon conduite : (.+)$/, (m, a) => 'By drive mode: ' + a],
     [/^Palette (.+)$/, (m, a) => 'Preset ' + nom(a)],
-    [/^(.+) > (.+)$/, (m, a, b) => nom(a) + ' > ' + nom(b)],
-    [/^(.+) \(mode conduite (.+)\)$/, (m, a, b) => nom(a) + ' (drive mode ' + b + ')']
+    [/^(.+) > (.+)$/, (m, a, b) => nom(a) + ' > ' + nom(b)]
 ];
 // Valeurs du Diagnostic : mot a mot.
 const VALEURS = [['en attente', 'waiting'], ['aucune', 'none'], ['aucun', 'none'], ['calques', 'layers'], ['affiché', 'shown'], ['caché', 'hidden'], ['connexion', 'connection'],
     ['PAS PRÊT', 'NOT READY'], ['prêt', 'ready'], ['dernier', 'last'], ['âge', 'age'], ['jamais', 'never'], ['tr/min', 'rpm'], ['appuis', 'presses'], ['nuit', 'night'], ['jour', 'day'],
     ['manuel', 'manual'], ['service présent, aucun feu vu', 'service there, no light seen'], ['service absent', 'no such service'], ['suites', 'pairs'], ['lignes', 'lines'], ['perdues', 'lost'], ['aide', 'assist'], ['affichée', 'shown'], ['cachée', 'hidden'], ['Pochette', 'Cover'], ['pochette', 'cover'], ['page Musique', 'page Music'], ['page Huile / boost', 'page Oil / boost'], ['page Températures', 'page Temperatures'], ['page Pneus', 'page Tyres'], ['page Mode conduite', 'page Drive mode'], ['page Aucune', 'page None'], ['mode conduite', 'drive mode'], ['temps OK', 'time OK'], ['sans temps', 'no time'], ['pour ce titre', 'for this song'], ['OUI, écran', 'YES, screen'], ['OUI', 'YES'], ['trop grosse', 'too large'], ['illisible', 'unreadable'], ['Kio', 'KiB']];
 const aPart = m => new RegExp('(^|[^A-Za-zÀ-ÿ])' + m.replace(/\//g, '\\/') + '(?![A-Za-zÀ-ÿ])', 'g');
-const REGLES = VALEURS.map(([a, b]) => [aPart(a), '$1' + b]);
+// Les phrases d'abord, les mots ensuite.
+const REGLES = VALEURS.sort((x, y) => y[0].length - x[0].length).map(([a, b]) => [aPart(a), '$1' + b]);
 const nom = s => (Object.prototype.hasOwnProperty.call(MOTS, s) ? MOTS[s] : s);
 
 function traduire(s, langue) {

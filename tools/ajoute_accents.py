@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # ARCANA - Copyright (C) 2026 Alex (github.com/alexbxl666/arcana)
-"""Ajoute les lettres accentuees, le grec et le cyrillique aux polices du kit (label et bold).
+"""Ajoute les lettres accentuees, le grec et le cyrillique aux polices du kit (label, bold et light).
 
 Le kit ne contient que l'ASCII : "Reglages", "Degrade", titres de chansons sans
 accents. La police est la meme (Ubuntu Sans, largeur 85), donc les nouvelles
@@ -17,7 +17,7 @@ import base64, json, os, sys, zlib
 from PIL import Image, ImageDraw, ImageFont
 
 DOSSIER = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kit', 'runtime', 'fonts')
-GRAISSE = {'label': 400, 'bold': 700}
+GRAISSE = {'label': 400, 'bold': 700, 'light': 300}
 # Latin complet (francais, espagnol, allemand, nordique, polonais, turc...), grec
 # et cyrillique : la meme liste que AFFICHABLE dans apps/arcana/draw.js.
 LETTRES = [chr(c) for c in list(range(0xA1, 0x180)) + list(range(0x386, 0x3CF)) + list(range(0x400, 0x460)) + [0x490, 0x491]] + list('‘’“”„•™')
@@ -26,6 +26,11 @@ LETTRES = [chr(c) for c in list(range(0xA1, 0x180)) + list(range(0x386, 0x3CF)) 
 def complete(chemin, famille, ttf):
     j = json.load(open(chemin, encoding='utf-8'))
     ajoutes = 0
+    # light existe aussi en 110 px, mais avec les chiffres seulement : agrandi par
+    # l'ecran de la voiture, un mot y perdrait ses lettres. On garde les tailles completes.
+    completes = [s for s in j['sizes'] if str(ord('e')) in s['glyphs']]
+    retire = len(completes) < len(j['sizes'])
+    j['sizes'] = completes
     for s in j['sizes']:
         f = ImageFont.truetype(ttf, s['size'])
         f.set_variation_by_axes([85, GRAISSE[famille]])
@@ -57,7 +62,7 @@ def complete(chemin, famille, ttf):
             atlas.paste(im, (px, py))
         s['atlasH'] = atlas.height
         s['alpha'] = base64.b64encode(zlib.compress(atlas.tobytes(), 9)).decode()
-    if ajoutes:
+    if ajoutes or retire:
         json.dump(j, open(chemin, 'w', encoding='utf-8', newline='\n'), separators=(',', ':'))
     return ajoutes
 

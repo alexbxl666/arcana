@@ -26,6 +26,8 @@ function ops() {
         fond: function (r, rgba) { list.push({ k: 'fond', x: r.x, y: r.y, w: r.w, h: r.h, rgba: rgba }); },
         // Ligne en degrade de palette ; total = longueur qui vaut la palette entiere.
         degrade: function (x, y, w, h, total, lut) { list.push({ k: 'degrade', x: x, y: y, w: w, h: h, total: total, lut: lut }); },
+        // Bande arrondie en degrade horizontal, couleurs regulierement espacees (16 au plus).
+        rampe: function (x, y, w, h, r, c) { list.push({ k: 'rampe', x: x, y: y, w: w, h: h, r: r, stops: c }); },
         // Image RGBA carree n x n (pochette), aux coins a peine arrondis.
         image: function (x, y, n, rgba) { list.push({ k: 'image', x: x, y: y, n: n, rgba: rgba }); },
         poly: function (pts, c) { list.push({ k: 'poly', pts: pts, c: c }); },
@@ -41,9 +43,10 @@ function ops() {
 /* Largeurs exactes avec les polices du kit ; estimation hors de la voiture. */
 var polices = null;
 try { polices = require('./kit/fonts'); } catch (e) { /* tests hors voiture */ }
-function largeur(s, taille, gras) {
+function largeur(s, taille, police) {                    // police : nom, ou true pour le gras
     s = String(s);
-    var f = polices && polices.get(gras ? 'bold' : 'label', taille, s);
+    if (typeof police !== 'string') police = police ? 'bold' : 'label';
+    var gras = police === 'bold', f = polices && polices.get(police, taille, s);
     return f ? polices.measure(f, s) * taille / f.size : s.length * taille * (gras ? 0.5 : 0.46);
 }
 /* Coupe a la fin avec "…" seulement si le texte ne tient vraiment pas. */
@@ -89,6 +92,10 @@ function replayKit(cv, list, dx, dy) {
         }
         else if (op.k === 'degrade') {
             for (var gx = 0; gx < op.w; gx += 4) cv.fillRect(op.x + dx + gx, op.y + dy, Math.min(4, op.w - gx), op.h, couleurs.lutHex(op.lut, Math.min(1, gx / op.total)));
+        }
+        else if (op.k === 'rampe') {
+            if (cv.rampRect) cv.rampRect(op.x + dx, op.y + dy, op.w, op.h, op.r, op.stops);
+            else for (var ri = 0; ri < op.stops.length; ri++) cv.fillRect(op.x + dx + op.w * ri / op.stops.length, op.y + dy, op.w / op.stops.length, op.h, op.stops[ri]);
         }
         else if (op.k === 'image') {
             if (cv.drawImage) cv.drawImage(op.rgba, op.n, op.n, op.x + dx, op.y + dy, op.n, op.n);
@@ -144,7 +151,8 @@ function toSvg(list, w, h, bg) {
     list.forEach(function (op) {
         var col = svgColour(op.c || '#ffffff');
         var fo = ' fill="' + col.fill + '" fill-opacity="' + col.opacity + '"';
-        if (op.k === 'rect') out.push('<rect x="' + op.x + '" y="' + op.y + '" width="' + op.w + '" height="' + op.h + '"' + fo + '/>');
+        if (op.k === 'rampe') out.push('<rect x="' + op.x + '" y="' + op.y + '" width="' + op.w + '" height="' + op.h + '" rx="' + op.r + '" fill="' + op.stops[op.stops.length >> 1] + '"/>');
+        else if (op.k === 'rect') out.push('<rect x="' + op.x + '" y="' + op.y + '" width="' + op.w + '" height="' + op.h + '"' + fo + '/>');
         else if (op.k === 'rrect') out.push('<rect x="' + op.x + '" y="' + op.y + '" width="' + op.w + '" height="' + op.h + '" rx="' + op.r + '"' + fo + '/>');
         else if (op.k === 'srrect') out.push('<rect x="' + op.x + '" y="' + op.y + '" width="' + op.w + '" height="' + op.h + '" rx="' + op.r + '" fill="none" stroke="' + col.fill + '" stroke-opacity="' + col.opacity + '" stroke-width="' + op.lw + '"/>');
         else if (op.k === 'circle') out.push('<circle cx="' + op.x + '" cy="' + op.y + '" r="' + op.r + '"' + fo + '/>');

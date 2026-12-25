@@ -1,6 +1,6 @@
 # Which BMWs can run ARCANA?
 
-*Version française plus bas. Last checked: 25 December 2026, ARCANA 0.12.0.*
+*Version française plus bas. Last checked: 25 December 2026, ARCANA 0.13.0.*
 
 **Short answer:** the 1 Series F40 is the only car ARCANA has been tried in, but it is not limited to it. Other iDrive 7 BMWs with the same fully digital cluster should be able to run it. Until an owner tries one, "should" is all we can say.
 
@@ -47,7 +47,7 @@ The body matters less than these four points. Two identical models can have diff
 
 ## Known risks on other cars
 
-- **Black boxes.** On some M cars and on the G22, other projects saw black boxes when an app covered the strip at the bottom of the cluster. ARCANA only draws thin bands, but their ends come close to that strip. If you see a black box: touch **Stock cluster**, then restart the head unit.
+- **Black boxes.** On some M cars and on the G22, other projects saw black boxes when an app covered the strip at the bottom of the cluster. ARCANA only draws thin bands, but their ends come close to that strip. If you see a black box: turn off **Colours** in the ARCANA menu, then restart the head unit.
 - **Diesels** have a shorter rev scale, so the numbers on the right are not where ARCANA expects them.
 - **Missing values.** A page shows `--` when a car does not send a value. Nothing is made up.
 

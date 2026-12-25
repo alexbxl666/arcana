@@ -20,14 +20,16 @@ const { startOverlay } = require('./overlay');
 const { creerMedia } = require('./media');
 const { creerFeux } = require('./feux');
 const gauche = require('./gauche');
+const { creerSauvegarde } = require('./sauvegarde');
 
-const VERSION = '0.12.0';
+const VERSION = '0.13.0';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
     async start(ctx) {
         const settings = ctx.settings, log = ctx.log;
         const state = core.createState();
+        const secours = creerSauvegarde(ctx.dataDir, settings, log);   // avant toute lecture d'un reglage
 
         /* ---------- signaux (memes declarations qu'en 0.4.5) ---------- */
         function watch(iface, handlers, label, opts) {
@@ -159,13 +161,13 @@ mgu.run({
         const isOff = () => !cadranChoisi() || settings.get('show') === 'off' || !!(awake && awake.parked());
         const gate = () => core.canChange(state.model(Date.now()).speedKmh);
 
-        const view = { page: cadranChoisi() ? 'couleurs' : 'cadran', memo: false, bout: 'from', message: '', alerte: false, messageAt: 0, focus: null };
-        // Un message reste quelques secondes, puis l'aide de la page revient.
+        const view = { page: cadranChoisi() ? 'couleurs' : 'cadran', sous: 'bande', memo: false, bout: 'from', message: '', alerte: false, messageAt: 0, focus: null };
+        // Le choix se voit sur le compteur dessine : un message seulement pour ce qui ne s'y voit pas.
         const MESSAGE_MS = 7000;
         const dire = (message, alerte) => { view.message = message; view.alerte = !!alerte; view.messageAt = Date.now(); };
         function regler(fn) {
             const g = gate();
-            if (!g.ok) { dire('Bloqué : ' + g.why + '.', true); return false; }
+            if (!g.ok) { dire(''); return false; }           // l'ecran affiche deja "En pause"
             fn();
             return true;
         }
@@ -177,7 +179,7 @@ mgu.run({
                 if (pochetteAuto()) settings.set('coverAuto', 'off');
                 Object.keys(patch).forEach(k => settings.set(CLES[k], patch[k]));
                 settings.set('show', 'on');
-                dire('Appliqué : ' + couleurs.themeName(colourSettings()) + '.' + (autoCoupe ? ' Palette selon conduite coupée.' : ''));
+                dire(autoCoupe ? 'Palette selon conduite coupée.' : '');
             });
         }
         // Epaisseur et halo de l'utilisateur conserves ; l'intensite suit la
@@ -190,16 +192,39 @@ mgu.run({
             }
             return patch;
         }
-        function indexPalier(param) {
-            const v = screens.valeurParam(param, colourSettings());
-            return param.paliers.reduce((m, s, i) => Math.abs(s - v) < Math.abs(param.paliers[m] - v) ? i : m, 0);
-        }
-        // Mes couleurs : 3 cases, gardees avec les reglages.
+        const indexPalier = param => screens.palier(param, colourSettings());
+        /* Deux favoris : toute l'ambiance d'un coup (couleurs, Doux ou Flash, pochette,
+         * epaisseur, halo, intensite). Pas le calage : il depend de la voiture, pas du gout. */
+        const CLES_FAVORI = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', style: 'colourStyle', thickness: 'colourThickness', halo: 'colourHalo', intensity: 'colourIntensity' };
+        const ambiance = (c, pochette) => { const f = {}; Object.keys(CLES_FAVORI).forEach(k => { f[k] = k === 'intensity' ? Math.round(c[k] * 100) : c[k]; }); f.pochette = !!pochette; return f; };
+        // Ce que l'on voit maintenant, palette selon conduite comprise.
+        const actuelle = () => ambiance(pochetteAuto() ? colourSettings() : effective().settings, pochetteAuto());
         function favoris() {
-            let l = [];
-            try { l = JSON.parse(settings.get('favoris') || '[]'); } catch (e) { /* illisible : cases vides */ }
-            const bon = f => f && (f.mode === 'solid' || f.mode === 'fade') && [f.from, f.to].every(n => Number.isInteger(n) && n >= 0 && n < couleurs.WHEEL.length);
-            return [0, 1, 2].map(i => (Array.isArray(l) && bon(l[i]) ? l[i] : null));
+            let l = null;
+            // 'favoris' : les cases des versions 0.7 a 0.12, une couleur ou un degrade seulement.
+            for (const cle of ['mesFavoris', 'favoris']) {
+                try { l = JSON.parse(settings.get(cle) || 'null'); } catch (e) { l = null; }
+                if (Array.isArray(l)) { if (cle === 'favoris') l = l.filter(Boolean); break; }
+            }
+            return [0, 1].map(i => {
+                const f = Array.isArray(l) ? l[i] : null;
+                if (!f || !/^(solid|fade|preset)$/.test(f.mode)) return null;
+                return ambiance(couleurs.normalize(Object.assign({}, f, { intensity: f.intensity === undefined ? undefined : Number(f.intensity) / 100 })), f.pochette === true);
+            });
+        }
+        function garderFavori(i) {
+            regler(() => {
+                const l = favoris(); l[i] = actuelle();
+                settings.set('mesFavoris', JSON.stringify(l)); view.memo = false; dire('Favori ' + (i + 1) + ' enregistré.');
+            });
+        }
+        function rappelerFavori(f) {
+            regler(() => {
+                const poser = (k, v) => { if (settings.get(k) !== v) settings.set(k, v); };
+                poser('driveModeAuto', 'off');
+                Object.keys(CLES_FAVORI).forEach(k => poser(CLES_FAVORI[k], f[k]));
+                poser('coverAuto', f.pochette ? 'on' : 'off'); poser('show', 'on'); dire('');
+            });
         }
         function agir(a) {
             const cur = colourSettings();
@@ -211,45 +236,42 @@ mgu.run({
                 return;
             }
             if (!cadranChoisi() && a.t !== 'page' && a.t !== 'origine') { view.page = 'cadran'; return; }
-            if (a.t === 'memo') { regler(() => { view.memo = !view.memo; dire(view.memo ? 'Touche une case pour enregistrer cette couleur.' : ''); }); return; }
+            if (a.t === 'memo') { regler(() => { view.memo = !view.memo; dire(view.memo ? 'Touche le favori à remplacer.' : ''); }); return; }
             if (a.t === 'favori') {
-                const l = favoris();
-                if (view.memo) regler(() => {
-                    l[a.v] = { mode: cur.mode, from: cur.from, to: cur.to };
-                    settings.set('favoris', JSON.stringify(l)); view.memo = false; dire('Enregistré dans la case ' + (a.v + 1) + '.');
-                });
-                else if (l[a.v]) choisirCouleur(l[a.v].mode === 'fade' ? { mode: 'fade', from: l[a.v].from, to: l[a.v].to } : { mode: 'solid', from: l[a.v].from });
-                else dire('Case vide : touche + puis cette case.');
+                const f = favoris()[a.v];
+                if (view.memo || !f) garderFavori(a.v); else rappelerFavori(f);
                 return;
             }
             if (a.t === 'page') { view.page = a.v; view.focus = null; dire(''); }
+            else if (a.t === 'sous') { view.sous = a.v; view.focus = null; dire(''); }
             else if (a.t === 'origine') {
-                if (settings.get('show') === 'off') regler(() => { settings.set('show', 'on'); dire('Couleurs remises.'); });
+                if (settings.get('show') === 'off') regler(() => { settings.set('show', 'on'); dire(''); });
                 else { settings.set('show', 'off'); dire('Compteur d\'origine.'); }
             } else if (a.t === 'style') {
                 regler(() => {
-                    settings.set('colourStyle', a.v); settings.set('show', 'on');
-                    dire(a.v === 'flash' ? 'Flash : couleurs vives et fortes.' : 'Doux : couleurs plus calmes.');
+                    settings.set('colourStyle', a.v); settings.set('show', 'on'); dire('');
                 });
             } else if (a.t === 'gauche') {
                 regler(() => {
-                    settings.set(a.cle, a.v); settings.set('show', 'on');
-                    const l = a.cle === 'gaucheFond' ? gauche.FONDS : gauche.VUES;
-                    dire((a.cle === 'gaucheFond' ? 'Fond' : 'Élément') + ' : ' + l.find(x => x[0] === a.v)[1] + '.');
+                    settings.set(a.cle, a.v); settings.set('show', 'on'); dire('');
+                });
+            } else if (a.t === 'droite') {
+                // La meme page que le bouton BC, choisie au doigt.
+                regler(() => {
+                    clearTimeout(pageTimer); pageChoisie = a.v; paletteJusqua = 0; donneesId = null;
+                    settings.set('pageBC', a.v); settings.set('bcPages', 'on'); settings.set('show', 'on'); dire('');
                 });
             } else if (a.t === 'mode' && a.v === 'pochette') regler(() => {
-                settings.set('driveModeAuto', 'off'); settings.set('coverAuto', 'on'); settings.set('show', 'on');
-                dire('La bande suit les couleurs de la pochette.');
+                settings.set('driveModeAuto', 'off'); settings.set('coverAuto', 'on'); settings.set('show', 'on'); dire('');
             });
-            else if (a.t === 'mode') choisirCouleur({ mode: a.v });
+            else if (a.t === 'mode') { view.focus = null; view.bout = 'from'; choisirCouleur({ mode: a.v }); }
             else if (a.t === 'preset') choisirCouleur(patchPreset(a.v));
             else if (a.t === 'bout') view.bout = a.v;
             else if (a.t === 'pastille') choisirCouleur({ [cur.mode === 'fade' ? view.bout : 'from']: a.v });
             else if (a.t === 'pas') regler(() => {
                 const p = screens.PARAMS.find(x => x.cle === a.cle);
                 const i = Math.max(0, Math.min(p.paliers.length - 1, indexPalier(p) + a.dir));
-                settings.set(p.cle, p.paliers[i]);
-                dire(p.nom + ' : ' + p.paliers[i] + p.unite);
+                settings.set(p.cle, p.paliers[i]); dire('');
             });
             else if (a.t === 'recentrer') regler(() => {
                 settings.set('colourOffsetX', 0); settings.set('colourOffsetY', 0); settings.set('colourScale', 100);
@@ -259,7 +281,7 @@ mgu.run({
                 const on = settings.get(a.cle) === 'on' || (a.cle !== 'driveModeAuto' && settings.get(a.cle) !== 'off');
                 settings.set(a.cle, on ? 'off' : 'on');
                 if (a.cle === 'driveModeAuto' && !on) settings.set('coverAuto', 'off');
-                dire(screens.BASCULES.find(b => b.cle === a.cle).nom + (on ? ' : désactivé.' : ' : activé.'));
+                dire('');
             });
         }
 
@@ -293,6 +315,10 @@ mgu.run({
             }
             return g;
         }
+        const donneesDroite = (id, model) => bc.pageData(id, model, {
+            paletteName: couleurs.themeName(effective().settings), modePaletteOn: settings.get('driveModeAuto') === 'on',
+            temps: model.media && model.media.radio ? null : media.temps(), pochette: media.pochette(), langue: langue()
+        });
         function currentModel() {
             const model = state.model(Date.now()), t = Date.now();
             if (model.media) media.morceau(model.media.cle, model.media.carplay);
@@ -303,9 +329,7 @@ mgu.run({
             if (id !== donneesId || langue() !== (donneesPage && donneesPage.langue) || noImage !== donneesImage || t - donneesAt >= (bc.CADENCE[id] || 1000)) {
                 donneesImage = noImage;
                 donneesId = id; donneesAt = t;
-                donneesPage = bc.pageData(id, model, {
-                    paletteName: couleurs.themeName(effective().settings), modePaletteOn: settings.get('driveModeAuto') === 'on', temps: model.media && model.media.radio ? null : media.temps(), pochette: media.pochette(), langue: langue()
-                });
+                donneesPage = donneesDroite(id, model);
             }
             model.bcPage = donneesPage;
             return model;
@@ -398,30 +422,40 @@ mgu.run({
                 ['Signaux refusés', refus.length ? refus.join(', ') : 'aucun', refus.length > 0]
             ];
         }
+        function favorisEcran() {
+            const ici = JSON.stringify(actuelle());
+            return favoris().map(f => f && Object.assign({ actif: JSON.stringify(f) === ici }, f));
+        }
+        // Les deux cotes du compteur dessine montrent les vraies valeurs du moment, jamais un exemple.
         function etatEcran() {
-            const g = gate(), eff = effective(), recent = Date.now() - view.messageAt < MESSAGE_MS || view.memo;
+            const g = gate(), eff = effective(), t = Date.now(), recent = t - view.messageAt < MESSAGE_MS || view.memo;
+            const grand = view.page !== 'diag' && view.page !== 'cadran', img = media.pochette(), vue = choixVue(), fond = choixFond(), page = menuDroit() ? pageChoisie : 'vide';
             return {
-                page: view.page, bout: view.bout, message: recent ? view.message : '', alerte: recent && view.alerte, focus: view.focus,
+                page: view.page, sous: view.sous, bout: view.bout, message: recent ? view.message : '', alerte: recent && view.alerte, focus: view.focus,
                 cset: eff.settings, source: eff.source, actif: settings.get('show') !== 'off', verrou: g.ok ? null : g.why,
                 bascules: {
                     bcPages: menuDroit(), bcCycle: settings.get('bcCycle') !== 'off',
                     driveModeAuto: settings.get('driveModeAuto') === 'on', nightDim: settings.get('nightDim') !== 'off'
                 },
-                pochetteAuto: pochetteAuto(), duo: pochetteAuto() ? duoActuel() : null, chanson: media.pochette() ? 1 : 0,
-                gaucheFond: choixFond(), gaucheVue: choixVue(),
-                langue: langue(), favoris: favoris(), memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
+                pochetteAuto: pochetteAuto(), duo: pochetteAuto() ? duoActuel() : null, chanson: img ? img.id : 0,
+                gaucheFond: fond, gaucheVue: vue, fondDuo: grand && fond === 'pochette' ? duoActuel() : null,
+                gaucheDonnees: grand && vue !== 'rien' ? cote.donnees(vue, t, langue()) : null,
+                droite: page, droiteDonnees: grand && page !== 'vide' ? donneesDroite(page, state.model(t)) : null,
+                langue: langue(), favoris: grand ? favorisEcran() : null, memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
                 diag: view.page === 'diag' ? diagLignes(Date.now()) : null
             };
         }
-        let zones = [], lastSig = null, lastPaintAt = 0, paintErrors = 0;
-        // Appelee apres chaque saisie (retour immediat) et une fois par seconde.
+        let zones = [], lastSig = null, lastPaintAt = 0, paintErrors = 0, regardAt = 0, rythme = 500;
+        // Appelee apres chaque saisie (retour immediat), et deux fois par seconde pour les valeurs.
         function peindre() {
             try {
+                regardAt = Date.now();
                 const etat = etatEcran(), sig = JSON.stringify(etat), now = Date.now();
                 if (sig === lastSig && now - lastPaintAt < 30000) return undefined;
-                const scene = screens.composer(etat);
+                const scene = screens.composer(etat, media.pochette());
                 const cv = ctx.canvas(screens.W, screens.H);
                 draw.replayKit(cv, scene.ops, 0, 0);
+                rythme = cv.place === null ? 5000 : 500;     // sans carte graphique, un dessin coute cher
                 zones = scene.zones; lastSig = sig; lastPaintAt = now; paintErrors = 0;
                 const envoi = ctx.ui.image('MAIN_GFX', cv);
                 // Si le kit rend une promesse, un rejet ne doit pas arreter l'application.
@@ -433,7 +467,8 @@ mgu.run({
                 return undefined;
             }
         }
-        ctx.loop('MAIN', 1, () => peindre());
+        // Le kit appelle cette boucle jusqu'a 60 fois par seconde : presque toujours, rien a faire.
+        ctx.loop('MAIN', 1, () => (Date.now() - regardAt < rythme ? undefined : peindre()));
 
         ctx.ui.onClick('BTN_NEXT', safe('BTN_NEXT', () => {
             if (view.page === 'diag') { view.page = 'couleurs'; view.focus = null; peindre(); return; }
@@ -447,7 +482,7 @@ mgu.run({
             if (!cibles.length) return;
             view.focus = view.focus === null ? 0 : (view.focus + 1) % cibles.length;
             const a = cibles[view.focus].a;
-            if (a.t === 'page' || a.t === 'preset' || a.t === 'pastille' || a.t === 'mode' || a.t === 'gauche') agir(a);
+            if (a.t === 'page' || a.t === 'preset' || a.t === 'pastille' || a.t === 'mode' || a.t === 'gauche' || a.t === 'droite') agir(a);
             peindre();
         }));
         ctx.ui.onClick('BTN_DIAG', safe('BTN_DIAG', () => {
@@ -484,7 +519,13 @@ mgu.run({
         });
 
         if (ctx.app && ctx.app.on) {
-            ctx.app.on('shutdown', () => { clearTimeout(pageTimer); clearInterval(feuxVitesse); clearInterval(feuxGarde); try { overlay.stop(); } catch (e) { /* fin */ } });
+            ctx.app.on('shutdown', () => {
+                clearTimeout(pageTimer); clearInterval(feuxVitesse); clearInterval(feuxGarde);
+                // Page changee juste avant de couper le contact : gardee aussi.
+                if (settings.get('pageBC') !== pageChoisie) settings.set('pageBC', pageChoisie);
+                secours.fermer();
+                try { overlay.stop(); } catch (e) { /* fin */ }
+            });
         }
         log.info('ARCANA ' + VERSION + ' demarre, palette ' + couleurs.themeName(colourSettings()));
     }
