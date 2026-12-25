@@ -69,6 +69,26 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.13.0 (nouveau menu)
+
+- **Le compteur est le menu** : il est dessiné en grand sur l'écran central. On
+  touche la partie à changer (gauche, couleur, droite), les choix s'affichent en
+  bas. Fond noir : la seule couleur est celle de l'utilisateur.
+- **Vraies valeurs** : les deux côtés du dessin montrent ce que le compteur
+  affiche au même moment (heure, musique, pneus...), jamais un exemple.
+- **Page de droite au doigt**, en plus du bouton BC.
+- **Deux favoris**, sur la page Couleur : couleurs, Doux ou Flash, pochette,
+  épaisseur, halo et intensité. Vide, un appui enregistre ; plein, un appui remet
+  tout. « Remplacer » pour en changer. Le calage n'en fait pas partie. Les
+  anciennes cases « Mes couleurs » deviennent les deux favoris.
+- **Copie de secours des réglages** (`sauvegarde.js`) : chaque choix est déjà
+  écrit aussitôt et relu au démarrage. Si une coupure de courant abîme ce
+  fichier, la copie prend le relais.
+- Rien d'autre à lancer : `startType` vaut `autostart`.
+- Écran central relu deux fois par seconde au lieu de soixante.
+- Police fine complète (accents, et lettres à toutes les tailles), dégradés sans
+  rayures malgré l'agrandissement de 1,165 de la voiture.
+
 ## Nouveautés ARCANA 0.12.0 (relecture complète)
 
 Affichage :
@@ -396,7 +416,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.12.0) et le build
+`apps/arcana` (id `arcana`, version 0.13.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.
