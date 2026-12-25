@@ -244,7 +244,7 @@ Prérequis : une BMW F40 iDrive 7 débloquée avec le mgu Store,
 cluster-render et Maps on cluster installés (Waze/Maps dans le combiné).
 
 1. Dans la voiture, ouvrir le **Store**.
-2. **Settings → Add source** → `alexbxl666/f40-cluster-widgets`,
+2. **Settings → Add source** → `alexbxl666/arcana`,
    branche **main** (pas Releases).
 3. Installer **F40 Widgets** (manuelle) **ou F40 Widgets Auto**
    (automatique), redémarrer l'unité si le Store le demande.
