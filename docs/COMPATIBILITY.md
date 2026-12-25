@@ -21,6 +21,8 @@ You need **four yeses**:
 
 The body matters less than these four points. Two identical models can have different clusters.
 
+**Automatic gearbox:** should work, not tested yet. Nothing in ARCANA depends on the gearbox, but it has only been tried in a manual car. What to check: the selector position and the gear on your cluster must stay readable.
+
 ## By model
 
 | Model | iDrive 7 | ARCANA |
@@ -65,6 +67,8 @@ Try it **parked first**, then open an [issue](https://github.com/alexbxl666/arca
 2. **Compteur 12,3 pouces tout numérique :** la carte peut s'afficher entre les cadrans. De vraies aiguilles avec un petit écran au milieu : ça ne marche pas.
 3. **Le MGU Store et cluster-render** s'installent sur ta voiture.
 4. **La bonne échelle :** cadran de gauche jusqu'à **330**, tout est disponible. Jusqu'à **260**, bande seule et expérimentale. Autre chiffre : pas encore calé.
+
+**Boîte automatique :** devrait fonctionner, pas encore testé. Rien dans ARCANA ne dépend de la boîte, mais il n'a été essayé que sur une manuelle. À vérifier : la position (D, N, R) et le rapport affichés sur ton compteur doivent rester lisibles.
 
 Le tableau par modèle est plus haut. Prudence sur les **M** et la **G22** : d'autres projets y ont vu des carrés noirs en bas du compteur. Essaie toujours **garé d'abord**, et ne publie jamais ton VIN.
 
