@@ -7,7 +7,7 @@ chiffre**. Le centre, le bas, les voyants et les chiffres BMW restent
 entièrement visibles dessous : hors bande, le calque est 100 %
 transparent. Application séparée, uniquement le concept couleurs.
 
-![Palettes Presets](previews/palettes.svg)
+![Palettes Presets](../previews/arcana-presets.png)
 
 ## Fonctions
 
@@ -181,7 +181,7 @@ testée en voiture** : au test garé, vérifier en plus la
 lisibilité sans fond sur le centre natif affiché (carte/rapport
 d'origine dessous) et l'absence de chevauchement gênant.
 
-![Menu BC natif — musique, rapport, pneus, températures](previews/arcana-menu-bc-natif.svg)
+![Menu BC natif — musique, rapport, pneus, températures](../previews/arcana-menu-bc-natif.svg)
 
 ## Nouveautés 0.4.1
 
@@ -207,7 +207,7 @@ optionnels TPMS/g-force/boost/température extérieure déclarés en
 optionnel et affichés frais seulement, sinon en attente.
 Progression musique seulement si position/durée réelles reçues.
 
-![Menu BC droit natif, page Musique](previews/arcana-menu-bc-musique.svg)
+![Menu BC droit natif, page Musique](../previews/arcana-menu-bc-musique.svg)
 
 ## Nouveautés 0.3.1
 
@@ -230,7 +230,7 @@ accessible via Settings/Reglages, réglages bloqués en roulant,
 contrôleur et tactile, fail-safe inchangé. Adapté au canvas
 central réel 1600x520.
 
-![Écran central violet](previews/ecran-central-violet.svg)
+![Écran central violet](../previews/arcana-ecran-central-violet.svg)
 
 ## Nouveautés 0.2.0
 
@@ -244,11 +244,11 @@ pause » en roulant (retour Diagnostic toujours accessible).
 Adapté à la taille réelle du canvas central du kit (1600x520).
 Halo, palettes, bouton BC et fail-safe inchangés.
 
-![Écran central premium](previews/ecran-central-premium.svg)
+![Écran central premium](../previews/arcana-ecran-central-premium.svg)
 
-![Écran central](previews/ecran-central.svg)
+![Écran central](../previews/couleurs-ecran-central.svg)
 
-![Diagnostic](previews/diagnostic.svg)
+![Diagnostic](../previews/couleurs-diagnostic.svg)
 
 ## Sécurité / fail-safe
 
