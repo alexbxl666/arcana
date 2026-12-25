@@ -40,13 +40,14 @@ const PLANS = [                        // du meilleur au plus prudent
 const BUDGET_IMAGE = 3 * 1024 * 1024; // octets du plafond partage, hors page BC
 const REPRISES_IMAGE = [5000, 15000, 60000];
 const MAX_INCIDENTS = 5;
+const MAX_CALQUES = 62;
 const MAX_ERREURS = 5;
 
 const FONDU_MS = 500;                  // changement de couleur ou d'intensite
 const OUVERTURE_MS = 900;              // premiere apparition, du bas vers le haut
 const ANIM_MS = 40;
 
-const cleParametres = p => [p.th, p.halo, p.intensite].join('|');
+const cleParametres = p => [p.th, p.halo, p.intensite, p.pente, p.couvre].join('|');
 const doux = k => { const x = Math.min(1, Math.max(0, k)); return x * x * (3 - 2 * x); };
 
 function loadCanvas() {
@@ -69,7 +70,7 @@ function startOverlay(opts) {
     let fondu = null;                       // { de, t0 } pendant un changement de couleur
     let intensite = null;                   // { de, a, t0, v }
     let ouverture = null, dejaOuverte = false;   // instant de la premiere apparition
-    let timerAnim = null;
+    let timerAnim = null, anime = null;     // anime : dernieres valeurs animees de la bande
     const visibles = new Set(), zones = [];
     let refSuivante = 1;
     let plan = 0, quarantaine = false, arret = null;
@@ -106,23 +107,23 @@ function startOverlay(opts) {
     /* Valeurs animees a l'instant t : couleurs, intensite, apparition.
      * Repli en tuiles : aucune animation, chaque image couterait trop. */
     function animer(cset, t) {
-        const anime = PLANS[plan].mode === 'shader' && visibles.size > 0;
+        const vivant = PLANS[plan].mode === 'shader' && visibles.size > 0;
         const cle = couleurs.cleCouleurs(cset);
         let lut = palette.lut;
         if (cle !== palette.cle) {
             const vieux = lut && fondu ? couleurs.melangeLUT(fondu.de, lut, doux((t - fondu.t0) / FONDU_MS)) : lut;
             palette = { cle, lut: couleurs.makeLUT(couleurs.stopsFor(cset)), no: palette.no + 1 };
-            fondu = anime && vieux ? { de: vieux, t0: t } : null;
+            fondu = vivant && vieux ? { de: vieux, t0: t } : null;
             lut = palette.lut;
         }
         let etape = palette.no;
         if (fondu) {
             const k = (t - fondu.t0) / FONDU_MS;
-            if (k >= 1 || k < 0 || !anime) fondu = null;
+            if (k >= 1 || k < 0 || !vivant) fondu = null;
             else { lut = couleurs.melangeLUT(fondu.de, palette.lut, doux(k)); etape = palette.no + ':' + Math.floor(t - fondu.t0); }
         }
         const p = bande.parametres(cset), but = Math.round(p.intensite * Math.min(1, Math.max(0.2, getDim())) * 1000) / 1000;
-        if (!intensite || !anime) intensite = { de: but, a: but, t0: t, v: but };
+        if (!intensite || !vivant) intensite = { de: but, a: but, t0: t, v: but };
         else if (but !== intensite.a) intensite = { de: intensite.v, a: but, t0: t, v: intensite.v };
         const ki = (t - intensite.t0) / FONDU_MS;
         intensite.v = ki >= 1 || ki < 0 ? intensite.a : intensite.de + (intensite.a - intensite.de) * doux(ki);
@@ -168,7 +169,7 @@ function startOverlay(opts) {
             if (b.mode === 'shader') {
                 const u = nom => client.send({ op: 'uniform', ref: l.ref, name: nom, type: bande.TYPES[nom], v: bande.texte(bande.uniforme(nom, b.g, p, l.t, lut, b.lim, a.ouvert)) });
                 if (!l.geo) { if (!bande.UNI_GEOMETRIE.every(u)) return false; l.geo = true; }
-                if (l.param !== cleParam && !u('uParam')) return false;
+                if (l.param !== cleParam && (!u('uParam') || !u('uStyle'))) return false;
                 if (l.ouvert !== a.ouvert) { if (!u('uOuvert')) return false; l.ouvert = a.ouvert; }
                 if (l.lut !== cleLut && !u('uLut')) return false;
             } else {
@@ -199,7 +200,8 @@ function startOverlay(opts) {
             suivante = construire(cset, bande.parametres(cset), t);
         }
         const b = suivante || courante;
-        if (!alimenter(b, animer(cset, t)) || t - b.declareeA < ACCEPT_MS) return;
+        anime = animer(cset, t);
+        if (!alimenter(b, anime) || t - b.declareeA < ACCEPT_MS) return;
         b.cset = cset;
         const neufs = b.layers.filter(l => !visibles.has(l.ref));
         if (neufs.length) { diag.showCount++; raison = ''; }
@@ -282,13 +284,51 @@ function startOverlay(opts) {
     const vueG = creerZone({ m330: gauche.ZONES.m330.vue, std260: gauche.ZONES.std260.vue }, 12, (d, cset) => gauche.vueOps(d, cset), true);
     zones.push(droite, fondG, vueG);
 
+    /* ---------- chiffres du compteur 260 ---------- */
+    /* Independant de la bande. Un refus : chiffres et anneau d'origine reviennent. */
+    const chiffres = (() => {
+        let layers = [], cle = null, declareeA = 0, echecs = 0, repriseA = 0;
+        const vider = () => { layers = []; cle = null; };
+        const occupes = () => (courante ? courante.layers.length : 0) + (suivante ? suivante.layers.length : 0) + 3;
+        return {
+            ref: () => null, octets: () => 0, oublier: vider,
+            contient: ref => layers.some(l => l.ref === ref),
+            possible: () => !!(client.hello && client.hello.render_state) && PLANS[plan].mode === 'shader' && echecs < 3 && now() >= repriseA,
+            refus() { this.lacher(); echecs++; repriseA = now() + 30000; },
+            lacher() { for (const l of layers) { masquer(l.ref); client.send({ op: 'drop', ref: l.ref }); } vider(); },
+            reconcilier(t) {
+                const voulue = this.possible() && courante && courante.cset.couvre && anime ? bande.chiffres(courante.cset) : [];
+                // 64 calques au plus par application : la bande passe d'abord.
+                if (!voulue.length || occupes() + voulue.length > MAX_CALQUES) { this.lacher(); return; }
+                if (cle !== courante.cle) {
+                    this.lacher(); cle = courante.cle; declareeA = t;
+                    layers = voulue.map(q => ({ ref: refSuivante++, prog: q.prog, sig: null, q }));
+                    for (const l of layers) {
+                        client.send({ op: 'layer', ref: l.ref, target: 'panel', kind: 'effect', 'class': 'content', z: 13, x: l.q.x, y: l.q.y, w: l.q.w, h: l.q.h,
+                            visible: 0, exclusive: 0, contend: 0, blend: 'min', fs: bande.SHADER_CHIFFRE });
+                    }
+                }
+                if (client.busy()) return;
+                const a = anime;
+                for (const l of layers) {
+                    const v = bande.texte(bande.teinte(a.lut, l.prog, a.ouvert));
+                    if (v === l.sig) continue;
+                    if (!client.send({ op: 'uniform', ref: l.ref, name: 'uTeinte', type: 'vec3', v })) return;
+                    l.sig = v;
+                }
+                if (t - declareeA >= ACCEPT_MS) for (const l of layers) montrer(l.ref);
+            }
+        };
+    })();
+    zones.push(chiffres);
+
     /* ---------- erreurs du service ---------- */
     client.on('serviceError', ev => {
         try {
             diag.lastAlert = (ev.op ? ev.op + ' : ' : '') + (ev.reason || ev.ev);
             log.warn('cluster-render : ' + diag.lastAlert);
             if (ev.ev === 'quarantine') { quarantaine = true; toutCacher('quarantaine'); lacherBande(); lacherPage(); return; }
-            const zone = zones.find(z => z.ref() !== null && z.ref() === ev.ref);
+            const zone = zones.find(z => (z.contient ? z.contient(ev.ref) : z.ref() !== null && z.ref() === ev.ref));
             if (zone) { zone.refus(); return; }
             const b = [courante, suivante].find(x => x && x.layers.some(l => l.ref === ev.ref));
             if (!b) return;                                   // erreur d'un layer deja abandonne
@@ -328,9 +368,12 @@ function startOverlay(opts) {
             else if (!client.ready) raison = 'service indisponible';
             else if (!quarantaine) {
                 const eff = opts.getColourSettings();
-                const cset = couleurs.normalize(eff.settings || eff);
+                const demande = eff.settings || eff;
+                // Sans le melange "min", l'anneau orange ne peut pas etre couvert proprement.
+                const cset = couleurs.normalize(Object.assign({}, demande, { couvre: demande.cadran !== 'std260' || chiffres.possible() }));
                 diag.source = String(eff.source || 'manuel');
                 reconcilierBande(cset, model, diag.source, t);
+                chiffres.reconcilier(t);
                 droite.reconcilier(bcActif(), model.bcPage || null, bc.pageSig(model.bcPage), cset, t);
                 // Cote gauche : hors service = aucune memoire ; efface pendant l'aide a la voie.
                 const g = model.gauche || {};

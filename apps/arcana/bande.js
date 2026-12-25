@@ -67,14 +67,21 @@ function geometrie(cset) {
         ell: couleurs.CADRANS[k.cadran].chiffres.map(z => { const q = T(z); return [q[0], q[1], z[2] * k.scale, z[3] * k.scale]; })
     };
 }
+/* Anneau orange du 260, en px depuis la ligne blanche : debut, plein, fin, plus rien. */
+const ANNEAU = [22, 29, 70, 84];
 function parametres(cset) {
     const k = couleurs.normalize(cset);
-    return { th: k.thickness, halo: k.halo, intensite: k.intensity, protect: k.protect, portee: k.thickness + k.halo };
+    const flash = k.style === 'flash', couvre = k.cadran === 'std260' && k.couvre, halo = k.halo + (flash ? 12 : 0);
+    // couvre : opacite posee sur l'anneau orange du 260 (0 = rien a cacher).
+    // pente : baisse de lumiere du bord vers l'interieur ; faible = couleur plus forte.
+    return { th: k.thickness, halo, intensite: flash ? Math.min(1, k.intensity * 1.3) : k.intensity, protect: k.protect,
+        couvre: couvre ? 0.93 : 0, pente: flash ? 0.25 : couvre ? 0.4 : 0.55,
+        portee: Math.max(k.thickness + halo, couvre ? ANNEAU[3] : 0) };
 }
 /* Change quand les rectangles doivent etre recalcules. */
 function cleGeometrie(cset) {
     const k = couleurs.normalize(cset);
-    return [k.thickness, k.halo, k.offsetX, k.offsetY, k.scale, k.cadran].join('|');
+    return [k.thickness, k.halo, k.offsetX, k.offsetY, k.scale, k.cadran, k.style, k.couvre].join('|');
 }
 
 /* ---------- modele de reference d'un pixel (identique au shader) ---------- */
@@ -96,13 +103,22 @@ function alphaPixel(g, p, t, px, py, sortie) {
     if (!(d < p.portee)) return 0;
     const dd = cote >= 0 ? d : -d;
     let al = dd < 0 ? 1 - lisse(0, 3, -dd)
-        : dd < p.th ? 1 - 0.55 * lisse(0, p.th, dd)
-        : 0.45 * (1 - lisse(p.th, p.th + Math.max(p.halo, 0.001), dd));
-    al *= lisse(0, 0.03, prog) * (1 - lisse(0.97, 1, prog)) * p.intensite;
-    for (const e of t.ell) al *= 1 - p.protect * (1 - lisse(0.9, 1.4, Math.hypot((px - e[0]) / e[2], (py - e[1]) / e[3])));
-    if (al < SEUIL) return 0;
-    if (sortie) sortie.prog = prog;
-    return al;
+        : dd < p.th ? 1 - p.pente * lisse(0, p.th, dd)
+        : (1 - p.pente) * (1 - lisse(p.th, p.th + Math.max(p.halo, 0.001), dd));
+    const bouts = lisse(0, 0.02, prog) * (1 - lisse(0.992, 1, prog));
+    al *= bouts * p.intensite;
+    // 260 : opaque sur l'orange, sans changer la lumiere de la bande.
+    let couv = dd > 0 ? p.couvre * bouts * lisse(ANNEAU[0], ANNEAU[1], dd) * (1 - lisse(ANNEAU[2], ANNEAU[3], dd)) : 0;
+    for (const e of t.ell) {
+        const r = Math.hypot((px - e[0]) / e[2], (py - e[1]) / e[3]), k = 1 - p.protect * (1 - lisse(0.9, 1.4, r));
+        al *= k;
+        // Couverture au plus pres du chiffre : pas de reste d'orange autour.
+        couv *= lisse(0.95, 1.2, r);
+    }
+    const total = Math.max(al, couv);
+    if (total < SEUIL) return 0;
+    if (sortie) { sortie.prog = prog; sortie.lum = al / total; }
+    return total;
 }
 
 /* ---------- decoupage ---------- */
@@ -254,28 +270,28 @@ function decouper(g, p, max, lim = FIN) {
 
 /* ---------- repli image : pixels calcules puis rognes au plus juste ---------- */
 function rasteriser(g, p, t) {
-    const a = Buffer.alloc(t.w * t.h), pr = Buffer.alloc(t.w * t.h), s = { prog: 0 };
+    const a = Buffer.alloc(t.w * t.h), pr = Buffer.alloc(t.w * t.h), lu = Buffer.alloc(t.w * t.h), s = { prog: 0, lum: 1 };
     let x0 = t.w, y0 = t.h, x1 = 0, y1 = 0;
     for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) {
         const v = Math.round(255 * alphaPixel(g, p, t, t.x + x + 0.5, t.y + y + 0.5, s));
         if (!v) continue;
-        a[y * t.w + x] = v; pr[y * t.w + x] = Math.round(255 * s.prog);
+        a[y * t.w + x] = v; pr[y * t.w + x] = Math.round(255 * s.prog); lu[y * t.w + x] = Math.round(255 * s.lum);
         if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; if (y >= y1) y1 = y + 1;
     }
-    return { a, pr, x0, y0, x1, y1 };
+    return { a, pr, lu, x0, y0, x1, y1 };
 }
 function tuilesImage(g, p, max) {
     const res = [];
     for (const t of decouper(g, p, max, null)) {
         const r = rasteriser(g, p, t);
         if (r.x1 <= r.x0) continue;
-        const w = r.x1 - r.x0, h = r.y1 - r.y0, a = Buffer.alloc(w * h), pr = Buffer.alloc(w * h);
+        const w = r.x1 - r.x0, h = r.y1 - r.y0, a = Buffer.alloc(w * h), pr = Buffer.alloc(w * h), lu = Buffer.alloc(w * h);
         for (let y = 0; y < h; y++) {
             const src = (r.y0 + y) * t.w + r.x0;
-            r.a.copy(a, y * w, src, src + w); r.pr.copy(pr, y * w, src, src + w);
+            r.a.copy(a, y * w, src, src + w); r.pr.copy(pr, y * w, src, src + w); r.lu.copy(lu, y * w, src, src + w);
         }
         // premier / n / ell conserves : la tuile peut etre recalculee (intensite).
-        res.push(Object.assign({}, t, { x: t.x + r.x0, y: t.y + r.y0, w, h, a, pr }));
+        res.push(Object.assign({}, t, { x: t.x + r.x0, y: t.y + r.y0, w, h, a, pr, lu }));
     }
     return res;
 }
@@ -284,8 +300,8 @@ function colorer(t, lut256) {
     const out = Buffer.alloc(t.w * t.h * 4);
     for (let i = 0; i < t.a.length; i++) {
         if (!t.a[i]) continue;
-        const c = lut256[t.pr[i]];
-        out[4 * i] = Math.round(c[0]); out[4 * i + 1] = Math.round(c[1]); out[4 * i + 2] = Math.round(c[2]); out[4 * i + 3] = t.a[i];
+        const c = lut256[t.pr[i]], l = t.lu[i] / 255;
+        out[4 * i] = Math.round(c[0] * l); out[4 * i + 1] = Math.round(c[1] * l); out[4 * i + 2] = Math.round(c[2] * l); out[4 * i + 3] = t.a[i];
     }
     return out;
 }
@@ -316,6 +332,7 @@ function uniforme(nom, g, p, t, lut256, lim = FIN, ouvert = 1) {
         return v;
     }
     case 'uParam': return [p.th, p.halo, p.intensite, p.protect];
+    case 'uStyle': return [p.pente, p.couvre];
     case 'uLut': {
         const v = [];
         for (let i = 0; i < 16; i++) v.push(...lut256[Math.round(i * 255 / 15)].map(c => c / 255));
@@ -326,7 +343,7 @@ function uniforme(nom, g, p, t, lut256, lim = FIN, ouvert = 1) {
 }
 // Type obligatoire pour les tableaux : sans lui, le service ne garde que les
 // 4 premiers nombres, sans erreur, et la bande est invisible (0.5.0 en voiture).
-const TYPES = { uTaille: 'vec2', uCentre: 'vec2', uInfo: 'vec2', uPt: 'vec4', uEll: 'vec4', uParam: 'vec4', uOuvert: 'float', uLut: 'vec3' };
+const TYPES = { uTaille: 'vec2', uCentre: 'vec2', uInfo: 'vec2', uPt: 'vec4', uEll: 'vec4', uParam: 'vec4', uStyle: 'vec2', uOuvert: 'float', uLut: 'vec3' };
 const texte = valeurs => valeurs.map(v => Math.round(v * 10000) / 10000).join(' ');
 
 /* ---------- shader GLSL ES 1.00 ---------- */
@@ -342,6 +359,7 @@ uniform vec2 uInfo;
 uniform vec4 uPt[${lim.seg + 1}];
 uniform vec4 uEll[${lim.ell}];
 uniform vec4 uParam;
+uniform vec2 uStyle;
 uniform float uOuvert;
 uniform vec3 uLut[16];
 void main() {
@@ -370,33 +388,82 @@ void main() {
   float d = sqrt(best) * 16.0;
   float th = uParam.x;
   float portee = uParam.x + uParam.y;
+  if (uStyle.y > 0.0) portee = max(portee, ${ANNEAU[3]}.0);
   if (d >= portee) discard;
   float dd = cote >= 0.0 ? d : -d;
   float al;
   if (dd < 0.0) al = 1.0 - smoothstep(0.0, 3.0, -dd);
-  else if (dd < th) al = 1.0 - 0.55 * smoothstep(0.0, th, dd);
-  else al = 0.45 * (1.0 - smoothstep(th, th + max(uParam.y, 0.001), dd));
-  al *= smoothstep(0.0, 0.03, prog) * (1.0 - smoothstep(0.97, 1.0, prog)) * uParam.z;
+  else if (dd < th) al = 1.0 - uStyle.x * smoothstep(0.0, th, dd);
+  else al = (1.0 - uStyle.x) * (1.0 - smoothstep(th, th + max(uParam.y, 0.001), dd));
+  float bouts = smoothstep(0.0, 0.02, prog) * (1.0 - smoothstep(0.992, 1.0, prog));
   // Apparition du bas vers le haut : 0 = rien, 1 = bande entiere.
-  al *= 1.0 - smoothstep(uOuvert * 1.1 - 0.1, uOuvert * 1.1, prog);
+  bouts *= 1.0 - smoothstep(uOuvert * 1.1 - 0.1, uOuvert * 1.1, prog);
+  al *= bouts * uParam.z;
+  // 260 : opaque sur l'anneau orange, sans changer la lumiere de la bande.
+  float couv = uStyle.y * bouts * smoothstep(${ANNEAU[0]}.0, ${ANNEAU[1]}.0, dd) * (1.0 - smoothstep(${ANNEAU[2]}.0, ${ANNEAU[3]}.0, dd));
   for (int i = 0; i < ${lim.ell}; i++) {
     if (float(i) < uInfo.y) {
       float r = length((p - uEll[i].xy) / uEll[i].zw);
-      al *= 1.0 - uParam.w * (1.0 - smoothstep(0.9, 1.4, r));
+      float k = 1.0 - uParam.w * (1.0 - smoothstep(0.9, 1.4, r));
+      al *= k;
+      couv *= smoothstep(0.95, 1.2, r);
     }
   }
-  if (al < ${SEUIL}) discard;
+  float total = max(al, couv);
+  if (total < ${SEUIL}) discard;
   float x = prog * 15.0;
   vec3 c = vec3(0.0);
   for (int i = 0; i < 16; i++) c += uLut[i] * max(0.0, 1.0 - abs(x - float(i)));
-  gl_FragColor = vec4(c, al);
+  gl_FragColor = vec4(c * al / total, total);
 }
 `;
+/* ---------- chiffres du 260 ---------- */
+/* Un petit rectangle par chiffre, en melange "min" : le blanc prend la teinte,
+ * l'orange autour s'eteint. Rien n'est redessine : ce sont les chiffres BMW. */
+const SHADER_CHIFFRE = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v_uv;
+uniform vec3 uTeinte;
+void main() {
+  vec2 q = abs(v_uv - 0.5) * 2.0;
+  float f = (1.0 - smoothstep(0.8, 1.0, q.x)) * (1.0 - smoothstep(0.8, 1.0, q.y));
+  gl_FragColor = vec4(mix(vec3(1.0), uTeinte, f), 1.0);
+}
+`;
+function chiffres(cset) {
+    const k = couleurs.normalize(cset);
+    if (k.cadran !== 'std260' || !k.couvre) return [];
+    const g = geometrie(cset), res = [];
+    for (const e of g.ell) {
+        const arc = g.arcs[e[0] < 960 ? 0 : 1], P = arc.pts;
+        let best = Infinity, prog = 0;
+        for (let i = 0; i < P.length - 1; i++) {
+            const a = P[i], b = P[i + 1], x = b[0] - a[0], y = b[1] - a[1];
+            const u = Math.max(0, Math.min(1, ((e[0] - a[0]) * x + (e[1] - a[1]) * y) / Math.max(x * x + y * y, 0.001)));
+            const d = Math.hypot(e[0] - a[0] - x * u, e[1] - a[1] - y * u);
+            if (d < best) { best = d; prog = a[2] + (b[2] - a[2]) * u; }
+        }
+        if (prog < 0.03) continue;                  // le 0 : l'aiguille au repos passe dessus
+        const w = Math.round(e[2] * 3.6), h = Math.round(e[3] * 3.5);
+        res.push({ x: Math.round(e[0] - w / 2), y: Math.round(e[1] - h / 2), w, h, prog });
+    }
+    return res;
+}
+/* Teinte d'un chiffre : celle de la bande, toujours assez claire pour etre lue. */
+function teinte(lut256, prog, ouvert) {
+    const c = lut256[Math.round(Math.max(0, Math.min(1, prog)) * 255)].map(v => v / 255), M = Math.max(...c, 0.01);
+    const d = c.map(v => v / M), clarte = 0.3 * d[0] + 0.59 * d[1] + 0.11 * d[2];
+    const k = clarte < 0.58 ? (0.58 - clarte) / (1 - clarte) : 0, vu = 1 - lisse(ouvert * 1.1 - 0.1, ouvert * 1.1, prog);
+    return d.map(v => 1 - vu * (1 - v - (1 - v) * k));
+}
 const SHADER = shader(FIN);
 const SHADER_COMPACT = shader(COMPACT);
 
 module.exports = {
-    PANEL, TOL, MAXSEG, MAXELL, SEUIL, FIN, COMPACT, SHADER, SHADER_COMPACT, ARCS, CADRANS, UNI_GEOMETRIE,
+    PANEL, TOL, MAXSEG, MAXELL, SEUIL, FIN, COMPACT, SHADER, SHADER_COMPACT, SHADER_CHIFFRE, ANNEAU, chiffres, teinte, ARCS, CADRANS, UNI_GEOMETRIE,
     geometrie, parametres, cleGeometrie, alphaPixel, decouper, rasteriser,
     tuilesImage, colorer, octets, uniforme, texte, TYPES
 };

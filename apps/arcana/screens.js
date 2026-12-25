@@ -82,11 +82,11 @@ function apercu(o, cset, box, bouts) {
     }));
     for (let k = N - 1; k >= 0; k--) {
         const dd = (k + 0.5) * large / N;
-        const profil = dd < p.th ? 1 - 0.55 * lisse(0, p.th, dd) : 0.45 * (1 - lisse(p.th, large, dd));
+        const profil = dd < p.th ? 1 - p.pente * lisse(0, p.th, dd) : (1 - p.pente) * (1 - lisse(p.th, large, dd));
         for (const arc of g.arcs) {
             for (let i = 0; i < fins.get(arc).length - 1; i++) {
                 const a = fins.get(arc)[i], b = fins.get(arc)[i + 1], prog = (a[2] + b[2]) / 2;
-                const fondu = Math.min(1, prog / 0.03, (1 - prog) / 0.03);
+                const fondu = Math.min(1, prog / 0.02, (1 - prog) / 0.008);
                 if (fondu < 0.06) continue;
                 let nx = -(b[1] - a[1]), ny = b[0] - a[0];
                 const l = Math.hypot(nx, ny) || 1;
@@ -230,7 +230,14 @@ function pageCouleurs(o, zones, e) {
     apercu(o, cset, { x: 724, y: 46, w: 816, h: 396 });
     const auto = String(e.source).indexOf('mode conduite') === 0 ? ' (' + e.source + ')' : '';
     texte(o, couleurs.themeName(cset) + auto, 1132, 82, 22, C.doux, { align: 'center', max: 420 });
-    if (e.verrou) voile(o, 232, 46, 480, 460, true);
+    // Doux ou Flash : la meme couleur, plus ou moins forte.
+    o.rrect(982, 372, 300, 58, 29, C.surface);
+    [['doux', 'Doux'], ['flash', 'Flash']].forEach(([id, nom], i) => {
+        const r = { x: 986 + i * 147, y: 376, w: 145, h: 50 }, choisi = cset.style === id;
+        bouton(o, zones, r, { t: 'style', v: id }, choisi ? C.rose : C.surface);
+        texte(o, nom, r.x + r.w / 2, r.y + 33, 22, choisi ? C.encre : C.texte, { align: 'center', gras: choisi, max: 130 });
+    });
+    if (e.verrou) { voile(o, 232, 46, 480, 460, true); voile(o, 976, 366, 312, 70, false); }
 }
 
 /* ---------- page Gauche : fond et element, chacun de son cote ---------- */
