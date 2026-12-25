@@ -23,12 +23,12 @@ const PARAMS = [
     { cle: 'colourThickness', champ: 'thickness', nom: 'Épaisseur', unite: ' px', paliers: [12, 16, 20, 24, 27, 30, 36, 44] },
     { cle: 'colourHalo', champ: 'halo', nom: 'Halo', unite: ' px', paliers: [0, 10, 20, 26, 36, 48] },
     { cle: 'colourIntensity', champ: 'intensity', nom: 'Intensité', unite: ' %', paliers: [40, 55, 65, 75, 85, 100], pct: true },
-    { cle: 'colourOffsetX', champ: 'offsetX', nom: 'Calage horizontal', unite: ' px', paliers: [-40, -24, -12, -6, 0, 6, 12, 24, 40] },
-    { cle: 'colourOffsetY', champ: 'offsetY', nom: 'Calage vertical', unite: ' px', paliers: [-30, -18, -9, 0, 9, 18, 30] },
-    { cle: 'colourScale', champ: 'scale', nom: 'Échelle', unite: ' %', paliers: [94, 97, 100, 103, 106, 110], pct: true }
+    { cle: 'colourOffsetX', champ: 'offsetX', nom: 'Calage horizontal', unite: ' px', paliers: [-12, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10, 12] },
+    { cle: 'colourOffsetY', champ: 'offsetY', nom: 'Calage vertical', unite: ' px', paliers: [-12, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10, 12] },
+    { cle: 'colourScale', champ: 'scale', nom: 'Échelle', unite: ' %', paliers: [97, 98, 99, 100, 101, 102, 103], pct: true }
 ];
 const BASCULES = [
-    { cle: 'bcMenu', nom: 'Menu BC (appui long)' },
+    { cle: 'bcPages', nom: 'Menu droit (bouton BC)' },
     { cle: 'bcCycle', nom: 'Palette (très long BC)' },
     { cle: 'driveModeAuto', nom: 'Palette selon conduite' }
 ];
@@ -57,8 +57,8 @@ const clair = h => { const [r, g, b] = rvb(h); return 0.299 * r + 0.587 * g + 0.
 function apercu(o, cset, box) {
     o.rrect(box.x, box.y, box.w, box.h, 24, C.verre);
     const g = bande.geometrie(cset), p = bande.parametres(cset);
-    const s = Math.min((box.w - 40) / 1600, (box.h - 24) / 660);
-    const ox = box.x + box.w / 2 - 836 * s, oy = box.y + box.h / 2 - 362 * s;
+    const s = Math.min((box.w - 40) / 1870, (box.h - 24) / 660);
+    const ox = box.x + box.w / 2 - 966 * s, oy = box.y + box.h / 2 - 345 * s;
     const X = x => Math.round((ox + x * s) * 10) / 10, Y = y => Math.round((oy + y * s) * 10) / 10;
     const lut = couleurs.makeLUT(couleurs.stopsFor(cset)), noir = rvb(C.verre);
     // Meme profil que la bande : coeur puis halo, en tranches, du plus profond au bord.
@@ -187,7 +187,7 @@ function pageReglages(o, zones, e) {
         texte(o, p.nom, 250, y + 28, 19, C.doux, { max: 220 });
         const v = valeurParam(p, e.cset);
         texte(o, v + p.unite, 250, y + 58, 27, C.texte, { gras: true, max: 200 });
-        [[-1, '−', 540], [1, '+', 626]].forEach(([dir, signe, x]) => {
+        [[-1, '–', 540], [1, '+', 626]].forEach(([dir, signe, x]) => {
             const r = { x, y: y + 6, w: 76, h: 56 };
             bouton(o, zones, r, { t: 'pas', cle: p.cle, dir }, C.surface2, 16);
             texte(o, signe, x + 38, y + 46, 36, C.texte, { align: 'center', gras: true, max: 40 });
@@ -198,7 +198,7 @@ function pageReglages(o, zones, e) {
         const r = { x: 724 + i * 276, y: 372, w: 264, h: 72 }, on = !!e.bascules[b.cle];
         bouton(o, zones, r, { t: 'bascule', cle: b.cle }, on ? C.rose : C.surface, 20);
         texte(o, b.nom, r.x + 132, r.y + 30, 19, on ? C.encre : C.texte, { align: 'center', max: 248 });
-        texte(o, on ? 'Activé' : 'Désactivé', r.x + 132, r.y + 58, 21, on ? C.encre : C.doux, { align: 'center', gras: true, max: 248 });
+        texte(o, on ? 'Oui' : 'Non', r.x + 132, r.y + 58, 21, on ? C.encre : C.doux, { align: 'center', gras: true, max: 248 });
     });
     if (e.verrou) { voile(o, 232, 46, 480, 460, true); voile(o, 724, 372, 816, 72, false); }
 }

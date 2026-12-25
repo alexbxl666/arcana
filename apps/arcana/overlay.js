@@ -34,7 +34,7 @@ const PLANS = [                        // du meilleur au plus prudent
     { mode: 'tuiles', nom: 'tuiles', k: K_IMAGE },
     { mode: 'tuiles', nom: 'tuiles compactes', k: 12 }
 ];
-const BUDGET_IMAGE = 2.5 * 1024 * 1024; // octets du plafond partage, hors page BC
+const BUDGET_IMAGE = 3 * 1024 * 1024; // octets du plafond partage, hors page BC
 const REPRISES_IMAGE = [5000, 15000, 60000];
 const MAX_INCIDENTS = 5;
 const MAX_ERREURS = 5;

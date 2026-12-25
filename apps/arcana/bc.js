@@ -4,39 +4,16 @@
  * 0.5.0 : plus aucun "N" affiche en dur (ce n'etait pas le rapport reel),
  * textes ajustes a la largeur de la page.
  *
- * Bouton BC du commodo gauche : bit 0x40 de
- * body.Light/IndicatorSteeringColumn, tenu tant que presse
- * (core.decodeStalk). Regles :
- *  - appui court (< 600 ms) : JAMAIS intercepte, le BC natif
- *    garde son comportement (pages ordinateur de bord d'origine) ;
- *  - appui long (600 ms a 2 s, action au relachement) : page
- *    suivante du menu droit (musique, rapport, pneus,
- *    temperatures, mode conduite), si le reglage bcMenu est on
- *    (defaut off, a activer gare apres lecture de la limite :
- *    un appui long peut aussi reinitialiser la valeur BC native
- *    affichee selon le compteur, cette app ne peut ni l'empecher
- *    ni le masquer) ;
- *  - appui tres long (>= 2 s, action au relachement) : palette
- *    Presets suivante, gare uniquement (ancien cycle BC, conserve,
- *    reglage bcCycle) ;
- *  - bouton bloque tenu > 10 s : aucun declenchement ;
- *  - page temporaire ~8 s, auto-effacee, dans la zone interieure
- *    droite du compte-tours, sans couvrir les chiffres 8..0 ni la
- *    strip basse/voyants (PAGE_RECT) ;
- *  - en roulant : page temporaire seulement, aucun reglage ;
- *  - aucune donnee inventee : signal absent/perime = '--' ou
- *    mention d'attente, progression musique seulement si position
- *    ET duree reelles recues, rapport toujours MANUELLE (jamais
- *    de rapport automatique invente).
- * Design natif d'origine (0.4.2) : aucun redesign, aucune
- * carte, aucun fond, aucune bordure, textes blanc/gris comme les
- * pages d'origine. Seuls accents colores palette par-dessus :
- * barre de progression musique, barres temperatures, points
- * pneus, icone musique teintee (et l'apercu de la page Palette,
- * dont c'est le contenu). Tout le reste est neutre. Limite : la
- * page BC native affichee et ses positions ne sont pas lisibles,
- * ces pages temporaires restent donc dessinees par ARCANA dans le
- * style d'origine ; l'appui court garde les vraies pages natives.
+ * Pourquoi ces pages : des qu'un calque couvre le compteur, la voiture retire
+ * son propre widget de droite (documentation cluster-render, "Preloading").
+ * ARCANA dessine donc ce menu tant que la bande est affichee.
+ *
+ * Bouton BC (bit 0x40 de body.Light/IndicatorSteeringColumn, lecture seule) :
+ *  - court (< 600 ms) : page suivante, la page reste affichee ;
+ *  - long : rien (peut remettre a zero une valeur du compteur d'origine) ;
+ *  - tres long (>= 2 s) : palette suivante, gare seulement ;
+ *  - tenu plus de 10 s : ignore.
+ * La derniere page est vide. Aucune donnee inventee : signal absent = '--'.
  */
 var couleurs = require('./couleurs');
 var draw = require('./draw');
@@ -44,25 +21,19 @@ var draw = require('./draw');
 var SHORT_MS = 600;
 var VERY_LONG_MS = 2000;
 var STUCK_MS = 10000;
-var PAGE_MS = 8000;          /* page temporaire, auto-effacee */
+var PAGE_MS = 4000;          /* page Palette seulement, puis retour a la page choisie */
 var MOVING_KMH = 3;
-var PAGES = ['musique', 'rapport', 'gforce', 'moteur', 'pneus', 'temperatures', 'mode'];
+var PAGES = ['musique', 'moteur', 'temperatures', 'pneus', 'gforce', 'mode', 'vide'];
 var PAGE_TITLES = {
-    musique: 'Musique', rapport: 'Rapport', gforce: 'G-force',
+    musique: 'Musique', gforce: 'G-force',
     moteur: 'Huile / boost', pneus: 'Pneus',
     temperatures: 'Temperatures', mode: 'Mode conduite',
-    palette: 'Palette'
+    palette: 'Palette', vide: 'Aucune'
 };
-/* Zone menu : zone interieure droite du compte-tours (panel
- * 1920x720, geometrie 330/8). Chiffres droits mesures
- * (couleurs.KEEP_CLEAR) : 8 (1059,119), 7 (1170,128), 6 (1279,145),
- * 5 (1378,190), 4 (1461,264), 3 (1508,361), 2 (1468,473),
- * 1 (1407,580), 0 (1304,599). La carte (x 1075..1425,
- * y 215..515) reste sous 5, a gauche de 4/3/2, au-dessus de 1/0
- * et de la strip basse : aucun chiffre, aucun voyant couvert.
- * Aucun fond dessine : le compteur d'origine reste visible dessous.
- * Dans la tuile droite de l'overlay (x 1000..1720, y 40..680). */
-var PAGE_RECT = { x: 1075, y: 215, w: 350, h: 300 };
+/* Zone menu : interieur gris du compte-tours, position mesuree en voiture
+ * (0.5.2). Entre la carte et les chiffres 4/3/2, au-dessus de 0/1 et de la
+ * strip basse. Aucun fond dessine. */
+var PAGE_RECT = { x: 1372, y: 215, w: 306, h: 300 };
 
 function createDetector() {
     var downAt = null;
@@ -96,19 +67,11 @@ function parked(speedKmh) {
         isFinite(speedKmh) && speedKmh <= MOVING_KMH;
 }
 
-/**
- * decide(event, ctx) -> action.
- * ctx : { menuEnabled, cycleEnabled, show, speedKmh }
- * 'none' (court/stuck/desactive/off : natif intact),
- * 'page-next' (long, menu on : autorise en roulant, page
- * temporaire seulement), 'palette-next' (tres long gare),
- * 'blocked' (tres long en roulant ou vitesse inconnue : rien
- * ne change, message ecran central seulement).
- */
+/* Decision pure : 'none', 'page-next', 'palette-next' ou 'blocked'. */
 function decide(event, ctx) {
     ctx = ctx || {};
     if (!ctx.show) return 'none';
-    if (event === 'long') return ctx.menuEnabled ? 'page-next' : 'none';
+    if (event === 'short') return ctx.menuEnabled ? 'page-next' : 'none';
     if (event === 'veryLong') {
         if (!ctx.cycleEnabled) return 'none';
         return parked(ctx.speedKmh) ? 'palette-next' : 'blocked';
@@ -121,6 +84,14 @@ function nextPage(current) {
     return PAGES[(i + 1) % PAGES.length];
 }
 
+/* La police du kit n'a pas les lettres accentuees : sans ceci, un titre
+ * accentue s'afficherait avec des "?". */
+function lisible(s) {
+    return String(s || '').replace(/[\u0153\u0152]/g, 'oe').replace(/[\u00e6\u00c6]/g, 'ae').replace(/\u00df/g, 'ss')
+        .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d\u00ab\u00bb]/g, '"')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[\ud800-\udfff\ufe0f\u2600-\u27bf]/g, '').replace(/\s+/g, ' ').trim();
+}
 function clip(s, n) {
     s = String(s || '');
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
@@ -150,17 +121,13 @@ function pageData(page, model, extra) {
     var d = { id: page, title: PAGE_TITLES[page] || page };
     if (page === 'musique') {
         var m = model.media || null;
-        d.mediaTitle = m && m.title ? clip(m.title, 40) : null;
-        d.mediaArtist = m && m.artist ? clip(m.artist, 40) : null;
+        d.mediaTitle = m && m.title ? clip(lisible(m.title), 40) : null;
+        d.mediaArtist = m && m.artist ? clip(lisible(m.artist), 40) : null;
         /* Progression seulement si position/duree reelles recues
          * (core.decodeMedia) : sinon null, barre sans remplissage
          * ni pourcentage invente. */
         d.progress = m ? numOrNull(m.progress) : null;
         if (d.progress !== null) d.progress = clamp01(d.progress);
-    } else if (page === 'rapport') {
-        d.gear = 'MANUELLE';            /* jamais de rapport invente */
-        d.rpm = numOrNull(model.rpm);
-        d.rpmFrac = d.rpm === null ? null : clamp01(d.rpm / 8000);
     } else if (page === 'gforce') {
         var g = model.gforce || null;
         d.gLong = g ? numOrNull(g.long) : null;
@@ -179,7 +146,7 @@ function pageData(page, model, extra) {
         d.rows = [
             { label: 'HUILE', valueC: numOrNull(model.oilC),
               frac: model.oilC == null ? null : clamp01(model.oilC / 150) },
-            { label: 'REFROID.', valueC: numOrNull(model.coolantC),
+            { label: 'EAU', valueC: numOrNull(model.coolantC),
               frac: model.coolantC == null ? null : clamp01(model.coolantC / 130) },
             { label: 'EXTERIEUR', valueC: numOrNull(model.outsideC),
               frac: model.outsideC == null ? null
@@ -252,47 +219,29 @@ function pageOps(d, colourSettings) {
     var o = draw.ops(), r = PAGE_RECT, lut = accentLut(colourSettings);
     var accentHi = accentAt(lut, 0.9);
     var cx = r.x + r.w / 2;
-    /* Titre natif : petit label gris centre, comme d'origine. */
-    o.text(String(d.title || ''), cx, r.y + 34, 21, NATIF.label,
-           { align: 'center' });
+    /* Titre natif : petit label gris centre. La musique n'en a pas. */
+    if (d.id !== 'musique') o.text(String(d.title || ''), cx, r.y + 34, 21, NATIF.label, { align: 'center' });
     if (d.id === 'musique') {
-        /* icone musique teintee palette, sans cadre ni fond */
-        var ix = cx - 30, iy = r.y + 58;
-        o.circle(ix + 12, iy + 52, 9, accentHi);
-        o.circle(ix + 44, iy + 46, 9, accentHi);
-        o.line(ix + 21, iy + 52, ix + 21, iy + 12, 4, accentHi);
-        o.line(ix + 53, iy + 46, ix + 53, iy + 6, 4, accentHi);
-        o.line(ix + 21, iy + 12, ix + 53, iy + 6, 5, accentHi);
-        if (d.mediaTitle || d.mediaArtist) {
-            var titre = ajuste(d.mediaTitle || d.mediaArtist, 29, r.w - 24);
-            o.text(titre.s, cx, r.y + 168, titre.t,
-                   NATIF.blanc, { align: 'center', font: 'bold' });
-            if (d.mediaTitle && d.mediaArtist) {
-                var artiste = ajuste(d.mediaArtist, 23, r.w - 24);
-                o.text(artiste.s, cx, r.y + 198, artiste.t, NATIF.label,
-                       { align: 'center' });
-            }
-        } else {
-            o.text('Aucun titre recu', cx, r.y + 168, 26, NATIF.blanc,
-                   { align: 'center', font: 'bold' });
-            o.text('en attente du signal media', cx, r.y + 198, 19,
-                   NATIF.gris, { align: 'center' });
+        /* Pochette : la vraie si la voiture la donne un jour, sinon une
+         * vignette neutre. Jamais une fausse pochette. */
+        var c = 116, px0 = cx - c / 2, py0 = r.y + 40;
+        o.rrect(px0, py0, c, c, 8, '#2a2f38');
+        o.srrect(px0 + 1, py0 + 1, c - 2, c - 2, 7, 2, '#5a6473');
+        var ix = cx - 37, iy = py0 + 28;
+        o.circle(ix + 13, iy + 52, 10, NATIF.label);
+        o.circle(ix + 49, iy + 46, 10, NATIF.label);
+        o.line(ix + 21, iy + 52, ix + 21, iy + 10, 4, NATIF.label);
+        o.line(ix + 57, iy + 46, ix + 57, iy + 4, 4, NATIF.label);
+        o.line(ix + 21, iy + 10, ix + 57, iy + 4, 6, NATIF.label);
+        var haut = d.mediaTitle || d.mediaArtist;
+        var titre = ajuste(haut || 'Aucun titre', 30, r.w - 16);
+        o.text(titre.s, cx, r.y + 198, titre.t, haut ? NATIF.blanc : NATIF.gris, { align: 'center', font: 'bold' });
+        if (d.mediaTitle && d.mediaArtist) {
+            var artiste = ajuste(d.mediaArtist, 24, r.w - 16);
+            o.text(artiste.s, cx, r.y + 230, artiste.t, NATIF.label, { align: 'center' });
         }
-        /* barre de progression : accent palette */
-        bar(o, lut, r.x + 36, r.y + 226, r.w - 72, d.progress, true, true);
-        if (d.progress === null) {
-            o.text('progression non recue', cx, r.y + 252, 16,
-                   NATIF.gris, { align: 'center' });
-        }
-    } else if (d.id === 'rapport') {
-        /* boite manuelle : le rapport engage n'est pas lu, donc rien
-         * n'est affiche a sa place ; seul le regime reel est montre. */
-        o.text('BOITE ' + d.gear, cx, r.y + 96, 24, NATIF.label,
-               { align: 'center', font: 'bold', spacing: 2 });
-        o.text(d.rpm === null ? '--' : String(Math.round(d.rpm)), cx, r.y + 180, 72,
-               NATIF.blanc, { align: 'center', font: 'bold' });
-        o.text('tr/min', cx, r.y + 212, 23, NATIF.label, { align: 'center' });
-        bar(o, lut, r.x + 36, r.y + 240, r.w - 72, d.rpmFrac, false, false);
+        /* Barre seulement si la voiture donne position ET duree. */
+        if (d.progress !== null) bar(o, lut, r.x + 30, r.y + 254, r.w - 60, d.progress, true, true);
     } else if (d.id === 'gforce') {
         if (d.gLong === null && d.gLat === null) {
             o.text('Aucune mesure recue', cx, r.y + 130, 26, NATIF.blanc,
@@ -393,17 +342,6 @@ function pageOps(d, colourSettings) {
         var ligne = ajuste('Palette ' + d.paletteName, 25, r.w - 24);
         o.text(ligne.s, cx, r.y + 212, ligne.t, NATIF.label,
                { align: 'center', font: 'bold' });
-        o.text(d.modePaletteOn ? 'palette selon mode : on (reglage)'
-               : 'palette selon mode : off (reglage)',
-               cx, r.y + 246, 18, NATIF.gris, { align: 'center' });
-    }
-    /* points de page natifs : actif blanc, inactifs gris */
-    if (PAGES.indexOf(d.id) >= 0) {
-        var totalW = PAGES.length * 22, sx = cx - totalW / 2 + 11;
-        PAGES.forEach(function (p, i) {
-            o.circle(sx + i * 22, r.y + r.h - 16, p === d.id ? 5 : 3.5,
-                     p === d.id ? NATIF.blanc : draw.alpha('#ffffff', 0.3));
-        });
     }
     return o.list;
 }
@@ -414,5 +352,5 @@ module.exports = {
     PAGES: PAGES, PAGE_TITLES: PAGE_TITLES, PAGE_RECT: PAGE_RECT,
     createDetector: createDetector, parked: parked, decide: decide,
     nextPage: nextPage, pageData: pageData, pageSig: pageSig,
-    pageOps: pageOps, NATIF: NATIF
+    pageOps: pageOps, lisible: lisible, NATIF: NATIF
 };
