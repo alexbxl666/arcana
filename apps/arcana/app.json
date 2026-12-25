@@ -404,6 +404,17 @@
    "_instances": "1",
    "_optional": "bouton BC : court page suivante du menu droit, tres long gare palette"
   },
+  "de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl": {
+   "_optional": "feux affiches par BMW, Diagnostic seulement",
+   "displayForesight": "s"
+  },
+  "de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy": {
+   "_broadcasts": [
+    "RecognitionTrafficLightCamera"
+   ],
+   "_instances": "1",
+   "_optional": "feux vus par la camera, Diagnostic seulement"
+  },
   "de.bmw.infotainment.KombiIF": {
    "_optional": "bouton BC, second chemin",
    "statusKombiSelection": "rs"
@@ -462,5 +473,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.7.0"
+ "version": "0.7.1"
 }

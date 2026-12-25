@@ -35,7 +35,7 @@ const MOTS = {
     'signal TPMS en attente': 'waiting for the car', 'rien invente, voyant natif seul': 'the stock warning still works', 'mode en attente du signal': 'waiting for the car',
     'palette suivante : tres long BC, gare': 'next preset: hold BC, parked',
     // diagnostic
-    'Rendu': 'Drawing', 'Calque': 'Layers', 'Mémoire image': 'Image memory', 'Envois': 'Sent', 'Dernière erreur': 'Last error', 'Masquages': 'Hidden', 'File d\'envoi': 'Queue',
+    'Rendu': 'Drawing', 'Calque': 'Layers', 'Mémoire image': 'Image memory', 'Envois': 'Sent', 'Dernière erreur': 'Last error', 'Masquages': 'Hidden', 'Feux caméra': 'Traffic lights',
     'Cible': 'Target', 'Vitesse': 'Speed', 'Régime': 'Revs', 'Températures': 'Temperatures', 'Pneus AV': 'Tyres front', 'Pneus AR': 'Tyres rear', 'Média': 'Media',
     'Mode / jour': 'Mode / day', 'Bouton BC': 'BC button', 'Pochette': 'Cover', 'Signaux refusés': 'Refused signals'
 };
@@ -55,7 +55,7 @@ const MODELES = [
 // Valeurs du Diagnostic : mot a mot.
 const VALEURS = [['en attente', 'waiting'], ['aucune', 'none'], ['aucun', 'none'], ['calques', 'layers'], ['affiché', 'shown'], ['caché', 'hidden'], ['connexion', 'connection'],
     ['PAS PRÊT', 'NOT READY'], ['prêt', 'ready'], ['dernier', 'last'], ['âge', 'age'], ['jamais', 'never'], ['tr/min', 'rpm'], ['appuis', 'presses'], ['nuit', 'night'], ['jour', 'day'],
-    ['manuel', 'manual'], ['Pochette', 'Cover'], ['pochette', 'cover'], ['mode conduite', 'drive mode'], ['temps OK', 'time OK'], ['sans temps', 'no time'], ['pour ce titre', 'for this song'], ['OUI', 'YES'], ['Kio', 'KiB']];
+    ['manuel', 'manual'], ['rien reçu', 'nothing yet'], ['suites', 'pairs'], ['Pochette', 'Cover'], ['pochette', 'cover'], ['mode conduite', 'drive mode'], ['temps OK', 'time OK'], ['sans temps', 'no time'], ['pour ce titre', 'for this song'], ['OUI', 'YES'], ['Kio', 'KiB']];
 const aPart = m => new RegExp('(^|[^A-Za-zÀ-ÿ])' + m.replace('/', '\\/') + '(?![A-Za-zÀ-ÿ])', 'g');
 const REGLES = VALEURS.map(([a, b]) => [aPart(a), '$1' + b]);
 const nom = s => (Object.prototype.hasOwnProperty.call(MOTS, s) ? MOTS[s] : s);
