@@ -36,6 +36,87 @@ var PAGE_TITLES = {
  * strip basse. Aucun fond dessine. */
 var PAGE_RECT = { x: 1372, y: 215, w: 306, h: 300 };
 
+/* Calque droit : toute la plage du compte-tours, pour le fond de la page
+ * Musique. Les autres pages n'en utilisent que PAGE_RECT. */
+var CALQUE = { x: 1160, y: 96, w: 564, h: 490 };
+/* Contour de cette plage, releve sur photos redressees du compteur. */
+var PLAGE = [[1166, 108], [1262, 113], [1380, 120], [1470, 132], [1540, 152], [1600, 190], [1662, 250], [1706, 312],
+    [1712, 372], [1694, 432], [1660, 498], [1628, 548], [1600, 570], [1566, 577], [1336, 577], [1364, 512], [1392, 438],
+    [1407, 392], [1408, 342], [1392, 298], [1352, 236], [1310, 172], [1282, 144], [1250, 132], [1166, 116]];
+var MUSIQUE = { cx: 1524, image: 189, titre: 372, artiste: 407, temps: 463, barre: 476, x0: 1404, x1: 1626 };
+
+/* Masque du fond, calcule une fois : bord adouci, chiffres d'origine
+ * degages, centre assombri sous la pochette et les textes. */
+var masque = null;
+function masqueFond() {
+    if (masque) return masque;
+    var w = CALQUE.w, h = CALQUE.h, a = new Float32Array(w * h), ombre = new Float32Array(w * h), n = PLAGE.length;
+    var ZONES = couleurs.KEEP_CLEAR.filter(function (z) { return z[0] > 1150; });
+    var doux = function (t) { t = clamp01(t); return t * t * (3 - 2 * t); };
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var px = x + CALQUE.x + 0.5, py = y + CALQUE.y + 0.5, dedans = false, d2 = 1e9;
+        for (var i = 0, j = n - 1; i < n; j = i++) {
+            var A = PLAGE[i], B = PLAGE[j], ex = B[0] - A[0], ey = B[1] - A[1];
+            if ((A[1] > py) !== (B[1] > py) && px < ex * (py - A[1]) / ey + A[0]) dedans = !dedans;
+            var t = clamp01(((px - A[0]) * ex + (py - A[1]) * ey) / (ex * ex + ey * ey));
+            var qx = px - A[0] - t * ex, qy = py - A[1] - t * ey;
+            d2 = Math.min(d2, qx * qx + qy * qy);
+        }
+        if (!dedans) continue;
+        var v = doux(Math.sqrt(d2) / 9);
+        /* Bas droit : le halo rouge du regime d'origine reste visible. */
+        v *= 1 - 0.75 * doux((px + py - 2085) / 90);
+        for (var z = 0; z < ZONES.length; z++) v *= doux((Math.hypot((px - ZONES[z][0]) / 34, (py - ZONES[z][1]) / 27) - 0.8) / 0.55);
+        a[y * w + x] = v;
+        ombre[y * w + x] = 1 - doux((Math.hypot((px - (MUSIQUE.cx - 24)) / 185, (py - 350) / 215) - 0.45) / 0.75);
+    }
+    masque = { a: a, ombre: ombre };
+    return masque;
+}
+/* Fond facon constructeur : la pochette elle-meme, tres floue et assombrie.
+ * Calcule une seule fois par image. */
+var fondCache = { id: 0, rgba: null };
+function fondPochette(img) {
+    if (fondCache.id === img.id && fondCache.rgba) return fondCache.rgba;
+    var N = 12, g = new Float32Array(N * N * 3), n = img.n, c = new Float32Array(N * N), x, y, k, p;
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+        var q = Math.floor(y * N / n) * N + Math.floor(x * N / n);
+        c[q]++;
+        for (k = 0; k < 3; k++) g[q * 3 + k] += img.rgba[(y * n + x) * 4 + k];
+    }
+    for (p = 0; p < N * N; p++) for (k = 0; k < 3; k++) g[p * 3 + k] /= c[p] || 1;
+    for (var passe = 0; passe < 2; passe++) {              /* flou 3 x 3 */
+        var f = new Float32Array(g.length);
+        for (y = 0; y < N; y++) for (x = 0; x < N; x++) for (k = 0; k < 3; k++) {
+            var s = 0;
+            for (var dy = -1; dy < 2; dy++) for (var dx = -1; dx < 2; dx++) s += g[(Math.max(0, Math.min(N - 1, y + dy)) * N + Math.max(0, Math.min(N - 1, x + dx))) * 3 + k];
+            f[(y * N + x) * 3 + k] = s / 9;
+        }
+        g = f;
+    }
+    /* Pochette sombre : fond releve, sinon il disparait dans le noir. */
+    var vif = 1, gain;
+    for (p = 0; p < g.length; p++) vif = Math.max(vif, g[p]);
+    gain = Math.max(1, Math.min(2.2, 190 / vif));
+    var m = masqueFond(), w = CALQUE.w, h = CALQUE.h, out = Buffer.alloc(w * h * 4);
+    for (y = 0; y < h; y++) {
+        var gy = Math.max(0, Math.min(N - 1.001, y / h * N - 0.5)), y0 = Math.floor(gy), ty = gy - y0;
+        for (x = 0; x < w; x++) {
+            var i = y * w + x, al = m.a[i];
+            if (al <= 0.004) continue;
+            var gx = Math.max(0, Math.min(N - 1.001, x / w * N - 0.5)), x0 = Math.floor(gx), tx = gx - x0, o = (y0 * N + x0) * 3;
+            var lum = 0.62 * gain * (1 - 0.9 * m.ombre[i]);
+            for (k = 0; k < 3; k++) {
+                var hx = g[o + k] * (1 - tx) + g[o + 3 + k] * tx, bx = g[o + N * 3 + k] * (1 - tx) + g[o + N * 3 + 3 + k] * tx;
+                out[i * 4 + k] = Math.round((hx * (1 - ty) + bx * ty) * lum);
+            }
+            out[i * 4 + 3] = Math.round(255 * al * 0.9);
+        }
+    }
+    fondCache = { id: img.id, rgba: out };
+    return out;
+}
+
 function createDetector() {
     var downAt = null;
     return {
@@ -104,11 +185,20 @@ function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
 /* Reduit la taille puis tronque pour que le texte tienne dans la page
  * (largeur moyenne d'un caractere estimee a 0,56 x la taille). */
-function ajuste(s, taille, largeur) {
-    var t = Math.max(18, Math.min(taille, Math.floor(largeur / (String(s).length * 0.56))));
-    return { s: clip(s, Math.floor(largeur / (t * 0.56))), t: t };
+function ajuste(s, taille, largeur, mini, k) {
+    k = k || 0.56;
+    var t = Math.max(mini || 18, Math.min(taille, Math.floor(largeur / (String(s).length * k))));
+    return { s: clip(s, Math.floor(largeur / (t * k))), t: t };
 }
 
+/* Deux lignes au plus, coupees entre les mots. */
+function couper(s, n) {
+    if (!s) return [];
+    if (s.length <= n) return [s];
+    var i = s.lastIndexOf(' ', n);
+    if (i < n * 0.4) i = n;
+    return [s.slice(0, i).trim(), clip(s.slice(i).trim(), n)];
+}
 /* Secondes -> 3:07 */
 function minutes(s) {
     s = Math.max(0, Math.floor(s));
@@ -129,7 +219,9 @@ function pageData(page, model, extra) {
     if (page === 'musique') {
         var m = model.media || null;
         d.mediaTitle = m && m.title ? clip(lisible(m.title), 40) : null;
-        d.mediaArtist = m && m.artist ? clip(lisible(m.artist), 40) : null;
+        d.mediaArtist = m && m.artist ? clip(lisible(m.artist), m.radio ? 90 : 40) : null;
+        d.radio = !!(m && m.radio);
+        d.freq = d.radio && m.freq ? lisible(m.freq) : '';
         /* Progression seulement si position/duree reelles recues
          * (core.decodeMedia) : sinon null, barre sans remplissage
          * ni pourcentage invente. */
@@ -233,13 +325,19 @@ function pageOps(d, colourSettings, pochette) {
     /* Titre natif : petit label gris centre. La musique n'en a pas. */
     if (d.id !== 'musique') o.text(String(d.title || ''), cx, r.y + 34, 21, NATIF.label, { align: 'center' });
     if (d.id === 'musique') {
-        /* Pochette : la vraie si la voiture la donne un jour, sinon une
-         * vignette neutre. Jamais une fausse pochette. */
-        var c = 132, px0 = cx - c / 2, py0 = r.y + 14;
-        if (pochette && pochette.id === d.pochette) o.image(px0, py0, pochette.n, pochette.rgba);
-        else {
-            o.rrect(px0, py0, c, c, 8, '#2a2f38');
-            var ix = cx - 37, iy = py0 + 36;
+        /* Disposition du widget d'origine : pochette nette sur son propre flou,
+         * titre, artiste, temps ecoule au bout d'une barre a coupe en biais.
+         * Jamais une fausse pochette : sans image, une note sur fond sombre. */
+        var u = MUSIQUE, c = 144, px0 = u.cx - c / 2, py0 = u.image, large = 234;
+        var vraie = !!(pochette && pochette.id === d.pochette && pochette.n === c);
+        cx = u.cx;
+        if (vraie) {
+            o.fond(CALQUE, fondPochette(pochette));
+            o.image(px0, py0, c, pochette.rgba);
+        } else {
+            o.rrect(px0, py0, c, c, 3, '#20242c');
+            o.srrect(px0, py0, c, c, 3, 1, draw.alpha('#ffffff', 0.16));
+            var ix = cx - 35, iy = py0 + 42;
             o.circle(ix + 13, iy + 52, 10, NATIF.label);
             o.circle(ix + 49, iy + 46, 10, NATIF.label);
             o.line(ix + 21, iy + 52, ix + 21, iy + 10, 4, NATIF.label);
@@ -247,17 +345,27 @@ function pageOps(d, colourSettings, pochette) {
             o.line(ix + 21, iy + 10, ix + 57, iy + 4, 6, NATIF.label);
         }
         var haut = d.mediaTitle || d.mediaArtist;
-        var titre = ajuste(haut || 'Aucun titre', 30, r.w - 16);
-        o.text(titre.s, cx, r.y + 186, titre.t, haut ? NATIF.blanc : NATIF.gris, { align: 'center', font: 'bold' });
-        if (d.mediaTitle && d.mediaArtist) {
-            var artiste = ajuste(d.mediaArtist, 24, r.w - 16);
-            o.text(artiste.s, cx, r.y + 217, artiste.t, NATIF.label, { align: 'center' });
+        var titre = ajuste(haut || 'Aucun titre', 32, large, 23, 0.46);
+        o.text(titre.s, cx, u.titre, titre.t, haut ? NATIF.blanc : NATIF.gris, { align: 'center', font: 'bold' });
+        if (d.radio) {
+            /* Station, puis ce qu'elle annonce (titre en cours) sur deux lignes au plus. */
+            couper(d.mediaArtist || '', 23).forEach(function (l, i) {
+                o.text(l, cx, u.artiste + i * 29, 23, '#e6eaf0', { align: 'center' });
+            });
+            o.text('RADIO' + (d.freq ? '  ' + d.freq : ''), cx, u.barre + 14, 19, NATIF.label, { align: 'center' });
+        } else if (d.mediaTitle && d.mediaArtist) {
+            var artiste = ajuste(d.mediaArtist, 26, large, 21, 0.46);
+            o.text(artiste.s, cx, u.artiste, artiste.t, '#e6eaf0', { align: 'center' });
         }
         /* Barre seulement si la voiture donne position ET duree. */
         if (d.progress !== null) {
-            bar(o, lut, r.x + 30, r.y + 242, r.w - 60, d.progress, true, true);
-            o.text(d.ecoule, r.x + 30, r.y + 272, 19, NATIF.label);
-            o.text(d.total, r.x + r.w - 30, r.y + 272, 19, NATIF.label, { align: 'right' });
+            var L = u.x1 - u.x0, fin = Math.max(8, Math.round(L * d.progress)), hb = 15, y;
+            o.rect(u.x0, u.barre + hb - 6, L, 6, draw.alpha('#ffffff', 0.32));
+            for (y = 0; y < hb; y++) {                     /* coupe en biais, une ligne a la fois */
+                var bout = fin - Math.round(y * 0.6);
+                if (bout > 0) o.degrade(u.x0, u.barre + y, bout, 1, L, lut);
+            }
+            o.text(d.ecoule, u.x1, u.temps, 23, NATIF.blanc, { align: 'right' });
         }
     } else if (d.id === 'gforce') {
         if (d.gLong === null && d.gLat === null) {
@@ -366,7 +474,7 @@ function pageOps(d, colourSettings, pochette) {
 module.exports = {
     SHORT_MS: SHORT_MS, VERY_LONG_MS: VERY_LONG_MS, STUCK_MS: STUCK_MS,
     PAGE_MS: PAGE_MS, MOVING_KMH: MOVING_KMH,
-    PAGES: PAGES, PAGE_TITLES: PAGE_TITLES, PAGE_RECT: PAGE_RECT,
+    PAGES: PAGES, PAGE_TITLES: PAGE_TITLES, PAGE_RECT: PAGE_RECT, CALQUE: CALQUE, PLAGE: PLAGE,
     createDetector: createDetector, parked: parked, decide: decide,
     nextPage: nextPage, pageData: pageData, pageSig: pageSig,
     pageOps: pageOps, lisible: lisible, NATIF: NATIF

@@ -10,7 +10,7 @@
  */
 const fs = require('fs'), zlib = require('zlib');
 
-const TAILLE = 132, OCTETS_MAX = 1536 * 1024, PIXELS_MAX = 1600 * 1600;
+const TAILLE = 144, OCTETS_MAX = 1536 * 1024, PIXELS_MAX = 1600 * 1600;
 const AVANCE_MS = 1500;      // l'image peut arriver un peu avant son titre
 const TEMPS_PERIME_MS = 30000;
 
@@ -94,7 +94,7 @@ function creerMedia(opts) {
     let titre = '', titreAt = -1e12, premier = true;
     let partie = null, image = null, imageAt = -1e12, numero = 0, etat = 'en attente';
     let fichier = '', demander = null, enCours = null;
-    let t = null, tAt = -1e12, lecture = null;
+    let t = null, tAt = -1e12, lecture = null, sansTemps = false, fichierOk = true;
 
     function recevoir(octets, source) {
         const at = now(), copie = Buffer.from(octets);
@@ -127,7 +127,7 @@ function creerMedia(opts) {
     }
     function lireFichier() {
         const f = fichier;
-        if (valable() || !/^\/(var|tmp|dev\/shm)\/[^\0]+$/.test(f) || f.indexOf('..') >= 0) return;
+        if (!fichierOk || valable() || !/^\/(var|tmp|dev\/shm)\/[^\0]+$/.test(f) || f.indexOf('..') >= 0) return;
         Promise.resolve().then(() => lire(f)).then(b => { if (f === fichier && !valable()) recevoir(b, 'CarPlay'); }).catch(() => {});
     }
     function carplay(liste) {
@@ -136,8 +136,10 @@ function creerMedia(opts) {
         const v = e && (e.value && typeof e.value === 'object' ? Object.values(e.value).find(x => typeof x === 'string') : e.value);
         fichier = typeof v === 'string' ? v.replace(/^file:\/\//, '') : '';
     }
-    // Appele avec le titre affiche ; un changement relance la recherche d'image.
-    function morceau(cle) {
+    // Appele avec ce qui joue ; un changement relance la recherche d'image. deCarplay :
+    // le fichier de CarPlay n'est lu que si c'est bien sa chanson, jamais pour la radio.
+    function morceau(cle, deCarplay) {
+        fichierOk = deCarplay !== false;
         if (cle === titre) return;
         titre = cle; titreAt = premier ? titreAt : now(); 
         if (!premier) t = null;
@@ -150,7 +152,12 @@ function creerMedia(opts) {
     }
     return {
         coverArt, carplay, morceau,
-        progression(v) { t = temps(v); tAt = now(); },
+        // L'ecran dit "pas de temps" (radio) : celui de CarPlay, en arriere-plan, est ignore.
+        progression(v, deCarplay) {
+            if (!deCarplay) sansTemps = !!v && v.hasProgress === false;
+            else if (sansTemps) return;
+            t = temps(v); tAt = now();
+        },
         lecture(v) { const n = nombre(v && typeof v === 'object' ? v.playerState : v), s = nomDe(v && v.playerState !== undefined ? v.playerState : v); lecture = n !== null ? n === 1 : /PAUSE|STOP|IDLE/i.test(s) ? false : /PLAY/i.test(s) ? true : null; },
         demanderAvec(fn) { demander = fn; },
         pochette: () => (valable() ? image : null),

@@ -212,7 +212,7 @@ function startOverlay(opts) {
 
     /* ---------- page BC ---------- */
     function dessinerPage(donnees, cset) {
-        const r = bc.PAGE_RECT;
+        const r = bc.CALQUE;
         if (!canvasPage) canvasPage = new Canvas(r.w, r.h);
         canvasPage.clear([0, 0, 0, 0]);
         draw.replayKit(canvasPage, bc.pageOps(donnees, cset, getPochette()), -r.x, -r.y);
@@ -242,7 +242,7 @@ function startOverlay(opts) {
     }
     function reconcilierPage(donnees, cset, t) {
         if (!bcActif() || !Canvas) { lacherPage(); return; }
-        const r = bc.PAGE_RECT;
+        const r = bc.CALQUE;
         if (page.ref === null) {
             if (t < page.repriseA || page.echecs >= 3) return;
             page.ref = refSuivante++; page.declareeA = t; page.sig = null; pixelsPage = null;
@@ -344,7 +344,7 @@ function startOverlay(opts) {
                 shown: visibles.size > 0, visibles: visibles.size, ready: client.ready, connects: client.connects,
                 mode: arret ? 'arret' : b ? b.mode : 'aucun', rendu: arret ? 'arret' : b ? b.nom : 'aucun',
                 layers: b ? b.layers.length : 0,
-                imageBytes: (b ? b.octets : 0) + (page.ref !== null ? bc.PAGE_RECT.w * bc.PAGE_RECT.h * 8 : 0),
+                imageBytes: (b ? b.octets : 0) + (page.ref !== null ? bc.CALQUE.w * bc.CALQUE.h * 8 : 0),
                 framesSent: diag.frames, lastFrameAgeMs: diag.dernierEnvoi ? now() - diag.dernierEnvoi : null,
                 lastError: client.lastError, lastAlert: diag.lastAlert, hideReason: raison,
                 hideCount: diag.hideCount, showCount: diag.showCount, watchdogTrips: diag.watchdogTrips,
