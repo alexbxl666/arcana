@@ -16,8 +16,9 @@ const screens = require('./screens');
 const bc = require('./bc');
 const { startOverlay } = require('./overlay');
 const { creerMedia } = require('./media');
+const { creerFeux } = require('./feux');
 
-const VERSION = '0.7.0';
+const VERSION = '0.7.1';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
@@ -68,6 +69,22 @@ mgu.run({
             currentItemTime: safe('temps CarPlay', v => media.progression(v)), playerState: safe('lecture', v => media.lecture(v))
         }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 7300 });
         watch('de.bmw.infotainment.vehicle.Vehicle', { statusDayNightChangeOver: v => { const n = core.decodeNuit(v); if (n !== null) nuit = n; } }, 'jour ou nuit', { pollMs: 60000 });
+        // Feux vus par la camera : observes pour le Diagnostic, jamais affiches au compteur.
+        const feux = creerFeux(settings.get('feuxVus'));
+        watch('de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl', { displayForesight: safe('feux BMW', v => feux.prevision(v)) }, 'feux BMW');
+        try {
+            if (ctx.signals.proxy && ctx.signals.on) {
+                ctx.signals.proxy('de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy', '1')
+                    .then(p => ctx.signals.on(p, 'RecognitionTrafficLightCamera', v => feux.camera(v, Date.now()), log))
+                    .catch(e => log.info('feux camera absents : ' + e));
+            }
+        } catch (e) { log.info('feux camera absents : ' + e); }
+        let feuxNotes = 0;
+        const feuxVitesse = setInterval(() => { const t = Date.now(); feux.vitesse(state.model(t).speedKmh, t); }, 250);
+        const feuxGarde = setInterval(() => {
+            if (feux.recus() === feuxNotes) return;
+            feuxNotes = feux.recus(); settings.set('feuxVus', feux.memoire());
+        }, 60000);
         // Second chemin du bouton BC : le compteur annonce le changement de sa propre page.
         let pageBmw = null, surChoixBmw = () => {};
         watch('de.bmw.infotainment.KombiIF', { statusKombiSelection: v => {
@@ -311,7 +328,7 @@ mgu.run({
                 ['Envois', (o.framesSent || 0) + ', dernier ' + age(o.lastFrameAgeMs)],
                 ['Dernière erreur', o.lastAlert || o.lastError || 'aucune', !!(o.lastAlert || o.lastError)],
                 ['Masquages', (o.hideCount || 0) + ', watchdog ' + (o.watchdogTrips || 0)],
-                ['File d\'envoi', Math.round((o.pendingBytes || 0) / 1024) + ' Kio'],
+                ['Feux caméra', feux.texte()],
                 ['Cible', (o.targets || '?') + ' / ' + (o.backend || '?')],
                 ['Palette', couleurs.themeName(effective().settings) + ' (' + effective().source + ')'],
                 ['Vitesse', val(m.speedKmh, ' km/h', 1) + ', âge ' + age(g.ages.speed), m.speedKmh === null],
@@ -412,7 +429,7 @@ mgu.run({
         });
 
         if (ctx.app && ctx.app.on) {
-            ctx.app.on('shutdown', () => { clearTimeout(pageTimer); try { overlay.stop(); } catch (e) { /* fin */ } });
+            ctx.app.on('shutdown', () => { clearTimeout(pageTimer); clearInterval(feuxVitesse); clearInterval(feuxGarde); try { overlay.stop(); } catch (e) { /* fin */ } });
         }
         log.info('ARCANA ' + VERSION + ' demarre, palette ' + couleurs.themeName(colourSettings()));
     }
