@@ -1,0 +1,318 @@
+# ARCANA
+
+Bande colorée gratuite sur les arceaux du compteur d'origine d'une
+BMW F40 (iDrive 7, échelle 330 km/h / compte-tours 8) : une palette
+dégradée posée sur les arcs existants, **sans redessiner aucun
+chiffre**. Le centre, le bas, les voyants et les chiffres BMW restent
+entièrement visibles dessous : hors bande, le calque est 100 %
+transparent. Application séparée, uniquement le concept couleurs.
+
+![Palettes Presets](previews/palettes.svg)
+
+## Fonctions
+
+- **Presets** : 8 palettes (M fade, M stripes, Ice, Sunset, Aurora,
+  Toxic, Mono, Nuit), échantillonnées, 8 stops du bas vers le haut, épaisseur 27 px,
+  halo 20 px, intensité 0,75 par défaut (Mono 0,65).
+- **One colour** et **Hue De → Vers** : roulette de 24 couleurs
+  nommées sur l'écran central, rangées De/Vers synchronisées,
+  aperçu des deux arceaux en direct aux mêmes couleurs.
+- **Calibration** : épaisseur, halo, intensité, décalages X/Y,
+  échelle — réglés garé sur l'écran central, zones des chiffres
+  d'origine atténuées pour rester lisibles.
+- **Menu BC droit** (commodo gauche, réglage `Menu BC droit`,
+  **off par défaut**, à activer garé) : **appui long** (0,6 à 2 s,
+  action au relâchement) = page suivante temporaire (~8 s,
+  auto-effacée) dans la zone intérieure droite du compte-tours,
+  sans couvrir les chiffres 8…0 ni la strip basse/voyants.
+  **Design natif BMW d'origine, aucun redesign** (0.4.2) : aucune
+  carte, aucun fond, aucune bordure, textes blanc/gris comme les
+  pages d'origine, compteur BMW visible dessous. **Seuls accents
+  colorés palette par-dessus** : barre de progression musique,
+  barres températures, points pneus, icône musique teintée (et
+  l'aperçu de la page Palette, dont c'est le contenu). Pages :
+  Musique (icône teintée, titre/artiste, progression seulement si
+  position et durée réelles sont reçues, sinon piste sans
+  remplissage ni pourcentage inventé), Rapport (**N**,
+  **MANUELLE** et régime, aucun accent, jamais de rapport
+  inventé), G-force, Huile/boost (barres natives), Pneus
+  (pressions/températures si le signal TPMS réel arrive, sinon
+  « en attente », points colorés aux roues reçues seulement),
+  Températures (huile, refroidissement, extérieur, barres
+  palette), Mode conduite. Signaux frais seulement : absent ou
+  périmé = `--`/en attente. En roulant : page temporaire
+  seulement, aucun réglage. Limite : la page BC native affichée
+  et ses positions ne sont pas lisibles, ces pages restent donc
+  dessinées par ARCANA dans le style d'origine ; l'appui court
+  garde les vraies pages natives BMW, inchangées.
+- **Bouton BC, appuis** : **appui court jamais intercepté**, le BC
+  natif BMW garde son comportement ; **appui très long** (≥ 2 s)
+  **garé seulement** = palette Presets suivante (ancien cycle
+  conservé, désactivable). Le BC natif réagit aussi en parallèle
+  (un appui long peut réinitialiser sa valeur affichée selon le
+  compteur) : cette application ne peut ni l'empêcher ni le
+  masquer, d'où le menu off par défaut. *Non prouvé voiture : à
+  valider garé (voir test garé plus bas).*
+- **Palette selon mode conduite réel** (option, off par défaut) :
+  Comfort = Sunset, Sport = M, Eco Pro = Ice, appliquée seulement
+  si le signal du mode est frais ; absent ou périmé, le choix manuel
+  est gardé, aucun mode n'est inventé. Un appui BC (choix manuel)
+  désactive cette option.
+- **Page Diagnostic** sur l'écran central : musique titre/artiste
+  (si le signal est frais), régime, températures
+  huile/refroidissement/extérieur, boost, g-force, pressions et
+  températures pneus, vitesse, mode conduite, compteur d'appuis BC,
+  page BC affichée, état du calque et des abonnements signaux.
+  Signaux optionnels (TPMS, g-force, boost, extérieur) non prouvés
+  sur cette voiture : absents ou périmés = en attente, jamais de
+  valeur inventée.
+- **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
+  moment, même en roulant.
+
+## Nouveautés ARCANA 0.5.0
+
+Refonte du moteur d'affichage, après reproduction de trois pannes
+bloquantes de la 0.4.5 contre un faux service de rendu :
+
+- **Page BC indépendante** : déclarée seulement si le menu BC est
+  activé ; si sa couche image est refusée (mémoire pleine), la bande
+  couleurs s'affiche quand même. En mode shader menu BC off, la
+  mémoire image tombe à **0 octet**.
+- **Repli qui s'affiche vraiment** : si le shader est refusé, le
+  repli en tuiles pleine résolution (~28 tuiles, ~1,15 Mio) est
+  visible, sans boucle d'erreur de référence ; repli intermédiaire
+  shader compact (6 calques) si le nombre de calques est limité.
+- **Fail-safe reconnexion** : après une coupure, rien ne réapparaît
+  sans vitesse fraîche, et le retour au compteur d'origine coupe
+  toujours la bande. Vitesse périmée : masquage en 2,5 s.
+- **Shader allégé** : petits rectangles au plus juste sur la bande,
+  surface calculée 213 104 px au lieu de 1 238 400, tracé à 0,20 px
+  de la courbe, précision sûre même sans highp.
+- **Écran central refait** : menu Couleurs / Réglages / Diagnostic,
+  presets en barres dégradées, aperçu des vrais arceaux (0 km/h, N
+  manuelle), roulette 24 pastilles sans recouvrement, sélection
+  immédiate sans Appliquer, épaisseur et halo conservés quand on
+  change de preset, bouton Compteur d'origine toujours visible,
+  tout dans la zone visible de l'écran.
+- Page BC rapport : plus de « N » en dur, régime réel seulement,
+  aucun rapport inventé.
+
+Tests hors voiture : 33/33, dont les trois pannes reproduites.
+**Non prouvée en voiture** : retest garé requis (procédure plus bas).
+
+## Nouveautés ARCANA 0.4.5
+
+- **Repli pleine résolution, sans flou** : si le service refuse
+  l'effet shader, la bande bascule sur des tuiles image découpées
+  au plus juste sur la bande réelle (grille 48 px, rognées à
+  l'alpha) : ~26 tuiles, ~1,25 Mio aux réglages par défaut,
+  ~1,82 Mio au maximum épaisseur/halo, page BC incluse à part.
+  La demi-résolution 0.4.3 disparaît.
+- **Shader allégé** : précision highp si le GPU la propose et
+  rejet radial précoce, la plupart des pixels hors anneau ne
+  testent aucun segment.
+- Page BC déclarée dès le démarrage, mémoire pixel réservée
+  avant que le plafond partagé se remplisse.
+
+## Nouveautés ARCANA 0.4.4
+
+- **Bande pleine qualité, sans compromis** : la bande couleurs est désormais un shader dessiné par le service à la résolution native du compteur, zéro mémoire pixel. Fini l'erreur « pixel memory is full » et fini la demi-résolution. Si le service refuse l'effet, repli automatique en image, compteur BMW toujours intact dessous. Page BC en pleine résolution.
+
+## Nouveautés ARCANA 0.4.3
+
+Correctifs du premier test garé en voiture (0.4.2 : calque refusé,
+« the service's pixel memory is full », tuiles 0/2, boutons haut
+droite coupés) :
+
+- **Mémoire pixel bornée** : les deux tuiles image passent en
+  demi-résolution (360×320 étirées en 720×640, bilinear), soit
+  ~1,8 Mo au lieu de ~7,4 Mo du plafond pixel partagé (16 Mo, déjà
+  occupé par la carte et les autres applications). La bande
+  dégradée et le halo restent doux ; une seule palette pré-rendue
+  à la fois, comme avant.
+- **Écran central dans la zone visible** : tout le contenu (menu,
+  roulette, presets, curseurs, boutons CLUSTER OFF / Settings,
+  Diagnostic) reste dans la zone réellement affichée par le kit
+  plein écran, plus rien de coupé à droite ni en haut.
+- **Sélection immédiate, sans bouton Appliquer** : toucher une
+  couleur, un preset ou un mode l'active tout de suite ; avec le
+  bouton **Suivant**, arriver sur un preset ou un mode l'applique
+  aussitôt, la roulette tourne et applique, un curseur augmente
+  d'un pas. Le retour BMW d'origine (CLUSTER OFF) reste toujours
+  accessible, réglages toujours bloqués en roulant.
+
+Tests hors voiture verts (475 assertions), **à retester garé** :
+mettre à jour dans le Store garé, ouvrir ARCANA, photo compteur +
+écran central + Diagnostic (tuiles 2/2, erreur « aucune » attendues),
+toucher deux presets et vérifier la bande sur les arceaux, puis
+CLUSTER OFF = compteur BMW seul.
+
+## Nouveautés 0.4.2
+
+Menu BC en **design natif BMW d'origine, aucun redesign** : la
+carte semi-transparente, sa bordure colorée, les titres et textes
+colorés de la 0.4.0/0.4.1 sont supprimés. Musique, Rapport
+(N/MANUELLE), Pneus et Températures (et G-force, Huile/boost,
+Mode) s'affichent en blanc/gris d'origine, sans fond, compteur
+BMW visible dessous. Seuls accents palette : barre de
+progression musique, barres températures, points pneus, icône
+musique teintée. Halo, palettes, écran central violet et
+robustesse 0.4.1 inchangés. Tests hors voiture verts, **non
+testée en voiture** : au test garé, vérifier en plus la
+lisibilité sans fond sur le centre natif affiché (carte/rapport
+d'origine dessous) et l'absence de chevauchement gênant.
+
+![Menu BC natif — musique, rapport, pneus, températures](previews/arcana-menu-bc-natif.svg)
+
+## Nouveautés 0.4.1
+
+Robustesse lancement : un service compteur, un signal ou un canvas
+qui refuse au démarrage ne tue plus l'application (écran central et
+Diagnostic vivants, compteur BMW seul dessous, aucun écran noir).
+Watchdog 2,5 s, erreurs persistantes = retour BMW forcé avec pause
+qui double (pas de scintillement en boucle), anti-latence si la file
+d'envoi est pleine, backoff si les envois sont refusés, handlers
+écran/tactile protégés, réglages anti-réentrance. Tests de crash
+simulés hors voiture.
+
+## Nouveautés 0.4.0
+
+Menu BC droit temporaire (voir Fonctions) : appui long = page
+suivante (Musique, Rapport MANUELLE, G-force, Huile/boost, Pneus,
+Températures, Mode conduite), carte semi-transparente zone
+intérieure droite ~8 s, accents palette, aucun chiffre/voyant
+couvert, réglage off par défaut. *(Design remplacé en 0.4.2
+par le natif sans carte, voir plus haut.)* Appui court BC natif jamais
+intercepté ; appui très long garé = palette suivante. Signaux
+optionnels TPMS/g-force/boost/température extérieure déclarés en
+optionnel et affichés frais seulement, sinon en attente.
+Progression musique seulement si position/durée réelles reçues.
+
+![Menu BC droit natif, page Musique](previews/arcana-menu-bc-musique.svg)
+
+## Nouveautés 0.3.1
+
+Huitième preset **Nuit** (bleu nuit vers violet puis rose, 8 stops,
+27/20/0,75) : la grille Presets 4×2 est pleine, plus d'emplacement
+vide. Palettes échantillonnées inchangées.
+
+## Nouveautés 0.3.0
+
+Écran central refait dans le style violet/rose : fond violet
+profond dégradé, menu vertical gauche (Themes, Couleurs
+sélectionné en pilule rose, Carte, Reglages), grande roulette de
+pastilles jointives avec disque central couleur + nom, onglets
+pilules One colour / Hue / Presets (actif rose), rangées From/To,
+grand aperçu des deux arcs avec 0 à gauche et N à droite
+(manuelle), presets en pilules 3 points + nom (sélection rose
+pleine, M fade et M stripes ajoutés), texte explicatif en bas,
+boutons Cluster off / Settings en haut à droite. Calibration
+accessible via Settings/Reglages, réglages bloqués en roulant,
+contrôleur et tactile, fail-safe inchangé. Adapté au canvas
+central réel 1600x520.
+
+![Écran central violet](previews/ecran-central-violet.svg)
+
+## Nouveautés 0.2.0
+
+Écran central premium : fond bleu nuit, roulette de couleurs à
+reflet avec anneau lumineux, onglets Une couleur / Dégradé /
+Presets en capsule, rangées De/Vers synchronisées, cartes Presets
+à bande dégradée, aperçu des arceaux avec halo, curseurs fins
+épaisseur/halo/intensité, bouton **Calage** pour les décalages
+X/Y et l'échelle, focus en liseré bleu pâle, voile « Réglages en
+pause » en roulant (retour Diagnostic toujours accessible).
+Adapté à la taille réelle du canvas central du kit (1600x520).
+Halo, palettes, bouton BC et fail-safe inchangés.
+
+![Écran central premium](previews/ecran-central-premium.svg)
+
+![Écran central](previews/ecran-central.svg)
+
+![Diagnostic](previews/diagnostic.svg)
+
+## Sécurité / fail-safe
+
+- Calque transparent hors bande et hors carte BC temporaire :
+  aucun backdrop opaque, aucun masque, aucun hébergement de carte.
+  La carte BC (semi-transparente, ~8 s) reste dans la zone
+  intérieure droite, sans couvrir chiffres ni voyants.
+- Anti-écran noir : les layers sont créés invisibles et ne deviennent
+  visibles qu'après une frame fraîche envoyée avec une vitesse
+  fraîche. Au redémarrage de l'application, on repart du compteur
+  BMW seul.
+- Vitesse périmée durablement, erreurs de dessin répétées, watchdog,
+  voiture verrouillée : le calque est caché, compteur BMW seul.
+- Changements de réglages bloqués en roulant ou vitesse inconnue
+  (sauf retour BMW/off). En roulant, seule la palette automatique
+  par mode conduite peut changer la couleur de la bande, si l'option
+  est activée : aucun élément ne bouge.
+- Lecture seule : aucun signal écrit vers la voiture, aucun VIN lu,
+  aucune télémétrie, aucun réseau, aucune activation, aucun compte.
+  Gratuit, licence MIT.
+
+Ce qui n'est volontairement pas inclus (carte au compteur via BC,
+affichage tête haute, paroles, jeux, thèmes sous licence) et
+pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
+
+## Installation (Store)
+
+Dépôt installable via le Store : `mgu-repo.json` déclare
+`apps/arcana` (id `arcana`, version 0.5.0) et le build
+`kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
+`NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
+« ARCANA », puis régler garé sur l'écran central.
+
+Prérequis : compteur tout digital iDrive 7 avec Store débloqué et
+service cluster-render, comme l'application déjà installée sur la
+voiture d'Alex (mêmes déclarations de signaux, sous-ensemble
+couleurs). Géométrie des arceaux mesurée pour l'échelle 330/8 :
+calibrer garé (décalages/échelle) si la bande ne suit pas les arcs.
+
+## Test garé (avant tout usage en roulant)
+
+1. Installer, ouvrir ARCANA sur l'écran central, voiture garée,
+   contact mis : la bande Sunset doit suivre les deux arceaux, chiffres
+   330/8 lisibles, centre et voyants intacts. Photo compteur + écran.
+2. Tester Presets (8 palettes), Une couleur, Dégradé De/Vers à la
+   roulette, puis calibration si besoin.
+3. Bouton BC : ouvrir le Diagnostic, appuyer 3 fois **court** sur BC
+   à l'arrêt : le compteur d'appuis doit passer à 3, les pages
+   natives BMW doivent changer comme d'origine, aucune palette ne
+   doit changer. Puis activer garé le réglage `Menu BC droit` et
+   faire des appuis **longs** (0,6 à 2 s) : les pages Musique,
+   Rapport, G-force, Huile/boost, Pneus, Températures, Mode doivent
+   défiler à droite (~8 s chacune, chiffres 8…0 et voyants
+   visibles), noter ce que le BC natif fait en même temps (valeur
+   réinitialisée ?). Appui **très long** (≥ 2 s) garé : palette
+   suivante. Photo compteur + Diagnostic (pressions/extérieur/g/
+   boost reçus ou en attente, à comparer à l'écran BMW natif).
+4. Option palette par mode conduite : l'activer garé, passer
+   Comfort/Sport/Eco Pro à l'arrêt, vérifier Sunset/M/Ice et la source
+   affichée au Diagnostic.
+5. Retour BMW : réglage off, le compteur d'origine doit revenir
+   immédiatement et entièrement. Puis on, la bande revient.
+6. Seulement ensuite, petit trajet connu : aucun réglage possible
+   en roulant, appui long BC = page temporaire seulement, appui
+   très long sans effet palette en roulant, bande stable.
+
+Tant que ce test garé n'est pas fait, rien n'est présenté comme
+prouvé en voiture.
+
+## Développement
+
+```sh
+node tools/test_all.js        # tests hors voiture (couleurs, BC,
+                              # mode conduite, fail-safe, manifeste)
+node tools/render_previews.js # régénère les aperçus SVG
+python3 kit/tools/build.py arcana   # build installable
+```
+
+Structure : `apps/arcana/` (main, core signaux/décisions,
+couleurs palettes/roulette/rendu, bc menu droit, overlay tuiles
+transparentes, screens écran central, cluster_client protocole),
+`kit/` (kit de
+build/runtime, MIT), `previews/` (rendus SVG générés, aucune photo),
+`docs/AUDIT-FONCTIONS.md` (inclus/exclus et raisons).
+
+Projet non affilié à BMW AG. Usage sur sa propre voiture, à ses risques.

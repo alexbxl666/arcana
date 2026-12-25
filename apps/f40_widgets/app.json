@@ -1,0 +1,733 @@
+{
+ "cpuLimit": 40,
+ "description": "ID8 Road et mode Couleurs gratuits pour F40 manuelle : compteur plein ecran Waze au centre, ou bande coloree sur les arceaux d'origine sans toucher au compteur BMW. Galerie ecran central, retour BMW d'origine. Bouton BC appuis longs et palette par mode en option (off par defaut). Lecture seule, aucun VIN, aucune telemetrie.",
+ "iconGlyph": "gauge",
+ "id": "f40_widgets",
+ "loggingId": "F40W",
+ "memoryKB": 196608,
+ "requires": {
+  "cluster-render": "0.8.0",
+  "idrive7-renderd": "2.1.7",
+  "mgu-inputgate": "1.0.0"
+ },
+ "screens": [
+  {
+   "buttons": [
+    [
+     "BTN_APPLY",
+     "Appliquer"
+    ],
+    [
+     "BTN_NEXT",
+     "Suivant"
+    ],
+    [
+     "BTN_DIAG",
+     "Diagnostic"
+    ],
+    [
+     "BTN_SETTINGS",
+     "Reglages"
+    ]
+   ],
+   "kind": "canvas",
+   "name": "MAIN",
+   "title": "F40 Widgets"
+  }
+ ],
+ "settings": [
+  {
+   "default": "on",
+   "key": "show",
+   "label": "Widgets compteur",
+   "options": [
+    [
+     "on",
+     "Affiches"
+    ],
+    [
+     "off",
+     "BMW d'origine (off)"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "id8_road",
+   "key": "preset",
+   "label": "Design actif (change aussi depuis la galerie, a l'arret)",
+   "options": [
+    [
+     "id8_road",
+     "ID8 Road"
+    ],
+    [
+     "couleurs",
+     "Couleurs"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "COMFORT",
+   "key": "driveMode",
+   "label": "Mode affiche si signal voiture absent (repli manuel)",
+   "options": [
+    [
+     "COMFORT",
+     "COMFORT"
+    ],
+    [
+     "SPORT",
+     "SPORT"
+    ],
+    [
+     "ECO PRO",
+     "ECO PRO"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": 42,
+   "key": "tankLitres",
+   "label": "Reservoir essence (42 standard F40, 50 grand reservoir)",
+   "steps": [
+    42,
+    50
+   ],
+   "type": "number",
+   "unit": "L"
+  },
+  {
+   "default": "off",
+   "key": "demo",
+   "label": "Mode demo (uniquement gare, etiquete DEMO)",
+   "options": [
+    [
+     "off",
+     "Off"
+    ],
+    [
+     "on",
+     "On (gare seulement)"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "on",
+   "key": "signs",
+   "label": "Panneaux reconnus",
+   "options": [
+    [
+     "on",
+     "On"
+    ],
+    [
+     "off",
+     "Off"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "on",
+   "key": "light",
+   "label": "Petit feu",
+   "options": [
+    [
+     "on",
+     "On"
+    ],
+    [
+     "off",
+     "Off"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "auto",
+   "key": "lightCodes",
+   "label": "Codes feu camera (auto = appris sur ta voiture)",
+   "options": [
+    [
+     "auto",
+     "Auto (appris, sinon code affiche)"
+    ],
+    [
+     "b",
+     "Force B : 0 rouge / 2 vert"
+    ],
+    [
+     "a",
+     "Force A : 0 aucun / 3 vert"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "on",
+   "key": "lane",
+   "label": "Lignes de voie",
+   "options": [
+    [
+     "on",
+     "On"
+    ],
+    [
+     "off",
+     "Off"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "on",
+   "key": "gap",
+   "label": "Voiture devant + distance",
+   "options": [
+    [
+     "on",
+     "On"
+    ],
+    [
+     "off",
+     "Off"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "on",
+   "key": "shift",
+   "label": "Shift lights (boite manuelle)",
+   "options": [
+    [
+     "on",
+     "On"
+    ],
+    [
+     "off",
+     "Off"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": 5800,
+   "key": "shiftRpm",
+   "label": "Regime de changement de rapport",
+   "steps": [
+    4500,
+    5000,
+    5500,
+    5800,
+    6000,
+    6500
+   ],
+   "type": "number",
+   "unit": "tr/min"
+  },
+  {
+   "default": "m_tricolour",
+   "key": "theme",
+   "label": "Theme ecran central",
+   "options": [
+    [
+     "m_tricolour",
+     "M Tricolour"
+    ],
+    [
+     "m_red",
+     "M Red"
+    ],
+    [
+     "ice",
+     "Ice White"
+    ],
+    [
+     "amber",
+     "Night Amber"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "full",
+   "key": "layout",
+   "label": "Mise en page ecran",
+   "options": [
+    [
+     "full",
+     "Plein ecran"
+    ],
+    [
+     "standard",
+     "Standard"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "auto",
+   "key": "renderer",
+   "label": "Moteur de rendu ecran central",
+   "options": [
+    [
+     "auto",
+     "GPU (defaut)"
+    ],
+    [
+     "software",
+     "Logiciel"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "preset",
+   "key": "colourMode",
+   "label": "Couleurs : mode (a l'arret)",
+   "options": [
+    [
+     "solid",
+     "Une couleur"
+    ],
+    [
+     "fade",
+     "Degrade De vers Vers"
+    ],
+    [
+     "preset",
+     "Presets"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": 2,
+   "key": "colourFrom",
+   "label": "Couleurs : couleur de depart (roulette 0-23)",
+   "steps": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "type": "number",
+   "unit": ""
+  },
+  {
+   "default": 17,
+   "key": "colourTo",
+   "label": "Couleurs : couleur d'arrivee (roulette 0-23)",
+   "steps": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "type": "number",
+   "unit": ""
+  },
+  {
+   "default": "sunset",
+   "key": "colourPalette",
+   "label": "Couleurs : palette des arceaux (a l'arret)",
+   "options": [
+    [
+     "sunset",
+     "Sunset"
+    ],
+    [
+     "ice",
+     "Ice"
+    ],
+    [
+     "aurora",
+     "Aurora"
+    ],
+    [
+     "toxic",
+     "Toxic"
+    ],
+    [
+     "m",
+     "M"
+    ],
+    [
+     "mono",
+     "Mono"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": 27,
+   "key": "colourThickness",
+   "label": "Couleurs : epaisseur de la bande",
+   "steps": [
+    12,
+    16,
+    20,
+    24,
+    27,
+    30,
+    36,
+    44
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 20,
+   "key": "colourHalo",
+   "label": "Couleurs : halo vers l'interieur",
+   "steps": [
+    0,
+    10,
+    20,
+    26,
+    36,
+    48
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 75,
+   "key": "colourIntensity",
+   "label": "Couleurs : intensite",
+   "steps": [
+    40,
+    55,
+    65,
+    75,
+    85,
+    100
+   ],
+   "type": "number",
+   "unit": "%"
+  },
+  {
+   "default": 0,
+   "key": "colourOffsetX",
+   "label": "Couleurs : calibration decalage X",
+   "steps": [
+    -40,
+    -24,
+    -12,
+    -6,
+    0,
+    6,
+    12,
+    24,
+    40
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 0,
+   "key": "colourOffsetY",
+   "label": "Couleurs : calibration decalage Y",
+   "steps": [
+    -30,
+    -18,
+    -9,
+    0,
+    9,
+    18,
+    30
+   ],
+   "type": "number",
+   "unit": "px"
+  },
+  {
+   "default": 100,
+   "key": "colourScale",
+   "label": "Couleurs : calibration echelle",
+   "steps": [
+    94,
+    97,
+    100,
+    103,
+    106,
+    110
+   ],
+   "type": "number",
+   "unit": "%"
+  },
+  {
+   "default": "off",
+   "key": "bcActions",
+   "label": "Bouton BC : appuis longs (activer apres test gare, court = natif)",
+   "options": [
+    [
+     "off",
+     "Off (detection Diagnostic seulement)"
+    ],
+    [
+     "on",
+     "On : long = palette/page, tres long gare = Road/Couleurs"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "off",
+   "key": "colourModeAuto",
+   "label": "Couleurs : palette suit le mode de conduite reel",
+   "options": [
+    [
+     "off",
+     "Off"
+    ],
+    [
+     "on",
+     "On (pre-rendues garees, aucun calcul en roulant)"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "m",
+   "key": "colourPaletteSport",
+   "label": "Couleurs : palette en SPORT",
+   "options": [
+    [
+     "sunset",
+     "Sunset"
+    ],
+    [
+     "ice",
+     "Ice"
+    ],
+    [
+     "aurora",
+     "Aurora"
+    ],
+    [
+     "toxic",
+     "Toxic"
+    ],
+    [
+     "m",
+     "M"
+    ],
+    [
+     "mono",
+     "Mono"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "ice",
+   "key": "colourPaletteComfort",
+   "label": "Couleurs : palette en COMFORT",
+   "options": [
+    [
+     "sunset",
+     "Sunset"
+    ],
+    [
+     "ice",
+     "Ice"
+    ],
+    [
+     "aurora",
+     "Aurora"
+    ],
+    [
+     "toxic",
+     "Toxic"
+    ],
+    [
+     "m",
+     "M"
+    ],
+    [
+     "mono",
+     "Mono"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "toxic",
+   "key": "colourPaletteEco",
+   "label": "Couleurs : palette en ECO PRO",
+   "options": [
+    [
+     "sunset",
+     "Sunset"
+    ],
+    [
+     "ice",
+     "Ice"
+    ],
+    [
+     "aurora",
+     "Aurora"
+    ],
+    [
+     "toxic",
+     "Toxic"
+    ],
+    [
+     "m",
+     "M"
+    ],
+    [
+     "mono",
+     "Mono"
+    ]
+   ],
+   "type": "choice"
+  }
+ ],
+ "signals": {
+  "de.bmw.body.Light": {
+   "IndicatorSteeringColumn": "s",
+   "_instances": "1",
+   "_optional": "bouton BC commodo gauche (detection diagnostic seulement)"
+  },
+  "de.bmw.dass.GapVehicleAhead": {
+   "DataFrontVehicle": "s",
+   "GapVehicleDrivingAhead": "s",
+   "_instances": "1",
+   "_optional": "voiture devant et distance"
+  },
+  "de.bmw.dass.TrafficSignRecognition": {
+   "_broadcasts": [
+    "TrafficSignRecognition"
+   ],
+   "_instances": "1",
+   "_optional": "limitation presente/suivante, fin de limitation, interdiction de depasser"
+  },
+  "de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated": {
+   "_optional": "lane assist : symbole volant BMW (actif/standby/warning/mains)",
+   "displaySteeringWheel": "s"
+  },
+  "de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl": {
+   "_optional": "feu selon affichage BMW, regulateur/limiteur SET",
+   "displayDriverAssistanceLongitudinal": "s",
+   "displayForesight": "s"
+  },
+  "de.bmw.environmentalmodel.LaneBoundaries": {
+   "_broadcasts": [
+    "LaneBoundaries"
+   ],
+   "_instances": "1",
+   "_optional": "lignes de voie camera"
+  },
+  "de.bmw.environmentalmodel.SignRecognitionFrontCamera": {
+   "_broadcasts": [
+    "TrafficSignRecognitionFrontCamera"
+   ],
+   "_instances": "1",
+   "_optional": "panneaux camera avec distance (STOP, cedez, limitation)"
+  },
+  "de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy": {
+   "_broadcasts": [
+    "RecognitionTrafficLightCamera"
+   ],
+   "_instances": "1",
+   "_optional": "feu camera KAFAS (codes appris sur la voiture)"
+  },
+  "de.bmw.infotainment.KombiIF": {
+   "_optional": "carburant/autonomie des jauges, liste Check Control natif (cutout pop-up)",
+   "statusMenuCCMessage": "rs",
+   "statusRangeTankStatus": "rs"
+  },
+  "de.bmw.infotainment.drivingexcitement.FES": {
+   "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO, boost Diagnostic d abord (echelle a calibrer)",
+   "statusFESVehicleDynamicSwitchHMI": "rs",
+   "statusSwitchDriveDynamicSport2": "rs"
+  },
+  "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+   "_instances": "CarPlayMedia",
+   "_optional": "media texte titre/chanteur CarPlay, sans pochette",
+   "currentItemMetadata": "rs"
+  },
+  "de.bmw.infotainment.fasus.FASuS": {
+   "_optional": "regulateur/limiteur SET (repli)",
+   "displayDriverAssistenceSystemLongitudinalGuidance": "s"
+  },
+  "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
+   "_instances": "HMI_CID",
+   "_optional": "media texte titre/chanteur toutes sources, sans pochette",
+   "playerMetadata": "rs"
+  },
+  "de.bmw.infotainment.vehicle.CDS": {
+   "_optional": "regime et temperatures : sans eux, pas de shift lights",
+   "statusEngineSpeed2": "rs",
+   "statusEngineTemperature": "rs"
+  },
+  "de.bmw.infotainment.vehicle.CDS2": {
+   "_optional": "G-force longitudinale/laterale Diagnostic d abord, page BC si recue et plausible",
+   "statusLateralAccelerationMassCenter": "rs",
+   "statusLongitudinalAccelerationMassCenter": "rs"
+  },
+  "de.bmw.infotainment.vehicle.TPMS": {
+   "_optional": "pressions pneus TPMS Diagnostic d abord, page Pneus si recues",
+   "statusTargetTyrePressure": "rs",
+   "statusTyrePressure": "rs",
+   "statusTyreTemperature": "rs"
+  },
+  "de.bmw.infotainment.vehicle.Vehicle2": {
+   "statusCarSpeed2": "rs"
+  },
+  "de.bmw.infrastructure.VehicleCondition": {
+   "VehicleCondition": "s",
+   "_optional": "etat voiture pour laisser dormir la voiture verrouillee"
+  }
+ },
+ "startType": "autostart",
+ "title": "F40 Widgets",
+ "vendor": "Alex",
+ "version": "0.9.1"
+}

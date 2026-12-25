@@ -1,0 +1,251 @@
+'use strict';
+/**
+ * screens.js - ecran central 1600x520.
+ * composer(etat) -> { ops, zones } : le dessin ET les zones tactiles
+ * viennent de la meme description, ils ne peuvent pas diverger.
+ * Tout tient dans la zone visible x 24..1540, y 46..506.
+ */
+const draw = require('./draw');
+const couleurs = require('./couleurs');
+const bande = require('./bande');
+
+const W = 1600, H = 520;
+const SURE = { x0: 24, y0: 46, x1: 1540, y1: 506 };
+const ACCENTS = false;   // false si la police du kit n'affiche pas les accents
+
+const C = {
+    fond: '#170c36', surface: '#2b1a5c', surface2: '#3d2779', texte: '#ffffff', doux: '#cdc2f4',
+    rose: '#ff5fae', encre: '#1c0a35', ambre: '#ffc45c', vert: '#52e3a4', rouge: '#ff7a85', verre: '#06030f'
+};
+
+// Cles de reglage et paliers identiques a app.json.
+const PARAMS = [
+    { cle: 'colourThickness', champ: 'thickness', nom: 'Épaisseur', unite: ' px', paliers: [12, 16, 20, 24, 27, 30, 36, 44] },
+    { cle: 'colourHalo', champ: 'halo', nom: 'Halo', unite: ' px', paliers: [0, 10, 20, 26, 36, 48] },
+    { cle: 'colourIntensity', champ: 'intensity', nom: 'Intensité', unite: ' %', paliers: [40, 55, 65, 75, 85, 100], pct: true },
+    { cle: 'colourOffsetX', champ: 'offsetX', nom: 'Calage horizontal', unite: ' px', paliers: [-40, -24, -12, -6, 0, 6, 12, 24, 40] },
+    { cle: 'colourOffsetY', champ: 'offsetY', nom: 'Calage vertical', unite: ' px', paliers: [-30, -18, -9, 0, 9, 18, 30] },
+    { cle: 'colourScale', champ: 'scale', nom: 'Échelle', unite: ' %', paliers: [94, 97, 100, 103, 106, 110], pct: true }
+];
+const BASCULES = [
+    { cle: 'bcMenu', nom: 'Menu BC (appui long)' },
+    { cle: 'bcCycle', nom: 'Palette (très long BC)' },
+    { cle: 'driveModeAuto', nom: 'Palette selon conduite' }
+];
+const valeurParam = (p, cset) => Math.round(p.pct ? cset[p.champ] * 100 : cset[p.champ]);
+
+const propre = s => ACCENTS ? String(s) : String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+function texte(o, s, x, y, taille, couleur, opt) {
+    opt = opt || {};
+    let t = propre(s);
+    const largeur = opt.max || Math.ceil(t.length * taille * 0.6);
+    const n = Math.floor(largeur / (taille * 0.56));
+    if (t.length > n && opt.max) t = t.slice(0, Math.max(1, n - 1)) + '…';
+    o.text(t, x, y, taille, couleur, { align: opt.align, font: opt.gras ? 'bold' : 'label' });
+    o.list[o.list.length - 1].mw = largeur;
+}
+function bouton(o, zones, r, action, fond, rayon) {
+    o.rrect(r.x, r.y, r.w, r.h, rayon === undefined ? r.h / 2 : rayon, fond);
+    zones.push({ x: r.x, y: r.y, w: r.w, h: r.h, a: action });
+}
+const melange = (a, b, k) => '#' + [0, 1, 2].map(i => Math.round(a[i] * (1 - k) + b[i] * k).toString(16).padStart(2, '0')).join('');
+const rvb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const clair = h => { const [r, g, b] = rvb(h); return 0.299 * r + 0.587 * g + 0.114 * b > 150; };
+
+/* ---------- apercu : les vrais arceaux, a l'echelle ---------- */
+function apercu(o, cset, box) {
+    o.rrect(box.x, box.y, box.w, box.h, 24, C.verre);
+    const g = bande.geometrie(cset), p = bande.parametres(cset);
+    const s = Math.min((box.w - 40) / 1600, (box.h - 24) / 660);
+    const ox = box.x + box.w / 2 - 836 * s, oy = box.y + box.h / 2 - 362 * s;
+    const X = x => Math.round((ox + x * s) * 10) / 10, Y = y => Math.round((oy + y * s) * 10) / 10;
+    const lut = couleurs.makeLUT(couleurs.stopsFor(cset)), noir = rvb(C.verre);
+    // Meme profil que la bande : coeur puis halo, en tranches, du plus profond au bord.
+    const N = 6, large = p.th + p.halo;
+    const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let k = N - 1; k >= 0; k--) {
+        const dd = (k + 0.5) * large / N;
+        const profil = dd < p.th ? 1 - 0.55 * lisse(0, p.th, dd) : 0.45 * (1 - lisse(p.th, large, dd));
+        for (const arc of g.arcs) {
+            for (let i = 0; i < arc.pts.length - 1; i++) {
+                const a = arc.pts[i], b = arc.pts[i + 1], prog = (a[2] + b[2]) / 2;
+                const fondu = Math.min(1, prog / 0.03, (1 - prog) / 0.03);
+                if (fondu < 0.4) continue;
+                let nx = -(b[1] - a[1]), ny = b[0] - a[0];
+                const l = Math.hypot(nx, ny) || 1;
+                const sens = nx * (arc.c[0] - a[0]) + ny * (arc.c[1] - a[1]) >= 0 ? 1 : -1;
+                nx *= sens * dd / l; ny *= sens * dd / l;
+                o.line(X(a[0] + nx), Y(a[1] + ny), X(b[0] + nx), Y(b[1] + ny), Math.max(2.5, large / N * s * 1.5),
+                    melange(noir, lut[Math.round(prog * 255)], Math.min(1, fondu * p.intensite * profil * 1.25)));
+            }
+        }
+    }
+    // Repos a l'arret : 0 km/h, point mort. Boite manuelle : jamais de P.
+    [['0', 'km/h', g.arcs[0]], ['N', 'manuelle', g.arcs[1]]].forEach(([gros, petit, arc]) => {
+        const x = X(arc.c[0]), y = Y(arc.c[1]);
+        texte(o, gros, x, y + 14, 56, C.texte, { align: 'center', gras: true });
+        texte(o, petit, x, y + 46, 20, C.doux, { align: 'center' });
+    });
+}
+
+/* ---------- colonne de gauche ---------- */
+function rail(o, zones, e) {
+    texte(o, 'ARCANA', 24, 82, 32, C.texte, { gras: true, max: 190 });
+    texte(o, e.actif ? 'Bande active' : 'Compteur d\'origine', 24, 108, 18, e.actif ? C.vert : C.ambre, { max: 190 });
+    [['couleurs', 'Couleurs'], ['reglages', 'Réglages'], ['diag', 'Diagnostic']].forEach(([id, nom], i) => {
+        const r = { x: 24, y: 126 + i * 68, w: 192, h: 58 }, choisi = e.page === id;
+        bouton(o, zones, r, { t: 'page', v: id }, choisi ? C.rose : C.surface);
+        texte(o, nom, r.x + 24, r.y + 37, 23, choisi ? C.encre : C.texte, { gras: choisi, max: 160 });
+    });
+}
+// Toujours dessine en dernier : le retour a l'origine n'est jamais masque.
+function retourOrigine(o, zones, e) {
+    const r = { x: 24, y: 422, w: 192, h: 84 };
+    bouton(o, zones, r, { t: 'origine' }, e.actif ? C.surface2 : C.vert, 22);
+    o.srrect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 21, 2, C.texte);
+    const encre = e.actif ? C.texte : C.encre;
+    texte(o, e.actif ? 'Compteur' : 'Remettre', 120, 457, 22, encre, { align: 'center', gras: true, max: 170 });
+    texte(o, e.actif ? 'd\'origine' : 'les couleurs', 120, 486, 22, encre, { align: 'center', gras: true, max: 170 });
+}
+function barreEtat(o, e) {
+    o.rrect(724, 454, 816, 52, 26, C.surface);
+    const msg = e.verrou ? 'Verrouillé : ' + e.verrou : e.message ||
+        (e.page === 'reglages' ? 'Chaque réglage s\'applique aussitôt.' : 'Un appui sur une couleur l\'applique aussitôt.');
+    texte(o, msg, 1132, 487, 20, e.verrou || e.alerte ? C.ambre : C.texte, { align: 'center', max: 780 });
+}
+function voile(o, x, y, w, h, avecTexte) {
+    o.rrect(x, y, w, h, 20, draw.alpha(C.fond, 0.88));
+    if (!avecTexte) return;
+    const cx = x + w / 2, cy = y + h / 2;
+    o.srrect(cx - 30, cy - 62, 60, 46, 10, 3, C.ambre);
+    o.arc(cx, cy - 62, 17, 21, -90, 90, C.ambre);
+    texte(o, 'En pause', cx, cy + 30, 34, C.texte, { align: 'center', gras: true, max: w - 40 });
+    texte(o, 'Les réglages reviennent à l\'arrêt.', cx, cy + 64, 20, C.doux, { align: 'center', max: w - 40 });
+}
+
+/* ---------- page Couleurs ---------- */
+const ROUE = { x: 470, y: 309, r: 166, dot: 20 };
+const pastille = i => {
+    const a = i / couleurs.WHEEL.length * Math.PI * 2 - Math.PI / 2;
+    return { x: ROUE.x + ROUE.r * Math.cos(a), y: ROUE.y + ROUE.r * Math.sin(a) };
+};
+function pageCouleurs(o, zones, e) {
+    const cset = e.cset;
+    [['solid', 'Une couleur', 240, 160], ['fade', 'Dégradé', 410, 130], ['preset', 'Presets', 550, 150]].forEach(([id, nom, x, w]) => {
+        const r = { x, y: 46, w, h: 54 }, choisi = cset.mode === id;
+        bouton(o, zones, r, { t: 'mode', v: id }, choisi ? C.rose : C.surface);
+        texte(o, nom, x + w / 2, 80, 21, choisi ? C.encre : C.texte, { align: 'center', gras: choisi, max: w - 12 });
+    });
+
+    if (cset.mode === 'preset') {
+        couleurs.PALETTES.forEach((pal, i) => {
+            const r = { x: 240 + (i % 2) * 235, y: 112 + Math.floor(i / 2) * 101, w: 225, h: 89 };
+            const choisi = cset.palette === pal.id;
+            bouton(o, zones, r, { t: 'preset', v: pal.id }, choisi ? C.rose : C.surface, 20);
+            const lut = couleurs.makeLUT(pal.stops);
+            o.rrect(r.x + 14, r.y + 14, r.w - 28, 30, 8, C.verre);
+            for (let k = 0; k < 24; k++) {
+                o.rect(r.x + 18 + k * 7.875, r.y + 18, 8.5, 22, couleurs.lutHex(lut, (k + 0.5) / 24));
+            }
+            texte(o, pal.name, r.x + r.w / 2, r.y + 73, 23, choisi ? C.encre : C.texte, { align: 'center', gras: choisi, max: r.w - 16 });
+        });
+    } else {
+        const bout = cset.mode === 'fade' ? e.bout : 'from';
+        couleurs.WHEEL.forEach(([, hex], i) => {
+            const d = pastille(i);
+            if (cset[bout] === i) o.arc(d.x, d.y, ROUE.dot + 2, ROUE.dot + 6, 0, 360, C.texte);
+            o.circle(d.x, d.y, ROUE.dot, hex);
+            zones.push({ x: d.x - 21, y: d.y - 21, w: 42, h: 42, r: 21.5, a: { t: 'pastille', v: i } });
+        });
+        if (cset.mode === 'solid') {
+            const [nom, hex] = couleurs.WHEEL[cset.from];
+            o.circle(ROUE.x, ROUE.y, 100, hex);
+            texte(o, nom, ROUE.x, ROUE.y + 9, 27, clair(hex) ? C.encre : C.texte, { align: 'center', gras: true, max: 180 });
+        } else {
+            [['from', 'Bas', ROUE.y - 58], ['to', 'Haut', ROUE.y + 58]].forEach(([id, nom, y]) => {
+                const hex = couleurs.WHEEL[cset[id]][1];
+                if (e.bout === id) o.arc(ROUE.x, y, 52, 57, 0, 360, C.texte);
+                o.circle(ROUE.x, y, 48, hex);
+                texte(o, nom, ROUE.x, y + 8, 23, clair(hex) ? C.encre : C.texte, { align: 'center', gras: true, max: 84 });
+                zones.push({ x: ROUE.x - 52, y: y - 52, w: 104, h: 104, r: 52, a: { t: 'bout', v: id } });
+            });
+        }
+    }
+
+    apercu(o, cset, { x: 724, y: 46, w: 816, h: 396 });
+    const auto = String(e.source).indexOf('mode conduite') === 0 ? ' (' + e.source + ')' : '';
+    texte(o, couleurs.themeName(cset) + auto, 1132, 82, 22, C.doux, { align: 'center', max: 420 });
+    if (e.verrou) voile(o, 232, 46, 480, 460, true);
+}
+
+/* ---------- page Reglages ---------- */
+function pageReglages(o, zones, e) {
+    PARAMS.forEach((p, i) => {
+        const y = 46 + i * 77;
+        o.rrect(232, y, 480, 68, 18, C.surface);
+        texte(o, p.nom, 250, y + 28, 19, C.doux, { max: 220 });
+        const v = valeurParam(p, e.cset);
+        texte(o, v + p.unite, 250, y + 58, 27, C.texte, { gras: true, max: 200 });
+        [[-1, '−', 540], [1, '+', 626]].forEach(([dir, signe, x]) => {
+            const r = { x, y: y + 6, w: 76, h: 56 };
+            bouton(o, zones, r, { t: 'pas', cle: p.cle, dir }, C.surface2, 16);
+            texte(o, signe, x + 38, y + 46, 36, C.texte, { align: 'center', gras: true, max: 40 });
+        });
+    });
+    apercu(o, e.cset, { x: 724, y: 46, w: 816, h: 316 });
+    BASCULES.forEach((b, i) => {
+        const r = { x: 724 + i * 276, y: 372, w: 264, h: 72 }, on = !!e.bascules[b.cle];
+        bouton(o, zones, r, { t: 'bascule', cle: b.cle }, on ? C.rose : C.surface, 20);
+        texte(o, b.nom, r.x + 132, r.y + 30, 19, on ? C.encre : C.texte, { align: 'center', max: 248 });
+        texte(o, on ? 'Activé' : 'Désactivé', r.x + 132, r.y + 58, 21, on ? C.encre : C.doux, { align: 'center', gras: true, max: 248 });
+    });
+    if (e.verrou) { voile(o, 232, 46, 480, 460, true); voile(o, 724, 372, 816, 72, false); }
+}
+
+/* ---------- page Diagnostic : [libelle, valeur, alerte] ---------- */
+function pageDiag(o, e) {
+    const lignes = e.diag || [];
+    lignes.slice(0, 22).forEach(([nom, valeur, alerte], i) => {
+        const col = i < 11 ? 0 : 1, y = 76 + (i % 11) * 37;
+        const x = col ? 900 : 240;
+        texte(o, nom, x, y, 19, C.doux, { max: 170 });
+        texte(o, valeur, x + 176, y, 20, alerte ? C.rouge : C.texte, { max: 460 });
+    });
+    texte(o, 'Une photo de cet écran suffit. Aucun VIN, rien n\'est envoyé.', 240, 496, 19, C.doux, { max: 700 });
+}
+
+function composer(e) {
+    const o = draw.ops(), zones = [];
+    o.rect(0, 0, W, H, C.fond);
+    if (e.page === 'reglages') pageReglages(o, zones, e);
+    else if (e.page === 'diag') pageDiag(o, e);
+    else pageCouleurs(o, zones, e);
+    if (e.page !== 'diag') barreEtat(o, e);
+    rail(o, zones, e);
+    retourOrigine(o, zones, e);
+    // Anneau du controleur iDrive (Suivant).
+    const cibles = focusables(zones, e.page);
+    if (e.focus !== null && e.focus !== undefined && cibles[e.focus]) {
+        const z = cibles[e.focus];
+        if (z.r) o.arc(z.x + z.w / 2, z.y + z.h / 2, z.r - 1, z.r + 3, 0, 360, C.ambre);
+        else {
+            const fx = Math.max(SURE.x0, z.x - 3), fy = Math.max(SURE.y0, z.y - 3);
+            o.srrect(fx, fy, Math.min(SURE.x1, z.x + z.w + 3) - fx,
+                Math.min(SURE.y1, z.y + z.h + 3) - fy, 14, 3, C.ambre);
+        }
+    }
+    return { ops: o.list, zones };
+}
+// Ordre du controleur : contenu de la page, puis les autres pages.
+function focusables(zones, page) {
+    const contenu = zones.filter(z => z.a.t !== 'page' && z.a.t !== 'origine' && z.a.t !== 'bascule' && !(z.a.t === 'pas' && z.a.dir < 0));
+    return contenu.concat(zones.filter(z => z.a.t === 'page' && z.a.v !== page));
+}
+function toucher(zones, x, y) {
+    const z = zones.find(q => q.r ? Math.hypot(x - q.x - q.w / 2, y - q.y - q.h / 2) <= q.r
+        : x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+    return z ? z.a : null;
+}
+
+module.exports = { W, H, SURE, C, PARAMS, BASCULES, valeurParam, composer, focusables, toucher };
