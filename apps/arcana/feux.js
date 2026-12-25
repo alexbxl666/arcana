@@ -14,8 +14,10 @@ function creerFeux(sauve) {
     let bmw = 0, bmwDernier = '', camera = 0, vus = new Map();
     let arretDepuis = null, codeArret = null, codeRecent = null, codeAt = -1e12;
     const codes = {}, paires = {};
+    let service = false;             // la camera a propose le service au moins une fois
     try {
         const s = JSON.parse(sauve || '{}');
+        service = !!s && s.service === true;
         for (const [de, vers] of [[s.codes, codes], [s.paires, paires]]) {
             for (const k of Object.keys(de || {}).slice(0, 20)) if (/^\d{1,3}(>\d{1,3})?$/.test(k) && Number.isInteger(de[k]) && de[k] > 0) vers[k] = de[k];
         }
@@ -46,6 +48,7 @@ function creerFeux(sauve) {
             if (vus.size > 32) vus.delete(vus.keys().next().value);
             codeRecent = devant(t); codeAt = t;
         },
+        disponible(oui) { if (oui) service = true; },
         // Appele souvent : note le code a l'arret, puis celui au depart.
         vitesse(kmh, t) {
             if (kmh === null || kmh === undefined) { arretDepuis = null; codeArret = null; return; }
@@ -62,12 +65,12 @@ function creerFeux(sauve) {
             }
         },
         texte() {
-            if (!bmw && !Object.keys(codes).length) return 'rien reçu';
+            if (!bmw && !Object.keys(codes).length) return service ? 'service présent, aucun feu vu' : 'service absent';
             const p = plusVus(paires, 2).map(k => k + ' x' + paires[k]).join(' '), c = plusVus(codes, 4).join(',');
             return (bmw ? 'BMW ' + bmw + ' ' + bmwDernier + ' ' : '') + (c ? 'codes ' + c : '') + (p ? ' suites ' + p : '');
         },
-        memoire: () => JSON.stringify({ codes, paires }),
-        recus: () => camera + bmw
+        memoire: () => JSON.stringify({ codes, paires, service }),
+        recus: () => camera + bmw + (service ? 1 : 0)
     };
 }
 module.exports = { creerFeux };

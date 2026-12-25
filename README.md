@@ -3,7 +3,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![MIT licence](https://img.shields.io/badge/licence-MIT-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.7.1 beta](https://img.shields.io/badge/ARCANA-0.7.1%20beta-d93ad0)
+![ARCANA 0.7.2 beta](https://img.shields.io/badge/ARCANA-0.7.2%20beta-d93ad0)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
@@ -48,7 +48,7 @@ ARCANA is a **beta**. It is developed on one car: a 2021 BMW 118i F40, manual, i
 | Version | Result |
 |---|---|
 | 0.5.1 | Colour band seen working in the car, but out of line with the dials |
-| 0.7.1 | Realigned from measurements in the car; right-hand pages, covers, fades and the stock 260 km/h cluster added. Automated tests pass, **in-car check still to come** |
+| 0.7.2 | Realigned from measurements in the car; right-hand pages, covers, fades and the stock 260 km/h cluster added. Automated tests pass, **in-car check still to come** |
 
 The stock 260 km/h cluster was drawn from a picture and has not been tried in a car. Other models are not tested. Tell us what you see in an [issue](https://github.com/alexbxl666/f40-cluster-widgets/issues), and never post your VIN.
 
@@ -86,7 +86,7 @@ More detail, in French: [ARCANA documentation](docs/ARCANA.md) and [signals used
 - **Une page à droite avec le bouton BC :** musique avec pochette, huile et boost, températures, pneus, G-force, mode de conduite.
 - **Retour au compteur d'origine** en un appui, même en roulant.
 
-**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.7.1 corrige le calage et ajoute les pages de droite, la pochette, le fondu et le compteur 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
+**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.7.2 corrige le calage et ajoute les pages de droite, la pochette, le fondu et le compteur 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
 
 **Installer, voiture garée, contact mis :**
 
