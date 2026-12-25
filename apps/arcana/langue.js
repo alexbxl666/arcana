@@ -9,7 +9,7 @@
 const MOTS = {
     // menu
     'Couleurs': 'Colours', 'Réglages': 'Settings', 'Diagnostic': 'Diagnostics', 'Bande active': 'Band on', 'Compteur d\'origine': 'Stock cluster',
-    'Compteur': 'Stock', 'd\'origine': 'cluster', 'Remettre': 'Colours', 'les couleurs': 'back on', 'A regler': 'To set up',
+    'Compteur': 'Stock', 'd\'origine': 'cluster', 'Remettre': 'Colours', 'les couleurs': 'back on', 'À régler': 'To set up',
     'La bande suit les couleurs de la pochette.': 'The band follows the cover\'s colours.', 'Couleurs de la chanson en cours': 'Colours of this song',
     'Pochette sans couleur vive': 'No bright colour in this cover', 'Pas encore de pochette': 'No cover yet', 'Elles changent avec la musique.': 'They change with the music.',
     'Ta couleur habituelle reste affichée.': 'Your usual colour stays on.',
@@ -25,7 +25,7 @@ const MOTS = {
     'Gauche': 'Left side', 'Fond': 'Background', 'Par-dessus': 'On top', 'Sans': 'None', 'Ma couleur': 'My colour', 'Rien': 'Nothing', 'Route': 'Road', 'Trajet': 'Trip',
     'Souplesse': 'Smoothness', 'Horloge': 'Clock', 'Couple': 'Torque', 'Rien par-dessus': 'Nothing on top', 'Le compteur d\'origine seul.': 'Just the stock cluster.',
     'Les lignes vues par ta caméra.': 'The lines your camera sees.', 'Durée, distance et moyenne.': 'Time, distance and average.', 'Pleine quand tu conduis en douceur.': 'Full when you drive gently.',
-    'Trotteuse à ta couleur.': 'Second hand in your colour.', 'La poussée du moteur, en direct.': 'The engine\'s push, live.', 'S\'efface dès que la voiture': 'Hides as soon as the car',
+    'Trotteuse à ta couleur.': 'Second hand in your colour.', 'La force du moteur, en direct.': 'The engine\'s pull, live.', 'S\'efface dès que la voiture': 'Hides as soon as the car',
     'affiche son aide à la voie.': 'shows its lane assist.', 'Valeurs d\'exemple': 'Example values', 'lignes en attente': 'waiting for lines', 'distance': 'distance', 'moyenne': 'average', 'souplesse': 'smoothness',
     // messages
     'Couleurs remises.': 'Colours back on.', 'Touche une case pour enregistrer cette couleur.': 'Touch a slot to save this colour.',
@@ -33,15 +33,15 @@ const MOTS = {
     'BC : palette bloquée en roulant.': 'BC: presets are locked while driving.', 'Réglages bloqués en roulant.': 'Settings are locked while driving.',
     'Compteur indisponible : affichage d\'origine.': 'Cluster not available: stock display.', 'Bande recentrée.': 'Band re-centred.', 'Compteur d\'origine.': 'Stock cluster.',
     // couleurs
-    'Rouge': 'Red', 'Corail': 'Coral', 'Orange': 'Orange', 'Ambre': 'Amber', 'Jaune': 'Yellow', 'Citron': 'Lemon', 'Anis': 'Lime', 'Vert': 'Green', 'Emeraude': 'Emerald',
+    'Rouge': 'Red', 'Corail': 'Coral', 'Orange': 'Orange', 'Ambre': 'Amber', 'Jaune': 'Yellow', 'Citron': 'Lemon', 'Anis': 'Lime', 'Vert': 'Green', 'Émeraude': 'Emerald',
     'Menthe': 'Mint', 'Turquoise': 'Turquoise', 'Cyan': 'Cyan', 'Ciel': 'Sky', 'Azur': 'Azure', 'Bleu': 'Blue', 'Nuit': 'Night', 'Indigo': 'Indigo', 'Violet': 'Violet',
     'Pourpre': 'Purple', 'Magenta': 'Magenta', 'Fuchsia': 'Fuchsia', 'Rose': 'Pink', 'Framboise': 'Raspberry', 'Blanc chaud': 'Warm white',
     // pages du compteur
-    'Huile / boost': 'Oil / boost', 'Pneus': 'Tyres', 'Temperatures': 'Temperatures', 'G-force': 'G-force', 'Mode conduite': 'Drive mode', 'Palette': 'Preset',
-    'HUILE': 'OIL', 'EAU': 'COOLANT', 'EXTERIEUR': 'OUTSIDE', 'BOOST': 'BOOST', 'Aucun titre': 'No song', 'Aucune mesure recue': 'No reading yet',
-    'signal acceleration en attente': 'waiting for the car', 'boost en attente du signal': 'waiting for the car', 'Aucune pression recue': 'No pressure yet',
-    'signal TPMS en attente': 'waiting for the car', 'rien invente, voyant natif seul': 'the stock warning still works', 'mode en attente du signal': 'waiting for the car',
-    'palette suivante : tres long BC, gare': 'next preset: hold BC, parked',
+    'Huile / boost': 'Oil / boost', 'Pneus': 'Tyres', 'G-force': 'G-force', 'Mode conduite': 'Drive mode', 'Palette': 'Preset',
+    'HUILE': 'OIL', 'EAU': 'COOLANT', 'EXTÉRIEUR': 'OUTSIDE', 'BOOST': 'BOOST', 'Aucun titre': 'No song', 'Titre en cours': 'Now playing', 'Aucune mesure reçue': 'No reading yet',
+    'signal accélération en attente': 'waiting for the car', 'boost en attente du signal': 'waiting for the car', 'Aucune pression reçue': 'No pressure yet',
+    'signal TPMS en attente': 'waiting for the car', 'le voyant BMW veille toujours': 'the stock warning still works', 'mode en attente du signal': 'waiting for the car',
+    'suivante : bouton BC 2 s, garé': 'next: hold BC 2 s, parked',
     // diagnostic
     'Rendu': 'Drawing', 'Calque': 'Layers', 'Mémoire image': 'Image memory', 'Envois': 'Sent', 'Dernière erreur': 'Last error', 'Masquages': 'Hidden', 'Feux caméra': 'Traffic lights',
     'Cible': 'Target', 'Vitesse': 'Speed', 'Régime': 'Revs', 'Températures': 'Temperatures', 'Média': 'Media',
@@ -64,8 +64,8 @@ const MODELES = [
 // Valeurs du Diagnostic : mot a mot.
 const VALEURS = [['en attente', 'waiting'], ['aucune', 'none'], ['aucun', 'none'], ['calques', 'layers'], ['affiché', 'shown'], ['caché', 'hidden'], ['connexion', 'connection'],
     ['PAS PRÊT', 'NOT READY'], ['prêt', 'ready'], ['dernier', 'last'], ['âge', 'age'], ['jamais', 'never'], ['tr/min', 'rpm'], ['appuis', 'presses'], ['nuit', 'night'], ['jour', 'day'],
-    ['manuel', 'manual'], ['service présent, aucun feu vu', 'service there, no light seen'], ['service absent', 'no such service'], ['suites', 'pairs'], ['lignes', 'lines'], ['perdues', 'lost'], ['aide', 'assist'], ['affichée', 'shown'], ['cachée', 'hidden'], ['Pochette', 'Cover'], ['pochette', 'cover'], ['mode conduite', 'drive mode'], ['temps OK', 'time OK'], ['sans temps', 'no time'], ['pour ce titre', 'for this song'], ['OUI', 'YES'], ['Kio', 'KiB']];
-const aPart = m => new RegExp('(^|[^A-Za-zÀ-ÿ])' + m.replace('/', '\\/') + '(?![A-Za-zÀ-ÿ])', 'g');
+    ['manuel', 'manual'], ['service présent, aucun feu vu', 'service there, no light seen'], ['service absent', 'no such service'], ['suites', 'pairs'], ['lignes', 'lines'], ['perdues', 'lost'], ['aide', 'assist'], ['affichée', 'shown'], ['cachée', 'hidden'], ['Pochette', 'Cover'], ['pochette', 'cover'], ['page Musique', 'page Music'], ['page Huile / boost', 'page Oil / boost'], ['page Températures', 'page Temperatures'], ['page Pneus', 'page Tyres'], ['page Mode conduite', 'page Drive mode'], ['page Aucune', 'page None'], ['mode conduite', 'drive mode'], ['temps OK', 'time OK'], ['sans temps', 'no time'], ['pour ce titre', 'for this song'], ['OUI, écran', 'YES, screen'], ['OUI', 'YES'], ['trop grosse', 'too large'], ['illisible', 'unreadable'], ['Kio', 'KiB']];
+const aPart = m => new RegExp('(^|[^A-Za-zÀ-ÿ])' + m.replace(/\//g, '\\/') + '(?![A-Za-zÀ-ÿ])', 'g');
 const REGLES = VALEURS.map(([a, b]) => [aPart(a), '$1' + b]);
 const nom = s => (Object.prototype.hasOwnProperty.call(MOTS, s) ? MOTS[s] : s);
 

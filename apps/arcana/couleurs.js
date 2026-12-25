@@ -44,7 +44,7 @@ PALETTES.forEach(function (pal) {
 var WHEEL = [
     ['Rouge', '#e5322d'], ['Corail', '#ff5a3c'], ['Orange', '#ff8a24'], ['Ambre', '#ffb020'],
     ['Jaune', '#ffe03a'], ['Citron', '#d2f04a'], ['Anis', '#a6e83c'], ['Vert', '#4fd655'],
-    ['Emeraude', '#27c47a'], ['Menthe', '#5ee6b0'], ['Turquoise', '#2fd9cf'], ['Cyan', '#4fe4ff'],
+    ['Émeraude', '#27c47a'], ['Menthe', '#5ee6b0'], ['Turquoise', '#2fd9cf'], ['Cyan', '#4fe4ff'],
     ['Ciel', '#48bdff'], ['Azur', '#3290f5'], ['Bleu', '#2b62e8'], ['Nuit', '#2334c4'],
     ['Indigo', '#5138d8'], ['Violet', '#7b2fe0'], ['Pourpre', '#a636d6'], ['Magenta', '#d93ad0'],
     ['Fuchsia', '#f23ea6'], ['Rose', '#ff5c8a'], ['Framboise', '#d92a56'], ['Blanc chaud', '#ffe0b8']
@@ -187,11 +187,12 @@ function normalize(s) {
 }
 /* Stops effectifs selon le mode : preset echantillonne, couleur
  * unie (roulette De), ou degrade De -> Vers le long de l'arceau. */
-/* Style flash : la meme teinte, saturee et lumineuse. Blanc et gris inchanges. */
+/* Style flash : la meme teinte, saturee et lumineuse. Gris et blanc chaud (Mono)
+ * inchanges : satures, ils deviendraient orange. */
 function vive(hex) {
     var c = [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16) / 255; });
     var M = Math.max.apply(null, c), m = Math.min.apply(null, c), s = M ? (M - m) / M : 0;
-    if (s < 0.12) return hex;
+    if (s < 0.12 || (s < 0.36 && c[0] === M && c[1] >= c[2])) return hex;
     var S = 1 - Math.pow(1 - s, 2.2), V = Math.max(M, 0.96);
     return '#' + c.map(function (v) { return ('0' + Math.round(255 * V * (1 - S * (M - v) / (M - m))).toString(16)).slice(-2); }).join('');
 }
@@ -301,6 +302,6 @@ module.exports = {
     PALETTES: PALETTES, WHEEL: WHEEL, MODES: MODES, DEFAULTS: DEFAULTS,
     CADRANS: CADRANS, ARCS: ARCS, KEEP_CLEAR: KEEP_CLEAR, W: W, H: H,
     paletteById: paletteById, modeById: modeById, wheelIndex: wheelIndex,
-    normalize: normalize, stopsFor: stopsFor, themeName: themeName, keyOf: keyOf, cleCouleurs: cleCouleurs, couleursImage: couleursImage, melangeLUT: melangeLUT,
+    normalize: normalize, stopsFor: stopsFor, themeName: themeName, keyOf: keyOf, cleCouleurs: cleCouleurs, couleursImage: couleursImage, melangeLUT: melangeLUT, vive: vive,
     catmullRom: catmullRom, makeLUT: makeLUT, lutHex: lutHex
 };

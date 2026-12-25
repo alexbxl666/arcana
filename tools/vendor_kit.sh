@@ -24,4 +24,5 @@ cp -R "$SRC/kit" kit
 # La licence MIT du kit voyage avec lui
 cp "$SRC/LICENSE-MIT" kit/LICENSE-MIT.txt
 echo "kit/ installe : $(du -sh kit | cut -f1)"
+echo "Puis remets les accents : python3 tools/ajoute_accents.py UbuntuSans[wdth,wght].ttf"
 echo "Verifie ensuite : node tools/test_all.js"

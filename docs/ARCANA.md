@@ -69,6 +69,36 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.12.0 (relecture complète)
+
+Affichage :
+- **Accents partout**, dans le menu, au compteur et dans les titres de musique
+  (aussi le grec et le cyrillique). Les lettres sont ajoutées aux polices du kit
+  par `tools/ajoute_accents.py`.
+- Largeur des textes mesurée au lieu d'être estimée : plus de texte coupé à tort.
+- Compteur 330 : « Huile », « Températures » et « Pneus » débordaient de la
+  partie grise ; recentrés. Points des pneus décollés des chiffres.
+- Dégradé : « Haut » est maintenant en haut et « Bas » en bas.
+- Les presets et la roulette montrent les couleurs Flash quand Flash est choisi.
+- Page Réglages alignée sur les autres, aperçu plus lisse.
+- Durée en heures pour les longs morceaux (1:23:45).
+
+Fonctionnement :
+- G-force cinq fois par seconde, boost deux fois (une seule avant).
+- Un message disparaît après 7 s : « Bloqué » ne reste plus affiché à l'arrêt.
+- Musique arrêtée : le titre s'efface après 20 s au lieu de 15 minutes.
+- 260 : les chiffres ne clignotent plus au changement de style ; si leur
+  teinte est refusée en roulant, l'anneau d'origine revient aussitôt.
+- Mono reste blanc en Flash.
+- Diagnostic : une ancienne erreur réparée n'est plus en rouge. Les feux ne
+  sont plus enregistrés chaque minute.
+- Code inutilisé retiré.
+
+Contrôles hors voiture : tests passés aussi avec Node 8, la version de la voiture ;
+programmes graphiques compilés et comparés pixel par pixel ; plus de 10 000
+positions vérifiées ; 4 000 gestes au hasard avec coupures.
+**À essayer en voiture.**
+
 ## Nouveautés ARCANA 0.11.0
 
 - **Bouton Doux / Flash** sur la page Couleurs. Doux : couleurs habituelles.
@@ -366,7 +396,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.11.0) et le build
+`apps/arcana` (id `arcana`, version 0.12.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

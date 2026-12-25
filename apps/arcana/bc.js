@@ -27,17 +27,19 @@ var VERY_LONG_MS = 2000;
 var STUCK_MS = 10000;
 var PAGE_MS = 4000;          /* page Palette seulement, puis retour a la page choisie */
 var MOVING_KMH = 3;
+/* Rafraichissement en ms ; les autres pages : une fois par seconde. */
+var CADENCE = { gforce: 200, moteur: 500 };
 var PAGES = ['musique', 'moteur', 'temperatures', 'pneus', 'gforce', 'mode', 'vide'];
 var PAGE_TITLES = {
     musique: 'Musique', gforce: 'G-force',
     moteur: 'Huile / boost', pneus: 'Pneus',
-    temperatures: 'Temperatures', mode: 'Mode conduite',
+    temperatures: 'Températures', mode: 'Mode conduite',
     palette: 'Palette', vide: 'Aucune'
 };
 /* Zone menu : interieur gris du compte-tours, position mesuree en voiture
  * (0.5.2). Entre la carte et les chiffres 4/3/2, au-dessus de 0/1 et de la
  * strip basse. Aucun fond dessine. */
-var PAGE_RECT = { x: 1372, y: 215, w: 306, h: 300 };
+var PAGE_RECT = { x: 1392, y: 215, w: 284, h: 300 };
 
 /* Calque droit : toute la plage du compte-tours, pour le fond de la page
  * Musique. Les autres pages n'en utilisent que PAGE_RECT. */
@@ -57,7 +59,7 @@ var ZONES = {
         /* Bas droit : le halo rouge du regime d'origine reste visible. */
         attenue: function (x, y) { return 1 - 0.6 * doux((x + y - 2085) / 90); },
         ombre: function (x, y) { return 1 - doux((Math.hypot((x - (MUSIQUE.cx - 24)) / 185, (y - 350) / 215) - 0.45) / 0.75); } },
-    std260: { rect: { x: 1265, y: 215, w: 306, h: 300 }, calque: { x: 1220, y: 90, w: 552, h: 480 }, bord: 17,
+    std260: { rect: { x: 1276, y: 215, w: 284, h: 300 }, calque: { x: 1220, y: 90, w: 552, h: 480 }, bord: 17,
         plage: [[1250, 94], [1380, 104], [1455, 113], [1528, 126], [1582, 143], [1627, 171], [1676, 208], [1711, 247], [1741, 278],
             [1761, 307], [1768, 336], [1764, 364], [1746, 404], [1721, 449], [1686, 507], [1651, 553], [1617, 582], [1585, 593],
             [1425, 593], [1442, 535], [1480, 455], [1495, 400], [1505, 345], [1495, 305], [1460, 250], [1420, 190], [1383, 137], [1362, 124], [1250, 105]],
@@ -157,14 +159,7 @@ function nextPage(current) {
     return PAGES[(i + 1) % PAGES.length];
 }
 
-/* La police du kit n'a pas les lettres accentuees : sans ceci, un titre
- * accentue s'afficherait avec des "?". */
-function lisible(s) {
-    return String(s || '').replace(/[\u0153\u0152]/g, 'oe').replace(/[\u00e6\u00c6]/g, 'ae').replace(/\u00df/g, 'ss')
-        .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d\u00ab\u00bb]/g, '"')
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .replace(/[\ud800-\udfff\ufe0f\u2600-\u27bf]/g, '').replace(/\s+/g, ' ').trim();
-}
+var lisible = draw.lisible;
 function clip(s, n) {
     s = String(s || '');
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
@@ -174,26 +169,27 @@ function numOrNull(v) {
 }
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
-/* Reduit la taille puis tronque pour que le texte tienne dans la page
- * (largeur moyenne d'un caractere estimee a 0,56 x la taille). */
-function ajuste(s, taille, largeur, mini, k) {
-    k = k || 0.56;
-    var t = Math.max(mini || 18, Math.min(taille, Math.floor(largeur / (String(s).length * k))));
-    return { s: clip(s, Math.floor(largeur / (t * k))), t: t };
+/* Reduit la taille jusqu'a "mini", puis coupe si le texte ne tient toujours pas. */
+function ajuste(s, taille, largeur, mini, gras) {
+    var t = taille;
+    while (t > (mini || 18) && draw.largeur(s, t, gras) > largeur) t--;
+    return { s: draw.tronquer(s, t, largeur, gras), t: t };
 }
 
 /* Deux lignes au plus, coupees entre les mots. */
-function couper(s, n) {
+function couper(s, taille, largeur) {
     if (!s) return [];
-    if (s.length <= n) return [s];
-    var i = s.lastIndexOf(' ', n);
-    if (i < n * 0.4) i = n;
-    return [s.slice(0, i).trim(), clip(s.slice(i).trim(), n)];
+    if (draw.largeur(s, taille) <= largeur) return [s];
+    var mots = s.split(' '), un = mots[0], i = 1;
+    while (i < mots.length && draw.largeur(un + ' ' + mots[i], taille) <= largeur) un += ' ' + mots[i++];
+    if (i >= mots.length) return [draw.tronquer(s, taille, largeur)];
+    return [draw.tronquer(un, taille, largeur), draw.tronquer(mots.slice(i).join(' '), taille, largeur)];
 }
-/* Secondes -> 3:07 */
+/* Secondes -> 3:07, ou 1:03:07 au-dela d'une heure (podcast, livre audio). */
 function minutes(s) {
     s = Math.max(0, Math.floor(s));
-    return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
+    var deux = function (n) { return ('0' + n).slice(-2); }, h = Math.floor(s / 3600);
+    return h ? h + ':' + deux(Math.floor(s / 60) % 60) + ':' + deux(s % 60) : Math.floor(s / 60) + ':' + deux(s % 60);
 }
 
 /**
@@ -209,8 +205,8 @@ function pageData(page, model, extra) {
     var d = { id: page, title: PAGE_TITLES[page] || page, langue: extra.langue === 'en' ? 'en' : 'fr' };
     if (page === 'musique') {
         var m = model.media || null;
-        d.mediaTitle = m && m.title ? clip(lisible(m.title), 40) : null;
-        d.mediaArtist = m && m.artist ? clip(lisible(m.artist), m.radio ? 90 : 40) : null;
+        d.mediaTitle = m && m.title ? clip(lisible(m.title), 80) || 'Titre en cours' : null;
+        d.mediaArtist = m && m.artist ? clip(lisible(m.artist), 90) || null : null;
         d.radio = !!(m && m.radio);
         d.freq = d.radio && m.freq ? lisible(m.freq) : '';
         /* Progression seulement si position/duree reelles recues
@@ -241,7 +237,7 @@ function pageData(page, model, extra) {
               frac: model.oilC == null ? null : clamp01(model.oilC / 150) },
             { label: 'EAU', valueC: numOrNull(model.coolantC),
               frac: model.coolantC == null ? null : clamp01(model.coolantC / 130) },
-            { label: 'EXTERIEUR', valueC: numOrNull(model.outsideC),
+            { label: 'EXTÉRIEUR', valueC: numOrNull(model.outsideC),
               frac: model.outsideC == null ? null
                   : clamp01((model.outsideC + 20) / 60) }
         ];
@@ -313,7 +309,7 @@ function pageOps(d, colourSettings, pochette) {
     var o = draw.ops(), texte = o.text, r = G.rect, lut = accentLut(colourSettings);
     if (cadran === 'std260' && !(d.id === 'musique' && pochette && pochette.id === d.pochette && pochette.n === 144)) o.fond(G.calque, fondOmbre());
     // Titre et artiste ne sont jamais traduits (page musique).
-    if (d.langue === 'en') o.text = function (s, x, y, t, c, opt) { texte(d.id === 'musique' && s !== 'Aucun titre' ? s : traduire(s, 'en'), x, y, t, c, opt); };
+    if (d.langue === 'en') o.text = function (s, x, y, t, c, opt) { texte(d.id === 'musique' && s !== 'Aucun titre' && s !== 'Titre en cours' ? s : traduire(s, 'en'), x, y, t, c, opt); };
     var cx = r.x + r.w / 2;
     /* Titre natif : petit label gris centre. La musique n'en a pas. */
     if (d.id !== 'musique') o.text(String(d.title || ''), cx, r.y + 34, 21, NATIF.label, { align: 'center' });
@@ -338,16 +334,16 @@ function pageOps(d, colourSettings, pochette) {
             o.line(ix + 21, iy + 10, ix + 57, iy + 4, 6, NATIF.label);
         }
         var haut = d.mediaTitle || d.mediaArtist;
-        var titre = ajuste(haut || 'Aucun titre', 32, large, 23, 0.46);
+        var titre = ajuste(haut || 'Aucun titre', 32, large, 24, true);
         o.text(titre.s, cx, u.titre, titre.t, haut ? NATIF.blanc : NATIF.gris, { align: 'center', font: 'bold' });
         if (d.radio) {
             /* Station, puis ce qu'elle annonce (titre en cours) sur deux lignes au plus. */
-            couper(d.mediaArtist || '', 23).forEach(function (l, i) {
+            couper(d.mediaArtist || '', 23, large).forEach(function (l, i) {
                 o.text(l, cx, u.artiste + i * 29, 23, '#e6eaf0', { align: 'center' });
             });
             o.text('RADIO' + (d.freq ? '  ' + d.freq : ''), cx, u.barre + 14, 19, NATIF.label, { align: 'center' });
         } else if (d.mediaTitle && d.mediaArtist) {
-            var artiste = ajuste(d.mediaArtist, 26, large, 21, 0.46);
+            var artiste = ajuste(d.mediaArtist, 26, large, 21);
             o.text(artiste.s, cx, u.artiste, artiste.t, '#e6eaf0', { align: 'center' });
         }
         /* Barre seulement si la voiture donne position ET duree. */
@@ -362,9 +358,9 @@ function pageOps(d, colourSettings, pochette) {
         }
     } else if (d.id === 'gforce') {
         if (d.gLong === null && d.gLat === null) {
-            o.text('Aucune mesure recue', cx, r.y + 130, 26, NATIF.blanc,
+            o.text('Aucune mesure reçue', cx, r.y + 130, 24, NATIF.blanc,
                    { align: 'center', font: 'bold' });
-            o.text('signal acceleration en attente', cx, r.y + 164, 19,
+            o.text('signal accélération en attente', cx, r.y + 164, 19,
                    NATIF.gris, { align: 'center' });
         } else {
             /* cible native grise, point blanc : aucun accent */
@@ -376,7 +372,8 @@ function pageOps(d, colourSettings, pochette) {
             o.line(cx, gy - 84, cx, gy + 84, 2, draw.alpha('#ffffff', 0.22));
             var px = cx + Math.max(-1, Math.min(1, d.gLat || 0)) * 84;
             var py = gy - Math.max(-1, Math.min(1, d.gLong || 0)) * 84;
-            o.circle(px, py, 10, NATIF.blanc);
+            o.circle(px, py, 15, draw.alpha(accentAt(lut, 0.75), 0.4));
+            o.circle(px, py, 8, NATIF.blanc);
             o.text((d.gTotal === null ? '--' : d.gTotal.toFixed(2)) + ' g',
                    cx, r.y + 262, 27, NATIF.blanc,
                    { align: 'center', font: 'bold' });
@@ -385,23 +382,23 @@ function pageOps(d, colourSettings, pochette) {
         o.text('HUILE', r.x + 30, r.y + 100, 22, NATIF.label, { font: 'bold' });
         o.text(fmtC(d.oilC), r.x + r.w - 30, r.y + 100, 32, NATIF.blanc,
                { align: 'right', font: 'bold' });
-        bar(o, lut, r.x + 30, r.y + 118, r.w - 60, d.oilFrac, false, false);
+        bar(o, lut, r.x + 30, r.y + 118, r.w - 60, d.oilFrac, true, false);
         o.text('BOOST', r.x + 30, r.y + 188, 22, NATIF.label, { font: 'bold' });
         o.text(d.boost === null ? '-- bar' : d.boost.toFixed(2) + ' bar',
                r.x + r.w - 30, r.y + 188, 32, NATIF.blanc,
                { align: 'right', font: 'bold' });
-        bar(o, lut, r.x + 30, r.y + 206, r.w - 60, d.boostFrac, false, false);
+        bar(o, lut, r.x + 30, r.y + 206, r.w - 60, d.boostFrac, true, false);
         if (d.boost === null) {
             o.text('boost en attente du signal', cx, r.y + 250, 17,
                    NATIF.gris, { align: 'center' });
         }
     } else if (d.id === 'pneus') {
         if (!d.tpms) {
-            o.text('Aucune pression recue', cx, r.y + 130, 26, NATIF.blanc,
+            o.text('Aucune pression reçue', cx, r.y + 130, 24, NATIF.blanc,
                    { align: 'center', font: 'bold' });
             o.text('signal TPMS en attente', cx, r.y + 164, 20,
                    NATIF.gris, { align: 'center' });
-            o.text('rien invente, voyant natif seul', cx, r.y + 194, 18,
+            o.text('le voyant BMW veille toujours', cx, r.y + 194, 18,
                    NATIF.gris, { align: 'center' });
         } else {
             var t = d.tpms;
@@ -414,10 +411,10 @@ function pageOps(d, colourSettings, pochette) {
                    draw.alpha('#ffffff', 0.3));
             o.line(cx - 34, r.y + 192, cx + 34, r.y + 192, 2,
                    draw.alpha('#ffffff', 0.3));
-            [['fl', r.x + 92, r.y + 100, 'right', 0.85],
-             ['fr', r.x + r.w - 92, r.y + 100, 'left', 0.6],
-             ['rl', r.x + 92, r.y + 218, 'right', 0.35],
-             ['rr', r.x + r.w - 92, r.y + 218, 'left', 0.12]].forEach(function (c) {
+            [['fl', cx - 66, r.y + 100, 'right', 0.85],
+             ['fr', cx + 66, r.y + 100, 'left', 0.6],
+             ['rl', cx - 66, r.y + 218, 'right', 0.35],
+             ['rr', cx + 66, r.y + 218, 'left', 0.12]].forEach(function (c) {
                 var p = t.p ? t.p[c[0]] : null;
                 var temp = t.temp ? t.temp[c[0]] : null;
                 o.text(fmtBar(p), c[1], c[2], 33, NATIF.blanc,
@@ -425,7 +422,7 @@ function pageOps(d, colourSettings, pochette) {
                 o.text(temp === null || temp === undefined ? '-- °C'
                        : Math.round(temp) + ' °C',
                        c[1], c[2] + 27, 19, NATIF.label, { align: c[3] });
-                var dotX = c[3] === 'right' ? cx - 50 : cx + 50;
+                var dotX = c[3] === 'right' ? cx - 49 : cx + 49;
                 o.circle(dotX, c[2] - 12, 7,
                          p === null || p === undefined
                              ? draw.alpha('#ffffff', 0.3)
@@ -443,12 +440,12 @@ function pageOps(d, colourSettings, pochette) {
             bar(o, lut, r.x + 30, y + 15, r.w - 60, row.frac, true, false);
         });
     } else if (d.id === 'palette') {
-        var nom = ajuste(d.paletteName, 38, r.w - 24);
+        var nom = ajuste(d.paletteName, 38, r.w - 40, 22, true);
         o.text(nom.s, cx, r.y + 146, nom.t, NATIF.blanc,
                { align: 'center', font: 'bold' });
         /* apercu de la palette elle-meme : degrade conserve */
         bar(o, lut, r.x + 36, r.y + 184, r.w - 72, 1, true, false);
-        o.text('palette suivante : tres long BC, gare', cx, r.y + 234, 18,
+        o.text('suivante : bouton BC 2 s, garé', cx, r.y + 234, 18,
                NATIF.gris, { align: 'center' });
     } else { /* mode */
         o.text(d.mode || '--', cx, r.y + 136, 50, NATIF.blanc,
@@ -457,7 +454,7 @@ function pageOps(d, colourSettings, pochette) {
             o.text('mode en attente du signal', cx, r.y + 172, 19,
                    NATIF.gris, { align: 'center' });
         }
-        var ligne = ajuste('Palette ' + d.paletteName, 25, r.w - 24);
+        var ligne = ajuste(d.langue === 'en' ? traduire('Palette ' + d.paletteName, 'en') : 'Palette ' + d.paletteName, 25, r.w - 40, 19, true);
         o.text(ligne.s, cx, r.y + 212, ligne.t, NATIF.label,
                { align: 'center', font: 'bold' });
     }
@@ -466,7 +463,7 @@ function pageOps(d, colourSettings, pochette) {
 
 module.exports = {
     SHORT_MS: SHORT_MS, VERY_LONG_MS: VERY_LONG_MS, STUCK_MS: STUCK_MS,
-    PAGE_MS: PAGE_MS, MOVING_KMH: MOVING_KMH,
+    PAGE_MS: PAGE_MS, CADENCE: CADENCE, MOVING_KMH: MOVING_KMH,
     PAGES: PAGES, PAGE_TITLES: PAGE_TITLES, PAGE_RECT: PAGE_RECT, CALQUE: CALQUE, PLAGE: PLAGE, ZONES: ZONES,
     createDetector: createDetector, parked: parked, decide: decide,
     nextPage: nextPage, pageData: pageData, pageSig: pageSig,

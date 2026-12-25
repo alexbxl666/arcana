@@ -48,7 +48,7 @@ var couleurs = require('./couleurs');
 var TIMEOUTS = { speed: 2500, rpm: 3000, temps: 60000, mode: 300000, media: 900000,
                  tpms: 600000, gforce: 3000, boost: 5000, outside: 300000 };
 var MOVING_KMH = 3;          // au-dessus : plus aucun changement de reglage
-var STALE_GRACE_MS = 0;      // 0.5.0 : vitesse perimee = calque cache aussitot
+var VIDE_MS = 20000;          // ecran sans titre depuis ce temps : musique arretee
 var BC_DEBOUNCE_MS = 400;    // deux cycles BC ne peuvent pas se suivre de plus pres
 
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
@@ -251,24 +251,6 @@ function mediaRole(v) {
 function mediaJunk(t) {
     return /^(screen mirroring|aucune information disponible\.?|no information available\.?|unknown( artist| title)?|inconnu|sans titre|not available|--|n\/a)$/i.test(String(t || '').trim());
 }
-/* Progression media : seulement si la liste de metadonnees porte
- * une position ET une duree numeriques coherentes (memes unites,
- * fraction seule conservee). Sinon null : barre sans remplissage
- * ni pourcentage invente au menu BC. */
-function mediaProgress(list) {
-    var pos = null, dur = null;
-    list.forEach(function (e) {
-        var k = String(e && e.key && (e.key.name !== undefined ? e.key.name
-            : e.key.value !== undefined ? e.key.value : e.key) || '').toUpperCase();
-        var v = num(e && e.value && typeof e.value === 'object'
-            ? mediaText(e.value) : e && e.value);
-        if (v === null || v < 0) return;
-        if (/(^|_)(DURATION|TOTAL_TIME|TRACK_LENGTH)$/.test(k)) dur = v;
-        else if (/(^|_)(ELAPSED|ELAPSED_TIME|POSITION|PLAYBACK_POSITION|CURRENT_TIME)$/.test(k)) pos = v;
-    });
-    if (pos === null || dur === null || dur <= 0 || pos > dur) return null;
-    return pos / dur;
-}
 /* Jour / nuit envoye par la voiture (1 ou TAG, 2 ou NACHT), sinon null. */
 function decodeNuit(v) {
     var x = v && typeof v === 'object' ? v.dayNightChangeOver : v;
@@ -278,7 +260,7 @@ function decodeNuit(v) {
     return null;
 }
 function decodeMedia(v, source) {
-    var out = { title: '', artist: '', source: source || 'hmi', progress: null };
+    var out = { title: '', artist: '', source: source || 'hmi' };
     if (source === 'carplay') {
         var list = Array.isArray(v) ? v : holder(v, 'currentItemMetadata');
         if (!Array.isArray(list)) return null;
@@ -286,7 +268,6 @@ function decodeMedia(v, source) {
             var r = e && mediaRole(e.key);
             if ((r === 'title' || r === 'artist') && !out[r]) out[r] = mediaText(e.value);
         });
-        out.progress = mediaProgress(list);
     } else {
         var d = holder(v, 'firstLineText') || holder(v, 'secondLineText') || v;
         if (!d || typeof d !== 'object') return null;
@@ -350,12 +331,12 @@ function choisirMedia(ecran, cp) {
  * possible : il ne passe pas par cette porte. */
 function canChange(speedKmh) {
     if (speedKmh === null || speedKmh === undefined) {
-        return { ok: false, why: 'vitesse inconnue : changement bloque par prudence' };
+        return { ok: false, why: 'vitesse inconnue, changement bloqué par prudence' };
     }
     if (speedKmh > MOVING_KMH) {
-        return { ok: false, why: 'en roulant (' + Math.round(speedKmh) + ' km/h) : arrete-toi pour changer les couleurs' };
+        return { ok: false, why: 'en roulant (' + Math.round(speedKmh) + ' km/h), arrête-toi pour changer' };
     }
-    return { ok: true, why: 'a l\'arret' };
+    return { ok: true, why: 'à l\'arrêt' };
 }
 
 /* Palette selon mode conduite reel (reglage on/off, defaut off).
@@ -406,74 +387,37 @@ function bcCycle(current, speedKmh, opts) {
     };
 }
 
-/* Garde anti-ecran noir / fail-safe overlay, decision pure :
- *  - off (retour a l'origine ou voiture verrouillee) : cacher tout de suite ;
- *  - vitesse fraiche : montrer (le calque est transparent hors bande,
- *    le compteur d'origine reste visible dessous dans tous les cas) ;
- *  - vitesse absente/perimee : ne jamais montrer un calque neuf sans
- *    vitesse fraiche ; si deja montre, grace courte (micro-coupure)
- *    puis cacher durablement = compteur d'origine seul.
- * Au redemarrage de l'app, les layers sont crees invisibles cote
- * service et ne deviennent visibles qu'apres une frame fraiche
- * envoyee avec vitesse fraiche : aucun etat noir persistant. */
-function overlayDecision(d) {
-    if (d.off) return { action: 'hide', invalidSince: null, why: 'retour origine/off' };
-    if (d.speedKmh !== null && d.speedKmh !== undefined) {
-        return { action: 'show', invalidSince: null, why: 'vitesse fraiche' };
-    }
-    if (!d.shown) return { action: 'wait', invalidSince: d.invalidSince == null ? null : d.invalidSince, why: 'vitesse inconnue : rien affiche' };
-    var since = d.invalidSince == null ? d.now : d.invalidSince;
-    if (d.now - since < STALE_GRACE_MS) {
-        return { action: 'keep', invalidSince: since, why: 'vitesse perimee, grace courte' };
-    }
-    return { action: 'hide', invalidSince: since, why: 'vitesse perimee durablement : retour origine' };
-}
-
 /* ---------------- etat complet ---------------- */
 
 function createState(opts) {
     opts = opts || {};
     var now0 = opts.now || Date.now;
-    var bcPressFn = null;
     var s = {
         speed: null, speedAt: 0, rpm: null, rpmAt: 0,
         temps: null, tempsAt: 0, mode: null, modeAt: 0,
-        ecran: null, ecranAt: 0, carplay: null, carplayAt: 0,
+        ecran: null, ecranAt: 0, ecranVide: 0, carplay: null, carplayAt: 0,
         tpmsP: null, tpmsPAt: 0, tpmsTgt: null, tpmsTgtAt: 0,
         tpmsTemp: null, tpmsTempAt: 0,
         gLong: null, gLongAt: 0, gLat: null, gLatAt: 0,
         boost: null, boostAt: 0, outside: null, outsideAt: 0,
         stalkByte: null, bcHeld: false, bcCount: 0, bcAt: 0,
-        raw: {}, counts: {}, sub: {}
+        sub: {}
     };
-    function note(key, value) {
-        s.counts[key] = (s.counts[key] || 0) + 1;
-        /* Ne jamais journaliser les metadonnees media completes
-         * (pochette possible) a chaque poll. */
-        if (key === 'mediaHmi' || key === 'mediaCarplay') {
-            s.raw[key] = 'media recu (brut non journalise)';
-            return;
-        }
-        try {
-            var t = JSON.stringify(value);
-            s.raw[key] = t && t.length > 420 ? t.slice(0, 420) + '...' : t;
-        } catch (e) { s.raw[key] = String(value); }
-    }
     return {
         setSub: function (key, status) { s.sub[key] = status; },
-        onBcPress: function (fn) { bcPressFn = fn; },
         feed: function (key, value, now) {
             now = now || now0();
-            note(key, value);
             try {
                 if (key === 'speed') { var v1 = decodeSpeed(value); if (v1 !== null) { s.speed = v1; s.speedAt = now; } }
                 else if (key === 'rpm') { var v2 = decodeRpm(value); if (v2 !== null) { s.rpm = v2; s.rpmAt = now; } }
                 else if (key === 'temps') { var v3 = decodeTemps(value); if (v3) { s.temps = v3; s.tempsAt = now; } }
                 else if (key === 'mode') { var vm = decodeMode(value); if (vm) { s.mode = vm; s.modeAt = now; } }
                 else if (key === 'mediaHmi') {
-                    /* Une valeur vide transitoire n'efface rien : le delai s'en charge. */
+                    /* Une valeur vide d'un instant n'efface rien ; vide depuis 20 s, plus rien ne joue. */
                     var ve = decodeEcran(value);
-                    if (ve) { s.ecran = ve; s.ecranAt = now; }
+                    if (ve) { s.ecran = ve; s.ecranAt = now; s.ecranVide = 0; }
+                    else if (!s.ecranVide) s.ecranVide = now;
+                    else if (now - s.ecranVide >= VIDE_MS) s.ecran = null;
                 }
                 else if (key === 'mediaCarplay') {
                     var vc = decodeMedia(value, 'carplay');
@@ -510,9 +454,6 @@ function createState(opts) {
                         var rising = vst.bc && !s.bcHeld;
                         if (rising) { s.bcCount++; s.bcAt = now; }
                         s.bcHeld = vst.bc; s.stalkByte = vst.byte;
-                        if (rising && bcPressFn) {
-                            try { bcPressFn(now); } catch (e) { /* jamais tuer l'app */ }
-                        }
                     }
                 }
             } catch (e) { /* une valeur inattendue ne doit jamais tuer l'app */ }
@@ -554,8 +495,6 @@ function createState(opts) {
                  * outsideC en degres C. Tous null si absent/perime :
                  * l'affichage montre alors « non disponible ». */
                 tpms: tpms,
-                /* Compatibilite : pressions fraiches ou null. */
-                tyrePressures: tpms ? tpms.p : null,
                 gforce: gforce,
                 boost: fresh(s.boostAt, 'boost') ? s.boost : null,
                 outsideC: fresh(s.outsideAt, 'outside') ? s.outside : null,
@@ -577,7 +516,7 @@ function createState(opts) {
         },
         diag: function (now) {
             return {
-                sub: s.sub, counts: s.counts, raw: s.raw,
+                sub: s.sub,
                 speed: s.speed, rpm: s.rpm, temps: s.temps,
                 mode: s.mode,
                 /* Bruts decodes optionnels (Diagnostic) : la
@@ -605,14 +544,14 @@ function createState(opts) {
 
 module.exports = {
     TIMEOUTS: TIMEOUTS, MOVING_KMH: MOVING_KMH,
-    STALE_GRACE_MS: STALE_GRACE_MS, BC_DEBOUNCE_MS: BC_DEBOUNCE_MS,
+    BC_DEBOUNCE_MS: BC_DEBOUNCE_MS,
     DRIVE_MODE_PALETTES: DRIVE_MODE_PALETTES,
     num: num, holder: holder,
     decodeSpeed: decodeSpeed, decodeRpm: decodeRpm, decodeTemps: decodeTemps,
     decodeNuit: decodeNuit, decodeMode: decodeMode, decodeMedia: decodeMedia, decodeEcran: decodeEcran, choisirMedia: choisirMedia, decodeStalk: decodeStalk,
     decodeTpms: decodeTpms, decodeGforce: decodeGforce,
-    decodeBoost: decodeBoost, decodeOutside: decodeOutside, mediaProgress: mediaProgress,
+    decodeBoost: decodeBoost, decodeOutside: decodeOutside,
     canChange: canChange, effectiveColourSettings: effectiveColourSettings,
-    bcCycle: bcCycle, overlayDecision: overlayDecision,
+    bcCycle: bcCycle,
     createState: createState
 };
