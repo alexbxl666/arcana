@@ -11,6 +11,9 @@
  * elle s'etale vers la gauche. Ligne blanche, chiffres, panneau et halo rouge
  * d'origine ne sont jamais couverts. Des que la voiture affiche son aide a la
  * voie, tout le cote gauche s'efface.
+ *
+ * Route (0.14.0) : la voiture de devant est dessinee si la camera la mesure.
+ * C'est un dessin, pas une alerte : aucune distance chiffree, aucun conseil.
  */
 const draw = require('./draw');
 const couleurs = require('./couleurs');
@@ -66,6 +69,27 @@ function decodeVoie(v) {
     return { g: ligne(h.laneBoundaryFront[0], p[0]), d: ligne(h.laneBoundaryFront[1], p[1]) };
 }
 
+/* ---------- voiture de devant, mesuree par la voiture ---------- */
+/* Deux champs du meme service : GapVehicleDrivingAhead (metres entiers) et
+ * DataFrontVehicle (1/16 m, plus fin). undefined = champ sans rapport,
+ * null = la voiture dit qu'il n'y a personne, sinon la distance en metres. */
+const dedans = (v, champ) => (!v || typeof v !== 'object' ? null : v[champ] !== undefined ? v : Object.keys(v).map(k => v[k]).find(x => x && typeof x === 'object' && x[champ] !== undefined) || null);
+const brut = v => (v && typeof v === 'object' ? (v.value !== undefined ? v.value : v.name) : v);
+function decodeDevant(v) {
+    const h = dedans(v, 'gapVehicleDrivingAhead');
+    if (!h) return undefined;
+    const e = brut(h.statusMeasurementVehicleDrivingAhead), m = nombre(brut(h.gapVehicleDrivingAhead));
+    const mesure = typeof e === 'number' ? e >= 1 && e <= 4 : /GEMESSEN|PRAEDIZIERT/.test(String(e)) && !/KEIN|NICHT/.test(String(e));
+    return mesure && m !== null && m > 0 && m < 250 ? m : null;
+}
+function decodeDevantFin(v) {
+    const h = dedans(v, 'frontVehicleGapX');
+    if (!h) return undefined;
+    const q = brut(h.qualifierEventDataFunctionFrontVehicle), id = nombre(brut(h.frontVehicleObjectID)), x = nombre(brut(h.frontVehicleGapX));
+    if (q === 2 || q === 15 || /NOT_AVAILABLE|UNBEFUELLT|INVALID|UNFILLED/.test(String(q)) || (id !== null && id >= 250)) return null;
+    return x !== null && x > 0 && x < 4090 ? x / 16 : null;
+}
+
 /* Aide a la voie affichee par la voiture : true, false, ou null si inconnu. */
 function decodeAide(v) {
     const h = v && v.steeringWheelDisplay !== undefined ? v : v && typeof v === 'object' ? Object.keys(v).map(k => v[k]).find(x => x && x.steeringWheelDisplay !== undefined) : null;
@@ -89,10 +113,18 @@ function decodeFuseau(v) {
 /* ---------- mesures dans le temps ---------- */
 const AIDE_MS = 3000;          // l'aide disparue, on attend un peu avant de revenir
 const NOUVEAU_MS = 20 * 60000; // arret plus long : nouveau trajet
+const DEVANT_MS = 1500;        // sans nouvelle mesure, la voiture de devant disparait
+const DEVANT_MAX = 80;         // plus loin, elle serait trop petite pour etre lue
 function creerGauche() {
     let voie = null, voieAt = -1e12, recues = 0, aide = null, aideAt = -1e12, couple = null, coupleAt = -1e12, fuseau = null, echelle = 250;
     let avant = null, metres = 0, debut = null, dernier = null, brusque = 0, mesure = 0;
     let lisse = { g: null, d: null };
+    let devant = null, devantAt = -1e12, finAt = -1e12, devantRecus = 0;
+    function placer(m, t) {
+        // Une autre voiture (saut) est placee aussitot, sinon le mouvement est adouci.
+        devant = m === null ? null : devant === null || t - devantAt > DEVANT_MS || Math.abs(m - devant) > 8 ? m : devant + (m - devant) * 0.4;
+        devantAt = t;
+    }
     return {
         voie(v, t) {
             const n = decodeVoie(v); recues++;
@@ -104,6 +136,8 @@ function creerGauche() {
                     : { y: a.y + (b.y - a.y) * 0.35, a: a.a + (b.a - a.a) * 0.3, c: a.c + (b.c - a.c) * 0.2, k: a.k + (b.k - a.k) * 0.2, l: a.l + (b.l - a.l) * 0.2, tirets: b.tirets };
             }
         },
+        devant(v, t) { const m = decodeDevant(v); if (m === undefined) return; devantRecus++; if (t - finAt > 900) placer(m, t); },
+        devantFin(v, t) { const m = decodeDevantFin(v); if (m === undefined) return; devantRecus++; if (m !== null) finAt = t; if (m !== null || t - finAt < 900) placer(m, t); },
         aide(v, t) { const n = decodeAide(v); if (n === null) return; if (n || aide) aideAt = t; aide = n; },
         couple(v, t) { const n = decodeCouple(v); if (n !== null) { couple = n; coupleAt = t; while (n > echelle) echelle += 50; } },
         fuseau(v) { fuseau = decodeFuseau(v); },
@@ -129,6 +163,7 @@ function creerGauche() {
             if (id === 'route') {
                 const ok = voie && t - voieAt < 1000, tr = l => l && { y: Math.round(l.y * 50) / 50, a: Math.round(l.a * 500) / 500, c: Math.round(l.c * 1e4) / 1e4, k: Math.round(l.k * 1e5) / 1e5, l: Math.round(l.l), tirets: l.tirets };
                 d.g = ok ? tr(lisse.g) : null; d.d = ok ? tr(lisse.d) : null;
+                d.devant = devant !== null && t - devantAt < DEVANT_MS && devant <= DEVANT_MAX ? (devant < 20 ? Math.round(devant * 4) / 4 : Math.round(devant)) : null;
             } else if (id === 'trajet') {
                 const ms = debut === null ? null : dernier - debut;
                 d.min = ms === null ? null : Math.floor(ms / 60000);
@@ -144,7 +179,8 @@ function creerGauche() {
         },
         etat(t) {
             const l = t - voieAt < 1000 && voie ? (voie.g ? 'G' : '-') + (voie.d ? 'D' : '-') : recues ? 'perdues' : 'jamais';
-            return 'lignes ' + l + ', aide ' + (aide === null ? 'jamais' : aide ? 'affichée' : 'cachée') + (couple === null ? '' : ', ' + Math.round(couple) + ' Nm');
+            const v = t - devantAt < DEVANT_MS ? (devant === null ? 'personne' : Math.round(devant) + ' m') : devantRecus ? 'perdue' : 'jamais';
+            return 'lignes ' + l + ', devant ' + v + ', aide ' + (aide === null ? 'jamais' : aide ? 'affichée' : 'cachée') + (couple === null ? '' : ', ' + Math.round(couple) + ' Nm');
         }
     };
 }
@@ -158,8 +194,23 @@ function anneau(o, lut, a0, a1, part) {
     const n = Math.max(1, Math.round(part * 36)), fin = (a1 - a0) * part;
     for (let i = 0; i < n; i++) o.arc(CX, CY, R - 7, R, a0 + fin * i / n, a0 + fin * (i + 1) / n + (i < n - 1 ? 0.6 : 0), couleurs.lutHex(lut, (i + 0.5) / n * part));
 }
+/* L'arriere d'une voiture, en formes simples : x au milieu, y au sol, l en largeur. */
+function dessinAuto(o, x, y, l) {
+    const P = pts => pts.map(q => [x + q[0] * l, y + q[1] * l]), forme = (c, ...pts) => o.poly(P(pts), c);
+    // Quatre points par forme : le moteur de l'ecran central les remplit d'un seul trait, sans couture.
+    forme('#000000b8', [-0.56, -0.05], [0.56, -0.05], [0.5, 0.05], [-0.5, 0.05]);                                  // ombre
+    for (const c of [-1, 1]) forme('#0b0d11', [c * 0.355 - 0.085, -0.2], [c * 0.355 + 0.085, -0.2], [c * 0.355 + 0.085, 0.01], [c * 0.355 - 0.085, 0.01]);   // roues
+    forme('#dfe4ea', [-0.33, -0.75], [0.33, -0.75], [0.46, -0.44], [-0.46, -0.44]);                                // toit
+    forme('#1a1f27', [-0.28, -0.7], [0.28, -0.7], [0.37, -0.47], [-0.37, -0.47]);                                  // lunette
+    forme('#dfe4ea', [-0.46, -0.47], [0.46, -0.47], [0.5, -0.4], [-0.5, -0.4]);                                    // caisse
+    forme('#dfe4ea', [-0.5, -0.41], [0.5, -0.41], [0.5, -0.19], [-0.5, -0.19]);
+    forme('#8e97a3', [-0.5, -0.2], [0.5, -0.2], [0.45, -0.08], [-0.45, -0.08]);                                    // bas de caisse
+    // Feux dessines, toujours pareils : ils ne disent pas si elle freine.
+    for (const c of [-1, 1]) forme('#c5303a', [c * 0.47, -0.39], [c * 0.25, -0.36], [c * 0.25, -0.29], [c * 0.47, -0.28]);
+}
 function dessinRoute(o, d, lut) {
-    if (!d.g && !d.d) { o.text('lignes en attente', CX, CY + 6, 18, GRIS, { align: 'center' }); return; }
+    const auto = typeof d.devant === 'number';
+    if (!d.g && !d.d && !auto) { o.text('lignes en attente', CX, CY + 6, 18, GRIS, { align: 'center' }); return; }
     const HORIZON = 176, RECUL = 6, HAUT = 1440, LARGE = 405;
     const ecart = (l, z) => l.y + l.a * z + l.c * z * z / 2 + l.k * z * z * z / 6;
     const point = (y, z) => [CX - y * LARGE / (z + RECUL), HORIZON + HAUT / (z + RECUL)];
@@ -176,6 +227,11 @@ function dessinRoute(o, d, lut) {
         const a = point(ecart(l, z(i)), z(i)), b = point(ecart(l, z(i + 1)), z(i + 1));
         if (tenu(a) && tenu(b)) o.line(a[0], a[1], b[0], b[1], Math.max(1.4, 42 / (z(i) + RECUL)), draw.alpha(BLANC, 1 - 0.75 * i / PAS));
     }
+    if (!auto) return;
+    // Au milieu de la voie vue ; sans lignes (elles sont cachees dans un bouchon), droit devant.
+    const zv = Math.max(d.devant, 5.5), milieu = d.g && d.d ? (ecart(d.g, Math.min(zv, d.g.l)) + ecart(d.d, Math.min(zv, d.d.l))) / 2 : 0;
+    const p = point(milieu, zv), l = Math.max(17, 1.85 * LARGE / (zv + RECUL));
+    dessinAuto(o, borne(p[0], VUE.x + 6 + l / 2, VUE.x + VUE.w - 6 - l / 2), p[1], l);
 }
 function vueOps(d, cset) {
     if (!d) return [];
@@ -245,8 +301,8 @@ function fondGauche(img, cset) {
 
 /* Valeurs d'exemple, pour l'apercu de l'ecran central seulement. */
 const EXEMPLES = {
-    route: { id: 'route', g: { y: 1.8, a: 0, c: -0.0028, k: 0, l: 60, tirets: false }, d: { y: -1.7, a: 0, c: -0.0028, k: 0, l: 60, tirets: true } },
+    route: { id: 'route', g: { y: 1.8, a: 0, c: -0.0028, k: 0, l: 60, tirets: false }, d: { y: -1.7, a: 0, c: -0.0028, k: 0, l: 60, tirets: true }, devant: 14 },
     trajet: { id: 'trajet', min: 24, km: 18.4, moyenne: 46 }, souplesse: { id: 'souplesse', note: 82 },
     horloge: { id: 'horloge', s: 36536 }, couple: { id: 'couple', nm: 146, max: 250 }
 };
-module.exports = { CALQUE, VUE, PLAGE, ZONES, zone, FONDS, VUES, CADENCE, EXEMPLES, decodeVoie, decodeAide, decodeCouple, decodeFuseau, creerGauche, vueOps, sourceCouleur, fondGauche };
+module.exports = { CALQUE, VUE, PLAGE, ZONES, zone, FONDS, VUES, CADENCE, EXEMPLES, decodeVoie, decodeDevant, decodeDevantFin, decodeAide, decodeCouple, decodeFuseau, creerGauche, vueOps, sourceCouleur, fondGauche };

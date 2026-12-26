@@ -27,4 +27,7 @@
   ouverts Road Sight / HUD Blindspot (Raslin777), Cluster Info
   (eroobeeroo), Cluster functions (TheoneLT83) et Meridian (Drake1804) ; aucun code de ces
   projets n'est repris. Speed Shift (code fermé) n'a pas été utilisé.
+- Réglage de la carte : `centre.js` est écrit d'après le protocole de l'outil
+  waze-on-cluster de robertnisipeanu/idrive-apps (GPL-3.0). Aucun fichier
+  n'est copié.
 - Projet non affilié à BMW AG. Usage sur sa propre voiture, à ses risques.

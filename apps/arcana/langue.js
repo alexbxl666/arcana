@@ -21,6 +21,14 @@ const MOTS = {
     'Une photo de cet écran suffit. Aucun VIN, rien n\'est envoyé.': 'A photo of this screen is enough. No VIN, nothing is sent.',
     'Gauche': 'Left', 'Sans fond': 'Plain', 'Ma couleur': 'My colour', 'Rien': 'Nothing', 'Route': 'Road', 'Trajet': 'Trip',
     'Souplesse': 'Smoothness', 'Horloge': 'Clock', 'Couple': 'Torque', 'Musique': 'Music', 'Huile': 'Oil', 'Mode': 'Mode', 'lignes en attente': 'waiting for lines', 'distance': 'distance', 'moyenne': 'average', 'souplesse': 'smoothness',
+    // centre
+    'Centre': 'Centre', 'BMW d\'origine': 'Stock BMW', 'Carte seule': 'Map only', 'Carte + virages': 'Map + turns', 'Tel quel': 'Unchanged', 'Virage': 'Turn',
+    'Il faut Maps on cluster, dans le Store.': 'Needs Maps on cluster, from the Store.',
+    'Une autre appli garde la commande de la carte.': 'Another app is keeping control of the map.',
+    'La voiture refuse l\'accès à la carte.': 'The car refuses access to the map.', 'L\'outil de la carte ne répond pas.': 'The map tool does not answer.',
+    'ARCANA ne change rien tant que tu ne choisis pas.': 'ARCANA changes nothing until you choose.', 'Envoi à l\'outil de la carte…': 'Asking the map tool…',
+    'La carte du téléphone est cachée.': 'The phone map is hidden.', 'La carte du téléphone, sans message.': 'The phone map, with no message.',
+    'Les virages sont dessinés par l\'appli du téléphone.': 'The phone app draws its own turns.', 'Virages de l\'outil : pas avec Waze en CarPlay.': 'Turns from the map tool: not with Waze on CarPlay.',
     // messages
     'Palette selon conduite coupée.': 'Preset by drive mode is off.',
     'BC : palette bloquée en roulant.': 'BC: presets are locked while driving.', 'Réglages bloqués en roulant.': 'Settings are locked while driving.',
@@ -51,7 +59,7 @@ const MODELES = [
 // Valeurs du Diagnostic : mot a mot.
 const VALEURS = [['en attente', 'waiting'], ['aucune', 'none'], ['aucun', 'none'], ['calques', 'layers'], ['affiché', 'shown'], ['caché', 'hidden'], ['connexion', 'connection'],
     ['PAS PRÊT', 'NOT READY'], ['prêt', 'ready'], ['dernier', 'last'], ['âge', 'age'], ['jamais', 'never'], ['tr/min', 'rpm'], ['appuis', 'presses'], ['nuit', 'night'], ['jour', 'day'],
-    ['manuel', 'manual'], ['service présent, aucun feu vu', 'service there, no light seen'], ['service absent', 'no such service'], ['suites', 'pairs'], ['lignes', 'lines'], ['perdues', 'lost'], ['aide', 'assist'], ['affichée', 'shown'], ['cachée', 'hidden'], ['Pochette', 'Cover'], ['pochette', 'cover'], ['page Musique', 'page Music'], ['page Huile / boost', 'page Oil / boost'], ['page Températures', 'page Temperatures'], ['page Pneus', 'page Tyres'], ['page Mode conduite', 'page Drive mode'], ['page Aucune', 'page None'], ['mode conduite', 'drive mode'], ['temps OK', 'time OK'], ['sans temps', 'no time'], ['pour ce titre', 'for this song'], ['OUI, écran', 'YES, screen'], ['OUI', 'YES'], ['trop grosse', 'too large'], ['illisible', 'unreadable'], ['Kio', 'KiB']];
+    ['manuel', 'manual'], ['service présent, aucun feu vu', 'service there, no light seen'], ['service absent', 'no such service'], ['suites', 'pairs'], ['lignes', 'lines'], ['devant', 'ahead'], ['personne', 'nobody'], ['perdue', 'lost'], ['tel quel', 'unchanged'], ['outil', 'tool'], ['absent', 'missing'], ['arrêté', 'stopped'], ['muet', 'silent'], ['ligne occupée', 'line busy'], ['accès refusé', 'access refused'], ['carte seule', 'map only'], ['carte et virages', 'map and turns'], ['virages appli', 'app turns'], ['non', 'no'], ['perdues', 'lost'], ['aide', 'assist'], ['affichée', 'shown'], ['cachée', 'hidden'], ['Pochette', 'Cover'], ['pochette', 'cover'], ['page Musique', 'page Music'], ['page Huile / boost', 'page Oil / boost'], ['page Températures', 'page Temperatures'], ['page Pneus', 'page Tyres'], ['page Mode conduite', 'page Drive mode'], ['page Aucune', 'page None'], ['mode conduite', 'drive mode'], ['temps OK', 'time OK'], ['sans temps', 'no time'], ['pour ce titre', 'for this song'], ['OUI, écran', 'YES, screen'], ['OUI', 'YES'], ['trop grosse', 'too large'], ['illisible', 'unreadable'], ['Kio', 'KiB']];
 const aPart = m => new RegExp('(^|[^A-Za-zÀ-ÿ])' + m.replace(/\//g, '\\/') + '(?![A-Za-zÀ-ÿ])', 'g');
 // Les phrases d'abord, les mots ensuite.
 const REGLES = VALEURS.sort((x, y) => y[0].length - x[0].length).map(([a, b]) => [aPart(a), '$1' + b]);
