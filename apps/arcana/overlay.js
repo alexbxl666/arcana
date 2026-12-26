@@ -24,6 +24,7 @@ const bande = require('./bande');
 const bc = require('./bc');
 const gauche = require('./gauche');
 const draw = require('./draw');
+const vie = require('./vie');
 const { ClusterClient } = require('./cluster_client');
 
 const TICK_MS = 100;
@@ -46,6 +47,7 @@ const MAX_ERREURS = 5;
 const FONDU_MS = 500;                  // changement de couleur ou d'intensite
 const OUVERTURE_MS = 900;              // premiere apparition, du bas vers le haut
 const ANIM_MS = 40;
+const VIE_MS = 50;                     // bande vivante : 20 fois par seconde, seulement si l'option est active
 
 const cleParametres = p => [p.th, p.halo, p.intensite, p.pente, p.couvre].join('|');
 const doux = k => { const x = Math.min(1, Math.max(0, k)); return x * x * (3 - 2 * x); };
@@ -61,6 +63,7 @@ function startOverlay(opts) {
     const Canvas = opts.Canvas || loadCanvas();
     const bcActif = opts.bcEnabled || (() => false);
     const getDim = opts.getDim || (() => 1);          // attenuation de nuit, 1 = aucune
+    const getVie = opts.getVie || (() => null);       // les deux arcs, voir vie.js
     const getPochette = opts.getPochette || (() => null);
     // Minuteries injectables pour les tests hors voiture.
     const chaque = opts.setInterval || setInterval, stopper = opts.clearInterval || clearInterval;
@@ -70,6 +73,7 @@ function startOverlay(opts) {
     let fondu = null;                       // { de, t0 } pendant un changement de couleur
     let intensite = null;                   // { de, a, t0, v }
     let ouverture = null, dejaOuverte = false;   // instant de la premiere apparition
+    let timerVie = null, arcsVie = null;
     let timerAnim = null, anime = null;     // anime : dernieres valeurs animees de la bande
     const visibles = new Set(), zones = [];
     let refSuivante = 1;
@@ -148,7 +152,7 @@ function startOverlay(opts) {
         if (mode === 'tuiles' && bande.octets(tuiles) > BUDGET_IMAGE) throw new Error('repli hors budget');
         // En repli, les texels sont deja calcules avec ces parametres.
         const initial = mode === 'tuiles' ? cleParametres(p) : null;
-        const layers = tuiles.map(tu => ({ ref: refSuivante++, t: tu, geo: false, lut: null, param: initial, ouvert: null }));
+        const layers = tuiles.map(tu => ({ ref: refSuivante++, t: tu, geo: false, lut: null, param: initial, ouvert: null, vie: null, teinte: null }));
         for (const l of layers) {
             const m = { op: 'layer', ref: l.ref, target: 'panel', kind: mode === 'shader' ? 'effect' : 'image',
                 'class': 'content', z: 10, x: l.t.x, y: l.t.y, w: l.t.w, h: l.t.h, visible: 0, exclusive: 0, contend: 0 };
@@ -160,10 +164,33 @@ function startOverlay(opts) {
             declareeA: t, octets: mode === 'tuiles' ? bande.octets(tuiles) : 0 };
     }
 
+    /* Niveau, teinte et force d'un rectangle (vie.js). Envoyes seulement s'ils changent. */
+    function poserVie(b, l) {
+        const P = b.g.arcs[l.t.arc].pts, q = vie.pourTuile(arcsVie ? arcsVie[l.t.arc] : vie.REPOS, P[l.t.premier][2], P[l.t.premier + l.t.n][2]);
+        const v = bande.texte(q.vie), c = bande.texte(q.teinte), u = (nom, x) => client.send({ op: 'uniform', ref: l.ref, name: nom, type: bande.TYPES[nom], v: x });
+        // Couleur de melange d'abord : jamais une image avec l'ancienne.
+        if (l.teinte !== c && (l.teinte === null || q.vie[2] > 0)) { if (!u('uTeinteV', c)) return false; l.teinte = c; }
+        if (l.vie !== v) { if (!u('uVie', v)) return false; l.vie = v; }
+        return true;
+    }
+    function rythmeVie(actif) {
+        if (actif && !timerVie && !stopped) timerVie = chaque(battreVie, VIE_MS);
+        else if (!actif && timerVie) { stopper(timerVie); timerVie = null; }
+    }
+    /* Entre deux tours de boucle : rien d'autre que ces deux valeurs. */
+    function battreVie() {
+        if (stopped || quarantaine || !client.ready || !visibles.size || client.busy()) return;
+        try {
+            arcsVie = getVie(now());
+            for (const b of [courante, suivante]) if (b && b.mode === 'shader') for (const l of b.layers) if (l.vie !== null && !poserVie(b, l)) return;
+        } catch (e) { arcsVie = null; diag.lastAlert = 'vie : ' + (e && e.message || e); }
+    }
+
     /* Envoie ce qui manque a une bande. true quand tout est a jour. */
     function alimenter(b, a) {
         const p = a.p, lut = a.lut, cleLut = a.cleLut, cleParam = cleParametres(p), shader = b.mode === 'shader';
         for (const l of b.layers) {
+            if (shader && l.vie === null && (client.busy() || !poserVie(b, l))) return false;
             if (l.lut === cleLut && l.param === cleParam && (!shader || l.ouvert === a.ouvert)) continue;
             if (client.busy()) return false;
             if (b.mode === 'shader') {
@@ -379,6 +406,8 @@ function startOverlay(opts) {
                 // Sans le melange "min", l'anneau orange ne peut pas etre couvert proprement.
                 const cset = couleurs.normalize(Object.assign({}, demande, { couvre: demande.cadran !== 'std260' || chiffres.possible() }));
                 diag.source = String(eff.source || 'manuel');
+                arcsVie = getVie(t); rythmeVie(!!arcsVie && PLANS[plan].mode === 'shader');
+                if (arcsVie || timerVie) battreVie();
                 reconcilierBande(cset, model, diag.source, t);
                 chiffres.reconcilier(t);
                 droite.reconcilier(bcActif(), model.bcPage || null, bc.pageSig(model.bcPage), cset, t);
@@ -409,7 +438,7 @@ function startOverlay(opts) {
     return {
         stop() {
             stopped = true;
-            stopper(timer); stopper(garde); if (timerAnim) stopper(timerAnim);
+            stopper(timer); stopper(garde); if (timerAnim) stopper(timerAnim); if (timerVie) stopper(timerVie);
             try { toutCacher('arret'); lacherBande(); lacherPage(); client.close(); } catch (e) { /* fin de vie */ }
         },
         status() {

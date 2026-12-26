@@ -53,8 +53,8 @@ transparent. Application séparée, uniquement le concept couleurs.
   compteur) : cette application ne peut ni l'empêcher ni le
   masquer, d'où le menu off par défaut. *Non prouvé voiture : à
   valider garé (voir test garé plus bas).*
-- **Palette selon mode conduite réel** (option, off par défaut) :
-  Comfort = Sunset, Sport = M, Eco Pro = Ice, appliquée seulement
+- **Couleurs selon le mode de conduite réel** (option, off par défaut) :
+  chaque mode a son choix (Sunset, M et Ice au départ), appliqué seulement
   si le signal du mode est frais ; absent ou périmé, le choix manuel
   est gardé, aucun mode n'est inventé. Un appui BC (choix manuel)
   désactive cette option.
@@ -68,6 +68,24 @@ transparent. Application séparée, uniquement le concept couleurs.
   valeur inventée.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
+
+## Nouveautés ARCANA 0.16.0 (options de conduite)
+
+Réglages > **Conduite**. Tout est coupé au départ ; rien ne change sans un choix.
+
+- **Suit l'aiguille** (`vie.js`) : la bande est pleine jusqu'à la vitesse à gauche et
+  jusqu'au régime à droite, puis plus sombre (32 %). La place de chaque graduation est
+  relevée sur photos redressées, pour le 330 et le 260.
+- **Passage de rapport** : de 2000 à 7000 tr/min. L'arc de droite rougit sur les 500 derniers
+  tours, puis les deux arcs sont rouges. Lumière fixe, jamais de clignotement : le rouge
+  s'éteint 200 tr/min plus bas. ARCANA ne connaît pas la limite du moteur.
+- **Moteur froid** : arc de droite bleu jusqu'à 50 °C d'huile, fondu, plus rien à 70 °C.
+- **Couleurs par mode** : Comfort, Sport et Eco Pro ont chacun un preset, un favori ou les
+  couleurs choisies à la main. L'épaisseur et le halo ne changent pas en roulant.
+- Mesure absente ou périmée : bande normale. Aucun nouveau signal demandé à la voiture.
+- 20 mises à jour par seconde au plus, et seulement pour les morceaux de bande près de
+  l'aiguille. En repli image, la bande reste normale.
+- Pas encore vue en voiture.
 
 ## Nouveautés ARCANA 0.15.1
 
@@ -453,7 +471,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.15.1) et le build
+`apps/arcana` (id `arcana`, version 0.16.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

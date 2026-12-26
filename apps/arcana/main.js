@@ -22,8 +22,9 @@ const { creerFeux } = require('./feux');
 const gauche = require('./gauche');
 const { creerCentre, CHOIX: CENTRES } = require('./centre');
 const { creerSauvegarde } = require('./sauvegarde');
+const { creerVie, PASSAGES } = require('./vie');
 
-const VERSION = '0.15.1';
+const VERSION = '0.16.0';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -179,7 +180,24 @@ mgu.run({
         const effective = () => {
             const base = colourSettings(), d = pochetteAuto() ? duoActuel() : null;
             if (d) return { settings: couleurs.normalize(Object.assign({}, base, { mode: 'duo', duo: d })), source: 'pochette', palette: base.palette };
-            return core.effectiveColourSettings(base, state.model(Date.now()), settings.get('driveModeAuto') === 'on');
+            return core.effectiveColourSettings(base, state.model(Date.now()), settings.get('driveModeAuto') === 'on', couleurDuMode);
+        };
+        /* Chaque mode de conduite a son choix : un preset, un favori, ou les couleurs
+         * choisies a la main. Favori vide entre-temps : le preset d'origine du mode. */
+        const choixMode = cle => { const v = settings.get(cle); return screens.choixModes(favoris()).indexOf(v) >= 0 ? v : screens.MODES.find(m => m.cle === cle).defaut; };
+        function couleurDuMode(mode) {
+            const m = screens.MODES.find(x => x.modes.indexOf(mode) >= 0);
+            if (!m) return null;
+            const v = choixMode(m.cle), f = /^fav[12]$/.test(v) ? favoris()[Number(v[3]) - 1] : null;
+            if (v === 'manuel') return {};
+            if (f) return { mode: f.mode, palette: f.palette, from: f.from, to: f.to, style: f.style, intensity: f.intensity / 100 };
+            return { mode: 'preset', palette: v };
+        }
+        /* Bande vivante, passage et moteur froid. Une vie pour le compteur, une pour l'ecran. */
+        const vieCompteur = creerVie(), vieEcran = creerVie(), oui = cle => settings.get(cle) === 'on';
+        const vieDe = (vie, t) => {
+            const m = state.model(t);
+            return vie({ vitesse: m.speedKmh, rpm: m.rpm, huile: m.oilC }, { vivante: oui('bandeVivante'), passage: Number(settings.get('passage')) || 0, froid: oui('moteurFroid'), cadran: settings.get('cadran') }, t);
         };
         const cadranChoisi = () => /^(m330|std260)$/.test(settings.get('cadran'));
         // Compteur pas encore choisi : rien n'est dessine, plutot qu'une bande mal placee.
@@ -212,7 +230,7 @@ mgu.run({
                 if (pochetteAuto()) pochettePartout(false);
                 Object.keys(patch).forEach(k => settings.set(CLES[k], patch[k]));
                 settings.set('show', 'on');
-                dire(autoCoupe ? 'Palette selon conduite coupée.' : '');
+                dire(autoCoupe ? 'Couleurs par mode coupées.' : '');
             });
         }
         // Epaisseur et halo de l'utilisateur conserves ; l'intensite suit la
@@ -314,8 +332,21 @@ mgu.run({
                 settings.set('colourOffsetX', 0); settings.set('colourOffsetY', 0); settings.set('colourScale', 100);
                 dire('Bande recentrée.');
             });
+            else if (a.t === 'passage') regler(() => {
+                // En boucle : de « Non », moins donne le regime le plus haut.
+                const n = PASSAGES.length, i = Math.max(0, PASSAGES.indexOf(Number(settings.get('passage')) || 0));
+                settings.set('passage', PASSAGES[(i + a.dir + n) % n]); settings.set('show', 'on'); dire('');
+            });
+            else if (a.t === 'modeCouleur') regler(() => {
+                const l = screens.choixModes(favoris()), n = l.length;
+                settings.set(a.cle, l[(l.indexOf(choixMode(a.cle)) + a.dir + n) % n]);
+                // Choisir la couleur d'un mode, c'est vouloir les couleurs par mode.
+                if (!oui('driveModeAuto')) settings.set('driveModeAuto', 'on');
+                if (pochetteAuto()) pochettePartout(false);
+                settings.set('show', 'on'); dire('');
+            });
             else if (a.t === 'bascule') regler(() => {
-                const on = settings.get(a.cle) === 'on' || (a.cle !== 'driveModeAuto' && settings.get(a.cle) !== 'off');
+                const on = settings.get(a.cle) === 'on' || (screens.COUPES.indexOf(a.cle) < 0 && settings.get(a.cle) !== 'off');
                 settings.set(a.cle, on ? 'off' : 'on');
                 if (a.cle === 'driveModeAuto' && !on) pochettePartout(false);
                 dire('');
@@ -418,6 +449,7 @@ mgu.run({
             overlay = startOverlay({
                 log, getModel: currentModel, getColourSettings: effective, isOff,
                 bcEnabled: menuDroit, getPochette: () => media.pochette(),
+                getVie: t => vieDe(vieCompteur, t),
                 getDim: () => (nuit === true && settings.get('nightDim') !== 'off' ? 0.7 : 1)
             });
         } catch (e) {
@@ -474,8 +506,12 @@ mgu.run({
                 cset: eff.settings, source: eff.source, actif: settings.get('show') !== 'off', verrou: g.ok ? null : g.why,
                 bascules: {
                     bcPages: menuDroit(), bcCycle: settings.get('bcCycle') !== 'off',
-                    driveModeAuto: settings.get('driveModeAuto') === 'on', nightDim: settings.get('nightDim') !== 'off'
+                    driveModeAuto: oui('driveModeAuto'), nightDim: settings.get('nightDim') !== 'off',
+                    bandeVivante: oui('bandeVivante'), moteurFroid: oui('moteurFroid')
                 },
+                passage: Number(settings.get('passage')) || 0, vie: grand ? screens.vieEcran(vieDe(vieEcran, t)) : null, modeVu: view.page === 'reglages' ? state.model(t).mode : null,
+                mienne: view.page === 'reglages' ? (c => ({ mode: c.mode, palette: c.palette, from: c.from, to: c.to, style: c.style }))(colourSettings()) : null,
+                modes: view.page === 'reglages' ? screens.MODES.map(m => [m.cle, choixMode(m.cle)]) : null,
                 pochetteAuto: pochetteAuto(), duo: pochetteAuto() ? duoActuel() : null, chanson: img ? img.id : 0,
                 gaucheFond: fond, gaucheVue: vue, fondDuo: grand && fond === 'pochette' ? duoActuel() : null,
                 gaucheDonnees: grand && vue !== 'rien' ? cote.donnees(vue, t, langue()) : null,
@@ -541,7 +577,7 @@ mgu.run({
 
         /* Reglages modifies hors de cet ecran en roulant : annules. */
         const GUARDED = ['colourMode', 'colourPalette', 'colourFrom', 'colourTo', 'colourThickness', 'colourHalo',
-            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'nightDim', 'cadran', 'coverAuto', 'colourStyle', 'gaucheFond', 'gaucheVue', 'centre'];
+            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'modeComfort', 'modeSport', 'modeEco', 'bandeVivante', 'passage', 'moteurFroid', 'nightDim', 'cadran', 'coverAuto', 'colourStyle', 'gaucheFond', 'gaucheVue', 'centre'];
         const lastSettings = {};
         let reverting = false;
         GUARDED.forEach(k => { lastSettings[k] = settings.get(k); });

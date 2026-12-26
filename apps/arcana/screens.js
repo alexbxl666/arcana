@@ -45,9 +45,19 @@ const PARAMS = [
 const BASCULES = [
     { cle: 'bcPages', nom: 'Page de droite' },
     { cle: 'bcCycle', nom: 'Palette par BC (2 s)' },
-    { cle: 'driveModeAuto', nom: 'Palette selon conduite' },
     { cle: 'nightDim', nom: 'Plus douce la nuit' }
 ];
+// Interrupteurs coupes au depart ; les autres sont allumes tant qu'on ne les coupe pas.
+const COUPES = ['driveModeAuto', 'bandeVivante', 'moteurFroid'];
+/* Couleurs par mode de conduite : modes de core.decodeMode, cle de reglage, choix d'origine. */
+const MODES = [
+    { cle: 'modeComfort', nom: 'Comfort', modes: ['COMFORT', 'ADAPTIVE'], defaut: 'sunset' },
+    { cle: 'modeSport', nom: 'Sport', modes: ['SPORT'], defaut: 'm' },
+    { cle: 'modeEco', nom: 'Eco Pro', modes: ['ECO PRO'], defaut: 'ice' }
+];
+const choixModes = favoris => couleurs.PALETTES.map(p => p.id).concat([0, 1].filter(i => favoris && favoris[i]).map(i => 'fav' + (i + 1)), ['manuel']);
+/* La bande vivante sur le compteur dessine : arrondie, pour ne redessiner que si ca se voit. */
+const vieEcran = v => v && v.map(q => ({ niveau: Math.round(q.niveau * 40) / 40, reste: Math.round(q.reste * 10) / 10, mel: Math.round(q.mel * 5) / 5, force: q.force > 1.17 ? 1.35 : 1, teinte: q.teinte.map(c => Math.round(c * 5) / 5) }));
 const DROITE = [['musique', 'Musique'], ['moteur', 'Huile'], ['temperatures', 'Températures'], ['pneus', 'Pneus'], ['gforce', 'G-force'], ['mode', 'Mode'], ['vide', 'Rien']];
 const FONDS = { non: 'Sans fond', pochette: 'Pochette', couleur: 'Ma couleur' };
 const valeurParam = (p, cset) => Math.round(p.pct ? cset[p.champ] * 100 : cset[p.champ]);
@@ -113,22 +123,22 @@ const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)
 /* La bande, avec son vrai profil : coeur puis halo, du plus profond au bord.
  * La ligne blanche reste a la place d'origine : on voit le calage bouger. */
 let memoBande = { cle: '', list: [] };
-function arceaux(cset, allume, s, ox, oy) {
-    const cle = [couleurs.keyOf(cset), allume, s, ox, oy].join('|');
+function arceaux(cset, allume, s, ox, oy, vie) {
+    const cle = [couleurs.keyOf(cset), allume, s, ox, oy, JSON.stringify(vie || null)].join('|');
     if (memoBande.cle === cle) return memoBande.list;
     const o = draw.ops(), p = bande.parametres(cset), lut = couleurs.makeLUT(couleurs.stopsFor(cset)), large = p.th + p.halo, N = 14;
     const X = x => Math.round((ox + x * s) * 10) / 10, Y = (y, e) => Math.round(Math.max(SURE.y0 + e / 2, oy + y * s) * 10) / 10;
     if (allume > 0) for (let n = N - 1; n >= 0; n--) {
         const dd = (n + 0.5) * large / N, e = Math.max(2, large / N * s * 1.6);
         const pr = dd < p.th ? 1 - p.pente * lisse(0, p.th, dd) : (1 - p.pente) * (1 - lisse(p.th, large, dd));
-        for (const arc of bande.geometrie(cset).arcs) for (let i = 1; i < arc.pts.length; i++) {
-            const a = arc.pts[i - 1], b = arc.pts[i];
+        bande.geometrie(cset).arcs.forEach((arc, cote) => { for (let i = 1; i < arc.pts.length; i++) {
+            const a = arc.pts[i - 1], b = arc.pts[i], m = (a[2] + b[2]) / 2, q = vie && vie[cote];
             let nx = -(b[1] - a[1]), ny = b[0] - a[0];
             const l = Math.hypot(nx, ny) || 1, sens = nx * (arc.c[0] - a[0]) + ny * (arc.c[1] - a[1]) >= 0 ? 1 : -1;
             nx *= sens * dd / l; ny *= sens * dd / l;
             o.line(X(a[0] + nx), Y(a[1] + ny, e), X(b[0] + nx), Y(b[1] + ny, e), e,
-                hex(lut[Math.round((a[2] + b[2]) / 2 * 255)].map(v => v * Math.min(1, pr * p.intensite * 1.25) * allume)));
-        }
+                hex(lut[Math.round(m * 255)].map((v, j) => (q ? v + (q.teinte[j] * 255 - v) * q.mel : v) * Math.min(1, pr * p.intensite * 1.25 * (q ? (m > q.niveau ? q.reste : 1) * q.force : 1)) * allume)));
+        } });
     }
     const fixe = couleurs.normalize(Object.assign({}, cset, { offsetX: 0, offsetY: 0, scale: 1 })), trait = eteint('#ebeef2', 0.35 + 0.6 * allume);
     for (const arc of bande.geometrie(fixe).arcs) for (let i = 1; i < arc.pts.length; i++) {
@@ -209,7 +219,7 @@ function coteDroit(o, e, k, img) {
 }
 function compteur(o, zones, e, ton, img) {
     const p = e.page, tout = !!e.verrou, k = id => (tout || p === id ? 1 : 0.34), centre = tout || p === 'couleurs' || p === 'reglages' ? 1 : 0.4, milieu = p === 'centre' && !tout;
-    for (const q of arceaux(e.cset, !e.actif ? 0 : centre === 1 ? 1 : 0.42, S, OX, OY)) o.list.push(q);
+    for (const q of arceaux(e.cset, !e.actif ? 0 : centre === 1 ? 1 : 0.42, S, OX, OY, e.vie)) o.list.push(q);
     coteGauche(o, e, k('gauche') * (e.actif ? 1 : 0.6));
     coteDroit(o, e, k('droite') * (e.actif ? 1 : 0.6), img);
     // Au centre : le nom, puis Doux ou Flash.
@@ -364,7 +374,31 @@ function plateauCentre(o, zones, e, ton) {
 function plateauDroite(o, zones, e, ton) {
     rang(DROITE, ([id, nom], cx, p, x) => { mot(o, nom, cx, 462, 27, (e.droite || 'vide') === id, ton, { trait: 52, max: p - 12 }); zone(zones, x, 410, p, 96, { t: 'droite', v: id }); });
 }
+/* Ce que la bande fait en conduite : sept choix, tous coupes au depart. */
+const NOMS_CHOIX = { fav1: 'Favori 1', fav2: 'Favori 2', manuel: 'Mes couleurs' };
+const signe = (o, cx, dir, c) => (dir < 0 ? o.line(cx - 80, 470, cx - 62, 470, 3, c) : plus(o, cx + 71, 470, 9, c));
+function plateauConduite(o, zones, e, ton) {
+    const auto = !!e.bascules.driveModeAuto;
+    const l = [{ cle: 'bandeVivante', nom: 'Suit l\'aiguille' }, { passage: true, nom: 'Passage de rapport' }, { cle: 'moteurFroid', nom: 'Moteur froid' }, { cle: 'driveModeAuto', nom: 'Couleurs par mode' }].concat(MODES);
+    rang(l, (q, cx, p, x) => {
+        const m = !!q.modes, ici = m && q.modes.indexOf(e.modeVu) >= 0;
+        texte(o, q.nom, cx, 428, 21, ici ? C.texte : C.doux, { align: 'center', police: ici ? 'bold' : 'label', max: p - 16 });
+        if (!m && !q.passage) { interrupteur(o, cx - 36, 450, !!e.bascules[q.cle], ton); zone(zones, x, 400, p, 106, { t: 'bascule', cle: q.cle }); return; }
+        if (q.passage) {
+            texte(o, e.passage ? String(e.passage) : 'Non', cx, 480, 31, C.texte, { align: 'center', police: 'bold', max: 100 });
+            signe(o, cx, -1, C.texte); signe(o, cx, 1, C.texte);
+        } else {
+            const v = ((e.modes || []).find(c => c[0] === q.cle) || [0, q.defaut])[1], pal = couleurs.PALETTES.find(c => c.id === v), f = v === 'manuel' ? e.mienne : /^fav/.test(v) ? (e.favoris || [])[Number(v[3]) - 1] : null;
+            const c = pal ? { mode: 'preset', palette: v, style: e.cset.style } : f || e.cset;
+            lumiere(o, cx, 456, 96, auto ? 24 : 12, 'md' + couleurs.cleCouleurs(c), () => couleurs.makeLUT(couleurs.stopsFor(c)), auto ? 1 : 0.5);
+            texte(o, pal ? pal.name : NOMS_CHOIX[v], cx, 495, 21, auto ? C.texte : C.doux, { align: 'center', police: auto && ici ? 'bold' : 'label', max: p - 40 });
+            chevron(o, cx - 84, 456, auto ? C.texte : C.doux); o.line(cx + 84, 456, cx + 76, 448, 3, auto ? C.texte : C.doux); o.line(cx + 84, 456, cx + 76, 464, 3, auto ? C.texte : C.doux);
+        }
+        [-1, 1].forEach(dir => zone(zones, dir < 0 ? x : cx, 400, p / 2, 106, q.passage ? { t: 'passage', dir } : { t: 'modeCouleur', cle: q.cle, dir }));
+    });
+}
 function plateauReglages(o, zones, e, ton) {
+    if (e.sous === 'conduite') { plateauConduite(o, zones, e, ton); return; }
     if (e.sous === 'options') {
         rang(BASCULES.concat([{ langue: true, nom: 'Langue' }]), (b, cx, p, x) => {
             texte(o, b.nom, cx, 428, 21, C.doux, { align: 'center', max: p - 16 });
@@ -386,10 +420,10 @@ function plateauReglages(o, zones, e, ton) {
     });
 }
 function sousMenu(o, zones, e, ton) {
-    const l = e.verrou ? [['diag', 'Diagnostic']] : [['bande', 'Bande'], ['options', 'Options'], ['cadran', 'Compteur ' + (e.cset.cadran === 'std260' ? '260' : '330')], ['diag', 'Diagnostic']];
+    const l = e.verrou ? [['diag', 'Diagnostic']] : [['bande', 'Bande'], ['conduite', 'Conduite'], ['options', 'Options'], ['cadran', 'Compteur ' + (e.cset.cadran === 'std260' ? '260' : '330')], ['diag', 'Diagnostic']];
     l.forEach(([id, nom], i) => {
-        mot(o, nom, X1, 164 + i * 62, 24, (e.sous || 'bande') === id && !e.verrou, ton, { align: 'right', trait: 44, max: 240 });
-        zone(zones, 1290, 125 + i * 62, 250, 62, id === 'bande' || id === 'options' ? { t: 'sous', v: id } : { t: 'page', v: id });
+        mot(o, nom, X1, 145 + i * 57, 24, (e.sous || 'bande') === id && !e.verrou, ton, { align: 'right', trait: 44, max: 240 });
+        zone(zones, 1290, 108 + i * 57, 250, 57, id === 'bande' || id === 'options' || id === 'conduite' ? { t: 'sous', v: id } : { t: 'page', v: id });
     });
 }
 /* En roulant, ou vitesse inconnue : les choix laissent la place a une phrase. */
@@ -478,4 +512,4 @@ function toucher(zones, x, y) {
     return z ? z.a : null;
 }
 
-module.exports = { W, H, SURE, C, PARAMS, BASCULES, DROITE, valeurParam, palier, composer, focusables, toucher };
+module.exports = { W, H, SURE, C, PARAMS, BASCULES, COUPES, MODES, choixModes, vieEcran, DROITE, valeurParam, palier, composer, focusables, toucher };

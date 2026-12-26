@@ -361,15 +361,17 @@ function canChange(speedKmh) {
  * halo, l'intensite et la calibration de l'utilisateur sont conserves,
  * seuls le mode (Presets) et la palette sont imposes. */
 var DRIVE_MODE_PALETTES = { 'COMFORT': 'sunset', 'SPORT': 'm', 'ECO PRO': 'ice', 'ADAPTIVE': 'sunset' };
-function effectiveColourSettings(base, model, autoOn) {
+/* choix(mode) : couleurs voulues pour ce mode (0.16.0), {} = les couleurs manuelles.
+ * Epaisseur et halo ne changent jamais ici : la bande garde sa forme en roulant. */
+function effectiveColourSettings(base, model, autoOn, choix) {
     var cal = couleurs.normalize(base);
     if (!autoOn || !model || !model.modeFresh || !model.mode ||
             !DRIVE_MODE_PALETTES[model.mode]) {
         return { settings: cal, source: 'manuel', palette: cal.palette };
     }
-    var pal = DRIVE_MODE_PALETTES[model.mode];
-    var eff = couleurs.normalize(Object.assign({}, cal, { mode: 'preset', palette: pal }));
-    return { settings: eff, source: 'mode conduite ' + model.mode, palette: pal };
+    var voulu = (choix && choix(model.mode)) || { mode: 'preset', palette: DRIVE_MODE_PALETTES[model.mode] };
+    var eff = couleurs.normalize(Object.assign({}, cal, voulu, { thickness: cal.thickness, halo: cal.halo }));
+    return { settings: eff, source: 'mode conduite ' + model.mode, palette: eff.palette };
 }
 
 /* Bouton BC : cycle des palettes Presets, a l'arret seulement.

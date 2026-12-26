@@ -3,7 +3,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![GPL-3.0 licence](https://img.shields.io/badge/licence-GPL--3.0-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.15.1](https://img.shields.io/badge/ARCANA-0.15.1-d93ad0)
+![ARCANA 0.16.0](https://img.shields.io/badge/ARCANA-0.16.0-d93ad0)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
@@ -21,6 +21,7 @@ ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument
 - **A right-hand page on the BC button:** music or radio with the cover or station logo on its own blurred background, oil and boost, temperatures, tyres, G-force, drive mode, or nothing. A short press goes to the next one.
 - **The left side, your way:** a soft background (cover or your colours) and one item on top: road (with the car ahead, if your car reports it), trip, smoothness, clock or torque. Off by default. It hides when the car reports its lane assist on the cluster.
 - **The middle, your way:** stock BMW, phone map only, or map with turns. Needs [Maps on cluster](https://github.com/robertnisipeanu/idrive-apps). Waze on CarPlay may not show its turns.
+- **A band that follows the drive,** four options, all off by default: it lights up as far as each needle, turns steady red at the shift point you set, stays blue on the right while the oil is cold (under 70 °C), and takes its own colours in Comfort, Sport and Eco Pro.
 - **Soft or Vivid:** the same colours, calm or strong, with one button.
 - **Two clusters:** the 330 km/h M or Alpina style, and the stock 260 km/h F40, now with every option (experimental). Its orange ring fades out so your colour stands out. You pick yours on first launch.
 - **Smooth:** colours cross-fade, the band draws itself in at start, and it is softer at night.
@@ -42,6 +43,12 @@ The cluster is the menu: touch the part you want to change (left, colour, middle
 
 The menu is in English and French: touch **English** on the first screen. Then touch the cluster that matches yours, by looking at the last number on the left-hand arc.
 
+### The driving options
+
+![ARCANA driving options: follows the needle, shift light, cold engine, colours for each drive mode](previews/arcana-driving.png)
+
+The drawing shows what your settings do right now. Here the engine idles with cold oil: the left arc waits for the speed, the right one is blue.
+
 ### The right-hand pages
 
 ![ARCANA pages: music, oil and boost, temperatures, tyres, G-force, drive mode](previews/arcana-pages.png)
@@ -61,6 +68,7 @@ The menu is in English and French: touch **English** on the first screen. Then t
 | 0.5.1 | Colour band seen working in the car, but out of line with the dials |
 | 0.14.0 | Realigned from measurements in the car; right-hand pages, covers, fades, left side and Soft / Vivid styles added, on both the 330 and the stock 260 km/h clusters. New centre-screen menu, two favourites, choice of the middle, and the car ahead on the road. **Seen working in the car, parked:** the band follows both arcs of the 330 cluster, numbers and warning lights stay readable, music page with cover and time, band in the cover's colours, live values. **Still to be checked:** driving, the road view with lane lines and a car ahead, the choice of the middle, the radio station's name and logo, and the 260 cluster |
 | 0.15.1 | Follow-up to that check: the left side lights up with the cover's colours, the radio station shows when the car sends its name, wider word spacing, cover moved clear of the 5, band starting exactly at 0 on the right, and ARCANA's own icon. Automated tests pass, **not seen in the car yet** |
+| 0.16.0 | Driving options: band that follows the needles, shift light, cold engine, colours for each drive mode. Scales measured on photos of both clusters. Automated tests pass, **not seen in the car yet** |
 
 The stock 260 km/h layout was measured on photos of a real F40 cluster, but ARCANA has not been tried on one yet. Tell us what you see in an [issue](https://github.com/alexbxl666/arcana/issues), and never post your VIN.
 
@@ -92,6 +100,7 @@ Drive with it only once all of this is right.
 - While ARCANA is on, the car removes its own right-hand media widget. That is why ARCANA draws its own pages.
 - Colours and settings are locked above 3 km/h. Going back to stock always works.
 - If the speed signal is lost or something fails, the band hides and the stock cluster is left.
+- The shift light only follows the number you choose: ARCANA does not know your engine's limit. If the revs or the oil temperature are missing, the band simply stays normal.
 - The car ahead is a drawing, not a warning. Never use it to judge your distance.
 - ARCANA only reads the car's signals and does no coding. If you choose something for the middle, it sets the Maps on cluster tool, nothing else.
 
@@ -105,6 +114,7 @@ More detail, in French: [ARCANA documentation](docs/ARCANA.md) and [signals used
 
 - **8 presets,** ou tes propres couleurs : une seule, ou un dégradé entre deux.
 - **Couleurs de la pochette :** la bande peut suivre la chanson en cours. Éteint par défaut.
+- **Une bande qui suit la conduite,** quatre options, coupées au départ : elle s'allume jusqu'à chaque aiguille, devient rouge fixe au régime de passage que tu choisis, reste bleue à droite tant que l'huile est froide (moins de 70 °C), et prend ses propres couleurs en Comfort, Sport et Eco Pro.
 - **Doux ou Flash :** les mêmes couleurs, calmes ou fortes, avec un seul bouton.
 - **Deux compteurs :** le 330 style M ou Alpina, et le 260 de série, maintenant avec toutes les options (à l'essai). Son anneau orange s'éteint pour laisser ressortir ta couleur. Tu choisis au premier lancement.
 - **Une page à droite avec le bouton BC :** musique ou radio avec la pochette ou le logo de la station sur son propre flou, huile et boost, températures, pneus, G-force, mode de conduite.
@@ -116,7 +126,7 @@ More detail, in French: [ARCANA documentation](docs/ARCANA.md) and [signals used
 
 **Pas seulement la F40 :** les autres BMW en iDrive 7 avec le même compteur 100 % numérique devraient marcher, mais personne ne les a encore essayées. [Vérifie ta voiture ici](docs/COMPATIBILITY.md#quelles-bmw-peuvent-utiliser-arcana-).
 
-**État : ça marche en voiture,** vérifié à l'arrêt, moteur tournant, le 26 décembre 2026 sur le compteur 330 : la bande suit les deux arcs, les chiffres et les voyants restent lisibles, la musique s'affiche avec sa pochette et la bande en prend les couleurs. La 0.14.0 apporte aussi les pages de droite, la pochette, le fondu, le côté gauche, les styles Doux / Flash, un nouveau menu, deux favoris, le choix du milieu et la voiture de devant, sur les compteurs 330 et 260 ; restent à vérifier : en roulant, la route avec les lignes et une voiture devant, le choix du milieu, le nom et le logo de la radio, et le compteur 260. La 0.15.1 corrige les détails vus pendant cet essai (gauche éclairée avec la pochette, nom de la radio si la voiture l'envoie, espaces entre les mots) et apporte l'icône d'ARCANA ; pas encore vue en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
+**État : ça marche en voiture,** vérifié à l'arrêt, moteur tournant, le 26 décembre 2026 sur le compteur 330 : la bande suit les deux arcs, les chiffres et les voyants restent lisibles, la musique s'affiche avec sa pochette et la bande en prend les couleurs. La 0.14.0 apporte aussi les pages de droite, la pochette, le fondu, le côté gauche, les styles Doux / Flash, un nouveau menu, deux favoris, le choix du milieu et la voiture de devant, sur les compteurs 330 et 260 ; restent à vérifier : en roulant, la route avec les lignes et une voiture devant, le choix du milieu, le nom et le logo de la radio, et le compteur 260. La 0.15.1 corrige les détails vus pendant cet essai (gauche éclairée avec la pochette, nom de la radio si la voiture l'envoie, espaces entre les mots) et apporte l'icône d'ARCANA. La 0.16.0 ajoute les options de conduite (suivi de l'aiguille, passage de rapport, moteur froid, couleurs par mode). Ces deux versions n'ont pas encore été vues en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
 
 **Installer, voiture garée, contact mis :**
 

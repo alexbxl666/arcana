@@ -85,7 +85,7 @@ function cleGeometrie(cset) {
 }
 
 /* ---------- modele de reference d'un pixel (identique au shader) ---------- */
-function alphaPixel(g, p, t, px, py, sortie) {
+function alphaPixel(g, p, t, px, py, sortie, vie) {
     const arc = g.arcs[t.arc], P = arc.pts;
     let best = Infinity, prog = 0, cote = 1;
     for (let i = t.premier; i < t.premier + t.n; i++) {
@@ -107,6 +107,7 @@ function alphaPixel(g, p, t, px, py, sortie) {
         : (1 - p.pente) * (1 - lisse(p.th, p.th + Math.max(p.halo, 0.001), dd));
     const bouts = lisse(0, 0.02, prog) * (1 - lisse(0.992, 1, prog));
     al *= bouts * p.intensite;
+    if (vie) al = Math.min(1, al * (1 + (vie[1] - 1) * lisse(vie[0] - 0.012, vie[0] + 0.012, prog)) * vie[3]);
     // 260 : opaque sur l'orange, sans changer la lumiere de la bande.
     let couv = dd > 0 ? p.couvre * bouts * lisse(ANNEAU[0], ANNEAU[1], dd) * (1 - lisse(ANNEAU[2], ANNEAU[3], dd)) : 0;
     for (const e of t.ell) {
@@ -343,7 +344,7 @@ function uniforme(nom, g, p, t, lut256, lim = FIN, ouvert = 1) {
 }
 // Type obligatoire pour les tableaux : sans lui, le service ne garde que les
 // 4 premiers nombres, sans erreur, et la bande est invisible (0.5.0 en voiture).
-const TYPES = { uTaille: 'vec2', uCentre: 'vec2', uInfo: 'vec2', uPt: 'vec4', uEll: 'vec4', uParam: 'vec4', uStyle: 'vec2', uOuvert: 'float', uLut: 'vec3' };
+const TYPES = { uTaille: 'vec2', uCentre: 'vec2', uInfo: 'vec2', uPt: 'vec4', uEll: 'vec4', uParam: 'vec4', uStyle: 'vec2', uOuvert: 'float', uLut: 'vec3', uVie: 'vec4', uTeinteV: 'vec3' };
 const texte = valeurs => valeurs.map(v => Math.round(v * 10000) / 10000).join(' ');
 
 /* ---------- shader GLSL ES 1.00 ---------- */
@@ -361,6 +362,8 @@ uniform vec4 uEll[${lim.ell}];
 uniform vec4 uParam;
 uniform vec2 uStyle;
 uniform float uOuvert;
+uniform vec4 uVie;
+uniform vec3 uTeinteV;
 uniform vec3 uLut[16];
 void main() {
   vec2 p = v_uv * uTaille;
@@ -399,6 +402,8 @@ void main() {
   // Apparition du bas vers le haut : 0 = rien, 1 = bande entiere.
   bouts *= 1.0 - smoothstep(uOuvert * 1.1 - 0.1, uOuvert * 1.1, prog);
   al *= bouts * uParam.z;
+  // vie.js : allumee jusqu'a l'aiguille, plus faible apres ; plus forte au passage de rapport.
+  al = min(1.0, al * mix(1.0, uVie.y, smoothstep(uVie.x - 0.012, uVie.x + 0.012, prog)) * uVie.w);
   // 260 : opaque sur l'anneau orange, sans changer la lumiere de la bande.
   float couv = uStyle.y * bouts * smoothstep(${ANNEAU[0]}.0, ${ANNEAU[1]}.0, dd) * (1.0 - smoothstep(${ANNEAU[2]}.0, ${ANNEAU[3]}.0, dd));
   for (int i = 0; i < ${lim.ell}; i++) {
@@ -414,6 +419,7 @@ void main() {
   float x = prog * 15.0;
   vec3 c = vec3(0.0);
   for (int i = 0; i < 16; i++) c += uLut[i] * max(0.0, 1.0 - abs(x - float(i)));
+  c = mix(c, uTeinteV, uVie.z);
   gl_FragColor = vec4(c * al / total, total);
 }
 `;

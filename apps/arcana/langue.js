@@ -13,7 +13,8 @@ const MOTS = {
     'Doux': 'Soft', 'Flash': 'Vivid',
     'Une couleur': 'One colour', 'Dégradé': 'Fade', 'Presets': 'Presets', 'Bas': 'Bottom', 'Haut': 'Top',
     'Épaisseur': 'Thickness', 'Halo': 'Glow', 'Intensité': 'Intensity', 'Gauche-droite': 'Left or right', 'Haut-bas': 'Up or down', 'Taille': 'Size',
-    'Page de droite': 'Right page', 'Palette par BC (2 s)': 'Preset by BC (2 s)', 'Palette selon conduite': 'Preset by drive mode', 'Plus douce la nuit': 'Softer at night',
+    'Page de droite': 'Right page', 'Palette par BC (2 s)': 'Preset by BC (2 s)', 'Plus douce la nuit': 'Softer at night',
+    'Conduite': 'Driving', 'Suit l\'aiguille': 'Follows needle', 'Passage de rapport': 'Shift light', 'Moteur froid': 'Cold engine', 'Couleurs par mode': 'Colours by mode', 'Comfort': 'Comfort', 'Sport': 'Sport', 'Eco Pro': 'Eco Pro', 'Non': 'Off', 'Mes couleurs': 'My colours',
     'Recentrer': 'Re-centre', 'En pause': 'Paused', 'Les réglages reviennent à l\'arrêt.': 'Settings come back when you stop.',
     'Vitesse inconnue : rien ne change par prudence.': 'Speed unknown: nothing changes, to be safe.',
     'Quel compteur as-tu ?': 'Which cluster do you have?', 'Regarde le dernier chiffre, tout en haut de l\'arc de gauche.': 'Look at the last number, at the top of the left-hand arc.',
@@ -30,7 +31,7 @@ const MOTS = {
     'La carte du téléphone est cachée.': 'The phone map is hidden.', 'La carte du téléphone, sans message.': 'The phone map, with no message.',
     'Les virages sont dessinés par l\'appli du téléphone.': 'The phone app draws its own turns.', 'Virages de l\'outil : pas avec Waze en CarPlay.': 'Turns from the map tool: not with Waze on CarPlay.',
     // messages
-    'Palette selon conduite coupée.': 'Preset by drive mode is off.',
+    'Couleurs par mode coupées.': 'Colours by drive mode are off.',
     'BC : palette bloquée en roulant.': 'BC: presets are locked while driving.', 'Réglages bloqués en roulant.': 'Settings are locked while driving.',
     'Compteur indisponible : affichage d\'origine.': 'Cluster not available: stock display.', 'Bande recentrée.': 'Band re-centred.', 'Compteur d\'origine.': 'Stock cluster.',
     // couleurs

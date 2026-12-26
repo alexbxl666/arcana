@@ -1,6 +1,6 @@
 {
  "cpuLimit": 40,
- "description": "Bande de couleur sur les arcs du compteur d'origine F40 (330/8 mesure en voiture, 260/7 de serie a verifier). 8 presets, tes couleurs, style Doux ou Flash, fondu, version douce la nuit. Menu de droite au bouton BC : musique ou radio avec image, pneus, temperatures. Cote gauche au choix : route avec la voiture de devant, trajet, souplesse, horloge, couple. Milieu au choix avec Maps on cluster. Reglages bloques en roulant. Lecture seule sur la voiture, aucun VIN, aucune telemetrie, aucun reseau.",
+ "description": "Bande de couleur sur les arcs du compteur d'origine F40 (330/8 mesure en voiture, 260/7 de serie a verifier). 8 presets, tes couleurs, style Doux ou Flash, fondu, version douce la nuit. Options de conduite : bande qui suit l'aiguille, passage de rapport, moteur froid, couleurs par mode. Menu de droite au bouton BC : musique ou radio avec image, pneus, temperatures. Cote gauche au choix : route avec la voiture de devant, trajet, souplesse, horloge, couple. Milieu au choix avec Maps on cluster. Reglages bloques en roulant. Lecture seule sur la voiture, aucun VIN, aucune telemetrie, aucun reseau.",
  "iconGlyph": "gauge",
  "id": "arcana",
  "loggingId": "F40C",
@@ -368,15 +368,228 @@
   {
    "default": "off",
    "key": "driveModeAuto",
-   "label": "Palette selon mode conduite reel (Comfort Sunset, Sport M, Eco Ice)",
+   "label": "Couleurs selon le mode de conduite",
    "options": [
     [
      "off",
-     "Off (choix manuel)"
+     "Non"
     ],
     [
      "on",
-     "On (signal frais seulement)"
+     "Oui"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "sunset",
+   "key": "modeComfort",
+   "label": "Couleurs en Comfort",
+   "options": [
+    [
+     "mfade",
+     "M fade"
+    ],
+    [
+     "m",
+     "M stripes"
+    ],
+    [
+     "ice",
+     "Ice"
+    ],
+    [
+     "sunset",
+     "Sunset"
+    ],
+    [
+     "aurora",
+     "Aurora"
+    ],
+    [
+     "toxic",
+     "Toxic"
+    ],
+    [
+     "mono",
+     "Mono"
+    ],
+    [
+     "nuit",
+     "Nuit"
+    ],
+    [
+     "fav1",
+     "Favori 1"
+    ],
+    [
+     "fav2",
+     "Favori 2"
+    ],
+    [
+     "manuel",
+     "Mes couleurs"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "m",
+   "key": "modeSport",
+   "label": "Couleurs en Sport",
+   "options": [
+    [
+     "mfade",
+     "M fade"
+    ],
+    [
+     "m",
+     "M stripes"
+    ],
+    [
+     "ice",
+     "Ice"
+    ],
+    [
+     "sunset",
+     "Sunset"
+    ],
+    [
+     "aurora",
+     "Aurora"
+    ],
+    [
+     "toxic",
+     "Toxic"
+    ],
+    [
+     "mono",
+     "Mono"
+    ],
+    [
+     "nuit",
+     "Nuit"
+    ],
+    [
+     "fav1",
+     "Favori 1"
+    ],
+    [
+     "fav2",
+     "Favori 2"
+    ],
+    [
+     "manuel",
+     "Mes couleurs"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "ice",
+   "key": "modeEco",
+   "label": "Couleurs en Eco Pro",
+   "options": [
+    [
+     "mfade",
+     "M fade"
+    ],
+    [
+     "m",
+     "M stripes"
+    ],
+    [
+     "ice",
+     "Ice"
+    ],
+    [
+     "sunset",
+     "Sunset"
+    ],
+    [
+     "aurora",
+     "Aurora"
+    ],
+    [
+     "toxic",
+     "Toxic"
+    ],
+    [
+     "mono",
+     "Mono"
+    ],
+    [
+     "nuit",
+     "Nuit"
+    ],
+    [
+     "fav1",
+     "Favori 1"
+    ],
+    [
+     "fav2",
+     "Favori 2"
+    ],
+    [
+     "manuel",
+     "Mes couleurs"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "off",
+   "key": "bandeVivante",
+   "label": "La bande suit l'aiguille",
+   "options": [
+    [
+     "off",
+     "Non"
+    ],
+    [
+     "on",
+     "Oui"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": 0,
+   "key": "passage",
+   "label": "Passage de rapport : tout devient rouge a ce regime (0 = non)",
+   "steps": [
+    0,
+    2000,
+    2500,
+    3000,
+    3500,
+    4000,
+    4500,
+    5000,
+    5250,
+    5500,
+    5750,
+    6000,
+    6250,
+    6500,
+    6750,
+    7000
+   ],
+   "type": "number",
+   "unit": "tr/min"
+  },
+  {
+   "default": "off",
+   "key": "moteurFroid",
+   "label": "Arc de droite bleute tant que le moteur est froid",
+   "options": [
+    [
+     "off",
+     "Non"
+    ],
+    [
+     "on",
+     "Oui"
     ]
    ],
    "type": "choice"
@@ -584,5 +797,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.15.1"
+ "version": "0.16.0"
 }
