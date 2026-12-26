@@ -23,7 +23,7 @@ const gauche = require('./gauche');
 const { creerCentre, CHOIX: CENTRES } = require('./centre');
 const { creerSauvegarde } = require('./sauvegarde');
 
-const VERSION = '0.15.0';
+const VERSION = '0.15.1';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {

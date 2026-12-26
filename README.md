@@ -3,7 +3,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![GPL-3.0 licence](https://img.shields.io/badge/licence-GPL--3.0-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.15.0](https://img.shields.io/badge/ARCANA-0.15.0-d93ad0)
+![ARCANA 0.15.1](https://img.shields.io/badge/ARCANA-0.15.1-d93ad0)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
@@ -60,7 +60,7 @@ The menu is in English and French: touch **English** on the first screen. Then t
 |---|---|
 | 0.5.1 | Colour band seen working in the car, but out of line with the dials |
 | 0.14.0 | Realigned from measurements in the car; right-hand pages, covers, fades, left side and Soft / Vivid styles added, on both the 330 and the stock 260 km/h clusters. New centre-screen menu, two favourites, choice of the middle, and the car ahead on the road. **Seen working in the car, parked:** the band follows both arcs of the 330 cluster, numbers and warning lights stay readable, music page with cover and time, band in the cover's colours, live values. **Still to be checked:** driving, the road view with lane lines and a car ahead, the choice of the middle, the radio station's name and logo, and the 260 cluster |
-| 0.15.0 | Follow-up to that check: the left side lights up with the cover's colours, the radio station shows when the car sends its name, wider word spacing, cover moved clear of the 5, band starting exactly at 0 on the right. Automated tests pass, **not seen in the car yet** |
+| 0.15.1 | Follow-up to that check: the left side lights up with the cover's colours, the radio station shows when the car sends its name, wider word spacing, cover moved clear of the 5, band starting exactly at 0 on the right, and ARCANA's own icon. Automated tests pass, **not seen in the car yet** |
 
 The stock 260 km/h layout was measured on photos of a real F40 cluster, but ARCANA has not been tried on one yet. Tell us what you see in an [issue](https://github.com/alexbxl666/arcana/issues), and never post your VIN.
 
@@ -116,7 +116,7 @@ More detail, in French: [ARCANA documentation](docs/ARCANA.md) and [signals used
 
 **Pas seulement la F40 :** les autres BMW en iDrive 7 avec le même compteur 100 % numérique devraient marcher, mais personne ne les a encore essayées. [Vérifie ta voiture ici](docs/COMPATIBILITY.md#quelles-bmw-peuvent-utiliser-arcana-).
 
-**État : ça marche en voiture,** vérifié à l'arrêt, moteur tournant, le 26 décembre 2026 sur le compteur 330 : la bande suit les deux arcs, les chiffres et les voyants restent lisibles, la musique s'affiche avec sa pochette et la bande en prend les couleurs. La 0.14.0 apporte aussi les pages de droite, la pochette, le fondu, le côté gauche, les styles Doux / Flash, un nouveau menu, deux favoris, le choix du milieu et la voiture de devant, sur les compteurs 330 et 260 ; restent à vérifier : en roulant, la route avec les lignes et une voiture devant, le choix du milieu, le nom et le logo de la radio, et le compteur 260. La 0.15.0 corrige les détails vus pendant cet essai (gauche éclairée avec la pochette, nom de la radio si la voiture l'envoie, espaces entre les mots) ; pas encore vue en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
+**État : ça marche en voiture,** vérifié à l'arrêt, moteur tournant, le 26 décembre 2026 sur le compteur 330 : la bande suit les deux arcs, les chiffres et les voyants restent lisibles, la musique s'affiche avec sa pochette et la bande en prend les couleurs. La 0.14.0 apporte aussi les pages de droite, la pochette, le fondu, le côté gauche, les styles Doux / Flash, un nouveau menu, deux favoris, le choix du milieu et la voiture de devant, sur les compteurs 330 et 260 ; restent à vérifier : en roulant, la route avec les lignes et une voiture devant, le choix du milieu, le nom et le logo de la radio, et le compteur 260. La 0.15.1 corrige les détails vus pendant cet essai (gauche éclairée avec la pochette, nom de la radio si la voiture l'envoie, espaces entre les mots) et apporte l'icône d'ARCANA ; pas encore vue en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
 
 **Installer, voiture garée, contact mis :**
 
