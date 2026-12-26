@@ -27,7 +27,7 @@ The body matters less than these four points. Two identical models can have diff
 
 | Model | iDrive 7 | ARCANA |
 |---|---|---|
-| **1 Series F40** | 2019 to 2024 | **Tried in one car** (118i, 2021): colour band seen in 0.5.1. Later versions still to be checked in the car |
+| **1 Series F40** | 2019 to 2024 | **Tried in one car** (118i, 2021): 0.14.0 seen working parked on 26 December 2026, 330 cluster. Driving still to be checked |
 | 2 Series Gran Coupé F44 | since 2020 | Should work, closest to the F40. Untested |
 | 3 Series G20, G21, G28 | before the 2022 facelift | Should work. Untested. *Other cluster apps run on a G20 and a G28* |
 | 4 Series G22, G23, G26 (not i4) | before the curved screen | Should work, with the bottom-strip warning below. Untested |
