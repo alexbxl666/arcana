@@ -69,6 +69,15 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.16.1
+
+- Bande pleine jusqu'aux graduations 0, 330 et 8 du compteur 330 ; haut de l'arc gauche
+  remonté de 3 px.
+- Diagnostic > **Signaux radio** (`catalogue.js`) : noms des signaux radio de la voiture, lus
+  à la demande dans `/etc/oap/someip/someip-interfaces.json`, à l'arrêt seulement. Aucune
+  valeur, rien de personnel, rien d'envoyé. But : trouver où est le nom de la station.
+- Pas encore vue en voiture.
+
 ## Nouveautés ARCANA 0.16.0 (options de conduite)
 
 Réglages > **Conduite**. Tout est coupé au départ ; rien ne change sans un choix.
@@ -85,7 +94,7 @@ Réglages > **Conduite**. Tout est coupé au départ ; rien ne change sans un ch
 - Mesure absente ou périmée : bande normale. Aucun nouveau signal demandé à la voiture.
 - 20 mises à jour par seconde au plus, et seulement pour les morceaux de bande près de
   l'aiguille. En repli image, la bande reste normale.
-- Pas encore vue en voiture.
+- Essai garé du 26 décembre 2026 (330) : les quatre options marchent. Reste à voir en roulant.
 
 ## Nouveautés ARCANA 0.15.1
 
@@ -471,7 +480,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.16.0) et le build
+`apps/arcana` (id `arcana`, version 0.16.1) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

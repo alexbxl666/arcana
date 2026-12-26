@@ -465,7 +465,19 @@ function pageCadran(o, zones, e, ton) {
 /* Diagnostic : [libelle, valeur, alerte]. */
 function pageDiag(o, zones, e, ton) {
     retour(o, zones); origine(o, zones, e, ton);
-    texte(o, 'Diagnostic', 782, 88, 44, C.texte, { align: 'center', police: 'light' });
+    texte(o, e.signaux ? 'Signaux radio' : 'Diagnostic', 782, 88, 44, C.texte, { align: 'center', police: 'light' });
+    if (!e.verrou) {
+        texte(o, e.signaux ? 'Diagnostic' : 'Signaux radio', X1, 498, 22, C.texte, { align: 'right' });
+        zone(zones, X1 - 220, 446, 220, 60, { t: 'signaux' });
+    }
+    if (e.signaux) {
+        (e.diag || []).slice(0, 12).forEach(([nom, valeur], i) => {
+            texte(o, nom, X0, 138 + i * 27, 18, C.doux, { max: 500 });
+            texte(o, valeur, X0 + 512, 138 + i * 27, 18, C.texte, { max: 980 });
+        });
+        texte(o, 'Noms de signaux seulement, rien de personnel.', X0, 498, 19, C.doux);
+        return;
+    }
     (e.diag || []).slice(0, 24).forEach(([nom, valeur, alerte], i) => {
         const x = i < 12 ? X0 : 790, y = 140 + (i % 12) * 29.5;
         texte(o, nom, x, y, 19, C.doux, { max: 184 });

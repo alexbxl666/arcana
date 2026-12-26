@@ -23,8 +23,9 @@ const gauche = require('./gauche');
 const { creerCentre, CHOIX: CENTRES } = require('./centre');
 const { creerSauvegarde } = require('./sauvegarde');
 const { creerVie, PASSAGES } = require('./vie');
+const catalogue = require('./catalogue');
 
-const VERSION = '0.16.0';
+const VERSION = '0.16.1';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -277,6 +278,7 @@ mgu.run({
                 if (pochetteAuto() !== f.pochette) pochettePartout(f.pochette); poser('show', 'on'); dire('');
             });
         }
+        let signauxRadio = null;                    // noms lus dans le catalogue de la voiture, a la demande
         function agir(a) {
             const cur = colourSettings();
             if (a.t !== 'favori' && a.t !== 'memo') view.memo = false;
@@ -293,7 +295,12 @@ mgu.run({
                 if (view.memo || !f) garderFavori(a.v); else rappelerFavori(f);
                 return;
             }
-            if (a.t === 'page') { view.page = a.v; view.focus = null; dire(''); }
+            if (a.t === 'signaux') {
+                view.signaux = !view.signaux;
+                if (view.signaux && !signauxRadio) { signauxRadio = [['Catalogue', 'lecture…']]; catalogue.lire(l => { signauxRadio = l; peindre(); }, global.catalogueDeTest); }
+                return;
+            }
+            if (a.t === 'page') { view.signaux = false; view.page = a.v; view.focus = null; dire(''); }
             else if (a.t === 'sous') { view.sous = a.v; view.focus = null; dire(''); }
             else if (a.t === 'origine') {
                 if (settings.get('show') === 'off') regler(() => { settings.set('show', 'on'); dire(''); });
@@ -518,7 +525,7 @@ mgu.run({
                 droite: page, droiteDonnees: grand && page !== 'vide' ? donneesDroite(page, state.model(t)) : null,
                 centre: view.page === 'centre' ? centre.etat() : null,
                 langue: langue(), favoris: grand ? favorisEcran() : null, memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
-                diag: view.page === 'diag' ? diagLignes(Date.now()) : null
+                signaux: !!view.signaux, diag: view.page !== 'diag' ? null : view.signaux ? signauxRadio : diagLignes(Date.now())
             };
         }
         let zones = [], lastSig = null, lastPaintAt = 0, paintErrors = 0, regardAt = 0, rythme = 500;

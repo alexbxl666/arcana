@@ -105,7 +105,7 @@ function alphaPixel(g, p, t, px, py, sortie, vie) {
     let al = dd < 0 ? 1 - lisse(0, 3, -dd)
         : dd < p.th ? 1 - p.pente * lisse(0, p.th, dd)
         : (1 - p.pente) * (1 - lisse(p.th, p.th + Math.max(p.halo, 0.001), dd));
-    const bouts = lisse(0, 0.02, prog) * (1 - lisse(0.992, 1, prog));
+    const bouts = lisse(0, 0.004, prog) * (1 - lisse(0.998, 1, prog));
     al *= bouts * p.intensite;
     if (vie) al = Math.min(1, al * (1 + (vie[1] - 1) * lisse(vie[0] - 0.012, vie[0] + 0.012, prog)) * vie[3]);
     // 260 : opaque sur l'orange, sans changer la lumiere de la bande.
@@ -398,7 +398,7 @@ void main() {
   if (dd < 0.0) al = 1.0 - smoothstep(0.0, 3.0, -dd);
   else if (dd < th) al = 1.0 - uStyle.x * smoothstep(0.0, th, dd);
   else al = (1.0 - uStyle.x) * (1.0 - smoothstep(th, th + max(uParam.y, 0.001), dd));
-  float bouts = smoothstep(0.0, 0.02, prog) * (1.0 - smoothstep(0.992, 1.0, prog));
+  float bouts = smoothstep(0.0, 0.004, prog) * (1.0 - smoothstep(0.998, 1.0, prog));
   // Apparition du bas vers le haut : 0 = rien, 1 = bande entiere.
   bouts *= 1.0 - smoothstep(uOuvert * 1.1 - 0.1, uOuvert * 1.1, prog);
   al *= bouts * uParam.z;
