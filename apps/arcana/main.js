@@ -24,8 +24,9 @@ const { creerCentre, CHOIX: CENTRES } = require('./centre');
 const { creerSauvegarde } = require('./sauvegarde');
 const { creerVie, PASSAGES } = require('./vie');
 const catalogue = require('./catalogue');
+const tuner = require('./station');
 
-const VERSION = '0.16.1';
+const VERSION = '0.16.2';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -87,6 +88,14 @@ mgu.run({
             currentItemTime: safe('temps CarPlay', v => media.progression(v, true)), playerState: safe('lecture', v => media.lecture(v))
         }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 7300 });
         watch('de.bmw.infotainment.vehicle.Vehicle', { statusDayNightChangeOver: v => { const n = core.decodeNuit(v); if (n !== null) nuit = n; } }, 'jour ou nuit', { pollMs: 60000 });
+        // Station en cours : hors de « Signaux refuses », une voiture peut ne pas l'avoir.
+        const station = tuner.creerStation();
+        state.station(t => station.nom(t));
+        const stationDepart = setTimeout(() => tuner.INTERFACES.forEach(iface => catalogue.instances(iface, l => l.forEach(inst => {
+            const h = {};
+            tuner.CHAMPS.forEach(c => { h[c] = safe('station', v => station.recevoir(v, Date.now())); });
+            try { Promise.resolve(ctx.signals.watch(iface, inst, h, log, { pollMs: 10000 })).catch(e => log.info('station : ' + e)); } catch (e) { log.info('station : ' + e); }
+        }), global.catalogueDeTest)), 5000);
         // Feux vus par la camera : observes pour le Diagnostic, jamais affiches au compteur.
         const feux = creerFeux(settings.get('feuxVus'));
         watch('de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl', { displayForesight: safe('feux BMW', v => feux.prevision(v)) }, 'feux BMW');
@@ -525,7 +534,7 @@ mgu.run({
                 droite: page, droiteDonnees: grand && page !== 'vide' ? donneesDroite(page, state.model(t)) : null,
                 centre: view.page === 'centre' ? centre.etat() : null,
                 langue: langue(), favoris: grand ? favorisEcran() : null, memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
-                signaux: !!view.signaux, diag: view.page !== 'diag' ? null : view.signaux ? signauxRadio : diagLignes(Date.now())
+                signaux: !!view.signaux, diag: view.page !== 'diag' ? null : view.signaux ? station.lignes(Date.now()).concat(signauxRadio || []) : diagLignes(Date.now())
             };
         }
         let zones = [], lastSig = null, lastPaintAt = 0, paintErrors = 0, regardAt = 0, rythme = 500;
@@ -604,7 +613,7 @@ mgu.run({
 
         if (ctx.app && ctx.app.on) {
             ctx.app.on('shutdown', () => {
-                clearTimeout(pageTimer); clearInterval(feuxVitesse); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
+                clearTimeout(pageTimer); clearTimeout(stationDepart); clearInterval(feuxVitesse); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
                 // Page changee juste avant de couper le contact : gardee aussi.
                 if (settings.get('pageBC') !== pageChoisie) settings.set('pageBC', pageChoisie);
                 secours.fermer();

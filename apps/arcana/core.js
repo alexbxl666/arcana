@@ -328,12 +328,16 @@ function radioTypee(ecran) {
 /* L'ecran central decide. CarPlay continue d'envoyer sa chanson en arriere-plan
  * pendant la radio : il ne sert qu'a completer la MEME chanson, ou si l'ecran
  * ne dit rien. cle : change quand la pochette doit changer. */
-function choisirMedia(ecran, cp, sansTemps) {
+function choisirMedia(ecran, cp, sansTemps, station) {
     var pareil = function (a, b) { return !!a && !!b && a.toLowerCase() === b.toLowerCase(); };
     var fini = function (m) { m.cle = m.radio ? 'radio|' + m.title : m.title + '|' + m.artist; return m; };
     if (!ecran) return cp ? fini({ title: cp.title, artist: cp.artist, radio: false, freq: '', carplay: true }) : null;
     var titre = ecran.title, meme = !!cp && !ecran.radio && (titre ? pareil(titre, cp.title) : pareil(ecran.artist, cp.artist));
-    if (sansTemps && !meme) ecran = radioTypee(ecran);
+    if (sansTemps && !meme) {
+        ecran = radioTypee(ecran);
+        // Le tuner donne la station que l'ecran ne donne pas.
+        if (station && !ecran.radio) ecran = { title: station, chanson: pareil(titre, station) ? '' : titre, artist: ecran.artist, radio: true, freq: '' };
+    }
     if (ecran.radio) return fini({ title: ecran.title, chanson: ecran.chanson || '', artist: ecran.artist, radio: true, freq: ecran.freq, carplay: false });
     if (!titre && meme) titre = cp.title;
     var artiste = ecran.artist || (meme ? cp.artist : '');
@@ -424,6 +428,7 @@ function createState(opts) {
     return {
         /* L'ecran annonce lui-meme "pas de temps" : radio. */
         sansTemps: function (v) { s.sansTemps = v === true; },
+        station: function (lire) { s.station = lire; },
         setSub: function (key, status) { s.sub[key] = status; },
         feed: function (key, value, now) {
             now = now || now0();
@@ -508,7 +513,7 @@ function createState(opts) {
                 coolantC: temps ? temps.coolantC : null,
                 mode: modeFresh ? s.mode : null,
                 modeFresh: modeFresh,
-                media: choisirMedia(fresh(s.ecranAt, 'media') ? s.ecran : null, fresh(s.carplayAt, 'media') ? s.carplay : null, s.sansTemps),
+                media: choisirMedia(fresh(s.ecranAt, 'media') ? s.ecran : null, fresh(s.carplayAt, 'media') ? s.carplay : null, s.sansTemps, s.station ? s.station(now) : ''),
                 /* Menu BC compteur (droite) : tpms {p,tgt,temp} en
                  * bar / bar / degres C par coin {fl,fr,rl,rr},
                  * gforce {long,lat,total} en g, boost en bar,

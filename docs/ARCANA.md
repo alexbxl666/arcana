@@ -69,6 +69,15 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.16.2
+
+- Bout de la bande au 8 raccourci de 5 px.
+- **Nom de la station** (`station.js`) : lu dans `TunerFmAmDab`, champs `currentStationFmDabAm`
+  et `currentStationFmDab` (`rs`, interface `_optional`). Affiché seulement si l'écran dit
+  qu'il n'y a pas de temps, que ce n'est pas la chanson CarPlay, et si le nom date de moins
+  de 30 s. Message brut visible dans Diagnostic > Signaux radio.
+- Pas encore vue en voiture.
+
 ## Nouveautés ARCANA 0.16.1
 
 - Bande pleine jusqu'aux graduations 0, 330 et 8 du compteur 330 ; haut de l'arc gauche
@@ -480,7 +489,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.16.1) et le build
+`apps/arcana` (id `arcana`, version 0.16.2) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

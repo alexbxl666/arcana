@@ -792,10 +792,22 @@
   "de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated": {
    "_optional": "aide a la voie affichee : le cote gauche s'efface",
    "displaySteeringWheel": "s"
+  },
+  "de.bmw.infotainment.tuner.fmamdab.tunerfmamdab.TunerFmAmDab": {
+   "_instances": "*",
+   "_optional": "nom de la station de radio (page Musique)",
+   "currentStationFmDabAm": "rs",
+   "currentStationFmDab": "rs"
+  },
+  "de.bmw.tuner.fmamdab.tunerfmamdab.TunerFmAmDab": {
+   "_instances": "*",
+   "_optional": "nom de la station de radio (page Musique)",
+   "currentStationFmDabAm": "rs",
+   "currentStationFmDab": "rs"
   }
  },
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.16.1"
+ "version": "0.16.2"
 }
