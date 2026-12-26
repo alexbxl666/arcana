@@ -284,8 +284,10 @@ function startOverlay(opts) {
     const droite = creerZone({ m330: bc.ZONES.m330.calque, std260: bc.ZONES.std260.calque }, 12, (d, cset) => bc.pageOps(d, cset, getPochette()), true);
     const fondG = creerZone({ m330: gauche.ZONES.m330.calque, std260: gauche.ZONES.std260.calque }, 11,
         (img, cset) => [Object.assign({ k: 'fond', rgba: gauche.fondGauche(img, cset) }, gauche.zone(cset).calque)], false);
+    const lueurG = creerZone({ m330: gauche.ZONES.m330.lueur, std260: gauche.ZONES.std260.lueur }, 11,
+        (img, cset) => [Object.assign({ k: 'fond', rgba: gauche.lueurGauche(img, cset) }, gauche.zone(cset).lueur)], false);
     const vueG = creerZone({ m330: gauche.ZONES.m330.vue, std260: gauche.ZONES.std260.vue }, 12, (d, cset) => gauche.vueOps(d, cset), true);
-    zones.push(droite, fondG, vueG);
+    zones.push(droite, fondG, lueurG, vueG);
 
     /* ---------- chiffres du compteur 260 ---------- */
     /* Independant de la bande. Un refus : chiffres et anneau d'origine reviennent. */
@@ -383,6 +385,7 @@ function startOverlay(opts) {
                 // Cote gauche : hors service = aucune memoire ; efface pendant l'aide a la voie.
                 const g = model.gauche || {};
                 fondG.reconcilier(!!g.fondActif, g.fond || null, g.fond ? String(g.fond.id) : '', cset, t);
+                lueurG.reconcilier(!!g.fondActif, g.fond || null, g.fond ? String(g.fond.id) : '', cset, t);
                 vueG.reconcilier(!!g.vueActive, g.vue || null, JSON.stringify(g.vue || null), cset, t);
             }
             dernierTickOk = t; erreurs = 0;

@@ -20,7 +20,7 @@ const MOTS = {
     'Style M ou Alpina': 'M or Alpina style', 'F40 de série, à vérifier': 'Stock F40, experimental',
     'Une photo de cet écran suffit. Aucun VIN, rien n\'est envoyé.': 'A photo of this screen is enough. No VIN, nothing is sent.',
     'Gauche': 'Left', 'Sans fond': 'Plain', 'Ma couleur': 'My colour', 'Rien': 'Nothing', 'Route': 'Road', 'Trajet': 'Trip',
-    'Souplesse': 'Smoothness', 'Horloge': 'Clock', 'Couple': 'Torque', 'Musique': 'Music', 'Huile': 'Oil', 'Mode': 'Mode', 'lignes en attente': 'waiting for lines', 'distance': 'distance', 'moyenne': 'average', 'souplesse': 'smoothness',
+    'Souplesse': 'Smoothness', 'Horloge': 'Clock', 'Couple': 'Torque', 'Musique': 'Music', 'Huile': 'Oil', 'Mode': 'Mode', 'aucune ligne en vue': 'waiting for lines', 'distance': 'distance', 'moyenne': 'average', 'souplesse': 'smoothness',
     // centre
     'Centre': 'Centre', 'BMW d\'origine': 'Stock BMW', 'Carte seule': 'Map only', 'Carte + virages': 'Map + turns', 'Tel quel': 'Unchanged', 'Virage': 'Turn',
     'Il faut Maps on cluster, dans le Store.': 'Needs Maps on cluster, from the Store.',

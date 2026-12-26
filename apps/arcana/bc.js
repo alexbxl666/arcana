@@ -48,7 +48,7 @@ var CALQUE = { x: 1160, y: 96, w: 564, h: 490 };
 var PLAGE = [[1166, 108], [1262, 113], [1380, 120], [1470, 132], [1540, 152], [1600, 190], [1662, 250], [1706, 312],
     [1712, 372], [1694, 432], [1660, 498], [1628, 548], [1600, 570], [1566, 577], [1336, 577], [1364, 512], [1392, 438],
     [1407, 392], [1408, 342], [1392, 298], [1352, 236], [1310, 172], [1282, 144], [1250, 132], [1166, 116]];
-var MUSIQUE = { cx: 1524, image: 189, titre: 372, artiste: 407, temps: 463, barre: 476, x0: 1404, x1: 1626 };
+var MUSIQUE = { cx: 1524, image: 196, titre: 372, artiste: 407, temps: 463, barre: 476, x0: 1404, x1: 1626 };
 
 /* Les memes mesures pour chaque compteur. 330 : ci-dessus. 260 : relevees sur
  * deux photos redressees d'une F40 de serie. La partie grise y commence plus a
@@ -69,6 +69,7 @@ var ZONES = {
         ombre: function (x, y) { return 1 - doux((Math.hypot((x - 1418) / 175, (y - 350) / 230) - 0.62) / 0.5); } }
 };
 function zone(cadran) { return cadran === 'std260' ? ZONES.std260 : ZONES.m330; }
+function tronquer23(s, large) { return draw.tronquer(s, 23, large); }
 function doux(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
 
 /* Ombre douce sous la page du 260 (une seule fois en memoire). */
@@ -209,6 +210,8 @@ function pageData(page, model, extra) {
         d.mediaArtist = m && m.artist ? clip(lisible(m.artist), 90) || null : null;
         d.radio = !!(m && m.radio);
         d.freq = d.radio && m.freq ? lisible(m.freq) : '';
+        /* Radio qui envoie station, titre et artiste a part : une ligne chacun. */
+        d.chanson = d.radio && m.chanson ? clip(lisible(m.chanson), 80) : null;
         /* Progression seulement si position/duree reelles recues
          * (core.decodeMedia) : sinon null, barre sans remplissage
          * ni pourcentage invente. */
@@ -317,7 +320,7 @@ function pageOps(d, colourSettings, pochette) {
         /* Disposition du widget d'origine : pochette nette sur son propre flou,
          * titre, artiste, temps ecoule au bout d'une barre a coupe en biais.
          * Jamais une fausse pochette : sans image, une note sur fond sombre. */
-        var u = G.musique, c = 144, px0 = u.cx - c / 2, py0 = u.image, large = 234;
+        var u = G.musique, c = 144, px0 = u.cx - c / 2, py0 = u.image, large = 230;
         var vraie = !!(pochette && pochette.id === d.pochette && pochette.n === c);
         cx = u.cx;
         if (vraie) {
@@ -338,7 +341,7 @@ function pageOps(d, colourSettings, pochette) {
         o.text(titre.s, cx, u.titre, titre.t, haut ? NATIF.blanc : NATIF.gris, { align: 'center', font: 'bold' });
         if (d.radio) {
             /* Station, puis ce qu'elle annonce (titre en cours) sur deux lignes au plus. */
-            couper(d.mediaArtist || '', 23, large).forEach(function (l, i) {
+            (d.chanson ? [tronquer23(d.chanson, large), tronquer23(d.mediaArtist || '', large)] : couper(d.mediaArtist || '', 23, large)).forEach(function (l, i) {
                 o.text(l, cx, u.artiste + i * 29, 23, '#e6eaf0', { align: 'center' });
             });
             o.text('RADIO' + (d.freq ? '  ' + d.freq : ''), cx, u.barre + 14, 19, NATIF.label, { align: 'center' });

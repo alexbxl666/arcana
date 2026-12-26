@@ -35,7 +35,9 @@ function creerMasque(opts) {
 }
 
 /* L'image reduite a 12 x 12, floutee deux fois, etiree sur la plage. */
-function fondFlou(img, rect, m, miroir) {
+/* opts : lum et alpha, pour une lueur plus transparente que le fond. */
+function fondFlou(img, rect, m, miroir, opts) {
+    const force = opts && opts.lum || 0.62, opaque = opts && opts.alpha || 230;
     const N = 12, n = img.n, c = new Float32Array(N * N), w = rect.w, h = rect.h;
     let g = new Float32Array(N * N * 3);
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
@@ -61,12 +63,12 @@ function fondFlou(img, rect, m, miroir) {
             const i = y * w + x, al = m.a[i];
             if (al <= 0.004) continue;
             const gx = borne(x / w * N - 0.5, 0, N - 1.001), x0 = Math.floor(gx), tx = gx - x0, o = (y0 * N + x0) * 3;
-            const lum = 0.62 * gain * (1 - 0.9 * m.ombre[i]);
+            const lum = force * gain * (1 - 0.9 * m.ombre[i]);
             for (let k = 0; k < 3; k++) {
                 const haut = g[o + k] * (1 - tx) + g[o + 3 + k] * tx, bas = g[o + N * 3 + k] * (1 - tx) + g[o + N * 3 + 3 + k] * tx;
                 out[i * 4 + k] = Math.round((haut * (1 - ty) + bas * ty) * lum);
             }
-            out[i * 4 + 3] = Math.round(230 * al);
+            out[i * 4 + 3] = Math.round(opaque * al);
         }
     }
     return out;
