@@ -429,7 +429,7 @@ function pageOps(d, colourSettings, pochette) {
                 o.circle(dotX, c[2] - 12, 7,
                          p === null || p === undefined
                              ? draw.alpha('#ffffff', 0.3)
-                             : accentAt(lut, c[4]));
+                             : NATIF.blanc);      // blanc : une couleur ferait croire a une alerte
             });
             o.text('bar', cx, r.y + 260, 18, NATIF.gris, { align: 'center' });
         }

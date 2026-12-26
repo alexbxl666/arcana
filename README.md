@@ -3,7 +3,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![GPL-3.0 licence](https://img.shields.io/badge/licence-GPL--3.0-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.16.2](https://img.shields.io/badge/ARCANA-0.16.2-d93ad0)
+![ARCANA 0.17.0](https://img.shields.io/badge/ARCANA-0.17.0-d93ad0)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
@@ -37,7 +37,7 @@ ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument
 
 ### The centre screen
 
-The cluster is the menu: touch the part you want to change (left, colour, middle or right), then pick below. The drawing shows your real values, live.
+Everything starts on the left: pick Colour, Left, Centre, Right or Settings, then choose in the frame at the bottom. The open menu is filled with your colour, and the active choice has a white outline. The drawing shows your real values, live.
 
 ![ARCANA menu: presets, fade, left side, right side, settings](previews/arcana-menu.png)
 
@@ -70,7 +70,8 @@ The drawing shows what your settings do right now. Here the engine idles with co
 | 0.15.1 | Follow-up to that check: the left side lights up with the cover's colours, the radio station shows when the car sends its name, wider word spacing, cover moved clear of the 5, band starting exactly at 0 on the right, and ARCANA's own icon. Seen parked with 0.16.0; the test radio station does not send its name this way, so it is still missing |
 | 0.16.0 | Driving options: band that follows the needles, shift light, cold engine, colours for each drive mode. Scales measured on photos of both clusters. **Seen working in the car, parked,** on the 330 cluster: all four options, left side lit by the cover, stock radio list opening normally, back to stock. **Still to be checked:** driving, and the 260 cluster |
 | 0.16.1 | Band filled right up to the first and last marks of the 330 cluster, and a Diagnostics page listing the car's radio signal names, to look for the station name. Seen parked: 330 end right, 8 end about 5 px too long |
-| 0.16.2 | Band end at the 8 trimmed, and station name read from the car's tuner. Automated tests pass, **not seen in the car yet** |
+| 0.16.2 | Band end at the 8 trimmed, and station name read from the car's tuner. Seen parked: the message arrives, the name was not recognised |
+| 0.17.0 | New menu, all on the left. Station name read from the real message seen in the car, and its logo when the car sends one. Left end of the band straightened. Automated tests pass, **not seen in the car yet** |
 
 The stock 260 km/h layout was measured on photos of a real F40 cluster, but ARCANA has not been tried on one yet. Tell us what you see in an [issue](https://github.com/alexbxl666/arcana/issues), and never post your VIN.
 

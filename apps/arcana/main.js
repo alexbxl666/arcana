@@ -26,7 +26,7 @@ const { creerVie, PASSAGES } = require('./vie');
 const catalogue = require('./catalogue');
 const tuner = require('./station');
 
-const VERSION = '0.16.2';
+const VERSION = '0.17.0';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -91,9 +91,12 @@ mgu.run({
         // Station en cours : hors de « Signaux refuses », une voiture peut ne pas l'avoir.
         const station = tuner.creerStation();
         state.station(t => station.nom(t));
-        const stationDepart = setTimeout(() => tuner.INTERFACES.forEach(iface => catalogue.instances(iface, l => l.forEach(inst => {
+        // A la radio : le logo de la station d'abord, sinon l'image de l'ecran.
+        let radioEnCours = false;
+        const pochette = () => (radioEnCours && station.logo(Date.now())) || media.pochette();
+        const stationDepart = setTimeout(() => tuner.INTERFACES.concat(tuner.FICHES).forEach(iface => catalogue.instances(iface, l => l.forEach(inst => {
             const h = {};
-            tuner.CHAMPS.forEach(c => { h[c] = safe('station', v => station.recevoir(v, Date.now())); });
+            tuner.CHAMPS.forEach(c => { h[c] = safe('station', v => station.recevoir(v, Date.now(), /Metadata$/.test(iface))); });
             try { Promise.resolve(ctx.signals.watch(iface, inst, h, log, { pollMs: 10000 })).catch(e => log.info('station : ' + e)); } catch (e) { log.info('station : ' + e); }
         }), global.catalogueDeTest)), 5000);
         // Feux vus par la camera : observes pour le Diagnostic, jamais affiches au compteur.
@@ -180,7 +183,7 @@ mgu.run({
         if (pochetteAuto() && settings.get('gaucheAuto') === undefined) pochettePartout(true);
         let duo = null, duoId = 0, duoAt = 0;
         function duoActuel() {
-            const img = media.pochette(), t = Date.now();
+            const img = pochette(), t = Date.now();
             if (img) {
                 if (img.id !== duoId) { duoId = img.id; duo = couleurs.couleursImage(img.rgba); }
                 duoAt = t;
@@ -389,7 +392,7 @@ mgu.run({
                 g.fond = palFond.img;
             } else if (g.fondActif) {
                 // Meme regle que la bande : l'ancienne pochette tient 6 s, le temps que la suivante arrive.
-                const img = media.pochette();
+                const img = pochette();
                 if (img) { fondImage = img; fondAt = t; } else if (t - fondAt > 6000) fondImage = null;
                 g.fond = fondImage;
             }
@@ -401,15 +404,16 @@ mgu.run({
         }
         const donneesDroite = (id, model) => bc.pageData(id, model, {
             paletteName: couleurs.themeName(effective().settings), modePaletteOn: settings.get('driveModeAuto') === 'on',
-            temps: model.media && model.media.radio ? null : media.temps(), pochette: media.pochette(), langue: langue()
+            temps: model.media && model.media.radio ? null : media.temps(), pochette: pochette(), langue: langue()
         });
         function currentModel() {
             const model = state.model(Date.now()), t = Date.now();
+            radioEnCours = !!(model.media && model.media.radio);
             if (model.media) media.morceau(model.media.cle, model.media.carplay);
             model.gauche = coteGauche(t);
             const id = t < paletteJusqua ? 'palette' : pageChoisie;
             if (!menuDroit() || settings.get('show') === 'off' || id === 'vide') { donneesId = null; return model; }
-            const img = media.pochette(), noImage = img ? img.id : 0;
+            const img = pochette(), noImage = img ? img.id : 0;
             if (id !== donneesId || langue() !== (donneesPage && donneesPage.langue) || noImage !== donneesImage || t - donneesAt >= (bc.CADENCE[id] || 1000)) {
                 donneesImage = noImage;
                 donneesId = id; donneesAt = t;
@@ -464,7 +468,7 @@ mgu.run({
         try {
             overlay = startOverlay({
                 log, getModel: currentModel, getColourSettings: effective, isOff,
-                bcEnabled: menuDroit, getPochette: () => media.pochette(),
+                bcEnabled: menuDroit, getPochette: () => pochette(),
                 getVie: t => vieDe(vieCompteur, t),
                 getDim: () => (nuit === true && settings.get('nightDim') !== 'off' ? 0.7 : 1)
             });
@@ -516,7 +520,7 @@ mgu.run({
         // Les deux cotes du compteur dessine montrent les vraies valeurs du moment, jamais un exemple.
         function etatEcran() {
             const g = gate(), eff = effective(), t = Date.now(), recent = t - view.messageAt < MESSAGE_MS || view.memo;
-            const grand = view.page !== 'diag' && view.page !== 'cadran', img = media.pochette(), vue = choixVue(), fond = choixFond(), page = menuDroit() ? pageChoisie : 'vide';
+            const grand = view.page !== 'diag' && view.page !== 'cadran', img = pochette(), vue = choixVue(), fond = choixFond(), page = menuDroit() ? pageChoisie : 'vide';
             return {
                 page: view.page, sous: view.sous, bout: view.bout, message: recent ? view.message : '', alerte: recent && view.alerte, focus: view.focus,
                 cset: eff.settings, source: eff.source, actif: settings.get('show') !== 'off', verrou: g.ok ? null : g.why,
@@ -544,7 +548,7 @@ mgu.run({
                 regardAt = Date.now();
                 const etat = etatEcran(), sig = JSON.stringify(etat), now = Date.now();
                 if (sig === lastSig && now - lastPaintAt < 30000) return undefined;
-                const scene = screens.composer(etat, media.pochette());
+                const scene = screens.composer(etat, pochette());
                 const cv = ctx.canvas(screens.W, screens.H);
                 draw.replayKit(cv, scene.ops, 0, 0);
                 rythme = cv.place === null ? 5000 : 500;     // sans carte graphique, un dessin coute cher

@@ -2,11 +2,12 @@
 // ARCANA - Copyright (C) 2026 Alex (github.com/alexbxl666/arcana)
 'use strict';
 /**
- * screens.js - ecran central 1600x520 (0.13.0 : le compteur EST le menu).
+ * screens.js - ecran central 1600x520 (0.17.0 : tout le menu a gauche).
  *
- * On touche ce qu'on veut changer (gauche, couleur, centre, droite) sur un compteur
- * dessine en grand ; les choix de cette partie s'affichent en bas. Fond noir,
- * textes blancs ou gris : la seule couleur est celle de l'utilisateur.
+ * Un seul chemin : la partie a gauche (Couleur, Gauche, Centre, Droite, Reglages), les
+ * sous-menus de Reglages au-dessus des choix, les choix dans un cadre en bas. Le menu
+ * ouvert est rempli de la couleur de l'utilisateur ; le choix actif est encadre de blanc.
+ * Toucher un cote du compteur dessine ouvre aussi sa partie.
  *
  * composer(etat, image) -> { ops, zones } : le dessin ET les zones tactiles
  * viennent de la meme description, ils ne peuvent pas diverger. image = la
@@ -30,8 +31,9 @@ let langue = 'fr';           // posee par composer(), le temps d'un dessin
 const W = 1600, H = 520;
 const SURE = { x0: 24, y0: 46, x1: 1540, y1: 506 };
 const X0 = SURE.x0, X1 = SURE.x1;
+const P0 = 270, MIL = (P0 + X1) / 2;        // debut et milieu du cadre des choix, a droite du menu
 
-const C = { fond: '#000000', texte: '#ffffff', doux: '#969ca5', sombre: '#3a3e45', case: '#20242c', ambre: '#ffc45c', rouge: '#ff7a85' };
+const C = { fond: '#000000', texte: '#ffffff', doux: '#969ca5', sombre: '#3a3e45', case: '#20242c', bouton: '#1b1f26', cadre: '#14171c', ambre: '#ffc45c', rouge: '#ff7a85' };
 
 // Cles de reglage et paliers identiques a app.json.
 const PARAMS = [
@@ -106,7 +108,19 @@ function note(o, x, y, s, c) {
     o.line(x - 3 * s, y + 10 * s, x - 3 * s, y - 9 * s, 2.5 * s, c); o.line(x + 13 * s, y + 7 * s, x + 13 * s, y - 12 * s, 2.5 * s, c); o.line(x - 3 * s, y - 9 * s, x + 13 * s, y - 12 * s, 3.5 * s, c);
 }
 /* Repartit une liste sur la largeur du plateau. */
-function rang(l, dessine) { const bord = i => Math.round(X0 + (X1 - X0) * i / l.length); l.forEach((x, i) => dessine(x, (bord(i) + bord(i + 1)) / 2, bord(i + 1) - bord(i), bord(i))); }
+function rang(l, dessine) { const bord = i => Math.round(P0 + (X1 - P0) * i / l.length); l.forEach((x, i) => dessine(x, (bord(i) + bord(i + 1)) / 2, bord(i + 1) - bord(i), bord(i))); }
+/* Noir ou blanc : ce qui se lit le mieux sur cette couleur. */
+const sur = c => { const v = rvb(c); return 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2] > 135 ? '#000000' : C.texte; };
+/* Un menu : un bouton plein, rempli de la couleur choisie quand il est ouvert. */
+function bouton(o, s, x, y, w, h, ouvert, ton, taille, align) {
+    o.rrect(x, y, w, h, 12, ouvert ? ton : C.bouton);
+    texte(o, s, align === 'left' ? x + 22 : x + w / 2, y + h / 2 + Math.round(taille * 0.35), taille, ouvert ? sur(ton) : C.texte, { align: align || 'center', police: ouvert ? 'bold' : 'label', max: w - 36, mini: 18 });
+}
+/* Un choix du cadre du bas : encadre de blanc quand il est actif. */
+function choix(o, s, cx, p, x, y, h, taille, actif) {
+    if (actif) o.srrect(x + 7, y, p - 14, h, 12, 3, C.texte);
+    texte(o, s, cx, y + h / 2 + Math.round(taille * 0.35), taille, actif ? C.texte : C.doux, { align: 'center', police: actif ? 'bold' : 'label', max: p - 30, mini: 17 });
+}
 /* Trait de lumiere aux bouts ronds : une seule operation, au degrade lisse. */
 const rampes = {};
 function lumiere(o, cx, cy, w, h, cle, lut, k) {
@@ -217,7 +231,16 @@ function coteDroit(o, e, k, img) {
     const cx = m ? G.musique.cx : G.rect.x + G.rect.w / 2, cy = m ? G.musique.image + 151 : G.rect.y + 130;
     poser(o, bc.pageOps(d, e.cset, img), s, CD.x - cx * s, CD.y + 12 - cy * s, k, img);
 }
-function compteur(o, zones, e, ton, img) {
+const roue = e => e.page === 'couleurs' && !e.verrou && !e.pochetteAuto && /^(solid|fade)$/.test(e.cset.mode);
+/* Le compteur dessine, un peu reduit quand il faut de la place dessous. */
+function compteur(oo, zz, e, ton, img) {
+    const r = e.page === 'reglages' ? 0.82 : roue(e) ? 0.88 : 1, o = r === 1 ? oo : draw.ops(), zones = [];
+    dessinCompteur(o, zones, e, ton, img);
+    const px = x => 782 + (x - 782) * r, py = y => 50 + (y - 50) * r;
+    if (r !== 1) poser(oo, o.list, r, 782 * (1 - r), 50 * (1 - r), 1);
+    for (const z of zones) zone(zz, px(z.x), py(z.y), z.w * r, z.h * r, z.a);
+}
+function dessinCompteur(o, zones, e, ton, img) {
     const p = e.page, tout = !!e.verrou, k = id => (tout || p === id ? 1 : 0.34), centre = tout || p === 'couleurs' || p === 'reglages' ? 1 : 0.4, milieu = p === 'centre' && !tout;
     for (const q of arceaux(e.cset, !e.actif ? 0 : centre === 1 ? 1 : 0.42, S, OX, OY, e.vie)) o.list.push(q);
     coteGauche(o, e, k('gauche') * (e.actif ? 1 : 0.6));
@@ -236,16 +259,17 @@ function compteur(o, zones, e, ton, img) {
         if (on) o.rrect(x - 24, 280, 48, 4, 2, eteint(ton, centre));
         if (!e.verrou) zone(zones, x - 70, 228, 140, 76, { t: 'style', v: id });
     });
-    // Legendes : on touche la partie qu'on veut changer.
-    [['gauche', 'Gauche', 520], ['couleurs', 'Couleur', 702], ['centre', 'Centre', 862], ['droite', 'Droite', 1044]].forEach(([id, nom, x]) => mot(o, nom, x, 352, 24, p === id, ton, { trait: 44 }));
-    zone(zones, 300, 60, 320, 320, { t: 'page', v: 'gauche' });
+    zone(zones, 300, 60, 320, 300, { t: 'page', v: 'gauche' });
     zone(zones, 622, 60, 320, milieu ? 244 : 164, { t: 'page', v: milieu ? 'centre' : 'couleurs' });
-    zone(zones, 622, 308, 160, 72, { t: 'page', v: 'couleurs' });
-    zone(zones, 782, 308, 160, 72, { t: 'page', v: 'centre' });
-    zone(zones, 944, 60, 320, 320, { t: 'page', v: 'droite' });
-    texte(o, 'ARCANA', X0, 78, 22, C.doux, { police: 'bold', esp: 5 });
-    mot(o, 'Réglages', X0, 352, 24, p === 'reglages', ton, { align: 'left', trait: 44 });
-    zone(zones, X0, 310, 240, 76, { t: 'page', v: 'reglages' });
+    zone(zones, 944, 60, 320, 300, { t: 'page', v: 'droite' });
+}
+const PARTIES = [['couleurs', 'Couleur'], ['gauche', 'Gauche'], ['centre', 'Centre'], ['droite', 'Droite'], ['reglages', 'Réglages']];
+function menu(o, zones, e, ton) {
+    PARTIES.forEach(([id, nom], i) => {
+        const y = SURE.y0 + i * 93;
+        bouton(o, nom, X0, y, 226, 85, e.page === id, ton, 30, 'left');
+        zone(zones, X0, y, 226, 88, { t: 'page', v: id });
+    });
 }
 /* Le milieu du compteur, en dessin. Si l'outil n'obeit pas, ce qu'il montre vraiment. */
 function dessinCentre(o, e, ton) {
@@ -285,42 +309,43 @@ function plateauCouleurs(o, zones, e, ton, img) {
     if (e.pochetteAuto || cset.mode === 'preset' || cset.mode === 'duo') {
         const l = couleurs.PALETTES.map(p => ['preset', p.id, p.name]).concat([['mode', 'pochette', 'Pochette'], ['mode', 'solid', 'Une couleur'], ['mode', 'fade', 'Dégradé']]);
         rang(l, ([t, id, nom], cx, p, x) => {
-            const on = t === 'preset' ? !e.pochetteAuto && cset.mode === 'preset' && cset.palette === id : id === 'pochette' && e.pochetteAuto, h = on ? 26 : 12, k = on ? 1 : 0.75;
-            if (t === 'preset') lumiere(o, cx, 446, 108, h, id + cset.style, () => couleurs.makeLUT(couleurs.stopsFor({ mode: 'preset', palette: id, style: cset.style })), k);
-            else if (id === 'solid') lumiere(o, cx, 446, 108, h, 'roue', () => couleurs.makeLUT(couleurs.WHEEL.slice(0, 23).map((w, i) => [i / 22, w[1]])), k);
-            else if (id === 'fade') lumiere(o, cx, 446, 108, h, 'fondu', () => couleurs.makeLUT(couleurs.stopsFor({ mode: 'fade', from: 11, to: 19 })), k);
+            const on = t === 'preset' ? !e.pochetteAuto && cset.mode === 'preset' && cset.palette === id : id === 'pochette' && e.pochetteAuto, h = on ? 28 : 18, k = on ? 1 : 0.85;
+            if (on) o.srrect(x + 3, 404, p - 6, 98, 12, 3, C.texte);
+            if (t === 'preset') lumiere(o, cx, 442, 88, h, id + cset.style, () => couleurs.makeLUT(couleurs.stopsFor({ mode: 'preset', palette: id, style: cset.style })), k);
+            else if (id === 'solid') lumiere(o, cx, 442, 88, h, 'roue', () => couleurs.makeLUT(couleurs.WHEEL.slice(0, 23).map((w, i) => [i / 22, w[1]])), k);
+            else if (id === 'fade') lumiere(o, cx, 442, 88, h, 'fondu', () => couleurs.makeLUT(couleurs.stopsFor({ mode: 'fade', from: 11, to: 19 })), k);
             else {
-                if (on) o.rrect(cx - 27, 419, 54, 54, 4, C.texte);
-                if (img) vignette(o, img, cx - 24, 422, 48, k);
+                if (img) vignette(o, img, cx - 24, 418, 48, k);
                 else {
-                    o.rrect(cx - 24, 422, 48, 48, 2, C.case);
-                    note(o, cx, 446, 1, C.doux);
+                    o.rrect(cx - 24, 418, 48, 48, 2, C.case);
+                    note(o, cx, 442, 1, C.doux);
                 }
             }
-            texte(o, nom, cx, 495, 22, on ? C.texte : C.doux, { align: 'center', police: on ? 'bold' : 'label', max: p - 10 });
+            texte(o, nom, cx, 491, 21, on ? C.texte : C.doux, { align: 'center', police: on ? 'bold' : 'label', max: p - 14, mini: 16 });
             zone(zones, x, 400, p, 106, { t, v: id });
         });
         return;
     }
     // Une couleur, ou les deux bouts d'un degrade.
-    const fondu = cset.mode === 'fade', G0 = 148, p = (X1 - G0) / 24;
+    const fondu = cset.mode === 'fade', p = (X1 - P0) / 12;
     couleurs.WHEEL.forEach((w, i) => {
-        const cx = G0 + p * (i + 0.5), bas = cset.from === i, haut = fondu && cset.to === i;
-        if (bas || haut) { o.circle(cx, 440, 28, fondu && !(bas && e.bout === 'from') && !(haut && e.bout === 'to') ? C.doux : C.texte); o.circle(cx, 440, 25, C.fond); }
-        o.circle(cx, 440, 21, teinte(i));
-        if (fondu && (bas || haut)) texte(o, bas && haut ? 'Les deux' : haut ? 'Haut' : 'Bas', cx, 495, 22, C.texte, { align: 'center', police: 'bold' });
-        zone(zones, cx - p / 2, 408, p, 98, { t: 'pastille', v: i });
+        const col = i % 12, cy = i < 12 ? 416 : 476, cx = P0 + p * (col + 0.5) - (fondu ? 20 : 0), bas = cset.from === i, haut = fondu && cset.to === i;
+        if (bas || haut) { o.circle(cx, cy, 27, fondu && !(bas && e.bout === 'from') && !(haut && e.bout === 'to') ? C.doux : C.texte); o.circle(cx, cy, 24, C.cadre); }
+        o.circle(cx, cy, 20, teinte(i));
+        if (fondu && (bas || haut)) texte(o, bas && haut ? 'Les deux' : haut ? 'Haut' : 'Bas', cx + 31, cy + 6, 18, C.texte, { police: 'bold', max: 38, mini: 11 });
+        zone(zones, P0 + p * col, cy - 30, p, 60, { t: 'pastille', v: i });
     });
-    chevron(o, X0 + 2, 440, C.doux);
-    texte(o, 'Presets', X0 + 22, 449, 24, C.doux);
-    zone(zones, X0, 408, 124, 98, { t: 'mode', v: 'preset' });
+    bouton(o, '', P0, 334, 150, 46, false, ton, 24); chevron(o, P0 + 18, 357, C.texte);
+    texte(o, 'Presets', P0 + 40, 365, 24, C.texte);
+    zone(zones, P0, 326, 150, 59, { t: 'mode', v: 'preset' });
     // Le bout du degrade a changer, dans le meme sens que l'arc : le haut en haut.
-    if (fondu) [['to', 'Haut', 170], ['from', 'Bas', 238]].forEach(([id, nom, y]) => {
+    if (fondu) [['to', 'Haut', 1282], ['from', 'Bas', 1414]].forEach(([id, nom, x]) => {
         const on = e.bout === id;
-        if (on) { o.circle(X0 + 26, y, 26, C.texte); o.circle(X0 + 26, y, 23, C.fond); }
-        o.circle(X0 + 26, y, 19, teinte(cset[id]));
-        texte(o, nom, X0 + 66, y + 9, 24, on ? C.texte : C.doux, { police: on ? 'bold' : 'label' });
-        zone(zones, X0, y - 33, 180, 66, { t: 'bout', v: id });
+        o.rrect(x, 334, 126, 46, 12, C.bouton);
+        if (on) o.srrect(x + 1.5, 335.5, 123, 43, 12, 3, C.texte);
+        o.circle(x + 26, 357, 14, teinte(cset[id]));
+        texte(o, nom, x + 50, 365, 23, on ? C.texte : C.doux, { police: on ? 'bold' : 'label', max: 70, mini: 17 });
+        zone(zones, x, 326, 126, 59, { t: 'bout', v: id });
     });
 }
 /* Deux favoris : vide, un appui enregistre l'ambiance affichee ; plein, un appui la remet. */
@@ -345,10 +370,10 @@ function favoris(o, zones, e, ton) {
 function plateauGauche(o, zones, e, ton) {
     const l = gauche.VUES.map(v => ['gaucheVue', v[0], v[1]]).concat(gauche.FONDS.map(f => ['gaucheFond', f[0], FONDS[f[0]]]));
     rang(l, ([cle, id, nom], cx, p, x) => {
-        mot(o, nom, cx, 462, 27, (e[cle] || (cle === 'gaucheVue' ? 'rien' : 'non')) === id, ton, { trait: 52, max: p - 12 });
+        choix(o, nom, cx, p, x, 408, 88, 26, (e[cle] || (cle === 'gaucheVue' ? 'rien' : 'non')) === id);
         zone(zones, x, 410, p, 96, { t: 'gauche', cle, v: id });
     });
-    o.rect(X0 + (X1 - X0) * gauche.VUES.length / l.length - 1, 432, 2, 50, C.sombre);
+    o.rect(P0 + (X1 - P0) * gauche.VUES.length / l.length - 1, 427, 2, 50, C.sombre);
 }
 /* Trois choix, et une phrase sur ce que l'outil de la carte repond vraiment. */
 const SOUCIS = {
@@ -366,13 +391,13 @@ function phraseCentre(c) {
 function plateauCentre(o, zones, e, ton) {
     const c = e.centre || {}, [phrase, alerte] = phraseCentre(c);
     rang(CENTRES, ([id, nom], cx, p, x) => {
-        mot(o, nom, cx, 442, 30, c.choix === id, ton, { trait: 60, max: p - 20 });
-        zone(zones, x, 396, p, 84, { t: 'centre', v: id });
+        choix(o, nom, cx, p, x, 406, 62, 29, c.choix === id);
+        zone(zones, x, 400, p, 76, { t: 'centre', v: id });
     });
-    texte(o, phrase, 782, 498, 21, alerte ? C.ambre : C.doux, { align: 'center' });
+    texte(o, phrase, MIL, 495, 21, alerte ? C.ambre : C.doux, { align: 'center' });
 }
 function plateauDroite(o, zones, e, ton) {
-    rang(DROITE, ([id, nom], cx, p, x) => { mot(o, nom, cx, 462, 27, (e.droite || 'vide') === id, ton, { trait: 52, max: p - 12 }); zone(zones, x, 410, p, 96, { t: 'droite', v: id }); });
+    rang(DROITE, ([id, nom], cx, p, x) => { choix(o, nom, cx, p, x, 408, 88, 26, (e.droite || 'vide') === id); zone(zones, x, 410, p, 96, { t: 'droite', v: id }); });
 }
 /* Ce que la bande fait en conduite : sept choix, tous coupes au depart. */
 const NOMS_CHOIX = { fav1: 'Favori 1', fav2: 'Favori 2', manuel: 'Mes couleurs' };
@@ -382,7 +407,8 @@ function plateauConduite(o, zones, e, ton) {
     const l = [{ cle: 'bandeVivante', nom: 'Suit l\'aiguille' }, { passage: true, nom: 'Passage de rapport' }, { cle: 'moteurFroid', nom: 'Moteur froid' }, { cle: 'driveModeAuto', nom: 'Couleurs par mode' }].concat(MODES);
     rang(l, (q, cx, p, x) => {
         const m = !!q.modes, ici = m && q.modes.indexOf(e.modeVu) >= 0;
-        texte(o, q.nom, cx, 428, 21, ici ? C.texte : C.doux, { align: 'center', police: ici ? 'bold' : 'label', max: p - 16 });
+        if (x > P0) o.rect(x, 414, 2, 76, C.sombre);
+        texte(o, q.nom, cx, 428, 21, ici ? C.texte : C.doux, { align: 'center', police: ici ? 'bold' : 'label', max: p - 16, mini: 16 });
         if (!m && !q.passage) { interrupteur(o, cx - 36, 450, !!e.bascules[q.cle], ton); zone(zones, x, 400, p, 106, { t: 'bascule', cle: q.cle }); return; }
         if (q.passage) {
             texte(o, e.passage ? String(e.passage) : 'Non', cx, 480, 31, C.texte, { align: 'center', police: 'bold', max: 100 });
@@ -390,9 +416,9 @@ function plateauConduite(o, zones, e, ton) {
         } else {
             const v = ((e.modes || []).find(c => c[0] === q.cle) || [0, q.defaut])[1], pal = couleurs.PALETTES.find(c => c.id === v), f = v === 'manuel' ? e.mienne : /^fav/.test(v) ? (e.favoris || [])[Number(v[3]) - 1] : null;
             const c = pal ? { mode: 'preset', palette: v, style: e.cset.style } : f || e.cset;
-            lumiere(o, cx, 456, 96, auto ? 24 : 12, 'md' + couleurs.cleCouleurs(c), () => couleurs.makeLUT(couleurs.stopsFor(c)), auto ? 1 : 0.5);
-            texte(o, pal ? pal.name : NOMS_CHOIX[v], cx, 495, 21, auto ? C.texte : C.doux, { align: 'center', police: auto && ici ? 'bold' : 'label', max: p - 40 });
-            chevron(o, cx - 84, 456, auto ? C.texte : C.doux); o.line(cx + 84, 456, cx + 76, 448, 3, auto ? C.texte : C.doux); o.line(cx + 84, 456, cx + 76, 464, 3, auto ? C.texte : C.doux);
+            lumiere(o, cx, 456, 86, auto ? 24 : 12, 'md' + couleurs.cleCouleurs(c), () => couleurs.makeLUT(couleurs.stopsFor(c)), auto ? 1 : 0.5);
+            texte(o, pal ? pal.name : NOMS_CHOIX[v], cx, 493, 20, auto ? C.texte : C.doux, { align: 'center', police: auto && ici ? 'bold' : 'label', max: p - 40, mini: 15 });
+            chevron(o, cx - 75, 456, auto ? C.texte : C.doux); o.line(cx + 75, 456, cx + 67, 448, 3, auto ? C.texte : C.doux); o.line(cx + 75, 456, cx + 67, 464, 3, auto ? C.texte : C.doux);
         }
         [-1, 1].forEach(dir => zone(zones, dir < 0 ? x : cx, 400, p / 2, 106, q.passage ? { t: 'passage', dir } : { t: 'modeCouleur', cle: q.cle, dir }));
     });
@@ -401,6 +427,7 @@ function plateauReglages(o, zones, e, ton) {
     if (e.sous === 'conduite') { plateauConduite(o, zones, e, ton); return; }
     if (e.sous === 'options') {
         rang(BASCULES.concat([{ langue: true, nom: 'Langue' }]), (b, cx, p, x) => {
+            if (x > P0) o.rect(x, 414, 2, 76, C.sombre);
             texte(o, b.nom, cx, 428, 21, C.doux, { align: 'center', max: p - 16 });
             if (b.langue) texte(o, langue === 'en' ? 'English' : 'Français', cx, 480, 30, C.texte, { align: 'center', police: 'bold' });
             else interrupteur(o, cx - 36, 450, !!e.bascules[b.cle], ton);
@@ -409,29 +436,31 @@ function plateauReglages(o, zones, e, ton) {
         return;
     }
     rang(PARAMS.concat([null]), (q, cx, p, x) => {
-        if (!q) { texte(o, 'Recentrer', cx, 471, 25, C.texte, { align: 'center', max: p - 16 }); zone(zones, x + 6, 408, p - 6, 98, { t: 'recentrer' }); o.rect(x, 432, 2, 50, C.sombre); return; }
+        if (!q) { texte(o, 'Recentrer', cx, 471, 25, C.texte, { align: 'center', max: p - 16 }); zone(zones, x + 6, 408, p - 6, 98, { t: 'recentrer' }); o.rect(x, 414, 2, 76, C.sombre); return; }
+        if (x > P0) o.rect(x, 414, 2, 76, C.sombre);
         const i = palier(q, e.cset);
         texte(o, q.nom, cx, 428, 21, C.doux, { align: 'center', max: p - 12 });
         texte(o, valeurParam(q, e.cset) + q.unite, cx, 480, 31, C.texte, { align: 'center', police: 'bold', max: 100 });
         o.line(cx - 80, 470, cx - 62, 470, 3, i > 0 ? C.texte : C.sombre);
         plus(o, cx + 71, 470, 9, i < q.paliers.length - 1 ? C.texte : C.sombre);
-        zone(zones, x, 408, p / 2 - 34, 98, { t: 'pas', cle: q.cle, dir: -1 });
-        zone(zones, cx + 34, 408, p / 2 - 34, 98, { t: 'pas', cle: q.cle, dir: 1 });
+        zone(zones, x, 408, p / 2 - 32, 98, { t: 'pas', cle: q.cle, dir: -1 });
+        zone(zones, cx + 32, 408, p / 2 - 32, 98, { t: 'pas', cle: q.cle, dir: 1 });
     });
 }
 function sousMenu(o, zones, e, ton) {
     const l = e.verrou ? [['diag', 'Diagnostic']] : [['bande', 'Bande'], ['conduite', 'Conduite'], ['options', 'Options'], ['cadran', 'Compteur ' + (e.cset.cadran === 'std260' ? '260' : '330')], ['diag', 'Diagnostic']];
     l.forEach(([id, nom], i) => {
-        mot(o, nom, X1, 145 + i * 57, 24, (e.sous || 'bande') === id && !e.verrou, ton, { align: 'right', trait: 44, max: 240 });
-        zone(zones, 1290, 108 + i * 57, 250, 57, id === 'bande' || id === 'options' || id === 'conduite' ? { t: 'sous', v: id } : { t: 'page', v: id });
+        const w = (X1 - P0 + 8) / 5, x = e.verrou ? X1 - w + 8 : P0 + i * w;
+        bouton(o, nom, x, 341, w - 8, 46, (e.sous || 'bande') === id && !e.verrou, ton, 24);
+        zone(zones, x, 337, w - 8, 58, id === 'bande' || id === 'options' || id === 'conduite' ? { t: 'sous', v: id } : { t: 'page', v: id });
     });
 }
 /* En roulant, ou vitesse inconnue : les choix laissent la place a une phrase. */
-function pause(o, e, y) {
-    const cx = 782;
-    o.srrect(cx - 13, y - 48, 26, 28, 8, 3, C.ambre); o.rrect(cx - 19, y - 34, 38, 28, 6, C.ambre);
-    texte(o, 'En pause', cx, y + 28, 30, C.texte, { align: 'center', police: 'bold' });
-    texte(o, /inconnue/.test(e.verrou) ? 'Vitesse inconnue : rien ne change par prudence.' : 'Les réglages reviennent à l\'arrêt.', cx, y + 58, 22, C.doux, { align: 'center' });
+function pause(o, e, y, cx) {
+    cx = cx || 782;
+    o.srrect(cx - 13, y - 41, 26, 28, 8, 3, C.ambre); o.rrect(cx - 19, y - 27, 38, 26, 6, C.ambre);
+    texte(o, 'En pause', cx, y + 29, 28, C.texte, { align: 'center', police: 'bold' });
+    texte(o, /inconnue/.test(e.verrou) ? 'Vitesse inconnue : rien ne change par prudence.' : 'Les réglages reviennent à l\'arrêt.', cx, y + 54, 20, C.doux, { align: 'center' });
 }
 
 /* ---------- pages plein ecran ---------- */
@@ -494,10 +523,13 @@ function composer(e, img) {
     if (e.page === 'cadran') pageCadran(o, zones, e, ton);
     else if (e.page === 'diag') pageDiag(o, zones, e, ton);
     else {
+        menu(o, zones, e, ton);
         compteur(o, zones, e, ton, img);
+        // Les choix, dans un cadre a part ; plus haut pour les deux rangees de couleurs.
+        if (roue(e)) o.rrect(P0, 386, X1 - P0, 120, 16, C.cadre); else o.rrect(P0, 399, X1 - P0, 107, 16, C.cadre);
         origine(o, zones, e, ton);
         if (e.page === 'reglages') sousMenu(o, zones, e, ton);
-        if (e.verrou) pause(o, e, 440);
+        if (e.verrou) pause(o, e, 446, MIL);
         else if (e.page === 'gauche') plateauGauche(o, zones, e, ton);
         else if (e.page === 'centre') plateauCentre(o, zones, e, ton);
         else if (e.page === 'droite') plateauDroite(o, zones, e, ton);

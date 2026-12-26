@@ -53,17 +53,18 @@ function decoderPng(b) {
     }
     return { width: w, height: h, data };
 }
-/* Carre central, reduit par moyenne ; la transparence tombe sur un fond sombre. */
-function reduire(img, n) {
-    const cote = Math.min(img.width, img.height), x0 = (img.width - cote) >> 1, y0 = (img.height - cote) >> 1, d = img.data, out = Buffer.alloc(n * n * 4);
+/* Carre central, reduit par moyenne ; la transparence tombe sur un fond sombre.
+ * entier : toute l'image, avec des marges (un logo n'est pas toujours carre). */
+function reduire(img, n, entier) {
+    const cote = Math[entier ? 'max' : 'min'](img.width, img.height), x0 = Math.floor((img.width - cote) / 2), y0 = Math.floor((img.height - cote) / 2), d = img.data, out = Buffer.alloc(n * n * 4);
     const pas = cote / n, fond = [0x2a, 0x2f, 0x38];
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
         const ax = x0 + Math.floor(x * pas), bx = Math.max(ax + 1, x0 + Math.floor((x + 1) * pas));
         const ay = y0 + Math.floor(y * pas), by = Math.max(ay + 1, y0 + Math.floor((y + 1) * pas));
         const s = [0, 0, 0]; let c = 0;
         for (let v = ay; v < by; v++) for (let u = ax; u < bx; u++) {
-            const i = (v * img.width + u) * 4, a = d[i + 3] / 255;
-            for (let k = 0; k < 3; k++) s[k] += d[i + k] * a + fond[k] * (1 - a);
+            const i = (v * img.width + u) * 4, a = u < 0 || v < 0 || u >= img.width || v >= img.height ? 0 : d[i + 3] / 255;
+            for (let k = 0; k < 3; k++) s[k] += (a ? d[i + k] * a : 0) + fond[k] * (1 - a);
             c++;
         }
         const o = (y * n + x) * 4;
@@ -72,13 +73,13 @@ function reduire(img, n) {
     }
     return out;
 }
-function vignette(octets) {
+function vignette(octets, entier) {
     if (!octets || octets.length > OCTETS_MAX) throw new Error('image trop grosse');
     let img;
     if (estPng(octets)) img = decoderPng(octets);
     else if (estJpeg(octets)) img = require('./jpeg_js')(octets, { useTArray: true, formatAsRGBA: true, maxResolutionInMP: PIXELS_MAX / 1e6, maxMemoryUsageInMB: 64 });
     else throw new Error('ni JPEG ni PNG');
-    return reduire(img, TAILLE);
+    return reduire(img, TAILLE, entier);
 }
 
 /* ---------- temps de lecture ---------- */

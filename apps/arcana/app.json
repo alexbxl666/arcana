@@ -804,10 +804,22 @@
    "_optional": "nom de la station de radio (page Musique)",
    "currentStationFmDabAm": "rs",
    "currentStationFmDab": "rs"
+  },
+  "de.bmw.infotainment.tuner.fmamdab.tunerfmamdab.TunerFmAmDabMetadata": {
+   "_instances": "*",
+   "_optional": "logo de la station de radio (page Musique)",
+   "currentStationFmDabAm": "rs",
+   "currentStationFmDab": "rs"
+  },
+  "de.bmw.tuner.fmamdab.tunerfmamdab.TunerFmAmDabMetadata": {
+   "_instances": "*",
+   "_optional": "logo de la station de radio (page Musique)",
+   "currentStationFmDabAm": "rs",
+   "currentStationFmDab": "rs"
   }
  },
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.16.2"
+ "version": "0.17.0"
 }
