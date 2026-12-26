@@ -85,7 +85,10 @@ transparent. Application séparée, uniquement le concept couleurs.
   `GapVehicleAhead`. Aucune distance chiffrée au compteur : c'est un dessin, pas
   une alerte. Elle disparaît après 1,5 s sans mesure.
 - Diagnostic : ligne « Centre », et « devant » dans la ligne « Gauche ».
-- Rien de cela n'a encore été essayé en voiture.
+- Essai garé du 26 décembre 2026 : la bande suit les deux arcs du 330, musique et
+  pochette affichées, couleurs de la pochette sur la bande, outil de la carte joint,
+  signal de la voiture de devant reçu (« personne »). Pas encore vus : les choix de la
+  page Centre, une voiture dessinée, et tout le reste en roulant.
 
 ## Nouveautés ARCANA 0.13.0 (nouveau menu)
 
