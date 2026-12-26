@@ -3,7 +3,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![GPL-3.0 licence](https://img.shields.io/badge/licence-GPL--3.0-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.18.0](https://img.shields.io/badge/ARCANA-0.18.0-d93ad0)
+![ARCANA 0.18.1](https://img.shields.io/badge/ARCANA-0.18.1-d93ad0)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
@@ -73,6 +73,7 @@ The drawing shows what your settings do right now. Here the engine idles with co
 | 0.16.2 | Band end at the 8 trimmed, and station name read from the car's tuner. Seen parked: the message arrives, the name was not recognised |
 | 0.17.0 | New menu, all on the left. Station name read from the real message seen in the car, and its logo when the car sends one. Left end of the band straightened. **Seen working in the car, parked:** menu, both ends of the band, station name with song and artist, back to CarPlay. The station logo does not arrive this way |
 | 0.18.0 | The console knob goes through every button: turn, then press. A tile with the station's initial when no logo arrives. Automated tests pass, **not seen in the car yet** |
+| 0.18.1 | The station logo is no longer dropped when it arrives before the station name, or in pieces out of order. Automated tests pass, **not seen in the car yet** |
 
 The stock 260 km/h layout was measured on photos of a real F40 cluster, but ARCANA has not been tried on one yet. Tell us what you see in an [issue](https://github.com/alexbxl666/arcana/issues), and never post your VIN.
 

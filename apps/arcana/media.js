@@ -97,7 +97,9 @@ function creerMedia(opts) {
     let titre = '', titreAt = -1e12, premier = true;
     let partie = null, image = null, imageAt = -1e12, numero = 0, etat = 'en attente';
     let fichier = '', demander = null, enCours = null;
-    let t = null, tAt = -1e12, lecture = null, sansTemps = false, fichierOk = true;
+    let t = null, tAt = -1e12, lecture = null, sansTemps = false, sansTempsAt = -1e12, fichierOk = true, imageCarplay = false;
+    const recus = [];                                 // derniers messages d'image, pour le Diagnostic
+    const noter = s => { if (recus[recus.length - 1] !== s) { recus.push(s); if (recus.length > 5) recus.shift(); } };
 
     function recevoir(octets, source) {
         const at = now(), copie = Buffer.from(octets);
@@ -109,7 +111,7 @@ function creerMedia(opts) {
             try {
                 const rgba = vignette(copie);
                 if (!image || !image.rgba.equals(rgba)) image = { id: ++numero, rgba, n: TAILLE };
-                imageAt = at; etat = 'OUI, ' + source + ' ' + Math.round(copie.length / 1024) + ' Kio';
+                imageAt = at; imageCarplay = source === 'CarPlay'; etat = 'OUI, ' + source + ' ' + Math.round(copie.length / 1024) + ' Kio';
             } catch (e) { etat = 'illisible : ' + (e && e.message || e); log.warn('pochette ' + etat); }
         });
     }
@@ -119,14 +121,20 @@ function creerMedia(opts) {
         if (!v || typeof v !== 'object' || /FOND/.test(nomDe(v.sink)) || v.sink === 1 || v.sink === 2) return;   // ecrans arriere
         const brut = v.coverArt, b = Buffer.isBuffer(brut) ? brut : ArrayBuffer.isView(brut) || Array.isArray(brut) ? Buffer.from(brut) : null;
         const total = nombre(v.totalSize) > 0 ? nombre(v.totalSize) : b ? b.length : 0, pos = nombre(v.offset) > 0 ? nombre(v.offset) : 0;
-        if (!total || !b || !b.length) { partie = null; if (!valable()) etat = 'aucune pour ce titre'; return; }
+        noter([nomDe(v.sink) || '-', 'id ' + (nomDe(v.coverArtId) || '-'), (b ? b.length : 0) + '/' + total + ' @' + pos].join(' '));
+        // Un message vide n'efface pas une image en cours d'arrivee : la suite peut encore venir.
+        if (!total || !b || !b.length) { if (!valable()) etat = 'aucune pour ce titre'; return; }
         if (total > OCTETS_MAX) { partie = null; etat = 'trop grosse'; return; }
         const cle = [nomDe(v.coverArtId), nomDe(v.trackId), total].join(':');
-        if (pos === 0) partie = { cle, buf: Buffer.alloc(total), recu: 0 };
-        else if (!partie || partie.cle !== cle || pos > partie.recu) return;       // morceau manquant : on attend le prochain envoi
-        b.copy(partie.buf, pos, 0, Math.max(0, total - pos));
-        partie.recu = Math.max(partie.recu, Math.min(total, pos + b.length));
-        if (partie.recu >= total) { const fini = partie.buf; partie = null; recevoir(fini, 'écran'); }
+        if (pos >= total) return;
+        // Les morceaux peuvent arriver dans le desordre : chacun a sa place, l'image sort une fois complete.
+        if (!partie || partie.cle !== cle) partie = { cle, buf: Buffer.alloc(total), bouts: [] };
+        b.copy(partie.buf, pos, 0, total - pos);
+        partie.bouts.push([pos, Math.min(total, pos + b.length)]);
+        partie.bouts.sort((x, y) => x[0] - y[0]);
+        const suite = partie.bouts.reduce((fin, q) => (q[0] <= fin ? Math.max(fin, q[1]) : fin), 0);
+        if (partie.bouts.length > 4096) partie = null;
+        else if (suite >= total) { const fini = partie.buf; partie = null; recevoir(fini, 'écran'); }
     }
     function lireFichier() {
         const f = fichier;
@@ -144,7 +152,9 @@ function creerMedia(opts) {
     function morceau(cle, deCarplay) {
         fichierOk = deCarplay !== false;
         if (cle === titre) return;
-        titre = cle; titreAt = premier ? titreAt : now(); 
+        // Radio : la station est connue apres coup. Le logo recu depuis que la radio joue est le bon.
+        const arrive = /^radio\|/.test(cle) && !/^radio\|/.test(titre) && sansTemps && !imageCarplay;
+        titre = cle; titreAt = premier ? titreAt : arrive ? Math.min(now(), sansTempsAt) : now();
         if (!premier) t = null;
         premier = false;
         [1200, 3000].forEach(ms => plusTard(() => {
@@ -157,12 +167,13 @@ function creerMedia(opts) {
         coverArt, carplay, morceau,
         // L'ecran dit "pas de temps" (radio) : celui de CarPlay, en arriere-plan, est ignore.
         progression(v, deCarplay) {
-            if (!deCarplay) sansTemps = !!v && v.hasProgress === false;
+            if (!deCarplay) { const n = !!v && v.hasProgress === false; if (n && !sansTemps) sansTempsAt = now(); sansTemps = n; }
             else if (sansTemps) return;
             t = temps(v); tAt = now();
         },
         // Vrai seulement si l'ecran central dit lui-meme qu'il n'y a pas de temps.
         sansTemps: () => sansTemps,
+        recus: () => recus.slice(),
         lecture(v) { const n = nombre(v && typeof v === 'object' ? v.playerState : v), s = nomDe(v && v.playerState !== undefined ? v.playerState : v); lecture = n !== null ? n === 1 : /PAUSE|STOP|IDLE/i.test(s) ? false : /PLAY/i.test(s) ? true : null; },
         demanderAvec(fn) { demander = fn; },
         pochette: () => (valable() ? image : null),

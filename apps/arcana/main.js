@@ -26,7 +26,7 @@ const { creerVie, PASSAGES } = require('./vie');
 const catalogue = require('./catalogue');
 const tuner = require('./station');
 
-const VERSION = '0.18.0';
+const VERSION = '0.18.1';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -290,6 +290,7 @@ mgu.run({
                 if (pochetteAuto() !== f.pochette) pochettePartout(f.pochette); poser('show', 'on'); dire('');
             });
         }
+        let ecransMedia = 'en attente';
         let signauxRadio = null;                    // noms lus dans le catalogue de la voiture, a la demande
         function agir(a) {
             const cur = colourSettings();
@@ -309,7 +310,7 @@ mgu.run({
             }
             if (a.t === 'signaux') {
                 view.signaux = !view.signaux;
-                if (view.signaux && !signauxRadio) { signauxRadio = [['Catalogue', 'lecture…']]; catalogue.lire(l => { signauxRadio = l; peindre(); }, global.catalogueDeTest); }
+                if (view.signaux && !signauxRadio) { signauxRadio = [['Catalogue', 'lecture…']]; catalogue.instances('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', l => { ecransMedia = l.join(', '); peindre(); }, global.catalogueDeTest, 8); catalogue.lire(l => { signauxRadio = l; peindre(); }, global.catalogueDeTest); }
                 return;
             }
             if (a.t === 'page') { view.signaux = false; view.page = a.v; view.focus = null; dire(''); }
@@ -538,7 +539,7 @@ mgu.run({
                 droite: page, droiteDonnees: grand && page !== 'vide' ? donneesDroite(page, state.model(t)) : null,
                 centre: view.page === 'centre' ? centre.etat() : null,
                 langue: langue(), favoris: grand ? favorisEcran() : null, memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
-                signaux: !!view.signaux, diag: view.page !== 'diag' ? null : view.signaux ? station.lignes(Date.now()).concat(signauxRadio || []) : diagLignes(Date.now())
+                signaux: !!view.signaux, diag: view.page !== 'diag' ? null : view.signaux ? station.lignes(Date.now()).slice(0, 4).concat([['Pochette', media.etat()], ['Images écran', media.recus().join('  |  ') || 'aucun message'], ['Écrans', ecransMedia]], signauxRadio || []) : diagLignes(Date.now())
             };
         }
         let zones = [], lastSig = null, lastPaintAt = 0, paintErrors = 0, regardAt = 0, rythme = 500;

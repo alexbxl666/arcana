@@ -75,7 +75,7 @@ function lire(rendre, fichier) {
     });
 }
 /* Noms sous lesquels la voiture publie un signal ; ['1'] si on ne sait pas. */
-function instances(iface, rendre, fichier) {
+function instances(iface, rendre, fichier, max) {
     fs.readFile(fichier || FICHIER, 'utf8', (e, s) => {
         let l = [];
         try {
@@ -83,7 +83,7 @@ function instances(iface, rendre, fichier) {
             const v = b > 0 ? JSON.parse(s.slice(a, b))[iface] : null;
             if (v && typeof v === 'object') l = Array.isArray(v) ? v.map(String) : Object.keys(v);
         } catch (x) { l = []; }
-        rendre(l.length ? l.slice(0, 4) : ['1']);
+        rendre(l.length ? l.slice(0, max || 4) : ['1']);
     });
 }
 module.exports = { chercher, lire, instances };
