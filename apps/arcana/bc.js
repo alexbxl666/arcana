@@ -326,6 +326,14 @@ function pageOps(d, colourSettings, pochette) {
         if (vraie) {
             o.fond(G.calque, fondPochette(pochette, cadran));
             o.image(px0, py0, c, pochette.rgba);
+        } else if (d.radio && /[0-9A-Za-zÀ-ÿ]/.test(d.mediaTitle || '')) {
+            /* Radio sans logo recu : l'initiale de la station sur les couleurs en cours.
+             * Ce n'est pas le logo de la station, et cela n'y ressemble pas. */
+            for (var g = 0; g < 24; g++) o.rect(px0, py0 + g * 6, c, 6, draw.alpha(accentAt(lut, 1 - g / 23), 0.85));
+            o.srrect(px0, py0, c, c, 3, 1, draw.alpha('#ffffff', 0.2));
+            var init = /^\d{2,3}/.exec(d.mediaTitle) || /[0-9A-Za-zÀ-ÿ]/.exec(d.mediaTitle), corps = init[0].length > 1 ? 50 : 78;
+            o.circle(cx, py0 + 72, 52, '#0c0e12');
+            o.text(init[0].toUpperCase(), cx, py0 + 72 + Math.round(corps * 0.35), corps, NATIF.blanc, { align: 'center', font: 'bold' });
         } else {
             o.rrect(px0, py0, c, c, 3, '#20242c');
             o.srrect(px0, py0, c, c, 3, 1, draw.alpha('#ffffff', 0.16));

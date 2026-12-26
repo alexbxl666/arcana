@@ -551,9 +551,21 @@ function focusables(zones, page) {
     const n = TOUR.indexOf(page), suite = zones.find(z => z.a.t === 'page' && (n < 0 || z.a.v === TOUR[(n + 1) % TOUR.length]));
     return suite ? contenu.concat([suite]) : contenu;
 }
+/* Ce que la molette de la console parcourt, dans l'ordre : le menu de gauche, les
+ * sous-menus, les choix du cadre, puis le reste. Un cote du compteur dessine fait
+ * la meme chose que son menu : il reste touchable au doigt, sans etre repete ici. */
+function cibles(zones, page) {
+    const vus = {}, plein = page === 'diag' || page === 'cadran';
+    const rang = z => (plein ? (z.a.t === 'origine' ? 9 : 1) : z.x < P0 - 4 ? 0 : z.y >= 320 && z.y < 396 ? 1 : z.y >= 396 || z.a.t === 'pastille' ? 2 : z.a.t === 'style' ? 3 : z.a.t === 'origine' ? 5 : 4);
+    return zones.map((z, i) => ({ z, i, r: rang(z), cle: JSON.stringify(z.a) }))
+        .filter(q => (plein || q.r !== 4 || q.z.a.t !== 'page'))
+        .sort((a, b) => a.r - b.r || a.i - b.i)
+        .filter(q => (vus[q.cle] ? false : (vus[q.cle] = true)))
+        .map(q => ({ x: q.z.x, y: q.z.y, w: q.z.w, h: q.z.h, a: q.z.a, cle: q.cle }));
+}
 function toucher(zones, x, y) {
     const z = zones.find(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
     return z ? z.a : null;
 }
 
-module.exports = { W, H, SURE, C, PARAMS, BASCULES, COUPES, MODES, choixModes, vieEcran, DROITE, valeurParam, palier, composer, focusables, toucher };
+module.exports = { W, H, SURE, C, PARAMS, BASCULES, COUPES, MODES, choixModes, vieEcran, DROITE, valeurParam, palier, composer, focusables, cibles, toucher };

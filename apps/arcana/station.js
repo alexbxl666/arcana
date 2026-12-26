@@ -49,12 +49,12 @@ function brut(v) {
     try { return propre(JSON.stringify(v, (k, x) => x && x.type === 'Buffer' && Array.isArray(x.data) ? '[' + x.data.length + ' octets]' : (Array.isArray(x) && x.length > 12) ? '[...]' : typeof x === 'string' && x.length > 40 ? x.slice(0, 40) + '...' : x) || ''); } catch (e) { return ''; }
 }
 function creerStation() {
-    let nom = '', recuA = -1e12, dernier = '', logo = null, octets = null, numero = 0, etat = 'aucune image reçue';
+    let fiche2 = '', nom = '', recuA = -1e12, dernier = '', logo = null, octets = null, numero = 0, etat = 'aucune image reçue';
     return {
         /* fiche : message Metadata, il complete l'image mais ne retire jamais le nom. */
         recevoir(v, t, fiche) {
             const n = nomStation(v);
-            if (!fiche) dernier = brut(v) || dernier;
+            if (fiche) fiche2 = brut(v) || fiche2; else dernier = brut(v) || dernier;
             if (n || !fiche) { if (n !== nom) { logo = null; octets = null; etat = 'aucune image reçue'; } nom = n; recuA = t; }
             const b = octetsLogo(v);
             if (!b || (octets && octets.equals(b))) return;
@@ -71,7 +71,10 @@ function creerStation() {
         lignes(t) {
             const l = [['Station', this.nom(t) || (dernier ? 'reçue, nom non reconnu' : 'en attente')]];
             l.push(['Image', etat]);
-            for (let i = 0; i < Math.min(dernier.length, 500); i += 100) l.push([i ? '' : 'Message', dernier.slice(i, i + 100)]);
+            const bout = (titre, s, max) => { for (let i = 0; i < Math.min(s.length, max); i += 100) l.push([i ? '' : titre, s.slice(i, i + 100)]); };
+            // Nom trouve : seule la fiche des images reste a comprendre.
+            if (!this.nom(t)) bout('Message', dernier, 300);
+            bout('Fiche', fiche2 || 'en attente', 300);
             return l;
         }
     };

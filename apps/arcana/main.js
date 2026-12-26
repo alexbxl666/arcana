@@ -26,7 +26,7 @@ const { creerVie, PASSAGES } = require('./vie');
 const catalogue = require('./catalogue');
 const tuner = require('./station');
 
-const VERSION = '0.17.0';
+const VERSION = '0.18.0';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -552,6 +552,8 @@ mgu.run({
                 const cv = ctx.canvas(screens.W, screens.H);
                 draw.replayKit(cv, scene.ops, 0, 0);
                 rythme = cv.place === null ? 5000 : 500;     // sans carte graphique, un dessin coute cher
+                // Molette de la console : tourner va d'un bouton a l'autre, appuyer le choisit.
+                if (cv.target) screens.cibles(scene.zones, etat.page).forEach(c => cv.target(c.x, c.y, c.w, c.h, safe('molette', () => { view.focus = null; agir(c.a); peindre(); }), c.cle, 12));
                 zones = scene.zones; lastSig = sig; lastPaintAt = now; paintErrors = 0;
                 const envoi = ctx.ui.image('MAIN_GFX', cv);
                 // Si le kit rend une promesse, un rejet ne doit pas arreter l'application.
@@ -567,6 +569,8 @@ mgu.run({
         ctx.loop('MAIN', 1, () => (Date.now() - regardAt < rythme ? undefined : peindre()));
 
         centreChange = () => { if (view.page === 'centre') peindre(); };
+        // La ou la molette parcourt la page, ces deux boutons du bas ne servent plus.
+        if (ctx.hideButton) { ctx.hideButton('BTN_NEXT'); ctx.hideButton('BTN_DIAG'); }
         ctx.ui.onClick('BTN_NEXT', safe('BTN_NEXT', () => {
             if (view.page === 'diag') { view.page = 'couleurs'; view.focus = null; peindre(); return; }
             let cibles = screens.focusables(zones, view.page);
