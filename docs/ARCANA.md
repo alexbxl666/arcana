@@ -69,6 +69,18 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.19.0
+
+- **Radio FM, DAB et AM** (`station.js`) : l'onde ou la fréquence s'affiche en bas de la page.
+  Une station FM sans texte s'affiche seule, jamais avec la chanson CarPlay en pause. Un nom
+  FM qui défile est stabilisé.
+- **Image de la station** : icône, puis image de l'écran BMW, puis diaporama DAB+
+  (`pictureSlideShow`, au plus une image toutes les 20 s), puis pochette. Lue dans
+  `TunerFmAmDab` et `TunerFmAmDabMetadata`, avec 5 s pour répondre. PNG de toutes les
+  profondeurs, entrelacé ou non, et JPEG. Sans image : l'initiale.
+- `HmiMediaState.menu` (`rs`) : confirme que la source est la radio, n'enlève jamais rien.
+- Essai garé du 26 décembre 2026 jusqu'à la 0.18.1. Les ajouts de la 0.19.0 restent à voir en voiture.
+
 ## Nouveautés ARCANA 0.18.1
 
 - **Logo de la radio** : le compteur d'origine l'affiche, la voiture l'a donc. `HmiMediaState.coverArt`
@@ -520,7 +532,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.18.1) et le build
+`apps/arcana` (id `arcana`, version 0.19.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

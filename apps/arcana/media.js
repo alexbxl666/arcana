@@ -21,10 +21,11 @@ const nomDe = v => String(v && typeof v === 'object' ? (v.name !== undefined ? v
 const estJpeg = b => b.length > 4 && b[0] === 0xff && b[1] === 0xd8;
 const estPng = b => b.length > 33 && b.readUInt32BE(0) === 0x89504e47;
 
-/* ---------- PNG non entrelace, 8 bits (couleur, gris, palette) ---------- */
+/* ---------- PNG : toutes profondeurs, entrelace ou non ---------- */
+const PASSES = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]];
 function decoderPng(b) {
-    const w = b.readUInt32BE(16), h = b.readUInt32BE(20), type = b[25], canaux = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[type];
-    if (!canaux || b[24] !== 8 || b[28] || !w || !h || w * h > PIXELS_MAX) throw new Error('PNG non gere');
+    const w = b.readUInt32BE(16), h = b.readUInt32BE(20), prof = b[24], type = b[25], canaux = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[type];
+    if (!canaux || [1, 2, 4, 8, 16].indexOf(prof) < 0 || b[28] > 1 || !w || !h || w * h > PIXELS_MAX) throw new Error('PNG non gere');
     const morceaux = []; let palette = null, transp = null;
     for (let i = 8; i + 12 <= b.length;) {
         const n = b.readUInt32BE(i), nom = b.toString('latin1', i + 4, i + 8), corps = b.slice(i + 8, i + 8 + n);
@@ -32,24 +33,33 @@ function decoderPng(b) {
         if (nom === 'IEND') break;
         i += 12 + n;
     }
-    const ligne = w * canaux, brut = zlib.inflateSync(Buffer.concat(morceaux), { maxOutputLength: h * (ligne + 1) + 65536 });
-    if (brut.length < h * (ligne + 1) || (type === 3 && !palette)) throw new Error('PNG incomplet');
-    const px = Buffer.alloc(h * ligne), data = Buffer.alloc(w * h * 4);
-    for (let y = 0; y < h; y++) {
-        const f = brut[y * (ligne + 1)];
-        for (let x = 0; x < ligne; x++) {
-            const o = y * ligne + x, g = x >= canaux ? px[o - canaux] : 0, u = y ? px[o - ligne] : 0, c = x >= canaux && y ? px[o - ligne - canaux] : 0;
-            let p = 0;
-            if (f === 1) p = g; else if (f === 2) p = u; else if (f === 3) p = (g + u) >> 1;
-            else if (f === 4) { const e = g + u - c, dg = Math.abs(e - g), du = Math.abs(e - u), dc = Math.abs(e - c); p = dg <= du && dg <= dc ? g : du <= dc ? u : c; }
-            px[o] = brut[y * (ligne + 1) + 1 + x] + p;
+    if (type === 3 && !palette) throw new Error('PNG incomplet');
+    const bits = canaux * prof, pas = Math.max(1, bits >> 3), passes = (b[28] ? PASSES : [[0, 0, 1, 1]]).map(([x0, y0, dx, dy]) => ({ x0, y0, dx, dy, w: Math.max(0, Math.ceil((w - x0) / dx)), h: Math.max(0, Math.ceil((h - y0) / dy)) })).filter(p => p.w && p.h);
+    const besoin = passes.reduce((s, p) => s + p.h * (Math.ceil(p.w * bits / 8) + 1), 0);
+    const brut = zlib.inflateSync(Buffer.concat(morceaux), { maxOutputLength: besoin + 65536 }), data = Buffer.alloc(w * h * 4);
+    if (brut.length < besoin) throw new Error('PNG incomplet');
+    const max = (1 << Math.min(prof, 8)) - 1;
+    let pos = 0;
+    for (const p of passes) {
+        const ligne = Math.ceil(p.w * bits / 8);
+        let haut = Buffer.alloc(ligne);
+        for (let y = 0; y < p.h; y++) {
+            const f = brut[pos], l = Buffer.from(brut.slice(pos + 1, pos + 1 + ligne)); pos += ligne + 1;
+            for (let x = 0; x < ligne; x++) {
+                const g = x >= pas ? l[x - pas] : 0, u = haut[x], c = x >= pas ? haut[x - pas] : 0;
+                if (f === 1) l[x] += g; else if (f === 2) l[x] += u; else if (f === 3) l[x] += (g + u) >> 1;
+                else if (f === 4) { const e = g + u - c, dg = Math.abs(e - g), du = Math.abs(e - u), dc = Math.abs(e - c); l[x] += dg <= du && dg <= dc ? g : du <= dc ? u : c; }
+            }
+            haut = l;
+            // 16 bits : l'octet fort suffit. Moins de 8 bits : plusieurs points par octet.
+            const lu = (x, k) => (prof === 8 ? l[x * canaux + k] : prof === 16 ? l[(x * canaux + k) * 2] : (l[(x * prof) >> 3] >> (8 - prof - (x * prof) % 8)) & max);
+            for (let x = 0; x < p.w; x++) {
+                const o = ((p.y0 + y * p.dy) * w + p.x0 + x * p.dx) * 4, a = lu(x, 0);
+                if (type === 3) { data[o] = palette[a * 3]; data[o + 1] = palette[a * 3 + 1]; data[o + 2] = palette[a * 3 + 2]; data[o + 3] = transp && a < transp.length ? transp[a] : 255; }
+                else if (canaux <= 2) { data[o] = data[o + 1] = data[o + 2] = prof < 8 ? Math.round(a * 255 / max) : a; data[o + 3] = canaux === 2 ? lu(x, 1) : 255; }
+                else { data[o] = a; data[o + 1] = lu(x, 1); data[o + 2] = lu(x, 2); data[o + 3] = canaux === 4 ? lu(x, 3) : 255; }
+            }
         }
-    }
-    for (let i = 0; i < w * h; i++) {
-        const s = i * canaux, o = i * 4;
-        if (type === 3) { const k = px[s]; data[o] = palette[k * 3]; data[o + 1] = palette[k * 3 + 1]; data[o + 2] = palette[k * 3 + 2]; data[o + 3] = transp && k < transp.length ? transp[k] : 255; }
-        else if (canaux <= 2) { data[o] = data[o + 1] = data[o + 2] = px[s]; data[o + 3] = canaux === 2 ? px[s + 1] : 255; }
-        else { data[o] = px[s]; data[o + 1] = px[s + 1]; data[o + 2] = px[s + 2]; data[o + 3] = canaux === 4 ? px[s + 3] : 255; }
     }
     return { width: w, height: h, data };
 }

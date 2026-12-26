@@ -325,18 +325,41 @@ function radioTypee(ecran) {
     var station = l.filter(function (x) { return !FREQUENCE.test(x) && !/^(FM|AM|DAB\+?|UKW)$/i.test(x); })[0] || '';
     return station ? { title: station, chanson: ecran.title, artist: ecran.artist, album: '', radio: true, freq: freq } : ecran;
 }
+/* Source choisie sur l'ecran central (HmiMediaState.menu) : FM, AM, CARPLAY, USB... ou ''. */
+var GENRES = ['', '', '', 'PRESETS', 'SDARS', 'FM', 'AM', 'TRF', 'RADIO', 'TV', 'ONLINE_ENTERTAINMENT', 'MUSIC_COLLECTION', 'USB', 'SMARTPHONE', 'BLUETOOTH', 'MIRACAST', 'CARPLAY', 'DISC', 'HDMI_MHL'];
+var RADIOS = /^(FM|AM|TRF|RADIO|PRESETS|SDARS|DAB|FM_DAB)$/;
+function decodeSource(v) {
+    if (!v || typeof v !== 'object' || !Array.isArray(v.menuEntries)) return '';
+    var id = function (x) { return x === null || x === undefined ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x); };
+    var choix = id(v.selectedEntryId), l = v.menuEntries.filter(function (e) { return e && typeof e === 'object' && choix && id(e.id) === choix; });
+    if (l.length !== 1) return '';                    // deux entrees pour un choix : on ne tranche pas
+    var k = l[0].iconKind; if (k && typeof k === 'object') k = k.name !== undefined ? k.name : k.value;
+    k = isNum(k) ? GENRES[k] || '' : String(k || '').toUpperCase();
+    return /^(UNDEFINED|NO_ICON|MEDIA_OVERVIEW)?$/.test(k) ? '' : k;
+}
 /* L'ecran central decide. CarPlay continue d'envoyer sa chanson en arriere-plan
  * pendant la radio : il ne sert qu'a completer la MEME chanson, ou si l'ecran
  * ne dit rien. cle : change quand la pochette doit changer. */
-function choisirMedia(ecran, cp, sansTemps, station) {
+/* station : { nom, onde } donnes par le tuner. radio : vrai seulement si l'ecran dit a la fois
+ * « source radio » et « pas de temps ». Faux ne prouve rien : on se fie alors a l'absence de temps. */
+function choisirMedia(ecran, cp, sansTemps, station, radio) {
     var pareil = function (a, b) { return !!a && !!b && a.toLowerCase() === b.toLowerCase(); };
     var fini = function (m) { m.cle = m.radio ? 'radio|' + m.title : m.title + '|' + m.artist; return m; };
+    if (typeof station === 'string') station = { nom: station, onde: '' };
+    var nom = station && station.nom, onde = (station && station.onde) || '';
+    // La radio joue, l'ecran n'a pas de texte (souvent en FM) : la station seule, jamais la chanson CarPlay en pause.
+    if (!ecran && radio === true) return nom ? fini({ title: nom, chanson: '', artist: '', radio: true, freq: onde, carplay: false }) : null;
     if (!ecran) return cp ? fini({ title: cp.title, artist: cp.artist, radio: false, freq: '', carplay: true }) : null;
     var titre = ecran.title, meme = !!cp && !ecran.radio && (titre ? pareil(titre, cp.title) : pareil(ecran.artist, cp.artist));
+    // Texte reste de CarPlay alors que la radio vient de commencer.
+    if (radio === true && meme && nom) return fini({ title: nom, chanson: '', artist: '', radio: true, freq: onde, carplay: false });
+    if (nom && ecran.radio && !pareil(ecran.title, nom)) ecran = { title: nom, chanson: FREQUENCE.test(ecran.title) ? '' : ecran.title, artist: ecran.artist, radio: true, freq: onde || ecran.freq };
+    else if (ecran.radio && nom && onde) ecran = { title: ecran.title, chanson: ecran.chanson, artist: ecran.artist, radio: true, freq: onde };
     if (sansTemps && !meme) {
         ecran = radioTypee(ecran);
         // Le tuner donne la station que l'ecran ne donne pas.
-        if (station && !ecran.radio) ecran = { title: station, chanson: pareil(titre, station) ? '' : titre, artist: ecran.artist, radio: true, freq: '' };
+        if (nom && !ecran.radio) ecran = { title: nom, chanson: pareil(titre, nom) ? '' : titre, artist: ecran.artist, radio: true, freq: onde };
+        else if (onde && !ecran.freq) ecran.freq = onde;
     }
     if (ecran.radio) return fini({ title: ecran.title, chanson: ecran.chanson || '', artist: ecran.artist, radio: true, freq: ecran.freq, carplay: false });
     if (!titre && meme) titre = cp.title;
@@ -429,6 +452,7 @@ function createState(opts) {
         /* L'ecran annonce lui-meme "pas de temps" : radio. */
         sansTemps: function (v) { s.sansTemps = v === true; },
         station: function (lire) { s.station = lire; },
+        source: function (v) { var k = decodeSource(v); if (k) { s.source = k; } return s.source || ''; },
         setSub: function (key, status) { s.sub[key] = status; },
         feed: function (key, value, now) {
             now = now || now0();
@@ -513,7 +537,7 @@ function createState(opts) {
                 coolantC: temps ? temps.coolantC : null,
                 mode: modeFresh ? s.mode : null,
                 modeFresh: modeFresh,
-                media: choisirMedia(fresh(s.ecranAt, 'media') ? s.ecran : null, fresh(s.carplayAt, 'media') ? s.carplay : null, s.sansTemps, s.station ? s.station(now) : ''),
+                media: choisirMedia(fresh(s.ecranAt, 'media') ? s.ecran : null, fresh(s.carplayAt, 'media') ? s.carplay : null, s.sansTemps, s.station ? s.station(now) : null, s.sansTemps && RADIOS.test(s.source || '')),
                 /* Menu BC compteur (droite) : tpms {p,tgt,temp} en
                  * bar / bar / degres C par coin {fl,fr,rl,rr},
                  * gforce {long,lat,total} en g, boost en bar,

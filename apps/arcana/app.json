@@ -743,7 +743,8 @@
    "_optional": "titre, artiste, pochette et temps (page Musique)",
    "playerMetadata": "rs",
    "coverArt": "rs",
-   "trackProgress": "rs"
+   "trackProgress": "rs",
+   "menu": "rs"
   },
   "de.bmw.infotainment.vehicle.CDS": {
    "_optional": "regime et temperatures huile/refroidissement (menu BC + Diagnostic)",
@@ -797,29 +798,33 @@
    "_instances": "*",
    "_optional": "nom de la station de radio (page Musique)",
    "currentStationFmDabAm": "rs",
-   "currentStationFmDab": "rs"
+   "currentStationFmDab": "rs",
+   "currentStationAm": "rs"
   },
   "de.bmw.tuner.fmamdab.tunerfmamdab.TunerFmAmDab": {
    "_instances": "*",
    "_optional": "nom de la station de radio (page Musique)",
    "currentStationFmDabAm": "rs",
-   "currentStationFmDab": "rs"
+   "currentStationFmDab": "rs",
+   "currentStationAm": "rs"
   },
   "de.bmw.infotainment.tuner.fmamdab.tunerfmamdab.TunerFmAmDabMetadata": {
    "_instances": "*",
    "_optional": "logo de la station de radio (page Musique)",
    "currentStationFmDabAm": "rs",
-   "currentStationFmDab": "rs"
+   "currentStationFmDab": "rs",
+   "currentStationAm": "rs"
   },
   "de.bmw.tuner.fmamdab.tunerfmamdab.TunerFmAmDabMetadata": {
    "_instances": "*",
    "_optional": "logo de la station de radio (page Musique)",
    "currentStationFmDabAm": "rs",
-   "currentStationFmDab": "rs"
+   "currentStationFmDab": "rs",
+   "currentStationAm": "rs"
   }
  },
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.18.1"
+ "version": "0.19.0"
 }

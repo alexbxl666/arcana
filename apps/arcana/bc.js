@@ -352,7 +352,7 @@ function pageOps(d, colourSettings, pochette) {
             (d.chanson ? [tronquer23(d.chanson, large), tronquer23(d.mediaArtist || '', large)] : couper(d.mediaArtist || '', 23, large)).forEach(function (l, i) {
                 o.text(l, cx, u.artiste + i * 29, 23, '#e6eaf0', { align: 'center' });
             });
-            o.text('RADIO' + (d.freq ? '  ' + d.freq : ''), cx, u.barre + 14, 19, NATIF.label, { align: 'center' });
+            o.text('RADIO' + (d.freq && d.freq !== d.mediaTitle ? '  ' + d.freq : ''), cx, u.barre + 14, 19, NATIF.label, { align: 'center' });
         } else if (d.mediaTitle && d.mediaArtist) {
             var artiste = ajuste(d.mediaArtist, 26, large, 21);
             o.text(artiste.s, cx, u.artiste, artiste.t, '#e6eaf0', { align: 'center' });

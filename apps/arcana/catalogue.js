@@ -44,23 +44,6 @@ function chercher(s) {
     const note = r => (r.champs.some(c => /station/i.test(c)) ? 0 : 2) + (r.direct ? 0 : 1);
     return res.sort((x, y) => note(x) - note(y)).slice(0, MAX).map(r => [r.nom.replace(/^de\.bmw\.(infotainment\.)?/, ''), r.champs.join(', ') || 'aucun champ']);
 }
-/* Tout ce que le tuner sait donner (champs, puis methodes), sur plusieurs lignes : ou est le logo ? */
-function detailTuner(s) {
-    const res = [];
-    for (const nom of ['TunerFmAmDab', 'TunerFmAmDabMetadata']) {
-        const m = new RegExp('"(de\\.bmw\\.[\\w.]+\\.' + nom + ')"\\s*:\\s*\\{').exec(s);
-        if (!m) continue;
-        const a = m.index + m[0].length - 1, b = finObjet(s, a);
-        let d; try { d = JSON.parse(s.slice(a, b)); } catch (e) { continue; }
-        const cles = o => (o && typeof o === 'object' ? (Array.isArray(o) ? o.map(x => (x && x.name) || '') : Object.keys(o)).filter(Boolean) : []);
-        const l = cles(d.fields || d.attributes).concat(cles(d.methods).map(x => x + '()'), cles(d.broadcasts || d.events).map(x => x + '!'));
-        let ligne = '', premier = true;
-        const poser = () => { if (ligne) res.push([premier ? nom : '', ligne]); premier = false; ligne = ''; };
-        for (const x of l.sort((p, q) => /icon|logo|picture|image|cover/i.test(q) - /icon|logo|picture|image|cover/i.test(p))) { if (ligne && (ligne + ', ' + x).length > 105) poser(); ligne += (ligne ? ', ' : '') + x; }
-        poser();
-    }
-    return res;
-}
 /* rendre(lignes) une seule fois, jamais d'exception. */
 function lire(rendre, fichier) {
     fichier = fichier || FICHIER;
@@ -69,7 +52,7 @@ function lire(rendre, fichier) {
         if (st.size > MAX_OCTETS) return rendre([['Catalogue', 'trop gros']]);
         fs.readFile(fichier, 'utf8', (e2, s) => {
             let l;
-            try { l = e2 ? [['Catalogue', 'illisible : ' + e2.code]] : detailTuner(s).concat(chercher(s)); } catch (x) { l = [['Catalogue', 'illisible']]; }
+            try { l = e2 ? [['Catalogue', 'illisible : ' + e2.code]] : chercher(s); } catch (x) { l = [['Catalogue', 'illisible']]; }
             rendre(l.length ? l : [['Catalogue', 'aucun signal radio']]);
         });
     });

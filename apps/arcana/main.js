@@ -26,7 +26,7 @@ const { creerVie, PASSAGES } = require('./vie');
 const catalogue = require('./catalogue');
 const tuner = require('./station');
 
-const VERSION = '0.18.1';
+const VERSION = '0.19.0';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -81,24 +81,21 @@ mgu.run({
         watch('de.bmw.infotainment.drivingexcitement.FES', { statusFESVehicleDynamicSwitchHMI: feed('mode') }, 'mode conduite', { pollMs: 6100 });
         watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', { playerMetadata: v => { mediaBrut = v; feed('mediaHmi')(v); } }, 'media titre/artiste', { instance: 'HMI_CID', pollMs: 5000 });
         // Abonnement a part : une pochette arrive en gros morceaux, elle ne doit pas etre relue sans cesse.
-        const suiviImage = watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', { coverArt: safe('pochette', v => media.coverArt(v)), trackProgress: safe('temps', v => { media.progression(v); state.sansTemps(media.sansTemps()); }) }, 'pochette et temps', { instance: 'HMI_CID' });
+        const suiviImage = watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', { coverArt: safe('pochette', v => media.coverArt(v)), menu: safe('source', v => { sourceMedia = state.source(v); }), trackProgress: safe('temps', v => { media.progression(v); state.sansTemps(media.sansTemps()); }) }, 'pochette et temps', { instance: 'HMI_CID' });
         if (suiviImage) suiviImage.then(s => { if (s && s.proxy && s.proxy.getValue) media.demanderAvec(() => s.proxy.getValue('coverArt', 2500)); });
         watch('de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer', {
             currentItemMetadata: v => { feed('mediaCarplay')(v); safe('pochette CarPlay', media.carplay)(v); },
             currentItemTime: safe('temps CarPlay', v => media.progression(v, true)), playerState: safe('lecture', v => media.lecture(v))
         }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 7300 });
         watch('de.bmw.infotainment.vehicle.Vehicle', { statusDayNightChangeOver: v => { const n = core.decodeNuit(v); if (n !== null) nuit = n; } }, 'jour ou nuit', { pollMs: 60000 });
-        // Station en cours : hors de « Signaux refuses », une voiture peut ne pas l'avoir.
-        const station = tuner.creerStation();
-        state.station(t => station.nom(t));
-        // A la radio : le logo de la station d'abord, sinon l'image de l'ecran.
+        /* Station en cours, FM, DAB ou AM. Hors de « Signaux refuses » : une voiture peut ne pas l'avoir. */
+        let tunerBranche = null, sourceMedia = '';
+        const station = tuner.creerStation({ redemander: () => { if (tunerBranche) tunerBranche.bientot(); } });
+        state.station(t => ({ nom: station.nom(t), onde: station.onde(t) }));
+        const stationDepart = setTimeout(() => { tunerBranche = tuner.brancher(ctx.signals, (i, f) => catalogue.instances(i, f, global.catalogueDeTest), station, log); }, 5000);
+        // A la radio : l'image de la station. Sinon, la pochette.
         let radioEnCours = false;
-        const pochette = () => (radioEnCours && station.logo(Date.now())) || media.pochette();
-        const stationDepart = setTimeout(() => tuner.INTERFACES.concat(tuner.FICHES).forEach(iface => catalogue.instances(iface, l => l.forEach(inst => {
-            const h = {};
-            tuner.CHAMPS.forEach(c => { h[c] = safe('station', v => station.recevoir(v, Date.now(), /Metadata$/.test(iface))); });
-            try { Promise.resolve(ctx.signals.watch(iface, inst, h, log, { pollMs: 10000 })).catch(e => log.info('station : ' + e)); } catch (e) { log.info('station : ' + e); }
-        }), global.catalogueDeTest)), 5000);
+        const pochette = () => (radioEnCours ? station.image(Date.now(), media.pochette()) : media.pochette());
         // Feux vus par la camera : observes pour le Diagnostic, jamais affiches au compteur.
         const feux = creerFeux(settings.get('feuxVus'));
         watch('de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl', { displayForesight: safe('feux BMW', v => feux.prevision(v)) }, 'feux BMW');
@@ -229,6 +226,10 @@ mgu.run({
         // Le choix se voit sur le compteur dessine : un message seulement pour ce qui ne s'y voit pas.
         const MESSAGE_MS = 7000;
         const dire = (message, alerte) => { view.message = message; view.alerte = !!alerte; view.messageAt = Date.now(); };
+        const lignesRadio = () => station.lignes(Date.now()).concat([
+            ['Tuner', tunerBranche ? Object.keys(tunerBranche.etats).map(k => k + ' ' + tunerBranche.etats[k]).join(', ') || 'absent' : 'en attente'],
+            ['Source', sourceMedia || 'inconnue'], ['Écran BMW', media.etat() + ' | ' + (media.recus().join(' | ') || 'aucun message')]
+        ]).concat(signauxRadio || []);
         function regler(fn) {
             const g = gate();
             if (!g.ok) { dire(''); return false; }           // l'ecran affiche deja "En pause"
@@ -290,7 +291,6 @@ mgu.run({
                 if (pochetteAuto() !== f.pochette) pochettePartout(f.pochette); poser('show', 'on'); dire('');
             });
         }
-        let ecransMedia = 'en attente';
         let signauxRadio = null;                    // noms lus dans le catalogue de la voiture, a la demande
         function agir(a) {
             const cur = colourSettings();
@@ -310,7 +310,7 @@ mgu.run({
             }
             if (a.t === 'signaux') {
                 view.signaux = !view.signaux;
-                if (view.signaux && !signauxRadio) { signauxRadio = [['Catalogue', 'lecture…']]; catalogue.instances('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', l => { ecransMedia = l.join(', '); peindre(); }, global.catalogueDeTest, 8); catalogue.lire(l => { signauxRadio = l; peindre(); }, global.catalogueDeTest); }
+                if (view.signaux && !signauxRadio) { signauxRadio = [['Catalogue', 'lecture…']]; catalogue.lire(l => { signauxRadio = l; peindre(); }, global.catalogueDeTest); }
                 return;
             }
             if (a.t === 'page') { view.signaux = false; view.page = a.v; view.focus = null; dire(''); }
@@ -539,7 +539,7 @@ mgu.run({
                 droite: page, droiteDonnees: grand && page !== 'vide' ? donneesDroite(page, state.model(t)) : null,
                 centre: view.page === 'centre' ? centre.etat() : null,
                 langue: langue(), favoris: grand ? favorisEcran() : null, memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
-                signaux: !!view.signaux, diag: view.page !== 'diag' ? null : view.signaux ? station.lignes(Date.now()).slice(0, 4).concat([['Pochette', media.etat()], ['Images écran', media.recus().join('  |  ') || 'aucun message'], ['Écrans', ecransMedia]], signauxRadio || []) : diagLignes(Date.now())
+                signaux: !!view.signaux, diag: view.page !== 'diag' ? null : view.signaux ? lignesRadio() : diagLignes(Date.now())
             };
         }
         let zones = [], lastSig = null, lastPaintAt = 0, paintErrors = 0, regardAt = 0, rythme = 500;
@@ -622,7 +622,7 @@ mgu.run({
 
         if (ctx.app && ctx.app.on) {
             ctx.app.on('shutdown', () => {
-                clearTimeout(pageTimer); clearTimeout(stationDepart); clearInterval(feuxVitesse); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
+                clearTimeout(pageTimer); clearTimeout(stationDepart); if (tunerBranche) tunerBranche.fermer(); clearInterval(feuxVitesse); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
                 // Page changee juste avant de couper le contact : gardee aussi.
                 if (settings.get('pageBC') !== pageChoisie) settings.set('pageBC', pageChoisie);
                 secours.fermer();
