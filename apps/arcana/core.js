@@ -302,7 +302,11 @@ function decodeEcran(v) {
         var noms = lignes.filter(function (x) { return !FREQUENCE.test(x) && !bandes.test(x); });
         return { title: noms[0] || freq, artist: noms.slice(1, 3).join(' - '), album: '', radio: true, freq: noms.length ? freq : '' };
     }
-    var out = { title: '', artist: '', album: '', radio: false, freq: '' };
+    /* reste : le texte que l'ecran donne EN PLUS du titre et de l'artiste. Album pour
+     * une chanson ; pour une radio qui type ses lignes, c'est la station (voir radioTypee). */
+    var reste = [[l1, r1], [l2, r2]].filter(function (x) { return x[0] && !x[1] && (r1 || r2); }).map(function (x) { return x[0]; }).concat(trois)
+        .filter(function (x) { return x && !mediaJunk(x); });
+    var out = { title: '', artist: '', album: '', radio: false, freq: '', reste: reste };
     [[l1, r1, 'title'], [l2, r2, 'artist']].forEach(function (x) {
         var k = x[1] || (r1 || r2 ? null : x[2]);
         if (x[0] && k && !mediaJunk(x[0]) && !out[k]) out[k] = x[0];
@@ -310,15 +314,27 @@ function decodeEcran(v) {
     if (!r1 && !r2 && !out.title) out.title = lignes[0];
     return out.title || out.artist || out.album ? out : null;
 }
+/* Certaines radios (DAB, 0.15.0) arrivent comme une chanson : titre et artiste
+ * types. Elles se reconnaissent a l'absence de temps, annoncee par l'ecran. La
+ * station n'est affichee que si l'ecran la donne : jamais devinee. */
+function radioTypee(ecran) {
+    if (!ecran || ecran.radio || !ecran.title) return ecran;
+    var connus = [ecran.title, ecran.artist].map(function (x) { return String(x || '').toLowerCase(); });
+    var l = (ecran.reste || []).filter(function (x) { return connus.indexOf(x.toLowerCase()) < 0; });
+    var freq = l.filter(function (x) { return FREQUENCE.test(x); })[0] || '';
+    var station = l.filter(function (x) { return !FREQUENCE.test(x) && !/^(FM|AM|DAB\+?|UKW)$/i.test(x); })[0] || '';
+    return station ? { title: station, chanson: ecran.title, artist: ecran.artist, album: '', radio: true, freq: freq } : ecran;
+}
 /* L'ecran central decide. CarPlay continue d'envoyer sa chanson en arriere-plan
  * pendant la radio : il ne sert qu'a completer la MEME chanson, ou si l'ecran
  * ne dit rien. cle : change quand la pochette doit changer. */
-function choisirMedia(ecran, cp) {
+function choisirMedia(ecran, cp, sansTemps) {
     var pareil = function (a, b) { return !!a && !!b && a.toLowerCase() === b.toLowerCase(); };
     var fini = function (m) { m.cle = m.radio ? 'radio|' + m.title : m.title + '|' + m.artist; return m; };
     if (!ecran) return cp ? fini({ title: cp.title, artist: cp.artist, radio: false, freq: '', carplay: true }) : null;
-    if (ecran.radio) return fini({ title: ecran.title, artist: ecran.artist, radio: true, freq: ecran.freq, carplay: false });
-    var titre = ecran.title, meme = !!cp && (titre ? pareil(titre, cp.title) : pareil(ecran.artist, cp.artist));
+    var titre = ecran.title, meme = !!cp && !ecran.radio && (titre ? pareil(titre, cp.title) : pareil(ecran.artist, cp.artist));
+    if (sansTemps && !meme) ecran = radioTypee(ecran);
+    if (ecran.radio) return fini({ title: ecran.title, chanson: ecran.chanson || '', artist: ecran.artist, radio: true, freq: ecran.freq, carplay: false });
     if (!titre && meme) titre = cp.title;
     var artiste = ecran.artist || (meme ? cp.artist : '');
     return fini({ title: titre || artiste || ecran.album, artist: titre ? artiste : '', radio: false, freq: '', carplay: meme });
@@ -404,6 +420,8 @@ function createState(opts) {
         sub: {}
     };
     return {
+        /* L'ecran annonce lui-meme "pas de temps" : radio. */
+        sansTemps: function (v) { s.sansTemps = v === true; },
         setSub: function (key, status) { s.sub[key] = status; },
         feed: function (key, value, now) {
             now = now || now0();
@@ -488,7 +506,7 @@ function createState(opts) {
                 coolantC: temps ? temps.coolantC : null,
                 mode: modeFresh ? s.mode : null,
                 modeFresh: modeFresh,
-                media: choisirMedia(fresh(s.ecranAt, 'media') ? s.ecran : null, fresh(s.carplayAt, 'media') ? s.carplay : null),
+                media: choisirMedia(fresh(s.ecranAt, 'media') ? s.ecran : null, fresh(s.carplayAt, 'media') ? s.carplay : null, s.sansTemps),
                 /* Menu BC compteur (droite) : tpms {p,tgt,temp} en
                  * bar / bar / degres C par coin {fl,fr,rl,rr},
                  * gforce {long,lat,total} en g, boost en bar,
@@ -548,7 +566,7 @@ module.exports = {
     DRIVE_MODE_PALETTES: DRIVE_MODE_PALETTES,
     num: num, holder: holder,
     decodeSpeed: decodeSpeed, decodeRpm: decodeRpm, decodeTemps: decodeTemps,
-    decodeNuit: decodeNuit, decodeMode: decodeMode, decodeMedia: decodeMedia, decodeEcran: decodeEcran, choisirMedia: choisirMedia, decodeStalk: decodeStalk,
+    decodeNuit: decodeNuit, decodeMode: decodeMode, decodeMedia: decodeMedia, decodeEcran: decodeEcran, choisirMedia: choisirMedia, radioTypee: radioTypee, decodeStalk: decodeStalk,
     decodeTpms: decodeTpms, decodeGforce: decodeGforce,
     decodeBoost: decodeBoost, decodeOutside: decodeOutside,
     canChange: canChange, effectiveColourSettings: effectiveColourSettings,

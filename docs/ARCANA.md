@@ -69,6 +69,18 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.15.0 (retours de l'essai en voiture)
+
+- **Couleurs de la pochette** : le côté gauche s'éclaire avec la bande, et une
+  lueur s'ajoute sous la vitesse, très transparente (38 % au plus) pour laisser
+  voir les symboles BMW. Un choix fait à la main à gauche est respecté.
+- **Radio** : certaines stations arrivent comme une chanson. Si l'écran dit qu'il
+  n'y a pas de temps et donne un texte en plus, la station s'affiche en gros,
+  avec titre et artiste dessous. Sinon rien n'est deviné.
+- Diagnostic : ligne « Écran média », les textes reçus tels quels.
+- Espace entre les mots élargi, pochette dégagée du 5, début de la bande au 0 à droite.
+- Pas encore vue en voiture.
+
 ## Nouveautés ARCANA 0.14.0 (centre et voiture devant)
 
 - **Page Centre** (`centre.js`) : BMW d'origine, carte seule, ou carte et virages.
@@ -437,7 +449,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.14.0) et le build
+`apps/arcana` (id `arcana`, version 0.15.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

@@ -17,6 +17,7 @@ import base64, json, os, sys, zlib
 from PIL import Image, ImageDraw, ImageFont
 
 DOSSIER = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kit', 'runtime', 'fonts')
+ESPACE = 0.25          # en part de la taille ; celui du kit (0,187) collait les mots au compteur
 GRAISSE = {'label': 400, 'bold': 700, 'light': 300}
 # Latin complet (francais, espagnol, allemand, nordique, polonais, turc...), grec
 # et cyrillique : la meme liste que AFFICHABLE dans apps/arcana/draw.js.
@@ -32,6 +33,10 @@ def complete(chemin, famille, ttf):
     retire = len(completes) < len(j['sizes'])
     j['sizes'] = completes
     for s in j['sizes']:
+        large = round(s['size'] * ESPACE, 2)
+        if s['glyphs']['32'][6] != large:
+            s['glyphs']['32'][6] = large
+            retire = True
         f = ImageFont.truetype(ttf, s['size'])
         f.set_variation_by_axes([85, GRAISSE[famille]])
         for temoin in 'aeHO0':                        # meme police, sinon on ne touche a rien

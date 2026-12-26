@@ -23,7 +23,17 @@ const gauche = require('./gauche');
 const { creerCentre, CHOIX: CENTRES } = require('./centre');
 const { creerSauvegarde } = require('./sauvegarde');
 
-const VERSION = '0.14.0';
+const VERSION = '0.15.0';
+/* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
+ * Diagnostic, on voit ou la voiture range le nom de la station. */
+function texteBrut(v) {
+    let d = v;
+    for (let i = 0; i < 2 && d && typeof d === 'object' && d.firstLineText === undefined && d.threeRowText === undefined; i++) d = Object.values(d).find(x => x && typeof x === 'object');
+    if (!d || typeof d !== 'object') return 'en attente';
+    const nu = x => String(x && typeof x === 'object' ? (x.name !== undefined ? x.name : x.value) : x === undefined || x === null ? '' : x).replace(/\s+/g, ' ').trim();
+    const court = x => { const s = draw.lisible(nu(x)); return s.length > 16 ? s.slice(0, 15) + '…' : s || '-'; };
+    return [nu(d.firstLineType) + ':' + court(d.firstLineText), nu(d.secondLineType) + ':' + court(d.secondLineText), '3:' + court(d.threeRowText), 'ui ' + nu(d.uiType)].join(' | ');
+}
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
@@ -58,7 +68,7 @@ mgu.run({
         };
         let surBoutonBc = () => {};             // branche plus bas, une fois le menu pret
         const media = creerMedia({ log });
-        let nuit = null;
+        let nuit = null, mediaBrut = null;
         const feed = key => v => state.feed(key, v, Date.now());
 
         watch('de.bmw.infotainment.vehicle.Vehicle2', { statusCarSpeed2: feed('speed') }, 'vitesse', { pollMs: 100 });
@@ -66,9 +76,9 @@ mgu.run({
         watch('de.bmw.infotainment.vehicle.CDS', { statusEngineTemperature: feed('temps') }, 'temperatures', { pollMs: 30000 });
         watch('de.bmw.body.Light', { IndicatorSteeringColumn: v => { feed('stalk')(v); surBoutonBc(); } }, 'bouton BC commodo');
         watch('de.bmw.infotainment.drivingexcitement.FES', { statusFESVehicleDynamicSwitchHMI: feed('mode') }, 'mode conduite', { pollMs: 6100 });
-        watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', { playerMetadata: feed('mediaHmi') }, 'media titre/artiste', { instance: 'HMI_CID', pollMs: 5000 });
+        watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', { playerMetadata: v => { mediaBrut = v; feed('mediaHmi')(v); } }, 'media titre/artiste', { instance: 'HMI_CID', pollMs: 5000 });
         // Abonnement a part : une pochette arrive en gros morceaux, elle ne doit pas etre relue sans cesse.
-        const suiviImage = watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', { coverArt: safe('pochette', v => media.coverArt(v)), trackProgress: safe('temps', v => media.progression(v)) }, 'pochette et temps', { instance: 'HMI_CID' });
+        const suiviImage = watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', { coverArt: safe('pochette', v => media.coverArt(v)), trackProgress: safe('temps', v => { media.progression(v); state.sansTemps(media.sansTemps()); }) }, 'pochette et temps', { instance: 'HMI_CID' });
         if (suiviImage) suiviImage.then(s => { if (s && s.proxy && s.proxy.getValue) media.demanderAvec(() => s.proxy.getValue('coverArt', 2500)); });
         watch('de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer', {
             currentItemMetadata: v => { feed('mediaCarplay')(v); safe('pochette CarPlay', media.carplay)(v); },
@@ -147,6 +157,16 @@ mgu.run({
         });
         // Couleurs de la pochette : l'ancienne reste 6 s, le temps que la suivante arrive.
         const pochetteAuto = () => settings.get('coverAuto') === 'on';
+        /* « Couleurs de la pochette » eclaire tout : la bande ET le cote gauche (0.15.0).
+         * gaucheAuto retient que c'est ce mode qui a allume la gauche : en le quittant,
+         * elle s'eteint. Un choix fait a la main a gauche est toujours respecte. */
+        const pochettePartout = on => {
+            if (on) { if ((settings.get('gaucheFond') || 'non') === 'non') { settings.set('gaucheAuto', 'on'); settings.set('gaucheFond', 'pochette'); } }
+            else if (settings.get('gaucheAuto') === 'on') { settings.set('gaucheAuto', 'off'); if (settings.get('gaucheFond') === 'pochette') settings.set('gaucheFond', 'non'); }
+            if (settings.get('coverAuto') !== (on ? 'on' : 'off')) settings.set('coverAuto', on ? 'on' : 'off');
+        };
+        // Mode deja choisi avant la 0.15.0 : la gauche s'allume une fois, puis suit les choix.
+        if (pochetteAuto() && settings.get('gaucheAuto') === undefined) pochettePartout(true);
         let duo = null, duoId = 0, duoAt = 0;
         function duoActuel() {
             const img = media.pochette(), t = Date.now();
@@ -189,7 +209,7 @@ mgu.run({
             return regler(() => {
                 const autoCoupe = settings.get('driveModeAuto') === 'on';
                 if (autoCoupe) settings.set('driveModeAuto', 'off');
-                if (pochetteAuto()) settings.set('coverAuto', 'off');
+                if (pochetteAuto()) pochettePartout(false);
                 Object.keys(patch).forEach(k => settings.set(CLES[k], patch[k]));
                 settings.set('show', 'on');
                 dire(autoCoupe ? 'Palette selon conduite coupée.' : '');
@@ -236,7 +256,7 @@ mgu.run({
                 const poser = (k, v) => { if (settings.get(k) !== v) settings.set(k, v); };
                 poser('driveModeAuto', 'off');
                 Object.keys(CLES_FAVORI).forEach(k => poser(CLES_FAVORI[k], f[k]));
-                poser('coverAuto', f.pochette ? 'on' : 'off'); poser('show', 'on'); dire('');
+                if (pochetteAuto() !== f.pochette) pochettePartout(f.pochette); poser('show', 'on'); dire('');
             });
         }
         function agir(a) {
@@ -266,6 +286,7 @@ mgu.run({
                 });
             } else if (a.t === 'gauche') {
                 regler(() => {
+                    if (a.cle === 'gaucheFond') settings.set('gaucheAuto', 'off');
                     settings.set(a.cle, a.v); settings.set('show', 'on'); dire('');
                 });
             } else if (a.t === 'centre') {
@@ -278,7 +299,7 @@ mgu.run({
                     settings.set('pageBC', a.v); settings.set('bcPages', 'on'); settings.set('show', 'on'); dire('');
                 });
             } else if (a.t === 'mode' && a.v === 'pochette') regler(() => {
-                settings.set('driveModeAuto', 'off'); settings.set('coverAuto', 'on'); settings.set('show', 'on'); dire('');
+                settings.set('driveModeAuto', 'off'); pochettePartout(true); settings.set('show', 'on'); dire('');
             });
             else if (a.t === 'mode') { view.focus = null; view.bout = 'from'; choisirCouleur({ mode: a.v }); }
             else if (a.t === 'preset') choisirCouleur(patchPreset(a.v));
@@ -296,7 +317,7 @@ mgu.run({
             else if (a.t === 'bascule') regler(() => {
                 const on = settings.get(a.cle) === 'on' || (a.cle !== 'driveModeAuto' && settings.get(a.cle) !== 'off');
                 settings.set(a.cle, on ? 'off' : 'on');
-                if (a.cle === 'driveModeAuto' && !on) settings.set('coverAuto', 'off');
+                if (a.cle === 'driveModeAuto' && !on) pochettePartout(false);
                 dire('');
             });
         }
@@ -433,6 +454,7 @@ mgu.run({
                 ['Centre', centre.texte()],
                 ['Boost / g', val(m.boost, ' bar', 2) + ' / ' + val(m.gforce && m.gforce.total, ' g', 2)],
                 ['Média', (m.media ? (m.media.radio ? 'Radio ' : '') + m.media.title : 'en attente') + (media.temps() ? ', temps OK' : ', sans temps')],
+                ['Écran média', texteBrut(mediaBrut) + (media.sansTemps() ? ', radio' : '')],
                 ['Mode / jour', (m.mode || 'en attente') + ' / ' + (nuit === null ? 'en attente' : nuit ? 'nuit' : 'jour')],
                 ['Bouton BC', (g.bc ? g.bc.count : 0) + ' appuis, page ' + (menuDroit() ? bc.PAGE_TITLES[pageChoisie] : 'off')],
                 ['Pochette', media.etat()],

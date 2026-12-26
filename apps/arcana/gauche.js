@@ -26,12 +26,12 @@ const PLAGE = [[747, 107], [743, 123], [653, 141], [630, 153], [547, 267], [518,
 /* Les memes mesures pour chaque compteur. Sur le 260 (deux photos redressees
  * d'une F40 de serie) la partie grise est plus etroite : l'element se decale. */
 const ZONES = {
-    m330: { calque: CALQUE, vue: VUE, plage: PLAGE, bord: [9, 17], bas: 326, dx: 0, dy: 0, vitesse: { haut: 336, x0: 285, x1: 700, droite: 618, unite: 634 } },
+    m330: { calque: CALQUE, vue: VUE, plage: PLAGE, bord: [9, 17], bas: 326, dx: 0, dy: 0, lueur: { x: 236, y: 418, w: 372, h: 160 }, vitesse: { haut: 336, x0: 285, x1: 700, droite: 618, unite: 634 } },
     std260: { calque: { x: 150, y: 92, w: 520, h: 228 }, vue: { x: VUE.x - 50, y: VUE.y - 6, w: VUE.w, h: VUE.h }, bas: 316, dx: -50, dy: -6,
         plage: [[660, 98], [655, 105], [575, 119], [552, 127], [538, 137], [500, 200], [458, 266], [430, 305], [417, 330], [415, 350],
             [425, 400], [480, 535], [503, 592], [385, 594], [330, 594], [303, 586], [266, 552], [226, 497], [199, 448], [176, 404],
             [159, 364], [156, 336], [162, 304], [184, 268], [219, 229], [262, 192], [313, 159], [362, 136], [440, 119], [540, 106]],
-        bord: [13, 29], vitesse: { haut: 321, x0: 375, x1: 700, droite: 530, unite: 545 } }
+        bord: [13, 29], lueur: { x: 206, y: 408, w: 310, h: 170 }, vitesse: { haut: 321, x0: 375, x1: 700, droite: 530, unite: 545 } }
 };
 const zone = cset => ZONES[cset && cset.cadran === 'std260' ? 'std260' : 'm330'];
 const FONDS = [['non', 'Sans'], ['pochette', 'Pochette'], ['couleur', 'Ma couleur']];
@@ -210,7 +210,7 @@ function dessinAuto(o, x, y, l) {
 }
 function dessinRoute(o, d, lut) {
     const auto = typeof d.devant === 'number';
-    if (!d.g && !d.d && !auto) { o.text('lignes en attente', CX, CY + 6, 18, GRIS, { align: 'center' }); return; }
+    if (!d.g && !d.d && !auto) { o.text('aucune ligne en vue', CX, CY + 6, 20, GRIS, { align: 'center' }); return; }
     const HORIZON = 176, RECUL = 6, HAUT = 1440, LARGE = 405;
     const ecart = (l, z) => l.y + l.a * z + l.c * z * z / 2 + l.k * z * z * z / 6;
     const point = (y, z) => [CX - y * LARGE / (z + RECUL), HORIZON + HAUT / (z + RECUL)];
@@ -292,6 +292,21 @@ function sourceCouleur(cset) {
     }
     return { id: 'c' + couleurs.cleCouleurs(cset), n, rgba };
 }
+/* Sous la vitesse (0.15.0) : la meme couleur, en lueur. BMW peut y montrer des
+ * symboles : elle reste donc tres transparente (38 % au plus), et s'arrete avant
+ * les chiffres du bas, le halo rouge et le panneau de limitation. */
+const LUEUR_ALPHA = 97;
+let masqueBas = null, cacheBas = { id: null };
+function lueurGauche(img, cset) {
+    const cadran = cset && cset.cadran === 'std260' ? 'std260' : 'm330', z = ZONES[cadran], r = z.lueur;
+    if (!masqueBas || masqueBas.cadran !== cadran) {
+        masqueBas = creerMasque({ rect: r, plage: z.plage, chiffres: couleurs.CADRANS[cadran].chiffres.filter(c => c[0] < 800), exterieur: z.bord,
+            attenue: (x, y) => Math.min(borne((y - r.y) / 34, 0, 1), borne((r.y + r.h - 10 - y) / 70, 0, 1)), ombre: () => 0 });
+        masqueBas.cadran = cadran;
+    }
+    if (cacheBas.id !== img.id || cacheBas.cadran !== cadran) cacheBas = { id: img.id, cadran, rgba: fondFlou(img, r, masqueBas, true, { lum: 1, alpha: LUEUR_ALPHA }) };
+    return cacheBas.rgba;
+}
 let cache = { id: null, rgba: null };
 function fondGauche(img, cset) {
     const cadran = cset && cset.cadran === 'std260' ? 'std260' : 'm330';
@@ -305,4 +320,4 @@ const EXEMPLES = {
     trajet: { id: 'trajet', min: 24, km: 18.4, moyenne: 46 }, souplesse: { id: 'souplesse', note: 82 },
     horloge: { id: 'horloge', s: 36536 }, couple: { id: 'couple', nm: 146, max: 250 }
 };
-module.exports = { CALQUE, VUE, PLAGE, ZONES, zone, FONDS, VUES, CADENCE, EXEMPLES, decodeVoie, decodeDevant, decodeDevantFin, decodeAide, decodeCouple, decodeFuseau, creerGauche, vueOps, sourceCouleur, fondGauche };
+module.exports = { CALQUE, VUE, PLAGE, ZONES, zone, FONDS, VUES, CADENCE, EXEMPLES, decodeVoie, decodeDevant, decodeDevantFin, decodeAide, decodeCouple, decodeFuseau, creerGauche, vueOps, sourceCouleur, fondGauche, lueurGauche, LUEUR_ALPHA };

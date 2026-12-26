@@ -160,6 +160,8 @@ function creerMedia(opts) {
             else if (sansTemps) return;
             t = temps(v); tAt = now();
         },
+        // Vrai seulement si l'ecran central dit lui-meme qu'il n'y a pas de temps.
+        sansTemps: () => sansTemps,
         lecture(v) { const n = nombre(v && typeof v === 'object' ? v.playerState : v), s = nomDe(v && v.playerState !== undefined ? v.playerState : v); lecture = n !== null ? n === 1 : /PAUSE|STOP|IDLE/i.test(s) ? false : /PLAY/i.test(s) ? true : null; },
         demanderAvec(fn) { demander = fn; },
         pochette: () => (valable() ? image : null),
