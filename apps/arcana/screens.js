@@ -4,7 +4,7 @@
 /**
  * screens.js - ecran central 1600x520 (0.13.0 : le compteur EST le menu).
  *
- * On touche ce qu'on veut changer (gauche, couleur, droite) sur un compteur
+ * On touche ce qu'on veut changer (gauche, couleur, centre, droite) sur un compteur
  * dessine en grand ; les choix de cette partie s'affichent en bas. Fond noir,
  * textes blancs ou gris : la seule couleur est celle de l'utilisateur.
  *
@@ -22,6 +22,7 @@ const couleurs = require('./couleurs');
 const bande = require('./bande');
 const gauche = require('./gauche');
 const bc = require('./bc');
+const { CHOIX: CENTRES } = require('./centre');
 const { traduire, valeurDiag } = require('./langue');
 
 let langue = 'fr';           // posee par composer(), le temps d'un dessin
@@ -207,32 +208,52 @@ function coteDroit(o, e, k, img) {
     poser(o, bc.pageOps(d, e.cset, img), s, CD.x - cx * s, CD.y + 12 - cy * s, k, img);
 }
 function compteur(o, zones, e, ton, img) {
-    const p = e.page, tout = !!e.verrou, k = id => (tout || p === id ? 1 : 0.34), centre = tout || p === 'couleurs' || p === 'reglages' ? 1 : 0.4;
+    const p = e.page, tout = !!e.verrou, k = id => (tout || p === id ? 1 : 0.34), centre = tout || p === 'couleurs' || p === 'reglages' ? 1 : 0.4, milieu = p === 'centre' && !tout;
     for (const q of arceaux(e.cset, !e.actif ? 0 : centre === 1 ? 1 : 0.42, S, OX, OY)) o.list.push(q);
     coteGauche(o, e, k('gauche') * (e.actif ? 1 : 0.6));
     coteDroit(o, e, k('droite') * (e.actif ? 1 : 0.6), img);
     // Au centre : le nom, puis Doux ou Flash.
     const blanc = eteint(C.texte, centre), info = message(e);
-    texte(o, couleurs.themeName(e.cset), 782, 206, 56, blanc, { align: 'center', police: 'light', max: 380, mini: 34 });
-    if (info) {
+    if (milieu) dessinCentre(o, e, ton);
+    else texte(o, couleurs.themeName(e.cset), 782, 206, 56, blanc, { align: 'center', police: 'light', max: 380, mini: 34 });
+    if (info && !milieu) {
         const l = lignes(info.s, 21, 264);
         l.forEach((s, i) => texte(o, s, 782, 142 - (l.length - 1 - i) * 27, 21, info.alerte ? C.ambre : C.doux, { align: 'center', max: 264 }));
     }
-    [['doux', 'Doux', 712], ['flash', 'Flash', 852]].forEach(([id, nom, x]) => {
+    if (!milieu) [['doux', 'Doux', 712], ['flash', 'Flash', 852]].forEach(([id, nom, x]) => {
         const on = e.cset.style === id;
         texte(o, nom, x, 266, 26, on ? blanc : eteint(C.doux, centre < 1 ? 0.6 : 1), { align: 'center', police: on ? 'bold' : 'label' });
         if (on) o.rrect(x - 24, 280, 48, 4, 2, eteint(ton, centre));
         if (!e.verrou) zone(zones, x - 70, 228, 140, 76, { t: 'style', v: id });
     });
     // Legendes : on touche la partie qu'on veut changer.
-    [['gauche', 'Gauche', 520], ['couleurs', 'Couleur', 782], ['droite', 'Droite', 1044]].forEach(([id, nom, x]) => mot(o, nom, x, 352, 24, p === id, ton, { trait: 44 }));
+    [['gauche', 'Gauche', 520], ['couleurs', 'Couleur', 702], ['centre', 'Centre', 862], ['droite', 'Droite', 1044]].forEach(([id, nom, x]) => mot(o, nom, x, 352, 24, p === id, ton, { trait: 44 }));
     zone(zones, 300, 60, 320, 320, { t: 'page', v: 'gauche' });
-    zone(zones, 622, 60, 320, 164, { t: 'page', v: 'couleurs' });
-    zone(zones, 622, 308, 320, 72, { t: 'page', v: 'couleurs' });
+    zone(zones, 622, 60, 320, milieu ? 244 : 164, { t: 'page', v: milieu ? 'centre' : 'couleurs' });
+    zone(zones, 622, 308, 160, 72, { t: 'page', v: 'couleurs' });
+    zone(zones, 782, 308, 160, 72, { t: 'page', v: 'centre' });
     zone(zones, 944, 60, 320, 320, { t: 'page', v: 'droite' });
     texte(o, 'ARCANA', X0, 78, 22, C.doux, { police: 'bold', esp: 5 });
     mot(o, 'Réglages', X0, 352, 24, p === 'reglages', ton, { align: 'left', trait: 44 });
     zone(zones, X0, 310, 240, 76, { t: 'page', v: 'reglages' });
+}
+/* Le milieu du compteur, en dessin. Si l'outil n'obeit pas, ce qu'il montre vraiment. */
+function dessinCentre(o, e, ton) {
+    const c = e.centre || {}, id = !c.souci && c.choix && c.choix !== 'tel' ? c.choix : c.vu, x = 652, y = 118, w = 260, h = 158;
+    if (id !== 'carte' && id !== 'virages') {
+        texte(o, id === 'origine' ? 'BMW d\'origine' : 'Tel quel', 782, 206, 38, C.texte, { align: 'center', police: 'light', max: 270, mini: 26 });
+        return;
+    }
+    o.rrect(x, y, w, h, 14, '#141920');
+    const rue = (x1, y1, x2, y2, l, k) => o.line(x1, y1, x2, y2, l, k);
+    rue(x + 14, y + 104, x + w - 14, y + 78, 6, '#2b323c'); rue(x + 58, y + 14, x + 76, y + h - 14, 6, '#2b323c'); rue(x + 206, y + 14, x + 190, y + h - 14, 6, '#2b323c');
+    // L'itineraire : tout droit, puis a droite.
+    rue(782, y + h - 34, 782, y + 88, 9, ton); rue(782, y + 88, x + w - 22, y + 77, 9, ton);
+    o.poly([[782, y + h - 52], [796, y + h - 18], [782, y + h - 26], [768, y + h - 18]], C.texte);
+    if (id !== 'virages') return;
+    o.rrect(x + 10, y + 10, w - 20, 46, 10, '#05070a');
+    rue(x + 34, y + 44, x + 34, y + 28, 5, C.texte); rue(x + 34, y + 28, x + 50, y + 28, 5, C.texte); o.poly([[x + 48, y + 18], [x + 62, y + 28], [x + 48, y + 38]], C.texte);
+    texte(o, 'Virage', x + 78, y + 42, 24, C.texte, { police: 'bold', max: 150 });
 }
 /* Une seule information a la fois, au-dessus du nom : ce qui ne se voit pas ailleurs. */
 function message(e) {
@@ -319,6 +340,27 @@ function plateauGauche(o, zones, e, ton) {
     });
     o.rect(X0 + (X1 - X0) * gauche.VUES.length / l.length - 1, 432, 2, 50, C.sombre);
 }
+/* Trois choix, et une phrase sur ce que l'outil de la carte repond vraiment. */
+const SOUCIS = {
+    absent: 'Il faut Maps on cluster, dans le Store.', occupe: 'Une autre appli garde la commande de la carte.',
+    refuse: 'La voiture refuse l\'accès à la carte.', arrete: 'L\'outil de la carte ne répond pas.', muet: 'L\'outil de la carte ne répond pas.'
+};
+function phraseCentre(c) {
+    if (c.souci) return [SOUCIS[c.souci] || SOUCIS.muet, true];
+    if (c.choix === 'tel' || !c.choix) return ['ARCANA ne change rien tant que tu ne choisis pas.', false];
+    if (c.vu !== c.choix) return ['Envoi à l\'outil de la carte…', false];
+    if (c.choix === 'origine') return ['La carte du téléphone est cachée.', false];
+    if (c.choix === 'carte') return ['La carte du téléphone, sans message.', false];
+    return [c.permis ? 'Les virages sont dessinés par l\'appli du téléphone.' : 'Virages de l\'outil : pas avec Waze en CarPlay.', false];
+}
+function plateauCentre(o, zones, e, ton) {
+    const c = e.centre || {}, [phrase, alerte] = phraseCentre(c);
+    rang(CENTRES, ([id, nom], cx, p, x) => {
+        mot(o, nom, cx, 442, 30, c.choix === id, ton, { trait: 60, max: p - 20 });
+        zone(zones, x, 396, p, 84, { t: 'centre', v: id });
+    });
+    texte(o, phrase, 782, 498, 21, alerte ? C.ambre : C.doux, { align: 'center' });
+}
 function plateauDroite(o, zones, e, ton) {
     rang(DROITE, ([id, nom], cx, p, x) => { mot(o, nom, cx, 462, 27, (e.droite || 'vide') === id, ton, { trait: 52, max: p - 12 }); zone(zones, x, 410, p, 96, { t: 'droite', v: id }); });
 }
@@ -390,8 +432,8 @@ function pageCadran(o, zones, e, ton) {
 function pageDiag(o, zones, e, ton) {
     retour(o, zones); origine(o, zones, e, ton);
     texte(o, 'Diagnostic', 782, 88, 44, C.texte, { align: 'center', police: 'light' });
-    (e.diag || []).slice(0, 22).forEach(([nom, valeur, alerte], i) => {
-        const x = i < 11 ? X0 : 790, y = 140 + (i % 11) * 31.5;
+    (e.diag || []).slice(0, 24).forEach(([nom, valeur, alerte], i) => {
+        const x = i < 12 ? X0 : 790, y = 140 + (i % 12) * 29.5;
         texte(o, nom, x, y, 19, C.doux, { max: 184 });
         texte(o, valeurDiag(valeur, langue), x + 192, y, 20, alerte ? C.rouge : C.texte, { max: 548 });
     });
@@ -411,6 +453,7 @@ function composer(e, img) {
         if (e.page === 'reglages') sousMenu(o, zones, e, ton);
         if (e.verrou) pause(o, e, 440);
         else if (e.page === 'gauche') plateauGauche(o, zones, e, ton);
+        else if (e.page === 'centre') plateauCentre(o, zones, e, ton);
         else if (e.page === 'droite') plateauDroite(o, zones, e, ton);
         else if (e.page === 'reglages') plateauReglages(o, zones, e, ton);
         else { plateauCouleurs(o, zones, e, ton, img); favoris(o, zones, e, ton); }
@@ -424,9 +467,9 @@ function composer(e, img) {
     return { ops: o.list, zones };
 }
 // Ordre du controleur : les choix de la page, puis la partie suivante du compteur.
-const TOUR = ['gauche', 'couleurs', 'droite', 'reglages'];
+const TOUR = ['gauche', 'couleurs', 'centre', 'droite', 'reglages'];
 function focusables(zones, page) {
-    const contenu = zones.filter(z => /^(preset|pastille|gauche|droite)$/.test(z.a.t) || (z.a.t === 'mode' && z.a.v === 'pochette') || (z.a.t === 'pas' && z.a.dir > 0));
+    const contenu = zones.filter(z => /^(preset|pastille|gauche|droite|centre)$/.test(z.a.t) || (z.a.t === 'mode' && z.a.v === 'pochette') || (z.a.t === 'pas' && z.a.dir > 0));
     const n = TOUR.indexOf(page), suite = zones.find(z => z.a.t === 'page' && (n < 0 || z.a.v === TOUR[(n + 1) % TOUR.length]));
     return suite ? contenu.concat([suite]) : contenu;
 }

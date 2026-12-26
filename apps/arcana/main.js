@@ -3,7 +3,7 @@
 'use strict';
 /**
  * ARCANA - bande coloree seule sur les arceaux du compteur d'origine.
- * Lecture seule : aucun signal n'est ecrit, aucun VIN lu, aucun reseau,
+ * Lecture seule sur la voiture : aucun signal n'est ecrit, aucun VIN lu, aucun reseau,
  * aucune telemetrie. Reglages bloques en roulant ou vitesse inconnue,
  * retour au compteur d'origine toujours possible.
  *
@@ -20,9 +20,10 @@ const { startOverlay } = require('./overlay');
 const { creerMedia } = require('./media');
 const { creerFeux } = require('./feux');
 const gauche = require('./gauche');
+const { creerCentre, CHOIX: CENTRES } = require('./centre');
 const { creerSauvegarde } = require('./sauvegarde');
 
-const VERSION = '0.13.0';
+const VERSION = '0.14.0';
 const CLES = { mode: 'colourMode', palette: 'colourPalette', from: 'colourFrom', to: 'colourTo', intensity: 'colourIntensity' };
 
 mgu.run({
@@ -97,6 +98,11 @@ mgu.run({
                     .catch(e => log.info('lignes de la route absentes : ' + e));
             }
         } catch (e) { log.info('lignes de la route absentes : ' + e); }
+        // La voiture de devant, pour l'element Route.
+        watch('de.bmw.dass.GapVehicleAhead', {
+            GapVehicleDrivingAhead: safe('voiture devant', v => cote.devant(v, Date.now())),
+            DataFrontVehicle: safe('voiture devant', v => cote.devantFin(v, Date.now()))
+        }, 'voiture devant');
         let feuxNotes = feux.nouveautes();
         const feuxVitesse = setInterval(() => { const t = Date.now(), m = state.model(t); feux.vitesse(m.speedKmh, t); cote.suivre(m, t); }, 250);
         const feuxGarde = setInterval(() => {
@@ -160,6 +166,13 @@ mgu.run({
         const langue = () => (settings.get('langue') === 'en' ? 'en' : 'fr');
         const isOff = () => !cadranChoisi() || settings.get('show') === 'off' || !!(awake && awake.parked());
         const gate = () => core.canChange(state.model(Date.now()).speedKmh);
+
+        // Milieu du compteur : l'outil de la carte est regle sur le choix garde, une fois au demarrage.
+        let centreChange = () => {};
+        const choixCentre = () => (CENTRES.some(c => c[0] === settings.get('centre')) ? settings.get('centre') : 'tel');
+        const centre = creerCentre({ log, ligne: global.ligneCentreDeTest, etat: global.etatCentreDeTest, surChangement: () => centreChange() });
+        const centreDepart = setTimeout(() => centre.choisir(choixCentre()), 4000);     // l'outil demarre en meme temps que nous
+        const centreVeille = setInterval(() => centre.relire(), 5000);
 
         const view = { page: cadranChoisi() ? 'couleurs' : 'cadran', sous: 'bande', memo: false, bout: 'from', message: '', alerte: false, messageAt: 0, focus: null };
         // Le choix se voit sur le compteur dessine : un message seulement pour ce qui ne s'y voit pas.
@@ -255,6 +268,9 @@ mgu.run({
                 regler(() => {
                     settings.set(a.cle, a.v); settings.set('show', 'on'); dire('');
                 });
+            } else if (a.t === 'centre') {
+                // Ne touche pas aux couleurs : la carte appartient a un autre outil.
+                regler(() => { clearTimeout(centreDepart); if (settings.get('centre') !== a.v) settings.set('centre', a.v); centre.choisir(a.v); dire(''); });
             } else if (a.t === 'droite') {
                 // La meme page que le bouton BC, choisie au doigt.
                 regler(() => {
@@ -414,6 +430,7 @@ mgu.run({
                 ['Températures', val(m.oilC, '°') + ' / ' + val(m.coolantC, '°') + ' / ' + val(m.outsideC, '°')],
                 ['Pneus', p ? 'AV ' + val(p.fl, '', 1) + ' / ' + val(p.fr, '', 1) + ', AR ' + val(p.rl, '', 1) + ' / ' + val(p.rr, ' bar', 1) : 'en attente'],
                 ['Gauche', cote.etat(now)],
+                ['Centre', centre.texte()],
                 ['Boost / g', val(m.boost, ' bar', 2) + ' / ' + val(m.gforce && m.gforce.total, ' g', 2)],
                 ['Média', (m.media ? (m.media.radio ? 'Radio ' : '') + m.media.title : 'en attente') + (media.temps() ? ', temps OK' : ', sans temps')],
                 ['Mode / jour', (m.mode || 'en attente') + ' / ' + (nuit === null ? 'en attente' : nuit ? 'nuit' : 'jour')],
@@ -441,6 +458,7 @@ mgu.run({
                 gaucheFond: fond, gaucheVue: vue, fondDuo: grand && fond === 'pochette' ? duoActuel() : null,
                 gaucheDonnees: grand && vue !== 'rien' ? cote.donnees(vue, t, langue()) : null,
                 droite: page, droiteDonnees: grand && page !== 'vide' ? donneesDroite(page, state.model(t)) : null,
+                centre: view.page === 'centre' ? centre.etat() : null,
                 langue: langue(), favoris: grand ? favorisEcran() : null, memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
                 diag: view.page === 'diag' ? diagLignes(Date.now()) : null
             };
@@ -470,6 +488,7 @@ mgu.run({
         // Le kit appelle cette boucle jusqu'a 60 fois par seconde : presque toujours, rien a faire.
         ctx.loop('MAIN', 1, () => (Date.now() - regardAt < rythme ? undefined : peindre()));
 
+        centreChange = () => { if (view.page === 'centre') peindre(); };
         ctx.ui.onClick('BTN_NEXT', safe('BTN_NEXT', () => {
             if (view.page === 'diag') { view.page = 'couleurs'; view.focus = null; peindre(); return; }
             let cibles = screens.focusables(zones, view.page);
@@ -482,7 +501,7 @@ mgu.run({
             if (!cibles.length) return;
             view.focus = view.focus === null ? 0 : (view.focus + 1) % cibles.length;
             const a = cibles[view.focus].a;
-            if (a.t === 'page' || a.t === 'preset' || a.t === 'pastille' || a.t === 'mode' || a.t === 'gauche' || a.t === 'droite') agir(a);
+            if (a.t === 'page' || a.t === 'preset' || a.t === 'pastille' || a.t === 'mode' || a.t === 'gauche' || a.t === 'droite' || a.t === 'centre') agir(a);
             peindre();
         }));
         ctx.ui.onClick('BTN_DIAG', safe('BTN_DIAG', () => {
@@ -500,7 +519,7 @@ mgu.run({
 
         /* Reglages modifies hors de cet ecran en roulant : annules. */
         const GUARDED = ['colourMode', 'colourPalette', 'colourFrom', 'colourTo', 'colourThickness', 'colourHalo',
-            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'nightDim', 'cadran', 'coverAuto', 'colourStyle', 'gaucheFond', 'gaucheVue'];
+            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'nightDim', 'cadran', 'coverAuto', 'colourStyle', 'gaucheFond', 'gaucheVue', 'centre'];
         const lastSettings = {};
         let reverting = false;
         GUARDED.forEach(k => { lastSettings[k] = settings.get(k); });
@@ -520,7 +539,7 @@ mgu.run({
 
         if (ctx.app && ctx.app.on) {
             ctx.app.on('shutdown', () => {
-                clearTimeout(pageTimer); clearInterval(feuxVitesse); clearInterval(feuxGarde);
+                clearTimeout(pageTimer); clearInterval(feuxVitesse); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
                 // Page changee juste avant de couper le contact : gardee aussi.
                 if (settings.get('pageBC') !== pageChoisie) settings.set('pageBC', pageChoisie);
                 secours.fermer();

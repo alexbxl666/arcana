@@ -3,7 +3,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![GPL-3.0 licence](https://img.shields.io/badge/licence-GPL--3.0-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.13.0 beta](https://img.shields.io/badge/ARCANA-0.13.0%20beta-d93ad0)
+![ARCANA 0.14.0 beta](https://img.shields.io/badge/ARCANA-0.14.0%20beta-d93ad0)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
@@ -19,7 +19,8 @@ ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument
 - **Your own colours:** 24 colours, as one colour or a fade between two.
 - **Colours from the music:** the band can take the colours of the cover of the song playing. Off by default.
 - **A right-hand page on the BC button:** music or radio with the cover or station logo on its own blurred background, oil and boost, temperatures, tyres, G-force, drive mode, or nothing. A short press goes to the next one.
-- **The left side, your way:** a soft background (cover or your colours) and one item on top: road, trip, smoothness, clock or torque. Off by default. It hides when the car reports its lane assist on the cluster.
+- **The left side, your way:** a soft background (cover or your colours) and one item on top: road (with the car ahead, if your car reports it), trip, smoothness, clock or torque. Off by default. It hides when the car reports its lane assist on the cluster.
+- **The middle, your way:** stock BMW, phone map only, or map with turns. Needs [Maps on cluster](https://github.com/robertnisipeanu/idrive-apps). Waze on CarPlay may not show its turns.
 - **Soft or Vivid:** the same colours, calm or strong, with one button.
 - **Two clusters:** the 330 km/h M or Alpina style, and the stock 260 km/h F40, now with every option (experimental). Its orange ring fades out so your colour stands out. You pick yours on first launch.
 - **Smooth:** colours cross-fade, the band draws itself in at start, and it is softer at night.
@@ -35,7 +36,7 @@ ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument
 
 ### The centre screen
 
-The cluster is the menu: touch the part you want to change (left, colour or right), then pick below. The drawing shows your real values, live.
+The cluster is the menu: touch the part you want to change (left, colour, middle or right), then pick below. The drawing shows your real values, live.
 
 ![ARCANA menu: presets, fade, left side, right side, settings](previews/arcana-menu.png)
 
@@ -58,7 +59,7 @@ ARCANA is a **beta**. It is developed on one car: a 2021 BMW 118i F40, manual, i
 | Version | Result |
 |---|---|
 | 0.5.1 | Colour band seen working in the car, but out of line with the dials |
-| 0.13.0 | Realigned from measurements in the car; right-hand pages, covers, fades, left side and Soft / Vivid styles added, on both the 330 and the stock 260 km/h clusters. New centre-screen menu and two favourites. Automated tests pass, **in-car check still to come** |
+| 0.14.0 | Realigned from measurements in the car; right-hand pages, covers, fades, left side and Soft / Vivid styles added, on both the 330 and the stock 260 km/h clusters. New centre-screen menu, two favourites, choice of the middle, and the car ahead on the road. Automated tests pass, **in-car check still to come** |
 
 The stock 260 km/h layout was measured on photos of a real F40 cluster, but ARCANA has not been tried on one yet. Tell us what you see in an [issue](https://github.com/alexbxl666/arcana/issues), and never post your VIN.
 
@@ -90,7 +91,8 @@ Drive with it only once all of this is right.
 - While ARCANA is on, the car removes its own right-hand media widget. That is why ARCANA draws its own pages.
 - Colours and settings are locked above 3 km/h. Going back to stock always works.
 - If the speed signal is lost or something fails, the band hides and the stock cluster is left.
-- ARCANA only reads signals. It writes nothing to the car and does no coding.
+- The car ahead is a drawing, not a warning. Never use it to judge your distance.
+- ARCANA only reads the car's signals and does no coding. If you choose something for the middle, it sets the Maps on cluster tool, nothing else.
 
 More detail, in French: [ARCANA documentation](docs/ARCANA.md) and [signals used](docs/SIGNAUX.md).
 
@@ -100,19 +102,20 @@ More detail, in French: [ARCANA documentation](docs/ARCANA.md) and [signals used
 
 **ARCANA pose une bande de couleur sur les arcs du compteur BMW d'origine.** Les chiffres, les aiguilles et la carte restent en place. Gratuit, open source, sans VIN, sans télémétrie et sans réseau.
 
-- **8 presets,** ou tes propres couleurs : une seule, ou un dégradé entre deux, avec 3 cases pour les garder.
+- **8 presets,** ou tes propres couleurs : une seule, ou un dégradé entre deux.
 - **Couleurs de la pochette :** la bande peut suivre la chanson en cours. Éteint par défaut.
 - **Doux ou Flash :** les mêmes couleurs, calmes ou fortes, avec un seul bouton.
 - **Deux compteurs :** le 330 style M ou Alpina, et le 260 de série, maintenant avec toutes les options (à l'essai). Son anneau orange s'éteint pour laisser ressortir ta couleur. Tu choisis au premier lancement.
 - **Une page à droite avec le bouton BC :** musique ou radio avec la pochette ou le logo de la station sur son propre flou, huile et boost, températures, pneus, G-force, mode de conduite.
-- **Le côté gauche au choix :** un fond doux (pochette ou tes couleurs) et un élément par-dessus : route, trajet, souplesse, horloge ou couple. Éteint par défaut.
+- **Le côté gauche au choix :** un fond doux (pochette ou tes couleurs) et un élément par-dessus : route (avec la voiture de devant, si la tienne l'envoie), trajet, souplesse, horloge ou couple. Éteint par défaut.
+- **Le milieu au choix :** BMW d'origine, carte du téléphone seule, ou carte avec virages. Il faut [Maps on cluster](https://github.com/robertnisipeanu/idrive-apps). Waze en CarPlay peut ne pas montrer ses virages.
 - **Deux favoris** : garde l'ambiance que tu aimes et remets-la d'un appui.
 - **Rien à lancer** : elle démarre avec la voiture et retrouve tous tes choix.
 - **Retour au compteur d'origine** en un appui, même en roulant.
 
 **Pas seulement la F40 :** les autres BMW en iDrive 7 avec le même compteur 100 % numérique devraient marcher, mais personne ne les a encore essayées. [Vérifie ta voiture ici](docs/COMPATIBILITY.md#quelles-bmw-peuvent-utiliser-arcana-).
 
-**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.13.0 corrige le calage et ajoute les pages de droite, la pochette, le fondu, le côté gauche, les styles Doux / Flash, un nouveau menu et deux favoris, sur les compteurs 330 et 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
+**État : bêta.** La bande a été vue en voiture avec la 0.5.1, mais décalée. La 0.14.0 corrige le calage et ajoute les pages de droite, la pochette, le fondu, le côté gauche, les styles Doux / Flash, un nouveau menu, deux favoris, le choix du milieu et la voiture de devant, sur les compteurs 330 et 260 ; elle reste à vérifier en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
 
 **Installer, voiture garée, contact mis :**
 

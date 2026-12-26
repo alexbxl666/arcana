@@ -112,6 +112,7 @@ function replayKit(cv, list, dx, dy) {
         else if (op.k === 'poly') {
             var pts = op.pts.map(function (pt) { return [pt[0] + dx, pt[1] + dy]; });
             if (cv.convex) cv.convex(pts, op.c);
+            else if (cv.quad && pts.length === 4) cv.quad(pts, op.c);
             else if (cv.quad) {
                 /* Recorder ecran central du kit : pas de convex(), seulement
                  * quad() 4 points. Eventail de triangles degeneres, sinon
