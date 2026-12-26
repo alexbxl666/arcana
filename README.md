@@ -3,7 +3,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![GPL-3.0 licence](https://img.shields.io/badge/licence-GPL--3.0-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.19.0](https://img.shields.io/badge/ARCANA-0.19.0-d93ad0)
+![ARCANA 0.20.0](https://img.shields.io/badge/ARCANA-0.20.0-d93ad0)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
@@ -75,6 +75,7 @@ The drawing shows what your settings do right now. Here the engine idles with co
 | 0.18.0 | The console knob goes through every button: turn, then press. A tile with the station's initial when no logo arrives. Automated tests pass, **not seen in the car yet** |
 | 0.18.1 | The station logo is no longer dropped when it arrives before the station name, or in pieces out of order. Seen parked: station name, song, artist and the initial tile work; the logo still does not arrive |
 | 0.19.0 | Radio on FM, DAB and AM: band and frequency shown, station alone when it sends no text, and every picture the tuner can send is now read (icon, DAB+ slideshow, cover). Automated tests pass, **these additions are not seen in the car yet** |
+| 0.20.0 | Diagnostics page "Cluster": reads how the cluster is set up (style, scale), only when you ask and only when parked. First step towards recognising the cluster by itself; for now you still choose 330 or 260. It asks the cluster three read-only questions, never the VIN, and changes nothing. Automated tests pass, **not seen in the car yet** |
 
 The stock 260 km/h layout was measured on photos of a real F40 cluster, but ARCANA has not been tried on one yet. Tell us what you see in an [issue](https://github.com/alexbxl666/arcana/issues), and never post your VIN.
 
@@ -132,7 +133,7 @@ More detail, in French: [ARCANA documentation](docs/ARCANA.md) and [signals used
 
 **Pas seulement la F40 :** les autres BMW en iDrive 7 avec le même compteur 100 % numérique devraient marcher, mais personne ne les a encore essayées. [Vérifie ta voiture ici](docs/COMPATIBILITY.md#quelles-bmw-peuvent-utiliser-arcana-).
 
-**État : ça marche en voiture,** vérifié à l'arrêt, moteur tournant, le 26 décembre 2026 sur le compteur 330 : la bande suit les deux arcs, les chiffres et les voyants restent lisibles, la musique s'affiche avec sa pochette et la bande en prend les couleurs. La 0.14.0 apporte aussi les pages de droite, la pochette, le fondu, le côté gauche, les styles Doux / Flash, un nouveau menu, deux favoris, le choix du milieu et la voiture de devant, sur les compteurs 330 et 260 ; restent à vérifier : en roulant, la route avec les lignes et une voiture devant, le choix du milieu, le nom et le logo de la radio, et le compteur 260. La 0.15.1 corrige les détails vus pendant cet essai (gauche éclairée avec la pochette, nom de la radio si la voiture l'envoie, espaces entre les mots) et apporte l'icône d'ARCANA. La 0.16.0 ajoute les options de conduite (suivi de l'aiguille, passage de rapport, moteur froid, couleurs par mode). La 0.16.0 a été vue en voiture, à l'arrêt, avec ses quatre options . Jusqu'à la 0.18.1, essayé et fonctionnel à l'arrêt : bande jusqu'aux bouts, menu à gauche, nom de la radio avec titre et artiste. La 0.19.0 améliore la radio en FM et en DAB et cherche le logo de la station à d'autres endroits ; cet ajout n'a pas encore été vu en voiture. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
+**État : ça marche en voiture,** vérifié à l'arrêt, moteur tournant, le 26 décembre 2026 sur le compteur 330 : la bande suit les deux arcs, les chiffres et les voyants restent lisibles, la musique s'affiche avec sa pochette et la bande en prend les couleurs. La 0.14.0 apporte aussi les pages de droite, la pochette, le fondu, le côté gauche, les styles Doux / Flash, un nouveau menu, deux favoris, le choix du milieu et la voiture de devant, sur les compteurs 330 et 260 ; restent à vérifier : en roulant, la route avec les lignes et une voiture devant, le choix du milieu, le nom et le logo de la radio, et le compteur 260. La 0.15.1 corrige les détails vus pendant cet essai (gauche éclairée avec la pochette, nom de la radio si la voiture l'envoie, espaces entre les mots) et apporte l'icône d'ARCANA. La 0.16.0 ajoute les options de conduite (suivi de l'aiguille, passage de rapport, moteur froid, couleurs par mode). La 0.16.0 a été vue en voiture, à l'arrêt, avec ses quatre options. Jusqu'à la 0.18.1, essayé et fonctionnel à l'arrêt : bande jusqu'aux bouts, menu à gauche, nom de la radio avec titre et artiste. La 0.19.0 améliore la radio en FM et en DAB et cherche le logo de la station à d'autres endroits ; cet ajout n'a pas encore été vu en voiture. La 0.20.0 ajoute une page de Diagnostic qui lit le réglage du compteur, à la demande et à l'arrêt, sans rien modifier et sans demander le VIN ; pas encore vue en voiture. Tu choisis toujours 330 ou 260. Développé sur une 118i F40 de 2021, manuelle, échelle 330/8. Les autres modèles ne sont pas testés.
 
 **Installer, voiture garée, contact mis :**
 

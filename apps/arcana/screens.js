@@ -494,17 +494,23 @@ function pageCadran(o, zones, e, ton) {
 /* Diagnostic : [libelle, valeur, alerte]. */
 function pageDiag(o, zones, e, ton) {
     retour(o, zones); origine(o, zones, e, ton);
-    texte(o, e.signaux ? 'Signaux radio' : 'Diagnostic', 782, 88, 44, C.texte, { align: 'center', police: 'light' });
+    const liste = e.signaux || e.lecture;
+    texte(o, e.lecture ? 'Réglage du compteur' : e.signaux ? 'Signaux radio' : 'Diagnostic', 782, 88, 44, C.texte, { align: 'center', police: 'light' });
     if (!e.verrou) {
-        texte(o, e.signaux ? 'Diagnostic' : 'Signaux radio', X1, 498, 22, C.texte, { align: 'right' });
-        zone(zones, X1 - 220, 446, 220, 60, { t: 'signaux' });
+        texte(o, liste ? 'Diagnostic' : 'Signaux radio', X1, 498, 22, C.texte, { align: 'right' });
+        zone(zones, X1 - 220, 446, 220, 60, { t: e.lecture ? 'lecture' : 'signaux' });
+        if (!e.signaux) {
+            texte(o, e.lecture ? 'Relire' : 'Compteur', X1 - 260, 498, 22, C.texte, { align: 'right' });
+            zone(zones, X1 - 450, 446, 220, 60, { t: e.lecture ? 'relire' : 'lecture' });
+        }
     }
-    if (e.signaux) {
+    if (liste) {
+        const vx = e.lecture ? 300 : 512;
         (e.diag || []).slice(0, 12).forEach(([nom, valeur], i) => {
             texte(o, nom, X0, 138 + i * 27, 18, C.doux, { max: 500 });
-            texte(o, valeur, X0 + 512, 138 + i * 27, 18, C.texte, { max: 980 });
+            texte(o, e.lecture ? valeurDiag(valeur, langue) : valeur, X0 + vx, 138 + i * 27, 18, C.texte, { max: 1492 - vx });
         });
-        texte(o, 'Noms de signaux seulement, rien de personnel.', X0, 498, 19, C.doux);
+        texte(o, e.lecture ? 'Lecture seule : rien n\'est modifié. Aucun VIN demandé.' : 'Noms de signaux seulement, rien de personnel.', X0, 498, 19, C.doux);
         return;
     }
     (e.diag || []).slice(0, 24).forEach(([nom, valeur, alerte], i) => {

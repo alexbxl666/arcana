@@ -11,6 +11,7 @@
  * le compteur dans overlay.js.
  */
 const mgu = require('./kit/mgu');
+const { creerCompteur } = require('./compteur');
 const core = require('./core');
 const draw = require('./draw');
 const couleurs = require('./couleurs');
@@ -26,7 +27,7 @@ const { creerVie, PASSAGES } = require('./vie');
 const catalogue = require('./catalogue');
 const tuner = require('./station');
 
-const VERSION = '0.19.0';
+const VERSION = '0.20.0';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -92,6 +93,8 @@ mgu.run({
         let tunerBranche = null, sourceMedia = '';
         const station = tuner.creerStation({ redemander: () => { if (tunerBranche) tunerBranche.bientot(); } });
         state.station(t => ({ nom: station.nom(t), onde: station.onde(t) }));
+        // Reglage du compteur : une question en lecture seule, a la demande et a l'arret (compteur.js).
+        const lecteur = creerCompteur({ dossier: ctx.dataDir, log, permis: () => gate().ok, change: () => peindre(), ouvrir: () => global.lienDeTest || new (require('./kit/readonly-diag').ReadOnlyDiag)(ctx.signals, log) });
         const stationDepart = setTimeout(() => { tunerBranche = tuner.brancher(ctx.signals, (i, f) => catalogue.instances(i, f, global.catalogueDeTest), station, log); }, 5000);
         // A la radio : l'image de la station. Sinon, la pochette.
         let radioEnCours = false;
@@ -313,7 +316,9 @@ mgu.run({
                 if (view.signaux && !signauxRadio) { signauxRadio = [['Catalogue', 'lecture…']]; catalogue.lire(l => { signauxRadio = l; peindre(); }, global.catalogueDeTest); }
                 return;
             }
-            if (a.t === 'page') { view.signaux = false; view.page = a.v; view.focus = null; dire(''); }
+            if (a.t === 'lecture') { view.lecture = !view.lecture; view.signaux = false; if (view.lecture && !lecteur.lectures().length) lecteur.lire(); return; }
+            if (a.t === 'relire') { lecteur.lire(); return; }
+            if (a.t === 'page') { view.signaux = view.lecture = false; view.page = a.v; view.focus = null; dire(''); }
             else if (a.t === 'sous') { view.sous = a.v; view.focus = null; dire(''); }
             else if (a.t === 'origine') {
                 if (settings.get('show') === 'off') regler(() => { settings.set('show', 'on'); dire(''); });
@@ -539,7 +544,7 @@ mgu.run({
                 droite: page, droiteDonnees: grand && page !== 'vide' ? donneesDroite(page, state.model(t)) : null,
                 centre: view.page === 'centre' ? centre.etat() : null,
                 langue: langue(), favoris: grand ? favorisEcran() : null, memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
-                signaux: !!view.signaux, diag: view.page !== 'diag' ? null : view.signaux ? lignesRadio() : diagLignes(Date.now())
+                signaux: !!view.signaux, lecture: !!view.lecture, diag: view.page !== 'diag' ? null : view.lecture ? lecteur.lignes() : view.signaux ? lignesRadio() : diagLignes(Date.now())
             };
         }
         let zones = [], lastSig = null, lastPaintAt = 0, paintErrors = 0, regardAt = 0, rythme = 500;
@@ -622,7 +627,7 @@ mgu.run({
 
         if (ctx.app && ctx.app.on) {
             ctx.app.on('shutdown', () => {
-                clearTimeout(pageTimer); clearTimeout(stationDepart); if (tunerBranche) tunerBranche.fermer(); clearInterval(feuxVitesse); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
+                clearTimeout(pageTimer); clearTimeout(stationDepart); if (tunerBranche) tunerBranche.fermer(); lecteur.fermer(); clearInterval(feuxVitesse); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
                 // Page changee juste avant de couper le contact : gardee aussi.
                 if (settings.get('pageBC') !== pageChoisie) settings.set('pageBC', pageChoisie);
                 secours.fermer();

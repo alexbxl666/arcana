@@ -69,6 +69,17 @@ transparent. Application séparée, uniquement le concept couleurs.
 - **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
   moment, même en roulant.
 
+## Nouveautés ARCANA 0.20.0
+
+- Diagnostic > **Compteur** (`compteur.js`) : lit le réglage d'affichage du compteur, à la
+  demande et à l'arrêt seulement. But : reconnaître plus tard le compteur sans poser la question.
+- Trois lectures (service `22`) au seul module `0x60` : `F150`, `3000`, `3001`, par le lien en
+  lecture seule du kit (`readonly-diag.js`). Aucune écriture, aucune session, VIN (`F190`) jamais
+  demandé ; une suite d'octets qui ressemble à un VIN est masquée.
+- Jusqu'à 8 lectures gardées dans la voiture ; la page montre les octets qui changent entre elles.
+- La place du réglage dans ces octets n'est pas encore connue : rien n'est choisi tout seul.
+- Pas encore vu en voiture.
+
 ## Nouveautés ARCANA 0.19.0
 
 - **Radio FM, DAB et AM** (`station.js`) : l'onde ou la fréquence s'affiche en bas de la page.
@@ -521,7 +532,8 @@ Halo, palettes, bouton BC et fail-safe inchangés.
   (sauf retour BMW/off). En roulant, seule la palette automatique
   par mode conduite peut changer la couleur de la bande, si l'option
   est activée : aucun élément ne bouge.
-- Lecture seule : aucun signal écrit vers la voiture, aucun VIN lu,
+- Lecture seule : aucun réglage ni signal écrit vers la voiture (Diagnostic > Compteur pose des
+  questions de lecture, à la demande), aucun VIN lu,
   aucune télémétrie, aucun réseau, aucune activation, aucun compte.
   Gratuit, licence GPL v3 ou ultérieure.
 
@@ -532,7 +544,7 @@ pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
 ## Installation (Store)
 
 Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.19.0) et le build
+`apps/arcana` (id `arcana`, version 0.20.0) et le build
 `kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
 `NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
 « ARCANA », puis régler garé sur l'écran central.

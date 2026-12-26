@@ -88,3 +88,8 @@ avec mention explicite « Echelle a calibrer » et brut reçu ;
 sinon page en attente. Lignes Diagnostic G-force / Boost
 (valeur, âge, compteur) à côté de TPMS et HUD. Pages
 rafraîchies au rythme existant (1 s), auto-effacées après 8 s.
+
+Réglage du compteur (0.20.0) : `com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu`
+(`sendTasuRequest` / `sendTasuResponse`, `_optional`), service `22` vers `0x60` uniquement :
+`F150`, `3000`, `3001`. À la demande et à l'arrêt, jamais en boucle. Réponse non prouvée sur
+cette voiture. `F190` (VIN) jamais demandé.
