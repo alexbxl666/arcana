@@ -6,7 +6,7 @@ la bande est transparent. Gratuit, licence GPL-3.0.
 
 ![Vraie photo, voiture garée, carte floutée](../previews/arcana-car.jpg)
 
-## Fonctions (0.21.0)
+## Fonctions (0.22.0)
 
 Le menu est sur l'écran central : une partie à gauche, ses choix dans le cadre du bas. Au doigt, ou
 avec la molette de la console.
@@ -17,12 +17,12 @@ avec la molette de la console.
 | **Gauche** | Route (avec la voiture de devant), trajet, souplesse, horloge ou couple ; fond de la pochette, de la bande, ou aucun |
 | **Centre** | BMW d'origine, carte seule, ou carte et virages (il faut l'outil Maps on cluster) |
 | **Droite** | Musique ou radio, huile et boost, températures, pneus, G-force, mode, ou rien. Aussi au bouton BC |
-| **Réglages > Bande** | Épaisseur, halo, intensité, et le calage sur les arcs |
-| **Réglages > Conduite** | Suit l'aiguille, limite de vitesse, clignotants, passage de rapport, moteur froid. Tout est coupé au départ |
+| **Réglages > Bande** | Épaisseur, halo, intensité, et le calage sur les arcs, à la main ou guidé |
+| **Réglages > Conduite** | Suit l'aiguille, clignotants, passage de rapport, moteur froid : coupés au départ. S'efface pour BMW : allumé |
 | **Réglages > Modes** | Une ambiance pour Comfort, Sport et Eco Pro |
 | **Réglages > Options** | Page de droite, palette par BC, plus douce la nuit, langue, unités, « Ça marche ? » |
 | **Réglages > Compteur** | 330 / 8 (style M ou Alpina) ou 260 / 7 (série, expérimental) |
-| **Réglages > Diagnostic** | Tout ce que la voiture envoie vraiment. En français ou en anglais |
+| **Réglages > Diagnostic** | L'état de chaque signal, puis les détails. En français ou en anglais |
 
 L'interrupteur **Couleurs**, en haut à droite de chaque page, rend le compteur d'origine d'un appui,
 même en roulant.
@@ -34,13 +34,39 @@ passage de rapport, clignotant, moteur froid.
 
 *Simulation : le vrai dessin d'ARCANA posé sur une photo, avec des vitesses d'exemple.*
 
+## Nouveautés ARCANA 0.22.0
+
+Correction des risques trouvés en relisant tout le code, et une nouveauté : ARCANA s'efface pour BMW.
+
+- **Si ARCANA se fige, tout s'éteint seul** (`overlay.js`, `bande.js`, `horloge.js`). Chaque dessin porte
+  une heure limite, repoussée toutes les 0,4 s. C'est le service de dessin qui fait avancer l'heure, pas
+  ARCANA : figée, elle ne la repousse plus, et il ne reste aucun pixel après 2 s environ. Les pages, avant
+  de simples images, passent par un programme graphique pour en profiter.
+- **Calque refusé** : caché et supprimé tout de suite. Avant, il pouvait rester affiché.
+- **Clignotants** (`conduite.js`) : quatre signaux écoutés au lieu d'un, et l'état relu chaque seconde. Si la
+  voiture bat la mesure, 2 s de silence éteignent la vague. Sinon, 60 s au plus d'un côté et 5 min en
+  détresse, au lieu de 20 min.
+- **Voiture éteinte, zéro question** (`marche.js`). Contact coupé, seule la vitesse est demandée, dans la
+  minute qui suit un appui sur l'écran d'ARCANA. Verrouillée : jamais. Allumée, seulement ce qui est
+  affiché : 3 questions par seconde en affichage simple, contre 35 avant.
+- **S'efface pour BMW** (`efface.js`), allumé au départ : appel qui sonne, porte ouverte, alerte affichée.
+  Une alerte ne cache pas ARCANA plus de 30 s. Se coupe dans Réglages > Conduite.
+- **Diagnostic** (`suivi.js`) : une phrase en haut, puis chaque signal : reçu, en attente, trop ancien,
+  refusé, absent. Le reste est dans « Détails ».
+- **Calage guidé** (`calage.js`) : Réglages > Bande. Des traits verts au compteur, trois questions, aucun
+  chiffre à comprendre. À l'arrêt seulement.
+- **Trait de la limite de vitesse retiré**, avec son signal.
+- Demande `cluster-render` 0.8.19 ou plus récent.
+- **Pas encore vu en voiture.** Vérifié sur ordinateur : tests automatiques avec Node 8, vrai service de
+  dessin avec un écran simulé, programme graphique comparé à la référence.
+
 ## Nouveautés ARCANA 0.21.0
 
 - **Langue et unités de la voiture** (`langue.js`, `langues.js`, `unites.js`) : neuf langues, km/h
   ou mph, °C ou °F, bar, kPa ou psi, Nm ou lb-ft. Réglages > Options pour choisir à la main. Les sept
   langues ajoutées n'ont pas été relues par des natifs : un mot faux se corrige dans une seule ligne
   de `langues.js`.
-- **Limite de vitesse** (`conduite.js`) : un trait blanc à la limite que BMW affiche déjà.
+- **Limite de vitesse** (retirée en 0.22.0) : un trait blanc à la limite que BMW affiche déjà.
   Jamais de rouge : la voiture lit parfois mal un panneau. C'est un rappel,
   pas une alarme : le panneau de la route fait toujours foi.
 - **Clignotants** (`conduite.js`, `vie.js`) : une vague orange, du centre vers le côté où l'on tourne,
@@ -514,6 +540,8 @@ Halo, palettes, bouton BC et fail-safe inchangés.
 - **Rien d'opaque hors de la bande et des pages.** Aucun masque sur le compteur, aucune carte hébergée.
 - **Pas d'écran noir :** un calque est créé invisible, et montré seulement une fois tout son contenu reçu.
   Au redémarrage, on repart du compteur BMW seul.
+- **ARCANA figée : tout s'éteint seul** en 2 s environ, sans elle.
+- **Voiture éteinte : aucune question,** elle peut s'endormir.
 - **Un doute, et tout se cache :** vitesse perdue, erreurs répétées, service coupé, surveillance qui se
   déclenche, voiture verrouillée.
 - **Réglages bloqués au-dessus de 3 km/h,** ou si la vitesse est inconnue. Le retour au compteur
@@ -537,10 +565,11 @@ compteur 100 % numérique. Le Store construit l'application dans la voiture avec
    chiffres se lisent, les voyants aussi. Si elle est décalée : Réglages > Bande.
 2. Couper **Couleurs** en haut à droite : le compteur d'origine revient aussitôt. Rallumer.
 3. Réglages > Conduite : allumer **Clignotants**, puis mettre le clignotant gauche, le droit, et les
-   feux de détresse. Allumer **Limite de vitesse** : trait blanc si le compteur montre un panneau.
+   feux de détresse. Tout doit s'éteindre avec eux.
+   Ouvrir une porte : ARCANA disparaît, puis revient 2 s après l'avoir fermée, si la voiture le signale.
 4. Appui court sur **BC** : la page de droite change.
-5. Réglages > Diagnostic : aucune ligne rouge. Les lignes « Limitation » et « Clignotants » disent ce
-   que la voiture envoie vraiment.
+5. Réglages > Diagnostic : la phrase du haut dit si tout va bien. Dans « Détails », « Sécurité gel »
+   doit dire « active ».
 6. Ensuite seulement, un petit trajet connu.
 
 ## Développement
@@ -551,7 +580,8 @@ python3 kit/tools/test_fit_to_unit.py      # adaptation aux signaux de la voitur
 ```
 
 `apps/arcana/` : `main.js` (signaux, réglages, saisies), `core.js` (décodage et péremption),
-`overlay.js` (compteur), `bande.js` et `vie.js` (bande et effets), `conduite.js` (limite, clignotants),
+`overlay.js` (compteur), `bande.js` et `vie.js` (bande et effets), `conduite.js` (clignotants),
+`efface.js` (s'effacer), `marche.js` (questions à la voiture), `calage.js`, `suivi.js`,
 `gauche.js`, `bc.js`, `centre.js` (les trois parties), `screens.js` (écran central), `couleurs.js`,
 `langue.js`, `langues.js`, `unites.js`, `media.js`, `station.js`, `avis.js`, `compteur.js`,
 `cluster_client.js` (protocole de dessin). `kit/` : kit de construction, licence MIT.

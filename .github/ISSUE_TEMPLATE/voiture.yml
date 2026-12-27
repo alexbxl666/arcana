@@ -48,8 +48,8 @@ body:
         - label: Diesel
         - label: Cluster coded with BimmerCode or similar (compteur codé)
         - label: I have driven with it (j'ai roulé avec)
-        - label: The speed limit mark works (le trait de la limite marche)
         - label: The turn signals work (les clignotants marchent)
+        - label: ARCANA hides when a door opens (ARCANA s'efface porte ouverte)
   - type: textarea
     id: remarques
     attributes:
@@ -60,4 +60,4 @@ body:
     attributes:
       label: App details (infos de l'application)
       description: Filled in by the code you scan in the car. Otherwise, copy the first line of Diagnostics.
-      placeholder: v0.21.0 cluster-330 en kmh-C-bar
+      placeholder: v0.22.0 cluster-330 en kmh-C-bar

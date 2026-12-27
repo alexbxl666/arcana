@@ -23,7 +23,12 @@ const { creerFeux } = require('./feux');
 const gauche = require('./gauche');
 const { creerCentre, CHOIX: CENTRES } = require('./centre');
 const { creerSauvegarde } = require('./sauvegarde');
-const { creerVie, placer, PASSAGES } = require('./vie');
+const { creerVie, PASSAGES } = require('./vie');
+const { sur } = require('./horloge');
+const { creerMarche, cadence } = require('./marche');
+const { creerEfface } = require('./efface');
+const { creerSuivi } = require('./suivi');
+const calage = require('./calage');
 const catalogue = require('./catalogue');
 const tuner = require('./station');
 const unites = require('./unites');
@@ -31,7 +36,7 @@ const conduite = require('./conduite');
 const { LANGUES, deVoiture, connue, traduireReglages } = require('./langue');
 const avis = require('./avis');
 
-const VERSION = '0.21.0';
+const VERSION = '0.22.0';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -50,25 +55,40 @@ mgu.run({
         const state = core.createState();
         const secours = creerSauvegarde(ctx.dataDir, settings, log);   // avant toute lecture d'un reglage
 
-        /* ---------- signaux (memes declarations qu'en 0.4.5) ---------- */
+        /* ---------- la voiture est-elle allumee ? (marche.js) ---------- */
+        let awake = null;
+        const marche = creerMarche({ etat: () => (awake ? awake.condition() : undefined), mesure: () => { const m = state.model(Date.now()); return { speed: m.speedKmh, rpm: m.rpm }; } });
+        const suivi = creerSuivi();             // ce que chaque signal a vraiment donne, pour le Diagnostic
+
+        /* ---------- signaux ---------- */
+        /* opts.pollMs : pas de la minuterie. opts.rythme() : delai voulu entre deux questions,
+         * 0 = pas maintenant. Aucune question ne part si la voiture est eteinte. */
         function watch(iface, handlers, label, opts) {
-            state.setSub(label, 'en cours');
+            state.setSub(label, 'en cours'); suivi.ouvrir(label);
+            opts = Object.assign({}, opts);
+            if (opts.pollMs) {
+                const a = cadence(sur, opts.rythme || (() => opts.pollMs));
+                opts.active = () => { try { return marche.permis(label) && a(); } catch (e) { return false; } };
+            }
+            const dits = handlers;
+            handlers = {};
+            Object.keys(dits).forEach(c => { handlers[c] = v => { suivi.recu(label); dits[c](v); }; });
             let pending;
             try {
                 pending = ctx.signals.watch(iface, (opts && opts.instance) || '1', handlers, log, opts || {});
             } catch (e) {
-                state.setSub(label, 'refuse : ' + e);
+                state.setSub(label, 'refuse : ' + e); suivi.reponse(label, { error: String(e) });
                 log.warn(label + ' : ' + e);
                 return null;
             }
             return Promise.resolve(pending)
                 .then(s => {
                     s = s || {};
-                    state.setSub(label, s.error ? 'refuse : ' + s.error : 'abonne');
+                    state.setSub(label, s.error ? 'refuse : ' + s.error : 'abonne'); suivi.reponse(label, s);
                     if (s.error) log.warn(label + ' : ' + s.error);
                     return s;
                 })
-                .catch(e => { state.setSub(label, 'refuse : ' + e); });
+                .catch(e => { state.setSub(label, 'refuse : ' + e); suivi.reponse(label, { error: String(e) }); });
         }
         const safe = (label, fn) => (...args) => {
             try { return fn(...args); }
@@ -98,15 +118,23 @@ mgu.run({
         let langueLue = false, surNouvelleLangue = () => {};
         watch('de.bmw.infotainment.hmi.hmicontext.HMIContext', { currentDisplayLanguage: surLangue }, 'langue', { instance: 'HMI_CID', pollMs: 60000 });
 
-        watch('de.bmw.infotainment.vehicle.Vehicle2', { statusCarSpeed2: feed('speed') }, 'vitesse', { pollMs: 100 });
-        watch('de.bmw.infotainment.vehicle.CDS', { statusEngineSpeed2: feed('rpm') }, 'regime', { pollMs: 100 });
+        /* Chaque question reveille un calculateur : on ne demande que ce qui est affiche, au
+         * rythme utile. La page Diagnostic demande tout, lentement. */
+        const vivante = () => settings.get('bandeVivante') === 'on' && settings.get('show') !== 'off';
+        const diagOuvert = () => !!view && view.page === 'diag';
+        const siVu = (vu, ms) => () => (settings.get('show') !== 'off' && vu() ? ms : diagOuvert() ? 2000 : 0);
+        const pageVue = id => settings.get('bcPages') !== 'off' && pageChoisie === id;
+        const vueVue = id => settings.get('gaucheVue') === id;
+        let view = null, pageChoisie = bc.PAGES.indexOf(settings.get('pageBC')) >= 0 ? settings.get('pageBC') : bc.PAGES[0];
+        watch('de.bmw.infotainment.vehicle.Vehicle2', { statusCarSpeed2: feed('speed') }, 'vitesse', { pollMs: 100, rythme: () => (vivante() ? 100 : 500) });
+        watch('de.bmw.infotainment.vehicle.CDS', { statusEngineSpeed2: feed('rpm') }, 'regime', { pollMs: 100, rythme: () => (vivante() || Number(settings.get('passage')) ? 100 : 1000) });
         watch('de.bmw.infotainment.vehicle.CDS', { statusEngineTemperature: feed('temps') }, 'temperatures', { pollMs: 30000 });
         watch('de.bmw.body.Light', { IndicatorSteeringColumn: v => { feed('stalk')(v); surBoutonBc(); } }, 'bouton BC commodo');
         watch('de.bmw.infotainment.drivingexcitement.FES', { statusFESVehicleDynamicSwitchHMI: feed('mode') }, 'mode conduite', { pollMs: 6100 });
         watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', { playerMetadata: v => { mediaBrut = v; feed('mediaHmi')(v); } }, 'media titre/artiste', { instance: 'HMI_CID', pollMs: 5000 });
         // Abonnement a part : une pochette arrive en gros morceaux, elle ne doit pas etre relue sans cesse.
         const suiviImage = watch('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', { coverArt: safe('pochette', v => media.coverArt(v)), menu: safe('source', v => { sourceMedia = state.source(v); }), trackProgress: safe('temps', v => { media.progression(v); state.sansTemps(media.sansTemps()); }) }, 'pochette et temps', { instance: 'HMI_CID' });
-        if (suiviImage) suiviImage.then(s => { if (s && s.proxy && s.proxy.getValue) media.demanderAvec(() => s.proxy.getValue('coverArt', 2500)); });
+        if (suiviImage) suiviImage.then(s => { if (s && s.proxy && s.proxy.getValue) media.demanderAvec(() => (marche.permis('pochette') ? s.proxy.getValue('coverArt', 2500) : Promise.resolve(null))); });
         watch('de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer', {
             currentItemMetadata: v => { feed('mediaCarplay')(v); safe('pochette CarPlay', media.carplay)(v); },
             currentItemTime: safe('temps CarPlay', v => media.progression(v, true)), playerState: safe('lecture', v => media.lecture(v))
@@ -118,7 +146,7 @@ mgu.run({
         state.station(t => ({ nom: station.nom(t), onde: station.onde(t) }));
         // Reglage du compteur : une question en lecture seule, a la demande et a l'arret (compteur.js).
         const lecteur = creerCompteur({ dossier: ctx.dataDir, log, permis: () => gate().ok, change: () => peindre(), ouvrir: () => global.lienDeTest || new (require('./kit/readonly-diag').ReadOnlyDiag)(ctx.signals, log) });
-        const stationDepart = setTimeout(() => { tunerBranche = tuner.brancher(ctx.signals, (i, f) => catalogue.instances(i, f, global.catalogueDeTest), station, log); }, 5000);
+        const stationDepart = setTimeout(() => { tunerBranche = tuner.brancher(ctx.signals, (i, f) => catalogue.instances(i, f, global.catalogueDeTest), station, log, () => marche.permis('station')); }, 5000);
         // A la radio : l'image de la station. Sinon, la pochette.
         let radioEnCours = false;
         const pochette = () => (radioEnCours ? station.image(Date.now(), media.pochette()) : media.pochette());
@@ -136,7 +164,7 @@ mgu.run({
         // Cote gauche du compteur : lignes de la route, aide a la voie, couple, fuseau.
         const cote = gauche.creerGauche(settings.get('ecartHeure'));
         watch('de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated', { displaySteeringWheel: safe('aide a la voie', v => cote.aide(v, Date.now())) }, 'aide a la voie');
-        watch('de.bmw.infotainment.drivingexcitement.FES', { statusActualValueTorque2: safe('couple', v => cote.couple(v, Date.now())) }, 'couple', { pollMs: 400 });
+        watch('de.bmw.infotainment.drivingexcitement.FES', { statusActualValueTorque2: safe('couple', v => cote.couple(v, Date.now())) }, 'couple', { pollMs: 400, rythme: siVu(() => vueVue('couple'), 400) });
         watch('de.bmw.infotainment.KombiIF', { timeDateUTC: safe('fuseau', v => cote.fuseau(v)), statusBordcomputerAverage: surUnites,
             // L'heure affichee par le compteur : juste partout, meme hors d'Europe.
             statusShowTimeDate: safe('heure', v => { cote.heure(v, Date.now()); const e = cote.decalage(); if (e !== null && e !== settings.get('ecartHeure')) settings.set('ecartHeure', e); }) }, 'fuseau horaire', { pollMs: 60000 });
@@ -147,20 +175,36 @@ mgu.run({
                     .catch(e => log.info('lignes de la route absentes : ' + e));
             }
         } catch (e) { log.info('lignes de la route absentes : ' + e); }
-        /* Limitation et clignotants (conduite.js). Hors de « Signaux refuses » : toutes les
-         * voitures ne les donnent pas, le Diagnostic dit ce qui est vraiment recu. */
-        const limite = conduite.creerLimite(), clignotants = conduite.creerClignotants();
-        try {
-            if (ctx.signals.proxy && ctx.signals.on) {
-                ctx.signals.proxy('de.bmw.dass.TrafficSignRecognition', '1')
-                    .then(p => ctx.signals.on(p, 'TrafficSignRecognition', safe('limitation', v => limite.recu(v, Date.now(), unitesVues.distance)), log))
-                    .catch(e => log.info('limitation absente : ' + e));
-            }
-        } catch (e) { log.info('limitation absente : ' + e); }
+        /* Clignotants (conduite.js) : quatre signaux, une voiture n'en a souvent qu'un ou deux. */
+        const clignotants = conduite.creerClignotants();
         // Un clignotant se voit tout de suite : on n'attend pas le tour de boucle suivant.
         let reveiller = () => {};
-        const surClignotant = safe('clignotants', v => { if (clignotants.recu(v, Date.now()) && oui('clignotants')) reveiller(); });
-        watch('de.bmw.body.Light', { StatusFunctionsIndicators: surClignotant }, 'clignotants');
+        const surClignotant = (fn, source) => safe('clignotants', v => { if (clignotants[fn](v, sur(), source) && oui('clignotants')) reveiller(); });
+        const suiviClignotant = watch('de.bmw.body.Light', {
+            StatusFunctionsIndicators: surClignotant('recu', 'commande'), StatusFunctionsIndicators2: surClignotant('recu', 'rappel'), Indicators: surClignotant('lampe', 'lampe')
+        }, 'clignotants');
+        watch('de.bmw.infotainment.vehicle.CDS2', { statusIndicate: surClignotant('lampe', 'tableau') }, 'clignotants 2');
+        /* Tant que la vague est affichee, l'etat est relu chaque seconde : un message
+         * « eteint » perdu est rattrape. Une voiture qui ne sait pas repondre ne change rien. */
+        let relecture = false;
+        const veilleClignotant = setInterval(() => {
+            try {
+                if (relecture || !oui('clignotants') || !clignotants.etat(sur()) || !marche.permis('clignotants') || !lumiere || !lumiere.getValue) return;
+                relecture = true;
+                const fini = () => { relecture = false; };
+                Promise.resolve(lumiere.getValue('StatusFunctionsIndicators', 900)).then(v => { if (clignotants.relu(v, sur())) reveiller(); }).then(fini, fini);
+            } catch (e) { relecture = false; }
+        }, 1000);
+        let lumiere = null;
+        if (suiviClignotant) suiviClignotant.then(x => { lumiere = x && x.proxy || null; });
+        /* ARCANA s'efface quand BMW a quelque chose a montrer (efface.js). */
+        const efface = creerEfface();
+        const surEfface = fn => safe('effacement', v => { const avant = efface.raison(); efface[fn](v); if (efface.raison() !== avant) reveiller(); });
+        watch('de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator', { aggregatedCallState: surEfface('appel') }, 'appel');
+        watch('de.bmw.body.DoorsWindowsRoofMirrors', { CentralLockingSystemAndPanelStatus: surEfface('portes') }, 'portes');
+        watch('de.bmw.infotainment.vehicle.Vehicle2', { statusDisplayedCCMessage: surEfface('alerteAffichee') }, 'alertes');
+        watch('de.bmw.infotainment.KombiIF', { statusMenuCCMessage: surEfface('alerteListe') }, 'alertes 2');
+        const cede = () => (settings.get('efface') !== 'off' ? efface.raison() : null);
         // La voiture de devant, pour l'element Route.
         watch('de.bmw.dass.GapVehicleAhead', {
             GapVehicleDrivingAhead: safe('voiture devant', v => cote.devant(v, Date.now())),
@@ -188,15 +232,15 @@ mgu.run({
         }, 'pressions pneus TPMS', { pollMs: 30000 });
         watch('de.bmw.infotainment.vehicle.CDS2', {
             statusLongitudinalAccelerationMassCenter: feed('gLong'), statusLateralAccelerationMassCenter: feed('gLat')
-        }, 'g-force', { pollMs: 200 });
-        watch('de.bmw.infotainment.drivingexcitement.FES', { statusSwitchDriveDynamicSport2: feed('boost') }, 'boost', { pollMs: 500 });
+        }, 'g-force', { pollMs: 200, rythme: siVu(() => pageVue('gforce') || vueVue('souplesse'), 200) });
+        watch('de.bmw.infotainment.drivingexcitement.FES', { statusSwitchDriveDynamicSport2: feed('boost') }, 'boost', { pollMs: 500, rythme: siVu(() => pageVue('moteur'), 500) });
         watch('de.bmw.infrastructure.EnvironmentalInformation', { ExteriorTemperature: feed('outside'), UnitBN2020: surUnites }, 'temperature exterieure', { pollMs: 60000 });
 
-        let awake = null;
         try {
             awake = require('./kit/awake').watch(ctx, log, {
                 sample() { const m = state.model(Date.now()); return { speed: m.speedKmh, rpm: m.rpm }; }
             });
+            suivi.ouvrir('etat de la voiture');
         } catch (e) { log.warn('awake indisponible : ' + e); }
 
         /* ---------- reglages ---------- */
@@ -252,15 +296,9 @@ mgu.run({
             const m = state.model(t);
             return vie({
                 vitesse: m.speedKmh, rpm: m.rpm, huile: m.oilC,
-                clignotant: compteur && oui('clignotants') ? clignotants.etat(t) : null
+                clignotant: compteur && oui('clignotants') ? clignotants.etat(sur()) : null
             }, { vivante: oui('bandeVivante'), passage: Number(settings.get('passage')) || 0, froid: oui('moteurFroid'), cadran: settings.get('cadran'), sansVitesse: mph() }, t);
         };
-        /* Place du trait de la limitation. Compteur en mph : ses graduations ne sont pas encore
-         * relevees, donc pas de trait mal place. */
-        function repere(t) {
-            const l = oui('limite') && !mph() ? limite.valeur(t) : null;
-            return l && l.kmh <= (settings.get('cadran') === 'std260' ? 260 : 330) ? Math.round(placer(settings.get('cadran') === 'std260' ? 'std260' : 'm330', 0, l.kmh) * 1e4) / 1e4 : null;
-        }
         const cadranChoisi = () => /^(m330|std260)$/.test(settings.get('cadran'));
         // Compteur pas encore choisi : rien n'est dessine, plutot qu'une bande mal placee.
         /* Avant la 0.21.0, « fr » etait enregistre d'office. Une seule fois : on passe en
@@ -276,7 +314,7 @@ mgu.run({
         const reglagesKit = () => { try { if (ctx.spec) traduireReglages(ctx.spec.settings, langue()); } catch (e) { log.warn('langue des reglages : ' + e); } };
         surNouvelleLangue = () => { reglagesKit(); peindre(); };
         reglagesKit();
-        const isOff = () => !cadranChoisi() || settings.get('show') === 'off' || !!(awake && awake.parked());
+        const isOff = () => (!cadranChoisi() ? 'compteur a choisir' : settings.get('show') === 'off' ? 'compteur d\'origine demande' : marche.allumee() ? null : 'voiture eteinte');
         const gate = () => core.canChange(state.model(Date.now()).speedKmh);
 
         // Milieu du compteur : l'outil de la carte est regle sur le choix garde, une fois au demarrage.
@@ -286,7 +324,7 @@ mgu.run({
         const centreDepart = setTimeout(() => centre.choisir(choixCentre()), 4000);     // l'outil demarre en meme temps que nous
         const centreVeille = setInterval(() => centre.relire(), 5000);
 
-        const view = { page: cadranChoisi() ? 'couleurs' : 'cadran', sous: 'bande', memo: false, bout: 'from', message: '', alerte: false, messageAt: 0, focus: null };
+        view = { page: cadranChoisi() ? 'couleurs' : 'cadran', sous: 'bande', memo: false, etape: 0, avant: null, details: false, bout: 'from', message: '', alerte: false, messageAt: 0, focus: null };
         // Le choix se voit sur le compteur dessine : un message seulement pour ce qui ne s'y voit pas.
         const MESSAGE_MS = 7000;
         const dire = (message, alerte) => { view.message = message; view.alerte = !!alerte; view.messageAt = Date.now(); };
@@ -386,7 +424,28 @@ mgu.run({
             }
             if (a.t === 'lecture') { view.lecture = !view.lecture; view.signaux = false; if (view.lecture && !lecteur.lectures().length) lecteur.lire(); return; }
             if (a.t === 'relire') { lecteur.lire(); return; }
-            if (a.t === 'page') { view.signaux = view.lecture = false; view.page = a.v; view.focus = null; dire(''); }
+            if (a.t === 'details') { view.details = !view.details; return; }
+            if (a.t === 'caler') {
+                regler(() => {
+                    const q = calage.ETAPES[view.etape], rep = q && q.reponses[a.v];
+                    if (!rep) { view.etape++; if (view.etape >= calage.ETAPES.length) { view.page = 'reglages'; view.sous = 'bande'; view.avant = null; dire('Calage enregistré.'); } return; }
+                    const p = screens.PARAMS.find(x => x.cle === rep[1]), i = indexPalier(p) + rep[2];
+                    if (i < 0 || i >= p.paliers.length) { dire('C\'est le maximum de ce côté.', true); return; }
+                    settings.set(p.cle, p.paliers[i]); settings.set('show', 'on'); dire('');
+                });
+                return;
+            }
+            if (a.t === 'annulerCalage') {
+                regler(() => {
+                    Object.keys(view.avant || {}).forEach(k => { if (settings.get(k) !== view.avant[k]) settings.set(k, view.avant[k]); });
+                    view.page = 'reglages'; view.sous = 'bande'; view.avant = null; dire('Calage remis comme avant.');
+                });
+                return;
+            }
+            if (a.t === 'page' && a.v === 'calage') {
+                if (!regler(() => { view.etape = 0; view.avant = {}; ['colourOffsetX', 'colourOffsetY', 'colourScale'].forEach(k => { view.avant[k] = settings.get(k); }); })) return;
+            }
+            if (a.t === 'page') { view.signaux = view.lecture = view.details = false; view.page = a.v; view.focus = null; dire(''); }
             else if (a.t === 'sous') { view.sous = a.v; view.focus = null; dire(''); }
             else if (a.t === 'origine') {
                 if (settings.get('show') === 'off') regler(() => { settings.set('show', 'on'); dire(''); });
@@ -423,7 +482,7 @@ mgu.run({
             });
             else if (a.t === 'recentrer') regler(() => {
                 settings.set('colourOffsetX', 0); settings.set('colourOffsetY', 0); settings.set('colourScale', 100);
-                dire('Bande recentrée.');
+                view.etape = 0; dire('Bande recentrée.');
             });
             else if (a.t === 'unites') regler(() => {
                 const l = unites.CHOIX, i = Math.max(0, l.indexOf(settings.get('unites')));
@@ -447,7 +506,7 @@ mgu.run({
                 settings.set(a.cle, on ? 'off' : 'on');
                 if (a.cle === 'driveModeAuto' && !on) pochettePartout(false);
                 // Allumee : ce qu'elle fait, en une phrase. Beaucoup ne se voient qu'en roulant.
-                dire(on ? '' : a.cle === 'limite' && mph() ? screens.SANS_MPH : a.cle === 'limite' && !limite.connue() ? screens.SANS_LIMITE : screens.explique(a.cle));
+                dire(on ? '' : screens.explique(a.cle));
             });
         }
 
@@ -455,7 +514,6 @@ mgu.run({
         // La page choisie reste affichee. Seule la page Palette est temporaire.
         let lastBcCycleAt = 0, paletteJusqua = 0, pageTimer = null;
         // La derniere page choisie revient au demarrage suivant.
-        let pageChoisie = bc.PAGES.indexOf(settings.get('pageBC')) >= 0 ? settings.get('pageBC') : bc.PAGES[0];
         let donneesPage = null, donneesId = null, donneesAt = 0, donneesImage = 0;
         const menuDroit = () => settings.get('bcPages') !== 'off';
         const choixFond = () => (gauche.FONDS.some(f => f[0] === settings.get('gaucheFond')) ? settings.get('gaucheFond') : 'non');
@@ -490,8 +548,8 @@ mgu.run({
             radioEnCours = !!(model.media && model.media.radio);
             if (model.media) media.morceau(model.media.cle, model.media.carplay);
             model.gauche = coteGauche(t);
-            const place = cadranChoisi() ? repere(t) : null;
-            model.limite = { active: oui('limite') && settings.get('show') !== 'off', repere: place === null ? null : { position: place } };
+            // Calage guide : seulement sa page ouverte, a l'arret, vitesse connue.
+            model.calage = view.page === 'calage' && gate().ok ? { etape: view.etape } : null;
             const id = t < paletteJusqua ? 'palette' : pageChoisie;
             if (!menuDroit() || settings.get('show') === 'off' || id === 'vide') { donneesId = null; return model; }
             const img = pochette(), noImage = img ? img.id : 0;
@@ -548,7 +606,7 @@ mgu.run({
         let overlay;
         try {
             overlay = startOverlay({
-                log, getModel: currentModel, getColourSettings: effective, isOff,
+                log, getModel: currentModel, getColourSettings: effective, isOff, cede,
                 bcEnabled: menuDroit, getPochette: () => pochette(),
                 getVie: t => vieDe(vieCompteur, t, true),
                 getDim: () => (nuit === true && settings.get('nightDim') !== 'off' ? 0.7 : 1)
@@ -565,7 +623,7 @@ mgu.run({
         const val = (v, unite, dec) => v === null || v === undefined ? 'en attente' : Number(v).toFixed(dec || 0) + unite;
         function diagLignes(now) {
             const m = state.model(now), g = state.diag(now), o = overlay.status();
-            const refus = Object.keys(g.sub || {}).filter(k => g.sub[k] !== 'abonne' && k !== 'clignotants'), u = unitesIci();
+            const refus = Object.keys(g.sub || {}).filter(k => g.sub[k] !== 'abonne' && !/^(clignotants|appel|portes|alertes)/.test(k)), u = unitesIci();
             const p = m.tpms && m.tpms.p;
             return [
                 ['Version', VERSION + ', ' + langue() + (connue(settings.get('langue')) ? ' (choisi)' : langueLue ? ' (voiture)' : '') + ', ' + unites.resume(u) + (settings.get('unites') !== 'auto' && settings.get('unites') !== undefined ? ' (choisi)' : uniteRelue ? ' (voiture)' : '')],
@@ -575,8 +633,9 @@ mgu.run({
                 ['Envois', (o.framesSent || 0) + ', dernier ' + age(o.lastFrameAgeMs) + ', masquée ' + (o.hideCount || 0) + ', watchdog ' + (o.watchdogTrips || 0)],
                 // En rouge seulement si le probleme dure : une erreur passee et reparee reste lisible, sans alarmer.
                 ['Dernière erreur', o.lastAlert || o.lastError || 'aucune', !!(o.lastAlert || o.lastError) && !(o.ready && o.shown)],
-                ['Limitation', limite.texte(now)],
-                ['Clignotants', clignotants.texte()],
+                ['Sécurité gel', o.veille ? 'active' : 'non disponible', !o.veille && o.shown],
+                ['Voiture', marche.texte()],
+                ['Clignotants', clignotants.texte(sur())],
                 ['Feux caméra', feux.texte()],
                 ['Cible', ((/panel:\d+x\d+/.exec(o.targets) || [])[0] || o.targets || '?') + ' / ' + (o.backend || '?')],
                 ['Palette', couleurs.themeName(effective().settings) + ' (' + effective().source + ')'],
@@ -596,6 +655,49 @@ mgu.run({
                 ['Signaux refusés', refus.length ? refus.join(', ') : 'aucun', refus.indexOf('vitesse') >= 0]
             ];
         }
+        /* Page Diagnostic : un signal par ligne, son etat, sa derniere valeur. */
+        function diagSignaux(now) {
+            const m = state.model(now), g = state.diag(now), p = m.tpms && m.tpms.p, u = unitesIci(), libre = (v, unite, dec) => (v === null || v === undefined ? '' : Number(v).toFixed(dec || 0) + unite);
+            // [nom, abonnement(s), valeur lue, age maximal en ms ; 0 = ne parle que s'il se passe quelque chose]
+            return [
+                ['Vitesse', ['vitesse'], libre(m.speedKmh, ' km/h', 1), 2500],
+                ['Régime', ['regime'], libre(m.rpm, ' tr/min'), 3000],
+                ['Températures', ['temperatures'], m.oilC === null && m.coolantC === null ? '' : 'huile ' + libre(m.oilC, '°') + ', eau ' + libre(m.coolantC, '°'), 60000],
+                ['Extérieur', ['temperature exterieure'], libre(m.outsideC, '°'), 300000],
+                ['Pneus', ['pressions pneus TPMS'], p ? [p.fl, p.fr, p.rl, p.rr].map(x => libre(x, '', 1) || '-').join(' / ') + ' bar' : '', 600000],
+                ['Boost', ['boost'], libre(m.boost, ' bar', 2), 5000],
+                ['G-force', ['g-force'], libre(m.gforce && m.gforce.total, ' g', 2), 5000],
+                ['Couple', ['couple'], cote.nm(now), 5000],
+                ['Mode', ['mode conduite'], m.mode || '', 300000],
+                ['Voiture', ['etat de la voiture'], marche.texte(), 0],
+                ['Clignotants', ['clignotants', 'clignotants 2'], clignotants.connus() ? clignotants.texte(sur()) : '', 0],
+                ['Bouton BC', ['bouton BC commodo', 'choix du compteur'], (g.bc ? g.bc.count : 0) + ' appuis', 0],
+                ['Appel', ['appel'], efface.texteAppel(), 0],
+                ['Portes', ['portes'], efface.textePortes(), 0],
+                ['Alertes BMW', ['alertes', 'alertes 2'], efface.texteAlerte(), 0],
+                ['Musique', ['media titre/artiste', 'media CarPlay'], m.media ? (m.media.radio ? 'Radio ' : '') + m.media.title : '', 0],
+                ['Pochette', ['pochette et temps'], media.etat(), 0],
+                ['Jour ou nuit', ['jour ou nuit'], nuit === null ? '' : nuit ? 'nuit' : 'jour', 0],
+                ['Langue, unités', ['langue'], (langueLue ? langueVue : '') + (uniteRelue ? ', ' + unites.resume(u) : ''), 0],
+                ['Heure', ['fuseau horaire'], cote.zoneHoraire(), 0],
+                ['Aide à la voie', ['aide a la voie'], cote.texteAide(), 0],
+                ['Lignes, devant', ['voiture devant'], cote.texteRoute(now), 0]
+            ].map(q => { const e = suivi.etat(q[1], q[3], q[0] === 'Voiture' && awake && awake.condition() !== undefined); return [q[0], e, e === 'recu' || e === 'perime' ? q[2] : suivi.motif(q[1]), suivi.age(q[1])]; });
+        }
+        /* La phrase du haut : ce qui se passe, en clair. */
+        function verdict(now) {
+            const o = overlay.status(), m = state.model(now), c = cede(), g = state.diag(now);
+            const refus = Object.keys(g.sub || {}).filter(k => /^refuse/.test(g.sub[k]));
+            if (settings.get('show') === 'off') return ['Compteur d\'origine : ARCANA est coupée.', false];
+            if (!marche.allumee()) return ['Voiture éteinte : ARCANA ne demande rien.', false];
+            if (!o.ready) return ['Le service qui dessine ne répond pas.', true];
+            if (m.speedKmh === null) return ['Pas de vitesse : ARCANA reste cachée.', true];
+            if (c) return [phraseCede(c), false];
+            if (!o.shown) return ['Rien n\'est affiché : ' + (o.hideReason || 'en préparation'), true];
+            if (!o.veille) return ['Affichée, mais sans la sécurité contre le gel.', true];
+            return refus.length ? ['Tout s\'affiche. Signaux refusés : ' + refus.length, false] : ['Tout va bien.', false];
+        }
+        const phraseCede = c => ({ 'appel entrant': 'Appel : ARCANA s\'efface.', 'porte ouverte': 'Porte ouverte : ARCANA s\'efface.', 'alerte BMW': 'Alerte BMW : ARCANA s\'efface.' })[c] || null;
         // Ce que le code a scanner ecrit dans le formulaire : rien de personnel.
         const infosAvis = () => ['v' + VERSION, settings.get('cadran') === 'std260' ? 'cluster-260' : 'cluster-330', langue(), unites.resume(unitesIci()).replace('/', '').replace(/ °?/g, '-')];
         function favorisEcran() {
@@ -612,10 +714,10 @@ mgu.run({
                 bascules: {
                     bcPages: menuDroit(), bcCycle: settings.get('bcCycle') !== 'off',
                     driveModeAuto: oui('driveModeAuto'), nightDim: settings.get('nightDim') !== 'off',
-                    bandeVivante: oui('bandeVivante'), moteurFroid: oui('moteurFroid'), limite: oui('limite'), clignotants: oui('clignotants')
+                    bandeVivante: oui('bandeVivante'), moteurFroid: oui('moteurFroid'), efface: settings.get('efface') !== 'off', clignotants: oui('clignotants')
                 },
                 unites: unitesIci(), unitesAuto: unites.CHOIX.indexOf(settings.get('unites')) < 1, langueAuto: !connue(settings.get('langue')),
-                repere: grand && cadranChoisi() ? repere(t) : null, qr: view.page === 'avis' ? avis.code(avis.adresse(infosAvis())) : null,
+                cede: settings.get('show') === 'off' ? null : phraseCede(cede()), etape: view.etape, qr: view.page === 'avis' ? avis.code(avis.adresse(infosAvis())) : null,
                 passage: Number(settings.get('passage')) || 0, vie: grand ? screens.vieEcran(vieDe(vieEcran, t)) : null, modeVu: view.page === 'reglages' ? state.model(t).mode : null,
                 mienne: view.page === 'reglages' ? (c => ({ mode: c.mode, palette: c.palette, from: c.from, to: c.to, style: c.style }))(colourSettings()) : null,
                 modes: view.page === 'reglages' ? screens.MODES.map(m => [m.cle, choixMode(m.cle)]) : null,
@@ -625,7 +727,8 @@ mgu.run({
                 droite: page, droiteDonnees: grand && page !== 'vide' ? donneesDroite(page, state.model(t)) : null,
                 centre: view.page === 'centre' ? centre.etat() : null,
                 langue: langue(), favoris: grand ? favorisEcran() : null, memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
-                signaux: !!view.signaux, lecture: !!view.lecture, diag: view.page !== 'diag' ? null : view.lecture ? lecteur.lignes() : view.signaux ? lignesRadio() : diagLignes(Date.now())
+                version: VERSION, signaux: !!view.signaux, lecture: !!view.lecture, details: !!view.details,
+                verdict: view.page === 'diag' ? verdict(t) : null, diag: view.page !== 'diag' ? null : view.lecture ? lecteur.lignes() : view.signaux ? lignesRadio() : view.details ? diagLignes(t) : diagSignaux(t)
             };
         }
         let zones = [], lastSig = null, lastPaintAt = 0, paintErrors = 0, regardAt = 0, rythme = 500;
@@ -640,7 +743,7 @@ mgu.run({
                 draw.replayKit(cv, scene.ops, 0, 0);
                 rythme = cv.place === null ? 5000 : 500;     // sans carte graphique, un dessin coute cher
                 // Molette de la console : tourner va d'un bouton a l'autre, appuyer le choisit.
-                if (cv.target) screens.cibles(scene.zones, etat.page).forEach(c => cv.target(c.x, c.y, c.w, c.h, safe('molette', () => { view.focus = null; agir(c.a); peindre(); }), c.cle, 12));
+                if (cv.target) screens.cibles(scene.zones, etat.page).forEach(c => cv.target(c.x, c.y, c.w, c.h, safe('molette', () => { marche.appui(); view.focus = null; agir(c.a); peindre(); }), c.cle, 12));
                 zones = scene.zones; lastSig = sig; lastPaintAt = now; paintErrors = 0;
                 const envoi = ctx.ui.image('MAIN_GFX', cv);
                 // Si le kit rend une promesse, un rejet ne doit pas arreter l'application.
@@ -659,6 +762,7 @@ mgu.run({
         // La ou la molette parcourt la page, ces deux boutons du bas ne servent plus.
         if (ctx.hideButton) { ctx.hideButton('BTN_NEXT'); ctx.hideButton('BTN_DIAG'); }
         ctx.ui.onClick('BTN_NEXT', safe('BTN_NEXT', () => {
+            marche.appui();
             if (view.page === 'diag') { view.page = 'couleurs'; view.focus = null; peindre(); return; }
             let cibles = screens.focusables(zones, view.page);
             const courant = view.focus === null ? null : cibles[view.focus];
@@ -678,6 +782,7 @@ mgu.run({
         }));
         if (ctx.onTap) {
             ctx.onTap(safe('tap ecran central', (x, y) => {
+                marche.appui();
                 const a = screens.toucher(zones, x, y);
                 if (!a) return;
                 view.focus = null;
@@ -688,7 +793,7 @@ mgu.run({
 
         /* Reglages modifies hors de cet ecran en roulant : annules. */
         const GUARDED = ['colourMode', 'colourPalette', 'colourFrom', 'colourTo', 'colourThickness', 'colourHalo',
-            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'modeComfort', 'modeSport', 'modeEco', 'bandeVivante', 'passage', 'moteurFroid', 'limite', 'clignotants', 'unites', 'nightDim', 'cadran', 'coverAuto', 'colourStyle', 'gaucheFond', 'gaucheVue', 'centre'];
+            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'modeComfort', 'modeSport', 'modeEco', 'bandeVivante', 'passage', 'moteurFroid', 'efface', 'clignotants', 'unites', 'nightDim', 'cadran', 'coverAuto', 'colourStyle', 'gaucheFond', 'gaucheVue', 'centre'];
         const lastSettings = {};
         let reverting = false;
         GUARDED.forEach(k => { lastSettings[k] = settings.get(k); });
@@ -708,7 +813,7 @@ mgu.run({
 
         if (ctx.app && ctx.app.on) {
             ctx.app.on('shutdown', () => {
-                clearTimeout(pageTimer); clearTimeout(stationDepart); if (tunerBranche) tunerBranche.fermer(); lecteur.fermer(); clearInterval(feuxVitesse); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
+                clearTimeout(pageTimer); clearTimeout(stationDepart); if (tunerBranche) tunerBranche.fermer(); lecteur.fermer(); clearInterval(feuxVitesse); clearInterval(veilleClignotant); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
                 // Page changee juste avant de couper le contact : gardee aussi.
                 if (settings.get('pageBC') !== pageChoisie) settings.set('pageBC', pageChoisie);
                 secours.fermer();

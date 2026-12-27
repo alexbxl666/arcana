@@ -7,7 +7,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![GPL-3.0 licence](https://img.shields.io/badge/licence-GPL--3.0-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.21.0](https://img.shields.io/badge/ARCANA-0.21.0-d93ad0)
+![ARCANA 0.22.0](https://img.shields.io/badge/ARCANA-0.22.0-d93ad0)
 ![9 languages](https://img.shields.io/badge/languages-9-f28c28)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
@@ -38,16 +38,16 @@ ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument
 
 ## While you drive
 
-Every one of these is off until you switch it on:
+All off until you switch them on, except the last one:
 
 - **Follows the needles:** the band lights up as far as your speed and your revs.
-- **Speed limit** *(new)*: a white mark at the limit your car already shows. Only a mark, never an alarm.
-- **Turn signals** *(new)*: amber runs along the arc, towards the side you turn, in time with the car.
+- **Turn signals:** amber runs along the arc, towards the side you turn, in time with the car.
 - **Shift light:** both arcs turn steady red at the engine speed you choose.
 - **Cold engine:** the right arc stays blue while the oil is under 70 °C (158 °F).
 - **Colours by drive mode:** one look each for Comfort, Sport and Eco Pro.
+- **Makes way for BMW** *(new)*: ARCANA disappears by itself while a call rings, an alert shows or a door is open, if your car reports it. On from the start.
 
-![Four driving options: band up to the needles, speed limit mark, the same mark above the limit, amber turn signal](previews/arcana-driving.jpg)
+![Two driving options: band up to the needles, amber turn signal](previews/arcana-driving.jpg)
 
 *Simulation: ARCANA's own drawing placed on a real photo, with example speeds. These options have not been filmed on the road.*
 
@@ -58,7 +58,7 @@ Developed on one car: a 2021 BMW 118i F40, manual, iDrive 7, fully digital clust
 | State | Functions |
 |---|---|
 | **Seen working in the car,** up to 0.20.0 | Colour band on both arcs, presets and fades, menu, covers, station name, follows the needles, shift light, cold engine, colours by drive mode, back to stock |
-| **Added since, tested on a computer only** | **0.21: language and units of the car, speed limit, turn signals, install on more cars** |
+| **Added since, tested on a computer only** | **0.21: language and units of the car, turn signals, install on more cars. 0.22: freeze safety, silent when the car is off, makes way for BMW, clearer Diagnostics, guided alignment** |
 | **Nobody has confirmed yet** | Driving with it, the stock 260 km/h cluster, clusters in mph, radio on FM and AM, and any BMW other than an F40 |
 
 What changed in each version is in the [documentation](docs/ARCANA.md) (French).
@@ -73,7 +73,7 @@ It is **not only for the F40**. ARCANA should run on other iDrive 7 BMWs with th
 
 - **Two separate screens,** not one curved panel: iDrive 8 and later do not work.
 - **A digital cluster** that can show the map between the dials.
-- **Left dial up to 330 km/h:** everything. **Up to 260 km/h:** everything too, experimental. **Dials in mph:** everything except the needle on the left and the limit mark, until we have a photo to measure them. **Another scale:** not calibrated yet.
+- **Left dial up to 330 km/h:** everything. **Up to 260 km/h:** everything too, experimental. **Dials in mph:** everything except the needle on the left, until we have a photo to measure them. **Another scale:** not calibrated yet.
 - **A cluster coded with BimmerCode is fine.** The test car has one. ARCANA draws on top of whatever cluster your car shows and changes no coding.
 
 Full list, risks and how to report your car: **[COMPATIBILITY.md](docs/COMPATIBILITY.md)**
@@ -111,11 +111,12 @@ The menu follows your car: English, French, German, Spanish, Italian, Portuguese
 
 - While ARCANA is on, the car removes its own right-hand media widget. That is why ARCANA draws its own pages.
 - Colours and settings are locked above 3 km/h. Going back to stock always works.
-- If the speed signal is lost or something fails, the band hides and the stock cluster is left.
-- **The speed limit is a reminder, not an alarm.** It is what your car believes, and it can be wrong or late: the sign on the road always wins. That is why ARCANA only draws a mark and never turns red.
+- If the speed signal is lost or something fails, the band hides and the stock cluster is left. Since 0.22.0 this also holds if ARCANA itself freezes: its drawings go out by themselves in about 2 seconds.
+- **Car off, ARCANA silent.** Once the car says it is switched off, ARCANA asks it nothing, so it can go to sleep.
+- **The band is not on the lines?** **Settings > Band > Guided alignment** asks three simple questions, parked.
 - The shift light only follows the number you choose: ARCANA does not know your engine's limit.
 - The car ahead is a drawing, not a warning. Never use it to judge your distance.
-- If your car does not send a value, ARCANA shows nothing for it. **Settings > Diagnostics** says what is received.
+- If your car does not send a value, ARCANA shows nothing for it. **Settings > Diagnostics** shows each signal: received, waiting, too old, refused or missing.
 - ARCANA only reads the car's signals and does no coding. If you choose something for the middle, it sets the Maps on cluster tool, nothing else.
 
 More detail: [documentation](docs/ARCANA.md) and [signals used](docs/SIGNAUX.md), in French.
@@ -135,19 +136,21 @@ More detail: [documentation](docs/ARCANA.md) and [signals used](docs/SIGNAUX.md)
 - **Le milieu au choix :** BMW d'origine, carte du téléphone seule, ou carte avec virages. Il faut [Maps on cluster](https://github.com/robertnisipeanu/idrive-apps). Waze en CarPlay peut ne pas montrer ses virages.
 - **Deux favoris,** rien à lancer, et retour au compteur d'origine en un appui, même en roulant.
 
-**En roulant,** six options, toutes coupées au départ :
+**En roulant,** six options, coupées au départ sauf la dernière :
 
 - **Suit l'aiguille :** la bande s'allume jusqu'à ta vitesse et ton régime.
-- **Limite de vitesse** *(nouveau)* : un trait blanc à la limite que ta voiture affiche déjà. Un repère seulement, jamais une alarme.
-- **Clignotants** *(nouveau)* : l'orange file le long de l'arc, du côté où tu tournes, au rythme de la voiture.
+- **Clignotants :** l'orange file le long de l'arc, du côté où tu tournes, au rythme de la voiture.
 - **Passage de rapport :** les deux arcs deviennent rouges au régime que tu choisis.
 - **Moteur froid :** l'arc de droite reste bleu tant que l'huile est sous 70 °C.
 - **Couleurs par mode :** une ambiance pour Comfort, Sport et Eco Pro.
+- **S'efface pour BMW** *(nouveau)* : ARCANA disparaît toute seule quand un appel sonne, qu'une alerte s'affiche ou qu'une porte est ouverte, si ta voiture le signale.
+
+**Sécurité.** Si ARCANA se fige, ses dessins s'éteignent seuls en 2 secondes environ. Voiture éteinte, elle ne lui demande plus rien. Bande décalée ? **Réglages > Bande > Calage guidé** pose trois questions simples, à l'arrêt.
 
 **État.** Développé sur une 118i F40 de 2021, manuelle, compteur codé en 330 km/h style M / Alpina.
 
 - **Vu en voiture, jusqu'à la 0.20.0 :** la bande sur les deux arcs, les presets, le menu, les pochettes, le nom de la radio, le suivi de l'aiguille, le passage de rapport, le moteur froid, les couleurs par mode et le retour à l'origine.
-- **Ajouté depuis, testé sur ordinateur seulement :** langue et unités de la voiture, limite de vitesse, clignotants et installation sur plus de voitures (0.21).
+- **Ajouté depuis, testé sur ordinateur seulement :** langue et unités de la voiture, clignotants et installation sur plus de voitures (0.21) ; sécurité contre le gel, silence voiture éteinte, effacement pour BMW, Diagnostic plus clair et calage guidé (0.22).
 - **Pas encore confirmé :** en roulant, le compteur 260 de série, les compteurs en mph, la radio FM et AM, et toute BMW autre qu'une F40.
 
 **Pas seulement la F40 :** les autres BMW en iDrive 7 avec le même compteur 100 % numérique devraient marcher. Un compteur codé avec BimmerCode convient : celui de la voiture d'essai l'est. [Vérifie ta voiture ici](docs/COMPATIBILITY.md#quelles-bmw-peuvent-utiliser-arcana-).
@@ -159,7 +162,7 @@ More detail: [documentation](docs/ARCANA.md) and [signals used](docs/SIGNAUX.md)
 3. Touche ton compteur, puis un preset, et vérifie que la bande suit les deux arcs, avec des chiffres bien lisibles.
 4. Vérifie que les voyants s'affichent toujours, puis que l'interrupteur **Couleurs**, en haut à droite, enlève tout.
 
-Ne roule avec que si tout est bon. La limite affichée est un rappel, pas une alarme : le panneau de la route fait toujours foi.
+Ne roule avec que si tout est bon.
 
 **Tu l'as essayée ?** Dans la voiture : **Réglages > Options > Ça marche ?**, puis scanne le code avec ton téléphone. Ou [ouvre le formulaire ici](https://github.com/alexbxl666/arcana/issues/new?template=voiture.yml). Ne donne jamais ton VIN. Elle te plaît ? Une étoile sur cette page aide les autres à la trouver.
 

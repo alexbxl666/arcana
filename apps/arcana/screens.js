@@ -23,7 +23,7 @@ const couleurs = require('./couleurs');
 const bande = require('./bande');
 const gauche = require('./gauche');
 const bc = require('./bc');
-const conduite = require('./conduite');
+const calage = require('./calage');
 const unites = require('./unites');
 const { CHOIX: CENTRES } = require('./centre');
 const { traduire, valeurDiag, langueDiag, nomLangue } = require('./langue');
@@ -53,7 +53,7 @@ const BASCULES = [
     { cle: 'nightDim', nom: 'Plus douce la nuit' }
 ];
 // Interrupteurs coupes au depart ; les autres sont allumes tant qu'on ne les coupe pas.
-const COUPES = ['driveModeAuto', 'bandeVivante', 'moteurFroid', 'limite', 'clignotants'];
+const COUPES = ['driveModeAuto', 'bandeVivante', 'moteurFroid', 'clignotants'];
 /* Couleurs par mode de conduite : modes de core.decodeMode, cle de reglage, choix d'origine. */
 const MODES = [
     { cle: 'modeComfort', nom: 'Comfort', modes: ['COMFORT', 'ADAPTIVE'], defaut: 'sunset' },
@@ -246,7 +246,6 @@ function compteur(oo, zz, e, ton, img) {
 function dessinCompteur(o, zones, e, ton, img) {
     const p = e.page, tout = !!e.verrou, k = id => (tout || p === id ? 1 : 0.34), centre = tout || p === 'couleurs' || p === 'reglages' ? 1 : 0.4, milieu = p === 'centre' && !tout;
     for (const q of arceaux(e.cset, !e.actif ? 0 : centre === 1 ? 1 : 0.42, S, OX, OY, e.vie)) o.list.push(q);
-    if (e.actif && e.repere) poser(o, conduite.repereOps(e.cset, e.repere), S, OX, OY, centre);
     coteGauche(o, e, k('gauche') * (e.actif ? 1 : 0.6));
     coteDroit(o, e, k('droite') * (e.actif ? 1 : 0.6), img);
     // Au centre : le nom, puis Doux ou Flash.
@@ -296,6 +295,7 @@ function dessinCentre(o, e, ton) {
 /* Une seule information a la fois, au-dessus du nom : ce qui ne se voit pas ailleurs. */
 function message(e) {
     if (e.message) return { s: e.message, alerte: e.alerte };
+    if (e.cede) return { s: e.cede, alerte: true };
     if (e.pochetteAuto) return { s: e.duo ? 'Couleurs de la chanson en cours' : e.chanson ? 'Pochette sans couleur vive' : 'Pas encore de pochette' };
     const auto = /^mode conduite (.+)$/.exec(String(e.source));
     return auto ? { s: 'Selon conduite : ' + auto[1] } : null;
@@ -419,15 +419,14 @@ function plateauCentre(o, zones, e, ton) {
 function plateauDroite(o, zones, e, ton) {
     rang(DROITE, ([id, nom], cx, p, x) => { choix(o, nom, cx, p, x, 408, 88, 26, (e.droite || 'vide') === id); zone(zones, x, 410, p, 96, { t: 'droite', v: id }); });
 }
-/* Ce que la bande fait en conduite : cinq choix, tous coupes au depart. */
+/* Ce que la bande fait en conduite : cinq choix ; seul le dernier est allume au depart. */
 const CONDUITE = [
     { cle: 'bandeVivante', nom: 'Suit l\'aiguille', dit: 'La couleur s\'arrête à l\'aiguille.' },
-    { cle: 'limite', nom: 'Limite de vitesse', dit: 'Un trait blanc marque la limite sur l\'arc.' },
     { cle: 'clignotants', nom: 'Clignotants', dit: 'Orange du côté où tu tournes. Essaie !' },
     { cle: 'passage', passage: true, nom: 'Passage de rapport', dit: 'Les deux arcs deviennent rouges à ce régime.' },
-    { cle: 'moteurFroid', nom: 'Moteur froid', dit: 'Arc de droite bleu tant que l\'huile est froide.' }
+    { cle: 'moteurFroid', nom: 'Moteur froid', dit: 'Arc de droite bleu tant que l\'huile est froide.' },
+    { cle: 'efface', nom: 'S\'efface pour BMW', dit: 'ARCANA disparaît pendant un appel, une alerte ou une porte ouverte.' }
 ];
-const SANS_LIMITE = 'Pas encore de limite reçue de la voiture.', SANS_MPH = 'Pas encore possible sur un compteur en mph.';
 /* Ce que fait une option, en une phrase. Vide : son nom suffit. */
 const explique = cle => (CONDUITE.concat(BASCULES).find(q => q.cle === cle) || {}).dit || '';
 const NOMS_CHOIX = { fav1: 'Favori 1', fav2: 'Favori 2', manuel: 'Mes couleurs' };
@@ -498,7 +497,7 @@ function plateauReglages(o, zones, e, ton) {
     if (e.sous === 'modes') { plateauModes(o, zones, e, ton); return; }
     if (e.sous === 'options') { plateauOptions(o, zones, e, ton); return; }
     rang(PARAMS.concat([null]), (q, cx, p, x) => {
-        if (!q) { texte(o, 'Recentrer', cx, 471, 25, C.texte, { align: 'center', max: p - 16, mini: 16 }); zone(zones, x + 6, 408, p - 6, 98, { t: 'recentrer' }); o.rect(x, 414, 2, 76, C.sombre); return; }
+        if (!q) { lignes('Calage guidé', 25, p - 20, 2).forEach((l, i, t) => texte(o, l, cx, 471 + (i - (t.length - 1) / 2) * 30, 25, C.texte, { align: 'center', max: p - 16, mini: 16 })); zone(zones, x + 6, 408, p - 6, 98, { t: 'page', v: 'calage' }); o.rect(x, 414, 2, 76, C.sombre); return; }
         colonne(o, q.nom, cx, p, x);
         const i = palier(q, e.cset);
         texte(o, valeurParam(q, e.cset) + q.unite, cx, 480, 31, C.texte, { align: 'center', police: 'bold', max: 100 });
@@ -525,7 +524,7 @@ function pause(o, e, y, cx) {
 }
 
 /* ---------- pages plein ecran ---------- */
-const PLEINES = ['diag', 'cadran', 'avis'];
+const PLEINES = ['diag', 'cadran', 'avis', 'calage'];
 function retour(o, zones) {
     chevron(o, X0 + 2, 72, C.doux);
     texte(o, 'Réglages', X0 + 22, 80, 24, C.doux);
@@ -558,24 +557,29 @@ function pageCadran(o, zones, e, ton) {
         zone(zones, cx - 360, 146, 720, 360, { t: 'cadran', v: id });
     });
 }
-/* Diagnostic : [libelle, valeur, alerte]. En francais ou en anglais : une photo se lit alors partout. */
+/* Diagnostic. D'abord une phrase, puis un signal par ligne : point de couleur, etat, valeur.
+ * « Details » montre le reste. En francais ou en anglais : une photo se lit alors partout. */
+const ETATS = { recu: ['reçu', '#4fdc8a'], attente: ['en attente', '#969ca5'], perime: ['trop ancien', '#ffc45c'], refuse: ['refusé', '#ff7a85'], absent: ['absent', '#6b727d'] };
+const ageCourt = ms => (ms === null ? '' : ms < 1500 ? '1 s' : ms < 90000 ? Math.round(ms / 1000) + ' s' : ms < 5400000 ? Math.round(ms / 60000) + ' min' : Math.round(ms / 3600000) + ' h');
 function pageDiag(o, zones, e, ton) {
     const d = s => traduire(s, langueDiag(langue)), brut = opt => Object.assign({ brut: true }, opt);
     retour(o, zones); origine(o, zones, e, ton);
-    const liste = e.signaux || e.lecture;
+    const liste = e.signaux || e.lecture, signaux = !liste && !e.details;
     if (liste) texte(o, d(e.lecture ? 'Réglage du compteur' : 'Signaux radio'), 782, 88, 44, C.texte, brut({ align: 'center', police: 'light' }));
-    else texte(o, 'Diagnostic', 782, 88, 44, C.texte, { align: 'center', police: 'light' });
+    else if (!signaux) texte(o, d('Diagnostic, détails'), 782, 88, 44, C.texte, brut({ align: 'center', police: 'light' }));
+    else {
+        const [phrase, alerte] = e.verdict || ['', false];
+        texte(o, 'ARCANA ' + (e.version || '') + (e.cadran === 'std260' ? ', 260' : e.cadran ? ', 330' : ''), 782, 70, 20, C.doux, brut({ align: 'center' }));
+        texte(o, valeurDiag(d(phrase), langue), 782, 106, 30, alerte ? C.rouge : C.texte, brut({ align: 'center', max: 1000, mini: 20 }));
+    }
     if (!e.verrou) {
-        if (liste) texte(o, 'Diagnostic', X1, 498, 22, C.texte, { align: 'right' }); else texte(o, d('Signaux radio'), X1, 498, 22, C.texte, brut({ align: 'right' }));
-        zone(zones, X1 - 220, 446, 220, 60, { t: e.lecture ? 'lecture' : 'signaux' });
-        if (!e.signaux) {
-            texte(o, d(e.lecture ? 'Relire' : 'Compteur'), X1 - 260, 498, 22, C.texte, brut({ align: 'right' }));
-            zone(zones, X1 - 450, 446, 220, 60, { t: e.lecture ? 'relire' : 'lecture' });
-        }
-        if (!liste) {
-            texte(o, 'Ça marche ?', X1 - 490, 498, 22, C.texte, { align: 'right', max: 200, mini: 16 });
-            zone(zones, X1 - 680, 446, 220, 60, { t: 'page', v: 'avis' });
-        }
+        const liens = liste ? [['Diagnostic', { t: e.lecture ? 'lecture' : 'signaux' }]].concat(e.lecture ? [['Relire', { t: 'relire' }]] : [])
+            : [['Signaux radio', { t: 'signaux' }], ['Compteur', { t: 'lecture' }], ['Ça marche ?', { t: 'page', v: 'avis' }], [e.details ? 'Signaux' : 'Détails', { t: 'details' }]];
+        liens.forEach(([nom, a], i) => {
+            const x = X1 - i * 200;
+            texte(o, d(nom), x, 498, 22, C.texte, brut({ align: 'right', max: 180, mini: 16 }));
+            zone(zones, x - 192, 446, 196 - (i ? 0 : 4), 60, a);
+        });
     }
     if (liste) {
         const vx = e.lecture ? 300 : 512;
@@ -583,15 +587,49 @@ function pageDiag(o, zones, e, ton) {
             texte(o, d(nom), X0, 138 + i * 27, 18, C.doux, brut({ max: vx - 12 }));
             texte(o, e.lecture ? valeurDiag(valeur, langue) : valeur, X0 + vx, 138 + i * 27, 18, C.texte, brut({ max: 1492 - vx }));
         });
-        texte(o, d(e.lecture ? 'Lecture seule : rien n\'est modifié. Aucun VIN demandé.' : 'Noms de signaux seulement, rien de personnel.'), X0, 498, 19, C.doux, brut());
+        texte(o, d(e.lecture ? 'Lecture seule : rien n\'est modifié. Aucun VIN demandé.' : 'Noms de signaux seulement, rien de personnel.'), X0, 498, 19, C.doux, brut({ max: 1090 }));
         return;
     }
-    (e.diag || []).slice(0, 24).forEach(([nom, valeur, alerte], i) => {
-        const x = i < 12 ? X0 : 790, y = 140 + (i % 12) * 29.5;
-        texte(o, d(nom), x, y, 19, C.doux, brut({ max: 184 }));
-        texte(o, valeurDiag(valeur, langue), x + 192, y, 20, alerte ? C.rouge : C.texte, brut({ max: 548 }));
+    (e.diag || []).slice(0, signaux ? 22 : 24).forEach((q, i) => {
+        const n = signaux ? 11 : 12, x = i < n ? X0 : 790, y = signaux ? 150 + (i % n) * 30 : 140 + (i % n) * 29.5;
+        if (!signaux) {
+            texte(o, d(q[0]), x, y, 19, C.doux, brut({ max: 184 }));
+            texte(o, valeurDiag(q[1], langue), x + 192, y, 20, q[2] ? C.rouge : C.texte, brut({ max: 548 }));
+            return;
+        }
+        const [mot2, c] = ETATS[q[1]] || ETATS.attente;
+        o.circle(x + 7, y - 7, 6, c);
+        texte(o, d(q[0]), x + 24, y, 20, C.texte, brut({ max: 160, mini: 16 }));
+        texte(o, d(mot2), x + 192, y, 20, c, brut({ max: 104, mini: 16 }));
+        texte(o, q[1] === 'recu' || q[1] === 'perime' ? ageCourt(q[3]) : '', x + 366, y, 18, C.doux, brut({ align: 'right' }));
+        texte(o, valeurDiag(q[2] || '', langue), x + 382, y, 20, C.texte, brut({ max: 356 }));
     });
-    texte(o, d('Une photo de cet écran suffit. Aucun VIN, rien n\'est envoyé.'), X0, 498, 19, C.doux, brut());
+    texte(o, d(signaux ? 'Une photo de cet écran suffit. Aucun VIN, rien n\'est envoyé.' : 'Aucun VIN, rien n\'est envoyé.'), X0, 498, 19, C.doux, brut({ max: 690, mini: 15 }));
+}
+
+/* Calage guide : une question a la fois, trois reponses, aucun chiffre. */
+function pageCalage(o, zones, e, ton) {
+    retour(o, zones); origine(o, zones, e, ton);
+    const q = calage.ETAPES[e.etape] || calage.ETAPES[0], n = calage.ETAPES.length;
+    if (e.verrou) { pause(o, e, 260); return; }
+    // Le compteur en petit : ou regarder.
+    const s = 0.33, ox = 352 - 965.5 * s, oy = 160 - 43 * s;
+    for (const p of arceaux(e.cset, 0.3, s, ox, oy)) o.list.push(p);
+    q.montre.forEach(i => { const l = calage.points(e.cset, i); for (let k = 1; k < l.length; k++) o.line(ox + l[k - 1][0] * s, oy + l[k - 1][1] * s, ox + l[k][0] * s, oy + l[k][1] * s, 9, calage.VERT); });
+    for (let i = 0; i < n; i++) o.circle(352 + (i - (n - 1) / 2) * 30, 430, i === (e.etape || 0) ? 8 : 5, i <= (e.etape || 0) ? C.texte : C.sombre);
+    lignes(q.aide, 25, 820, 2).forEach((l, i) => texte(o, l, 700, 150 + i * 34, 25, C.doux));
+    texte(o, q.question, 700, 252, 34, C.texte, { police: 'light', max: 820, mini: 22 });
+    q.reponses.concat([['C\'est bon']]).forEach(([nom], i) => {
+        const w = 270, x = 700 + i * (w + 15);
+        bouton(o, nom, x, 282, w, 92, i === 2, ton, 27);
+        zone(zones, x, 282, w, 92, { t: 'caler', v: i });
+    });
+    if (e.message) texte(o, e.message, 700, 412, 22, e.alerte ? C.ambre : C.doux, { max: 820, mini: 16 });
+    [['Annuler', { t: 'annulerCalage' }], ['Recentrer', { t: 'recentrer' }]].forEach(([nom, a], i) => {
+        const x = 700 + i * 285;
+        bouton(o, nom, x, 436, 270, 62, false, ton, 24);
+        zone(zones, x, 436, 270, 64, a);
+    });
 }
 
 /* Ton avis : un code a scanner. C'est le telephone qui ouvre la page, la voiture n'envoie rien. */
@@ -622,6 +660,7 @@ function composer(e, img) {
     if (e.page === 'cadran') pageCadran(o, zones, e, ton);
     else if (e.page === 'diag') pageDiag(o, zones, e, ton);
     else if (e.page === 'avis') pageAvis(o, zones, e, ton);
+    else if (e.page === 'calage') pageCalage(o, zones, e, ton);
     else {
         menu(o, zones, e, ton);
         compteur(o, zones, e, ton, img);
@@ -669,4 +708,4 @@ function toucher(zones, x, y) {
     return z ? z.a : null;
 }
 
-module.exports = { W, H, SURE, C, PARAMS, BASCULES, COUPES, CONDUITE, SANS_LIMITE, SANS_MPH, explique, MODES, PLEINES, choixModes, vieEcran, DROITE, valeurParam, palier, composer, focusables, cibles, toucher };
+module.exports = { W, H, SURE, C, PARAMS, BASCULES, COUPES, CONDUITE, explique, MODES, PLEINES, choixModes, vieEcran, DROITE, valeurParam, palier, composer, focusables, cibles, toucher };

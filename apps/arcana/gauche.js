@@ -204,6 +204,9 @@ function creerGauche(ecartVu) {
             } else if (id === 'couple') { d.nm = couple !== null && t - coupleAt < 2000 ? unites.couple(couple, d.u) : null; d.max = unites.couple(echelle, d.u); }
             return d;
         },
+        nm: t => (couple !== null && t - coupleAt < 5000 ? Math.round(couple) + ' Nm' : ''),
+        texteAide: () => (aide === null ? 'jamais' : aide ? 'affichée' : 'cachée'),
+        texteRoute(t) { return this.etat(t).split(', aide')[0]; },
         etat(t) {
             const l = t - voieAt < 1000 && voie ? (voie.g ? 'G' : '-') + (voie.d ? 'D' : '-') : recues ? 'perdues' : 'jamais';
             const v = t - devantAt < DEVANT_MS ? (devant === null ? 'personne' : Math.round(devant) + ' m') : devantRecus ? 'perdue' : 'jamais';

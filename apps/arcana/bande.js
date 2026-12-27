@@ -344,10 +344,23 @@ function uniforme(nom, g, p, t, lut256, lim = FIN, ouvert = 1) {
 }
 // Type obligatoire pour les tableaux : sans lui, le service ne garde que les
 // 4 premiers nombres, sans erreur, et la bande est invisible (0.5.0 en voiture).
-const TYPES = { uTaille: 'vec2', uCentre: 'vec2', uInfo: 'vec2', uPt: 'vec4', uEll: 'vec4', uParam: 'vec4', uStyle: 'vec2', uOuvert: 'float', uLut: 'vec3', uVie: 'vec4', uTeinteV: 'vec3' };
+const TYPES = { uTaille: 'vec2', uCentre: 'vec2', uInfo: 'vec2', uPt: 'vec4', uEll: 'vec4', uParam: 'vec4', uStyle: 'vec2', uOuvert: 'float', uLut: 'vec3', uVie: 'vec4', uTeinteV: 'vec3', uNaissance: 'float', uVivant: 'float' };
 const texte = valeurs => valeurs.map(v => Math.round(v * 10000) / 10000).join(' ');
 
 /* ---------- shader GLSL ES 1.00 ---------- */
+/* Interrupteur de securite (0.22.0). u_time vient du service qui dessine, pas d'ARCANA : il avance
+ * meme si elle est figee. uVivant est l'heure limite qu'elle repousse sans cesse (overlay.js).
+ * Heure passee : plus un pixel, et le compteur BMW est la. */
+const VEILLE_DECL = `uniform float u_time;
+uniform float uNaissance;
+uniform float uVivant;
+`;
+const VEILLE = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+  if (u_time + uNaissance > uVivant) discard;
+#else
+  if (u_time + uNaissance + uVivant < -1.0) discard;
+#endif
+`;
 const shader = lim => `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -365,8 +378,8 @@ uniform float uOuvert;
 uniform vec4 uVie;
 uniform vec3 uTeinteV;
 uniform vec3 uLut[16];
-void main() {
-  vec2 p = v_uv * uTaille;
+${VEILLE_DECL}void main() {
+${VEILLE}  vec2 p = v_uv * uTaille;
   float best = 1.0e4;
   float prog = 0.0;
   float cote = 1.0;
@@ -423,6 +436,19 @@ void main() {
   gl_FragColor = vec4(c * al / total, total);
 }
 `;
+/* ---------- pages : une image posee telle quelle ---------- */
+/* Un shader plutot qu'un calque image : lui seul peut porter l'interrupteur de securite. */
+const SHADER_PAGE = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v_uv;
+uniform sampler2D uPage;
+${VEILLE_DECL}void main() {
+${VEILLE}  gl_FragColor = texture2D(uPage, v_uv);
+}
+`;
 /* ---------- chiffres du 260 ---------- */
 /* Un petit rectangle par chiffre, en melange "min" : le blanc prend la teinte,
  * l'orange autour s'eteint. Rien n'est redessine : ce sont les chiffres BMW. */
@@ -433,8 +459,8 @@ precision mediump float;
 #endif
 varying vec2 v_uv;
 uniform vec3 uTeinte;
-void main() {
-  vec2 q = abs(v_uv - 0.5) * 2.0;
+${VEILLE_DECL}void main() {
+${VEILLE}  vec2 q = abs(v_uv - 0.5) * 2.0;
   float f = (1.0 - smoothstep(0.8, 1.0, q.x)) * (1.0 - smoothstep(0.8, 1.0, q.y));
   gl_FragColor = vec4(mix(vec3(1.0), uTeinte, f), 1.0);
 }
@@ -469,7 +495,7 @@ const SHADER = shader(FIN);
 const SHADER_COMPACT = shader(COMPACT);
 
 module.exports = {
-    PANEL, TOL, MAXSEG, MAXELL, SEUIL, FIN, COMPACT, SHADER, SHADER_COMPACT, SHADER_CHIFFRE, ANNEAU, chiffres, teinte, ARCS, CADRANS, UNI_GEOMETRIE,
+    PANEL, TOL, MAXSEG, MAXELL, SEUIL, FIN, COMPACT, SHADER, SHADER_COMPACT, SHADER_CHIFFRE, SHADER_PAGE, ANNEAU, chiffres, teinte, ARCS, CADRANS, UNI_GEOMETRIE,
     geometrie, parametres, cleGeometrie, alphaPixel, decouper, rasteriser,
     tuilesImage, colorer, octets, uniforme, texte, TYPES
 };

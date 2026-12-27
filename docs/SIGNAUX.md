@@ -1,6 +1,6 @@
 # Signaux lus par ARCANA
 
-*0.21.0. Lecture seule : aucun champ en écriture, aucun VIN, aucune position, aucun réseau.*
+*0.22.0. Lecture seule : aucun champ en écriture, aucun VIN, aucune position, aucun réseau.*
 
 ARCANA écoute des messages que la voiture s'envoie déjà à elle-même (SOME/IP). `r` veut dire
 « lire la valeur », `s` « être prévenu quand elle change ». Tout est `_optional` sauf la vitesse :
@@ -24,7 +24,7 @@ stale. Read only.*
 | G-force | `infotainment.vehicle.CDS2` / `status…AccelerationMassCenter` (2) | rs | (brut × 0,002 − 65) / 9,81 ; plus de 3 g : rejeté | 3 s |
 | Pneus | `infotainment.vehicle.TPMS` / pressions, cibles, températures | rs | 0,1 × brut dans l'unité de la voiture ; température brut − 40 | 10 min |
 | Jour ou nuit | `infotainment.vehicle.Vehicle` / `statusDayNightChangeOver` | rs | 1 jour, 2 nuit | non |
-| Voiture verrouillée | `infrastructure.VehicleCondition` / `VehicleCondition` | s | kit `awake` : laisse dormir la voiture | non |
+| Voiture allumée ou non | `infrastructure.VehicleCondition` / `VehicleCondition` | s | 7, 8, 10, 12 : allumée. 1, 2, 3 : garée. 5 : contact coupé, quelqu'un à bord | non |
 
 Toutes les interfaces commencent par `de.bmw.`, sauf mention contraire.
 
@@ -41,17 +41,36 @@ Toutes les interfaces commencent par `de.bmw.`, sauf mention contraire.
 Ce que la voiture a dit est gardé dans les réglages d'ARCANA pour le démarrage suivant. À la main :
 Réglages > Options.
 
-## Limite de vitesse et clignotants (0.21.0, coupés au départ)
+## Quand ARCANA pose une question
 
-| Pour | Interface / message | Décodage | Périmé après |
-|---|---|---|---|
-| Limite | `dass.TrafficSignRecognition` / broadcast `TrafficSignRecognition`, instance `1` | `presentClassLimitSpeed` × 5, dans l'unité de `unitOfMeasurementSpeedLimit` (0 km/h, 1 mph). 0, 29 et plus de 30 : aucune limite. `presentWithdrawalLimitSpeed` = 2 : fin de limite | 6 s |
-| Clignotants | `body.Light` / `StatusFunctionsIndicators` (`s`), instance `1` | `activeFunctionIndicateDirection` : côté, ou les deux (détresse). Les éclats de verrouillage et d'alarme ne comptent pas | 20 min |
+Une question (`r`) réveille un calculateur. ARCANA n'en pose que si la voiture est allumée, et seulement
+pour ce qui est affiché : vitesse 2 fois par seconde et régime 1 fois (10 fois avec « Suit l'aiguille »),
+G-force, boost et couple si leur page est montrée. Voiture éteinte : aucune, sauf la vitesse dans la
+minute qui suit un appui sur l'écran d'ARCANA, contact coupé. Verrouillée : jamais.
 
-- **Un trait, jamais de rouge :** la voiture lit parfois mal un panneau.
-- **Vague orange :** 90 éclats par minute au départ, puis le rythme de la voiture si elle répète son message à chaque éclat.
-- **Diagnostic**, lignes « Limitation » et « Clignotants » : la valeur, puis les codes bruts reçus. « Jamais » : la voiture n'envoie rien.
+## Clignotants (coupés au départ)
+
+| Interface / champ | Accès | Sert à |
+|---|---|---|
+| `body.Light` / `StatusFunctionsIndicators` | rs | le côté, ou les deux (détresse) ; relu chaque seconde tant que la vague est là. Verrouillage et alarme ne comptent pas |
+| `body.Light` / `StatusFunctionsIndicators2` | s | le même message, redit à chaque éclat |
+| `body.Light` / `Indicators` | s | la lampe elle-même : le rythme |
+| `infotainment.vehicle.CDS2` / `statusIndicate` | s | le voyant du compteur : le rythme |
+
+- **Extinction :** dès le message « éteint ». S'il se perd : 2 s après le dernier éclat ; si la voiture ne
+  redit rien, 60 s au plus d'un côté, 5 min en détresse.
 - Pas encore vus en voiture. Les codes viennent de projets ouverts (voir `NOTICE.md`), pas d'une mesure sur la voiture d'essai.
+
+## S'effacer pour BMW (allumé au départ)
+
+| Pour | Interface / champ | Accès | Décodage |
+|---|---|---|---|
+| Appel | `infotainment.connectivity.telephony.ConnectivityAggregator` / `aggregatedCallState` | rs | 1 : ça sonne. Ni numéro ni nom ne sont lus. 90 s au plus |
+| Portes | `body.DoorsWindowsRoofMirrors` / `CentralLockingSystemAndPanelStatus` | rs | `statusDoorSwitch…` = 1 : ouverte |
+| Alerte affichée | `infotainment.vehicle.Vehicle2` / `statusDisplayedCCMessage` | rs | son numéro, 0 = aucune. 30 s au plus |
+| Alerte, en secours | `infotainment.KombiIF` / `statusMenuCCMessage` | rs | un nouveau numéro dans la liste : 12 s |
+
+Pas encore vus en voiture.
 
 ## Musique et radio
 

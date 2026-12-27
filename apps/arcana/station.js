@@ -158,7 +158,7 @@ function creerStation(opts) {
 }
 
 /* Abonne tout ce que la voiture connait, relit quand il manque une image. -> { etats, demander, fermer } */
-function brancher(signaux, instances, station, log) {
+function brancher(signaux, instances, station, log, permis) {
     const lecteurs = [], etats = {}, delais = [];
     let ferme = false;
     const court = i => (/Metadata$/.test(i) ? 'fiche' : 'tuner');
@@ -179,7 +179,7 @@ function brancher(signaux, instances, station, log) {
     }
     /* Une image pese lourd : 5 s pour repondre, contre 1 s pour un signal ordinaire. */
     function demander(tout) {
-        if (ferme) return;
+        if (ferme || (permis && !permis())) return;      // voiture eteinte : aucune question
         lecteurs.forEach(q => Object.keys(q.h).forEach((c, i) => {
             if (!tout && !q.fiche && i > 0) return;
             if (q[c]) return;

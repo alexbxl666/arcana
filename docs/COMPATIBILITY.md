@@ -1,6 +1,6 @@
 # Which BMWs can run ARCANA?
 
-*Version française plus bas. Last checked: 27 December 2026, ARCANA 0.21.0.*
+*Version française plus bas. Last checked: 27 December 2026, ARCANA 0.22.0.*
 
 **Short answer:** the 1 Series F40 is the only car ARCANA has been tried in, but it is not limited to it. Other iDrive 7 BMWs with the same fully digital cluster should be able to run it. Until an owner tries one, "should" is all we can say.
 
@@ -19,7 +19,7 @@ You need **four yeses**:
 |---|---|---|
 | **330 km/h** | 8 | Measured in the car. Everything |
 | **260 km/h** | 7 | Experimental. Everything, measured on photos of a real F40 cluster, not tried in a car yet |
-| **mph** | 8 or 7 | Experimental, never tried. Everything except the needle on the left and the speed limit mark: a photo of your cluster will let us add them. |
+| **mph** | 8 or 7 | Experimental, never tried. Everything except the needle on the left: a photo of your cluster will let us add it. |
 | Anything else | | Not calibrated yet: the band may not follow your dials |
 
 ARCANA cannot tell which cluster you have, so it asks once. If the band is slightly off, move it in **Settings > Band**.
@@ -57,7 +57,7 @@ The body matters less than these four points. Two identical models can have diff
 ## Known risks on other cars
 
 - **Black boxes.** On some M cars and on the G22, other projects saw black boxes when an app covered the strip at the bottom of the cluster. ARCANA only draws thin bands, but their ends come close to that strip. If you see a black box: turn off **Colours** in the ARCANA menu, then restart the head unit.
-- **Speed limit and turn signals** depend on what your car sends. The Diagnostics page says what is really received.
+- **Turn signals, calls, alerts and open doors** depend on what your car sends. The Diagnostics page says what is really received.
 - **Diesels** have a shorter rev scale, so the numbers on the right are not where ARCANA expects them.
 - **Missing values.** A page shows `--` when a car does not send a value. Nothing is made up.
 
@@ -78,7 +78,7 @@ What helps most: the model and year, what works, what does not, and a photo of t
 1. **iDrive 7 :** l'écran central et le compteur sont deux écrans séparés. Un seul grand écran incurvé, c'est iDrive 8 ou plus : ça ne marche pas.
 2. **Compteur 12,3 pouces tout numérique :** la carte peut s'afficher entre les cadrans. De vraies aiguilles avec un petit écran au milieu : ça ne marche pas.
 3. **Le MGU Store et cluster-render** s'installent sur ta voiture.
-4. **La bonne échelle :** cadran de gauche jusqu'à **330**, tout est disponible. Jusqu'à **260**, tout est disponible aussi, mais à l'essai : positions mesurées sur des photos, pas encore essayé en voiture. En **mph**, jamais essayé : tout sauf l'aiguille suivie à gauche et le trait de la limite. Autre chiffre : pas encore calé.
+4. **La bonne échelle :** cadran de gauche jusqu'à **330**, tout est disponible. Jusqu'à **260**, tout est disponible aussi, mais à l'essai : positions mesurées sur des photos, pas encore essayé en voiture. En **mph**, jamais essayé : tout sauf l'aiguille suivie à gauche. Autre chiffre : pas encore calé.
 
 **Compteur codé avec BimmerCode ou une appli du même genre ?** Aucun souci : celui de la voiture d'essai l'est, en style M / Alpina. ARCANA dessine par-dessus le compteur que ta voiture affiche et ne change aucun codage. Choisis simplement l'échelle que tu vois.
 

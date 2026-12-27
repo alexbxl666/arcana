@@ -11,6 +11,8 @@
  * Regles fail-safe :
  *  - "visibles" est la seule verite sur ce qui est affiche ; cacher
  *    envoie set 0 pour chacune de ces references, toujours ;
+ *  - interrupteur de securite (0.22.0) : chaque shader s'efface de lui-meme si ARCANA ne
+ *    donne plus signe de vie pendant 2 s, meme figee ;
  *  - une reference n'est JAMAIS reutilisee : une erreur en retard ne
  *    peut pas condamner un layer neuf ;
  *  - un layer n'est montre qu'apres tout son contenu et 300 ms sans refus ;
@@ -26,7 +28,9 @@ const gauche = require('./gauche');
 const draw = require('./draw');
 const vie = require('./vie');
 const conduite = require('./conduite');
+const calage = require('./calage');
 const { ClusterClient } = require('./cluster_client');
+const { sur } = require('./horloge');
 
 const TICK_MS = 100;
 const WATCHDOG_MS = 2500;
@@ -44,6 +48,9 @@ const REPRISES_IMAGE = [5000, 15000, 60000];
 const MAX_INCIDENTS = 5;
 const MAX_CALQUES = 62;
 const MAX_ERREURS = 5;
+/* Interrupteur de securite. Le service qui dessine fait avancer l'heure des shaders 4 fois par
+ * seconde, sans ARCANA. ARCANA repousse l'heure limite de 2 s, toutes les 0,4 s. */
+const VIVANT_MS = 2000, BATTEMENT_MS = 400, HORLOGE_FPS = 4;
 
 const FONDU_MS = 500;                  // changement de couleur ou d'intensite
 const OUVERTURE_MS = 900;              // premiere apparition, du bas vers le haut
@@ -81,6 +88,7 @@ function startOverlay(opts) {
     let refSuivante = 1;
     let plan = 0, quarantaine = false, arret = null;
     let echecsImage = 0, incidents = 0, repriseA = 0;
+    const chrono = opts.chrono || sur, veille = { base: null, valeur: null, seul: false, dernier: -1e12 }, armes = new Set();
     let stopped = false, dernierTickOk = 0, erreurs = 0, raison = '';
     const diag = { frames: 0, hideCount: 0, showCount: 0, watchdogTrips: 0, lastAlert: '', dernierEnvoi: 0, source: '' };
 
@@ -100,14 +108,42 @@ function startOverlay(opts) {
     }
     function lacher(b) {
         if (!b) return;
-        for (const l of b.layers) { masquer(l.ref); client.send({ op: 'drop', ref: l.ref }); }
+        for (const l of b.layers) abandonner(l.ref);
     }
     function lacherBande() { lacher(courante); lacher(suivante); courante = suivante = null; }
     function lacherPage() { zones.forEach(z => z.lacher()); }
     function oublier() {      // coupure : le service a tout efface
         visibles.clear(); courante = suivante = null; fondu = null;
+        veille.base = null; armes.clear();
         zones.forEach(z => z.oublier());
     }
+
+    /* ---------- interrupteur de securite ---------- */
+    const limite = () => String(Math.round(chrono() - veille.base + VIVANT_MS) / 1000);
+    /* Une fois par connexion : une heure limite commune a tous les calques (un seul message la
+     * repousse). Service trop ancien : chaque calque recoit la sienne. */
+    function ouvrirVeille() {
+        if (veille.base !== null) return;
+        veille.base = chrono(); veille.dernier = -1e12; veille.valeur = null;
+        veille.seul = !(client.hello && client.hello.values === 1);
+        if (!veille.seul) { veille.valeur = refSuivante++; client.send({ op: 'value', ref: veille.valeur, target: 'panel', type: 'float', v: limite() }); }
+    }
+    /* A chaque calque neuf, juste apres sa declaration. */
+    function armer(ref) {
+        armes.add(ref);
+        client.send({ op: 'uniform', ref, name: 'uNaissance', type: 'float', v: String(Math.round(chrono() - veille.base) / 1000) });
+        client.send({ op: 'uniform', ref, name: 'uVivant', type: 'float', v: limite() });
+        if (veille.valeur !== null) client.send({ op: 'link', ref, name: 'uVivant', value: veille.valeur });
+    }
+    /* « Je suis la » : seule la boucle principale le dit, quand elle va au bout de son tour. */
+    function battre() {
+        if (veille.base === null || !client.ready || chrono() - veille.dernier < BATTEMENT_MS) return;
+        const v = limite();
+        if (veille.valeur !== null && !client.send({ op: 'value', ref: veille.valeur, v })) return;
+        if (veille.seul) for (const ref of armes) if (!client.send({ op: 'uniform', ref, name: 'uVivant', type: 'float', v })) return;
+        veille.dernier = chrono();
+    }
+    function abandonner(ref) { masquer(ref); armes.delete(ref); client.send({ op: 'drop', ref }); }
 
     /* ---------- construction d'une bande ---------- */
     /* Valeurs animees a l'instant t : couleurs, intensite, apparition.
@@ -160,9 +196,10 @@ function startOverlay(opts) {
         for (const l of layers) {
             const m = { op: 'layer', ref: l.ref, target: 'panel', kind: mode === 'shader' ? 'effect' : 'image',
                 'class': 'content', z: 10, x: l.t.x, y: l.t.y, w: l.t.w, h: l.t.h, visible: 0, exclusive: 0, contend: 0 };
-            if (mode === 'shader') m.fs = essai.fs;
+            if (mode === 'shader') Object.assign(m, { fs: essai.fs, time_fps: HORLOGE_FPS });
             else Object.assign(m, { iw: l.t.w, ih: l.t.h, opacity: 1, fps: 5, sampling: 'nearest' });
             client.send(m);
+            if (mode === 'shader') armer(l.ref);
         }
         return { mode, nom: essai.nom, lim: essai.lim, g, p, cset, rejoint, cle: bande.cleGeometrie(cset), layers,
             declareeA: t, octets: mode === 'tuiles' ? bande.octets(tuiles) : 0 };
@@ -251,12 +288,14 @@ function startOverlay(opts) {
     /* ---------- images : page de droite, fond et element de gauche ---------- */
     /* Zones independantes : l'une peut echouer sans toucher aux autres,
      * ni a la bande. ops(donnees, cset) -> operations draw.js.
-     * rects : la place du calque sur chaque compteur (330 et 260), ou une fonction. */
+     * rects : la place du calque sur chaque compteur (330 et 260), ou une fonction.
+     * L'image est posee par un shader, pour porter l'interrupteur de securite. S'il est
+     * refuse, un calque image prend sa place : tout s'affiche, sans cet interrupteur. */
     function creerZone(rects, plan, ops, suitPalette) {
-        const e = { ref: null, sig: null, declareeA: 0, echecs: 0, repriseA: 0 };
+        const e = { ref: null, image: null, simple: false, sig: null, declareeA: 0, echecs: 0, repriseA: 0 };
         const fixe = typeof rects !== 'function', memes = (a, b) => a === b || (a && b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h);
         let r = fixe ? rects.m330 : { x: 0, y: 0, w: 1, h: 1 }, toile = null, pixels = null;
-        const vider = () => { e.ref = null; e.sig = null; pixels = null; };
+        const vider = () => { e.ref = null; e.image = null; e.sig = null; pixels = null; };
         function dessiner(donnees, cset) {
             if (!toile) toile = new Canvas(r.w, r.h);
             toile.clear([0, 0, 0, 0]);
@@ -281,30 +320,44 @@ function startOverlay(opts) {
             }
             const w = x1 - x0, h = y1 - y0, bout = Buffer.alloc(w * h * 4);
             for (let y = 0; y < h; y++) px.copy(bout, y * w * 4, ((y0 + y) * r.w + x0) * 4, ((y0 + y) * r.w + x1) * 4);
-            if (!client.frame(e.ref, [{ x: x0, y: y0, w, h }], bout)) return false;
+            if (!client.frame(e.image === null ? e.ref : e.image, [{ x: x0, y: y0, w, h }], bout)) return false;
             pixels = px; diag.frames++;
             return true;
         }
         return {
-            ref: () => e.ref,
+            contient: ref => ref !== null && (ref === e.ref || ref === e.image),
+            veille: () => e.ref === null || !e.simple,
             octets: () => (e.ref !== null ? r.w * r.h * 8 : 0),
             oublier: vider,
-            refus() { visibles.delete(e.ref); vider(); e.echecs++; e.repriseA = now() + 30000; },
+            /* Cacher et supprimer, toujours : un calque oublie resterait affiche pour de bon. */
+            refus() {
+                this.lacher();
+                if (!e.simple) { e.simple = true; return; }
+                e.echecs++; e.repriseA = now() + 30000;
+            },
             lacher() {
-                if (e.ref !== null) { masquer(e.ref); client.send({ op: 'drop', ref: e.ref }); }
+                if (e.ref !== null) abandonner(e.ref);
+                if (e.image !== null) client.send({ op: 'drop', ref: e.image });      // apres le calque qui s'en sert
                 vider();
             },
             reconcilier(actif, donnees, cle, cset, t) {
                 if (!actif || !Canvas) { this.lacher(); return; }
                 if (!fixe && !donnees) { if (e.ref !== null) masquer(e.ref); return; }
                 const place = fixe ? rects[cset.cadran] || rects.m330 : rects(donnees, cset);
-                if (!memes(place, r)) { this.lacher(); r = place; toile = null; }      // autre compteur, ou autre limitation : autre calque
+                if (!memes(place, r)) { this.lacher(); r = place; toile = null; }      // autre compteur, ou autre calage : autre calque
                 if (e.ref === null) {
                     if (t < e.repriseA || e.echecs >= 3) return;
                     e.ref = refSuivante++; e.declareeA = t; e.sig = null; pixels = null;
-                    client.send({ op: 'layer', ref: e.ref, target: 'panel', kind: 'image', 'class': 'content', z: plan,
-                        x: r.x, y: r.y, w: r.w, h: r.h, iw: r.w, ih: r.h, visible: 0, exclusive: 0, contend: 0,
-                        opacity: 1, fps: 5, sampling: 'nearest' });
+                    const m = { op: 'layer', ref: e.ref, target: 'panel', kind: e.simple ? 'image' : 'effect', 'class': 'content', z: plan,
+                        x: r.x, y: r.y, w: r.w, h: r.h, visible: 0, exclusive: 0, contend: 0 };
+                    if (e.simple) client.send(Object.assign(m, { iw: r.w, ih: r.h, opacity: 1, fps: 5, sampling: 'nearest' }));
+                    else {
+                        e.image = refSuivante++;
+                        client.send({ op: 'asset', ref: e.image, target: 'panel', format: 'rgba8', w: r.w, h: r.h, sampling: 'nearest' });
+                        client.send(Object.assign(m, { fs: bande.SHADER_PAGE, time_fps: HORLOGE_FPS }));
+                        client.send({ op: 'bind', ref: e.ref, sampler: 'uPage', asset: e.image });
+                        armer(e.ref);
+                    }
                 }
                 if (!donnees) { masquer(e.ref); return; }
                 const sig = cle + (suitPalette ? '|' + couleurs.keyOf(cset) : '');
@@ -323,22 +376,22 @@ function startOverlay(opts) {
     const lueurG = creerZone({ m330: gauche.ZONES.m330.lueur, std260: gauche.ZONES.std260.lueur }, 11,
         (img, cset) => [Object.assign({ k: 'fond', rgba: gauche.lueurGauche(img, cset) }, gauche.zone(cset).lueur)], false);
     const vueG = creerZone({ m330: gauche.ZONES.m330.vue, std260: gauche.ZONES.std260.vue }, 12, (d, cset) => gauche.vueOps(d, cset), true);
-    // Le trait blanc de la limitation : un calque de quelques pixels, au-dessus de la bande.
-    const repere = creerZone((d, cset) => conduite.placeRepere(cset, d.position), 14, (d, cset) => conduite.repereOps(cset, d.position), false);
-    zones.push(droite, fondG, lueurG, vueG, repere);
+    // Calage guide : quatre petits traits, seulement pendant qu'on regle, a l'arret (calage.js).
+    const traits = calage.REPERES.map((q, i) => creerZone((d, cset) => calage.place(cset, i), 14, (d, cset) => calage.traitOps(cset, i), false));
+    zones.push(droite, fondG, lueurG, vueG, ...traits);
 
     /* ---------- chiffres du compteur 260 ---------- */
     /* Independant de la bande. Un refus : chiffres et anneau d'origine reviennent. */
     const chiffres = (() => {
         let layers = [], cle = null, declareeA = 0, echecs = 0, repriseA = 0;
         const vider = () => { layers = []; cle = null; };
-        const occupes = () => (courante ? courante.layers.length : 0) + (suivante ? suivante.layers.length : 0) + 5;
+        const occupes = () => (courante ? courante.layers.length : 0) + (suivante ? suivante.layers.length : 0) + 4 + traits.length;
         return {
-            ref: () => null, octets: () => 0, oublier: vider,
+            octets: () => 0, oublier: vider, veille: () => true,
             contient: ref => layers.some(l => l.ref === ref),
             possible: () => !!(client.hello && client.hello.render_state) && PLANS[plan].mode === 'shader' && echecs < 3 && now() >= repriseA,
             refus() { this.lacher(); echecs++; repriseA = now() + 30000; },
-            lacher() { for (const l of layers) { masquer(l.ref); client.send({ op: 'drop', ref: l.ref }); } vider(); },
+            lacher() { for (const l of layers) abandonner(l.ref); vider(); },
             reconcilier(t) {
                 const voulue = this.possible() && courante && courante.cset.couvre && anime ? bande.chiffres(courante.cset) : [];
                 // 64 calques au plus par application : la bande passe d'abord.
@@ -350,7 +403,8 @@ function startOverlay(opts) {
                     layers = voulue.map(q => ({ ref: refSuivante++, prog: q.prog, sig: null, q }));
                     for (const l of layers) {
                         client.send({ op: 'layer', ref: l.ref, target: 'panel', kind: 'effect', 'class': 'content', z: 13, x: l.q.x, y: l.q.y, w: l.q.w, h: l.q.h,
-                            visible: 0, exclusive: 0, contend: 0, blend: 'min', fs: bande.SHADER_CHIFFRE });
+                            visible: 0, exclusive: 0, contend: 0, blend: 'min', fs: bande.SHADER_CHIFFRE, time_fps: HORLOGE_FPS });
+                        armer(l.ref);
                     }
                 }
                 if (client.busy()) return;
@@ -373,7 +427,10 @@ function startOverlay(opts) {
             diag.lastAlert = (ev.op ? ev.op + ' : ' : '') + (ev.reason || ev.ev);
             log.warn('cluster-render : ' + diag.lastAlert);
             if (ev.ev === 'quarantine') { quarantaine = true; toutCacher('quarantaine'); lacherBande(); lacherPage(); return; }
-            const zone = zones.find(z => (z.contient ? z.contient(ev.ref) : z.ref() !== null && z.ref() === ev.ref));
+            // Heure limite commune refusee : chaque calque recoit la sienne, rien ne change a l'ecran.
+            if (ev.op === 'value') { veille.valeur = null; veille.seul = true; veille.dernier = -1e12; return; }
+            if (ev.op === 'link') { if (armes.has(ev.ref)) { veille.seul = true; veille.dernier = -1e12; } return; }
+            const zone = zones.find(z => z.contient(ev.ref));
             if (zone) { zone.refus(); return; }
             const b = [courante, suivante].find(x => x && x.layers.some(l => l.ref === ev.ref));
             if (!b) return;                                   // erreur d'un layer deja abandonne
@@ -407,11 +464,15 @@ function startOverlay(opts) {
         try {
             if (t < dernierTickOk) dernierTickOk = t;
             const model = opts.getModel();
-            const off = !!opts.isOff();
-            if (off) { toutCacher('compteur d\'origine demande'); lacherBande(); lacherPage(); rythmeVie(false); }
+            // isOff et cede rendent la raison en clair, ou rien.
+            const off = opts.isOff(), cede = off ? null : opts.cede ? opts.cede() : null;
+            if (off) { toutCacher(typeof off === 'string' ? off : 'compteur d\'origine demande'); lacherBande(); lacherPage(); rythmeVie(false); }
             else if (!model || model.speedKmh === null || model.speedKmh === undefined) { toutCacher('vitesse inconnue ou perimee'); rythmeVie(false); }
             else if (!client.ready) raison = 'service indisponible';
+            // BMW a quelque chose a montrer : tout s'efface, les calques restent prets a revenir.
+            else if (cede) { toutCacher(cede); rythmeVie(false); dejaOuverte = false; ouverture = null; }
             else if (!quarantaine) {
+                ouvrirVeille();
                 const eff = opts.getColourSettings();
                 const demande = eff.settings || eff;
                 // Sans le melange "min", l'anneau orange ne peut pas etre couvert proprement.
@@ -429,9 +490,10 @@ function startOverlay(opts) {
                 fondG.reconcilier(!!g.fondActif, g.fond || null, g.fond ? String(g.fond.id) : '', cset, t);
                 lueurG.reconcilier(!!g.fondActif, g.fond || null, g.fond ? String(g.fond.id) : '', cset, t);
                 vueG.reconcilier(!!g.vueActive, g.vue || null, JSON.stringify(g.vue || null), cset, t);
-                const l = model.limite || {};
-                repere.reconcilier(!!l.active, l.repere || null, l.repere ? l.repere.position + '|' + bande.cleGeometrie(cset) : '', cset, t);
+                const c = model.calage || null, cle = c ? c.etape + '|' + bande.cleGeometrie(cset) : '';
+                traits.forEach((z, i) => z.reconcilier(!!c, c && calage.ETAPES[c.etape].montre.indexOf(i) >= 0 ? c : null, cle, cset, t));
             }
+            battre();                       // tour complet, sans erreur : « je suis la »
             dernierTickOk = t; erreurs = 0;
         } catch (e) {
             erreurs++;
@@ -466,7 +528,9 @@ function startOverlay(opts) {
                 framesSent: diag.frames, lastFrameAgeMs: diag.dernierEnvoi ? now() - diag.dernierEnvoi : null,
                 lastError: client.lastError, lastAlert: diag.lastAlert, hideReason: raison,
                 hideCount: diag.hideCount, showCount: diag.showCount, watchdogTrips: diag.watchdogTrips,
-                pendingBytes: client.pendingBytes(), colourSource: diag.source, bcPage: droite.ref(),
+                pendingBytes: client.pendingBytes(), colourSource: diag.source,
+                // Vrai si tout ce qui est affiche s'efface seul quand ARCANA se fige.
+                veille: !!b && b.mode === 'shader' && zones.every(z => z.veille()),
                 targets: client.hello && client.hello.targets || null,
                 backend: client.hello && client.hello.backend || null
             };
@@ -477,4 +541,4 @@ function startOverlay(opts) {
     };
 }
 
-module.exports = { startOverlay, FONDU_MS, OUVERTURE_MS, TICK_MS, WATCHDOG_MS, ACCEPT_MS, K_EFFET, K_IMAGE, BUDGET_IMAGE };
+module.exports = { startOverlay, VIVANT_MS, BATTEMENT_MS, FONDU_MS, OUVERTURE_MS, TICK_MS, WATCHDOG_MS, ACCEPT_MS, K_EFFET, K_IMAGE, BUDGET_IMAGE };
