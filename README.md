@@ -16,6 +16,8 @@
 
 ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument cluster. Your original numbers, needles and map stay where they are. Pick a preset or make your own fade, from the centre screen. It speaks the language of your car and uses its units.
 
+> **ARCANA is complete.** Everything I planned is in. From now on, updates will bring improvements, and fixes when you report a problem. Got an idea? [Tell me here](https://github.com/alexbxl666/arcana/issues/new?template=idee.yml). Something wrong? [Report it here](https://github.com/alexbxl666/arcana/issues/new?template=voiture.yml). Enjoy!
+
 **[Install it](#install)** · **[Will it work on my BMW?](docs/COMPATIBILITY.md)** · **[It works in my car / it does not](https://github.com/alexbxl666/arcana/issues/new?template=voiture.yml)**
 
 ## What you get
@@ -123,6 +125,8 @@ More detail: [documentation](docs/ARCANA.md) and [signals used](docs/SIGNAUX.md)
 ## Français
 
 **ARCANA pose une bande de couleur sur les arcs du compteur BMW d'origine.** Les chiffres, les aiguilles et la carte restent en place. Elle prend la langue et les unités de ta voiture. Gratuit, open source, sans VIN, sans télémétrie et sans réseau.
+
+> **ARCANA est complète.** Tout ce que j'avais prévu est dedans. Maintenant, les mises à jour apporteront des améliorations, et des corrections si tu me signales un souci. Une idée ? [Dis-la-moi ici](https://github.com/alexbxl666/arcana/issues/new?template=idee.yml). Un problème ? [Signale-le ici](https://github.com/alexbxl666/arcana/issues/new?template=voiture.yml). Profites-en bien !
 
 - **8 presets,** ou tes propres couleurs : une seule, ou un dégradé entre deux. Style Doux ou Flash.
 - **Couleurs de la pochette :** la bande peut suivre la chanson en cours.
