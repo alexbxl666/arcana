@@ -40,6 +40,7 @@
  * « non disponible », jamais une valeur devinee.
  */
 var couleurs = require('./couleurs');
+var unites = require('./unites');
 
 /* Peremption par source. tpms : meme delai que l'app installee
  * (les capteurs n'emettent qu'en roulant, par intermittence).
@@ -137,27 +138,19 @@ function decodeStalk(v) {
     if (n === null || n < 0 || n > 255) return null;
     return { byte: n, bc: (n & 0x40) !== 0 };
 }
-/* Pressions pneus TPMS optionnelles, decodage identique a
- * l'application deja installee : de.bmw.infotainment.vehicle.TPMS,
+/* Pressions pneus TPMS optionnelles : de.bmw.infotainment.vehicle.TPMS,
  * membres rs. statusTyrePressure actualValuePressureTyreFLH/FRH/
  * RLH/RRH : 0,1 x brut dans l'unite pression de la voiture (bar,
- * psi ou kPa, plages sans recouvrement), >= 65532 = aucune donnee.
+ * psi ou kPa, voir unites.js), >= 65532 = aucune donnee.
  * statusTargetTyrePressure targetPressureTyre* : meme echelle.
  * statusTyreTemperature actualValueTemperatureTyre* : degres
- * voiture + 40, 65535 = aucune donnee. Rien n'est invente : champ
- * absent/invalide = null par coin, aucun coin valide = null. */
+ * voiture + 40 (°F sur une voiture en Fahrenheit), 65535 = aucune
+ * donnee. Rien n'est invente : champ absent/invalide = null par
+ * coin, aucun coin valide = null. u : unites dites par la voiture. */
 var TPMS_CORNERS = [['fl', 'FLH'], ['fr', 'FRH'], ['rl', 'RLH'], ['rr', 'RRH']];
-function tpmsBar(raw) {
-    var n = num(raw);
-    if (n === null || n <= 0 || n >= 65532) return null;
-    var v = n * 0.1;
-    if (v >= 0.5 && v <= 6) return v;              /* bar */
-    if (v > 6 && v <= 60) return v / 14.5038;      /* psi -> bar */
-    if (v > 60 && v <= 600) return v * 0.01;       /* kPa -> bar */
-    return null;
-}
-function decodeTpms(v, kind) {
+function decodeTpms(v, kind, u) {
     if (!v || typeof v !== 'object') return null;
+    u = u || {};
     var prefix = kind === 'tgt' ? 'targetPressureTyre'
         : kind === 'temp' ? 'actualValueTemperatureTyre'
         : 'actualValuePressureTyre';
@@ -168,9 +161,12 @@ function decodeTpms(v, kind) {
         var val;
         if (kind === 'temp') {
             var n = num(raw);
-            val = (n === null || n >= 65535) ? null : n - 40;
+            val = (n === null || n >= 65535) ? null : unites.pneuEnC(n, u.temp);
             if (val !== null && (val < -40 || val > 150)) val = null;
-        } else val = tpmsBar(raw);
+        } else {
+            var q = num(raw);
+            val = q === null || q <= 0 || q >= 65532 ? null : unites.pneuEnBar(q, u.pression);
+        }
         out[c[0]] = val;
         if (val !== null) any = true;
     });
@@ -195,21 +191,18 @@ function decodeGforce(v, axis) {
     return g >= -3 && g <= 3 ? g : null;
 }
 /* Boost FES optionnel : statusSwitchDriveDynamicSport2, champ
- * displayBoostPressure, brut x 0,01, 255 = aucune donnee.
- * Unite : celle des sport displays de la voiture, donc bar sur
- * une voiture reglee en bar (cas d'Alex, Europe) ; sur une
- * voiture reglee en psi le pas vaut 0,1 psi et la valeur lue ici
- * serait fausse : le signal d'unites n'est pas branche, ne pas
- * presenter ce chiffre comme universel. 0 est une vraie valeur
- * (pas de suralimentation), pas une absence. */
-function decodeBoost(v) {
+ * displayBoostPressure, 255 = aucune donnee. Unite : celle de la
+ * voiture, 0,01 bar ou 1 kPa par pas, 0,1 psi par pas sur une
+ * voiture en psi (unites.js). 0 est une vraie valeur (pas de
+ * suralimentation), pas une absence. */
+function decodeBoost(v, pression) {
     var raw;
     if (v && typeof v === 'object') {
         var h = holder(v, 'displayBoostPressure') || v;
         raw = num(h.displayBoostPressure);
     } else raw = num(v);
     if (raw === null || raw < 0 || raw >= 255) return null;
-    return raw * 0.01;
+    return unites.boostEnBar(raw, pression);
 }
 /* Temperature exterieure optionnelle :
  * de.bmw.infrastructure.EnvironmentalInformation, membre
@@ -446,14 +439,25 @@ function createState(opts) {
         gLong: null, gLongAt: 0, gLat: null, gLatAt: 0,
         boost: null, boostAt: 0, outside: null, outsideAt: 0,
         stalkByte: null, bcHeld: false, bcCount: 0, bcAt: 0,
+        unites: {}, bruts: {},
         sub: {}
     };
+    /* Pneus et boost arrivent dans l'unite de la voiture : le message brut est garde, et
+     * relu si l'unite n'est connue qu'apres lui. */
+    function selonUnite(key, value) {
+        return key === 'boost' ? decodeBoost(value, s.unites.pression)
+            : decodeTpms(value, key === 'tpmsTgt' ? 'tgt' : key === 'tpmsTemp' ? 'temp' : 'p', s.unites);
+    }
     return {
         /* L'ecran annonce lui-meme "pas de temps" : radio. */
         sansTemps: function (v) { s.sansTemps = v === true; },
         station: function (lire) { s.station = lire; },
         source: function (v) { var k = decodeSource(v); if (k) { s.source = k; } return s.source || ''; },
         setSub: function (key, status) { s.sub[key] = status; },
+        unites: function (u) {
+            s.unites = u || {};
+            Object.keys(s.bruts).forEach(function (k) { var v = selonUnite(k, s.bruts[k]); if (v !== null) s[k] = v; });
+        },
         feed: function (key, value, now) {
             now = now || now0();
             try {
@@ -481,17 +485,16 @@ function createState(opts) {
                  * ne remplace rien : la derniere valide perime
                  * d'elle-meme via TIMEOUTS, jamais figee. */
                 else if (key === 'tpmsP' || key === 'tpmsTgt' || key === 'tpmsTemp') {
-                    var vtp = decodeTpms(value,
-                        key === 'tpmsTgt' ? 'tgt' : key === 'tpmsTemp' ? 'temp' : 'p');
-                    if (vtp) { s[key] = vtp; s[key + 'At'] = now; }
+                    var vtp = selonUnite(key, value);
+                    if (vtp) { s[key] = vtp; s[key + 'At'] = now; s.bruts[key] = value; }
                 }
                 else if (key === 'gLong' || key === 'gLat') {
                     var vg = decodeGforce(value, key === 'gLat' ? 'lat' : 'long');
                     if (vg !== null) { s[key] = vg; s[key + 'At'] = now; }
                 }
                 else if (key === 'boost') {
-                    var vb = decodeBoost(value);
-                    if (vb !== null) { s.boost = vb; s.boostAt = now; }
+                    var vb = selonUnite(key, value);
+                    if (vb !== null) { s.boost = vb; s.boostAt = now; s.bruts.boost = value; }
                 }
                 else if (key === 'outside') {
                     var vo = decodeOutside(value);

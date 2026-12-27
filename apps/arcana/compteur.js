@@ -56,6 +56,7 @@ function creerCompteur(opts) {
         if (i >= 0) { derniere = i; return 'identique à la lecture ' + (i + 1); }
         lectures.push(r); if (lectures.length > MAX) lectures.shift();
         derniere = lectures.length - 1;
+        if (!fichier) return 'lecture ' + lectures.length + ', non enregistrée';
         try { fs.writeFileSync(fichier + '.tmp', JSON.stringify(lectures)); fs.renameSync(fichier + '.tmp', fichier); } catch (e) { return 'lecture ' + lectures.length + ', non enregistrée'; }
         return 'lecture ' + lectures.length + ' enregistrée';
     }

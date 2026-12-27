@@ -1,73 +1,66 @@
 # ARCANA
 
-Bande colorée gratuite sur les arceaux du compteur d'origine d'une
-BMW F40 (iDrive 7, échelle 330 km/h / compte-tours 8) : une palette
-dégradée posée sur les arcs existants, **sans redessiner aucun
-chiffre**. Le centre, le bas, les voyants et les chiffres BMW restent
-entièrement visibles dessous : hors bande, le calque est 100 %
-transparent. Application séparée, uniquement le concept couleurs.
+Une bande de couleur sur les arcs du compteur BMW d'origine (iDrive 7). Aucun chiffre n'est
+redessiné : le centre, les voyants et les aiguilles BMW restent dessous, et tout ce qui n'est pas
+la bande est transparent. Gratuit, licence GPL-3.0.
 
-![Palettes Presets](../previews/arcana-presets.png)
+![Vraie photo, voiture garée, carte floutée](../previews/arcana-car.jpg)
 
-## Fonctions
+## Fonctions (0.21.0)
 
-- **Presets** : 8 palettes (M fade, M stripes, Ice, Sunset, Aurora,
-  Toxic, Mono, Nuit), échantillonnées, 8 stops du bas vers le haut, épaisseur 27 px,
-  halo 20 px, intensité 0,75 par défaut (Mono 0,65).
-- **One colour** et **Hue De → Vers** : roulette de 24 couleurs
-  nommées sur l'écran central, rangées De/Vers synchronisées,
-  aperçu des deux arceaux en direct aux mêmes couleurs.
-- **Calibration** : épaisseur, halo, intensité, décalages X/Y,
-  échelle — réglés garé sur l'écran central, zones des chiffres
-  d'origine atténuées pour rester lisibles.
-- **Menu BC droit** (commodo gauche, réglage `Menu BC droit`,
-  **off par défaut**, à activer garé) : **appui long** (0,6 à 2 s,
-  action au relâchement) = page suivante temporaire (~8 s,
-  auto-effacée) dans la zone intérieure droite du compte-tours,
-  sans couvrir les chiffres 8…0 ni la strip basse/voyants.
-  **Design natif BMW d'origine, aucun redesign** (0.4.2) : aucune
-  carte, aucun fond, aucune bordure, textes blanc/gris comme les
-  pages d'origine, compteur BMW visible dessous. **Seuls accents
-  colorés palette par-dessus** : barre de progression musique,
-  barres températures, points pneus, icône musique teintée (et
-  l'aperçu de la page Palette, dont c'est le contenu). Pages :
-  Musique (icône teintée, titre/artiste, progression seulement si
-  position et durée réelles sont reçues, sinon piste sans
-  remplissage ni pourcentage inventé), Rapport (**N**,
-  **MANUELLE** et régime, aucun accent, jamais de rapport
-  inventé), G-force, Huile/boost (barres natives), Pneus
-  (pressions/températures si le signal TPMS réel arrive, sinon
-  « en attente », points colorés aux roues reçues seulement),
-  Températures (huile, refroidissement, extérieur, barres
-  palette), Mode conduite. Signaux frais seulement : absent ou
-  périmé = `--`/en attente. En roulant : page temporaire
-  seulement, aucun réglage. Limite : la page BC native affichée
-  et ses positions ne sont pas lisibles, ces pages restent donc
-  dessinées par ARCANA dans le style d'origine ; l'appui court
-  garde les vraies pages natives BMW, inchangées.
-- **Bouton BC, appuis** : **appui court jamais intercepté**, le BC
-  natif BMW garde son comportement ; **appui très long** (≥ 2 s)
-  **garé seulement** = palette Presets suivante (ancien cycle
-  conservé, désactivable). Le BC natif réagit aussi en parallèle
-  (un appui long peut réinitialiser sa valeur affichée selon le
-  compteur) : cette application ne peut ni l'empêcher ni le
-  masquer, d'où le menu off par défaut. *Non prouvé voiture : à
-  valider garé (voir test garé plus bas).*
-- **Couleurs selon le mode de conduite réel** (option, off par défaut) :
-  chaque mode a son choix (Sunset, M et Ice au départ), appliqué seulement
-  si le signal du mode est frais ; absent ou périmé, le choix manuel
-  est gardé, aucun mode n'est inventé. Un appui BC (choix manuel)
-  désactive cette option.
-- **Page Diagnostic** sur l'écran central : musique titre/artiste
-  (si le signal est frais), régime, températures
-  huile/refroidissement/extérieur, boost, g-force, pressions et
-  températures pneus, vitesse, mode conduite, compteur d'appuis BC,
-  page BC affichée, état du calque et des abonnements signaux.
-  Signaux optionnels (TPMS, g-force, boost, extérieur) non prouvés
-  sur cette voiture : absents ou périmés = en attente, jamais de
-  valeur inventée.
-- **Retour BMW d'origine** : réglage `Bande couleurs` sur off, à tout
-  moment, même en roulant.
+Le menu est sur l'écran central : une partie à gauche, ses choix dans le cadre du bas. Au doigt, ou
+avec la molette de la console.
+
+| Partie | Ce qu'on y choisit |
+|---|---|
+| **Couleur** | 8 presets, une couleur parmi 24, un dégradé entre deux, ou les couleurs de la pochette. Doux ou Flash. Deux favoris |
+| **Gauche** | Route (avec la voiture de devant), trajet, souplesse, horloge ou couple ; fond de la pochette, de la bande, ou aucun |
+| **Centre** | BMW d'origine, carte seule, ou carte et virages (il faut l'outil Maps on cluster) |
+| **Droite** | Musique ou radio, huile et boost, températures, pneus, G-force, mode, ou rien. Aussi au bouton BC |
+| **Réglages > Bande** | Épaisseur, halo, intensité, et le calage sur les arcs |
+| **Réglages > Conduite** | Suit l'aiguille, limite de vitesse, clignotants, passage de rapport, moteur froid. Tout est coupé au départ |
+| **Réglages > Modes** | Une ambiance pour Comfort, Sport et Eco Pro |
+| **Réglages > Options** | Page de droite, palette par BC, plus douce la nuit, langue, unités, « Ça marche ? » |
+| **Réglages > Compteur** | 330 / 8 (style M ou Alpina) ou 260 / 7 (série, expérimental) |
+| **Réglages > Diagnostic** | Tout ce que la voiture envoie vraiment. En français ou en anglais |
+
+L'interrupteur **Couleurs**, en haut à droite de chaque page, rend le compteur d'origine d'un appui,
+même en roulant.
+
+Si plusieurs options de conduite parlent en même temps, un arc n'en montre qu'une, dans cet ordre :
+passage de rapport, clignotant, moteur froid.
+
+![Options de conduite, simulation posée sur une vraie photo](../previews/arcana-driving.jpg)
+
+*Simulation : le vrai dessin d'ARCANA posé sur une photo, avec des vitesses d'exemple.*
+
+## Nouveautés ARCANA 0.21.0
+
+- **Langue et unités de la voiture** (`langue.js`, `langues.js`, `unites.js`) : neuf langues, km/h
+  ou mph, °C ou °F, bar, kPa ou psi, Nm ou lb-ft. Réglages > Options pour choisir à la main. Les sept
+  langues ajoutées n'ont pas été relues par des natifs : un mot faux se corrige dans une seule ligne
+  de `langues.js`.
+- **Limite de vitesse** (`conduite.js`) : un trait blanc à la limite que BMW affiche déjà.
+  Jamais de rouge : la voiture lit parfois mal un panneau. C'est un rappel,
+  pas une alarme : le panneau de la route fait toujours foi.
+- **Clignotants** (`conduite.js`, `vie.js`) : une vague orange, du centre vers le côté où l'on tourne,
+  au rythme de la voiture. Les deux côtés avec les feux de détresse.
+- **Horloge** : l'heure que le compteur affiche lui-même, donc juste hors d'Europe aussi. Tant
+  qu'elle n'est pas connue, le cadran reste sans aiguilles.
+- **Une phrase quand on allume une option :** ce qu'elle fait, ou que la voiture n'a pas encore envoyé
+  l'information.
+- **S'installe sur plus de voitures** (`kit/tools/build.py`) : un signal que la voiture n'a pas est
+  retiré à l'installation, au lieu de faire refuser toute l'application.
+- **Installation plus légère :** la voiture ne télécharge que l'application et son kit, 1,5 Mo au lieu
+  de 6 (`shared`, dans `mgu-repo.json`). Une page de documentation corrigée ne compte plus comme une
+  mise à jour.
+- **« Ça marche ? »** (`avis.js`) : un code à scanner ouvre un formulaire GitHub avec la version, le
+  compteur, la langue et les unités déjà écrits. La voiture n'envoie rien.
+- Compteur en mph : la question du premier démarrage porte sur l'arc de droite (8 ou 7). Pas de trait
+  de limite ni d'aiguille suivie à gauche tant que ses graduations ne sont pas relevées.
+- **Radio :** le nom de la station et son initiale sur les couleurs en cours. Musique : la pochette de l'album.
+- **Pas encore vu en voiture.** Vérifié sur ordinateur : tests automatiques avec Node 8, la version de
+  la voiture, et programme graphique comparé à la référence.
 
 ## Nouveautés ARCANA 0.20.0
 
@@ -516,89 +509,51 @@ Halo, palettes, bouton BC et fail-safe inchangés.
 
 ![Diagnostic](../previews/couleurs-diagnostic.svg)
 
-## Sécurité / fail-safe
+## Sécurité
 
-- Calque transparent hors bande et hors carte BC temporaire :
-  aucun backdrop opaque, aucun masque, aucun hébergement de carte.
-  La carte BC (semi-transparente, ~8 s) reste dans la zone
-  intérieure droite, sans couvrir chiffres ni voyants.
-- Anti-écran noir : les layers sont créés invisibles et ne deviennent
-  visibles qu'après une frame fraîche envoyée avec une vitesse
-  fraîche. Au redémarrage de l'application, on repart du compteur
-  BMW seul.
-- Vitesse périmée durablement, erreurs de dessin répétées, watchdog,
-  voiture verrouillée : le calque est caché, compteur BMW seul.
-- Changements de réglages bloqués en roulant ou vitesse inconnue
-  (sauf retour BMW/off). En roulant, seule la palette automatique
-  par mode conduite peut changer la couleur de la bande, si l'option
-  est activée : aucun élément ne bouge.
-- Lecture seule : aucun réglage ni signal écrit vers la voiture (Diagnostic > Compteur pose des
-  questions de lecture, à la demande), aucun VIN lu,
-  aucune télémétrie, aucun réseau, aucune activation, aucun compte.
-  Gratuit, licence GPL v3 ou ultérieure.
+- **Rien d'opaque hors de la bande et des pages.** Aucun masque sur le compteur, aucune carte hébergée.
+- **Pas d'écran noir :** un calque est créé invisible, et montré seulement une fois tout son contenu reçu.
+  Au redémarrage, on repart du compteur BMW seul.
+- **Un doute, et tout se cache :** vitesse perdue, erreurs répétées, service coupé, surveillance qui se
+  déclenche, voiture verrouillée.
+- **Réglages bloqués au-dessus de 3 km/h,** ou si la vitesse est inconnue. Le retour au compteur
+  d'origine marche toujours. En roulant, seules changent les couleurs demandées avant : options de
+  conduite, mode, pochette.
+- **Lumière fixe pour les rouges.** Seuls les clignotants bougent, avec ceux de la voiture.
+- **Lecture seule :** aucun codage, aucun VIN, aucune position, aucune télémétrie, aucun réseau.
 
-Ce qui n'est volontairement pas inclus (carte au compteur via BC,
-affichage tête haute, paroles, jeux, thèmes sous licence) et
-pourquoi : voir `docs/AUDIT-FONCTIONS.md`.
+Ce qui n'est volontairement pas inclus, et pourquoi : [`AUDIT-FONCTIONS.md`](AUDIT-FONCTIONS.md).
+Signaux lus : [`SIGNAUX.md`](SIGNAUX.md). Voitures : [`COMPATIBILITY.md`](COMPATIBILITY.md).
 
-## Installation (Store)
+## Installation
 
-Dépôt installable via le Store : `mgu-repo.json` déclare
-`apps/arcana` (id `arcana`, version 0.20.0) et le build
-`kit/tools/build.py` du kit inclus dans `kit/` (licence MIT, voir
-`NOTICE.md`). Ajouter la source du dépôt dans le Store, installer
-« ARCANA », puis régler garé sur l'écran central.
+Dans le Store de la voiture : **Réglages**, **Ajouter une source**, `alexbxl666/arcana`, branche
+**main**, puis installer **ARCANA**. Il faut un iDrive 7 avec le MGU Store et `cluster-render`, et un
+compteur 100 % numérique. Le Store construit l'application dans la voiture avec `kit/tools/build.py`.
 
-Prérequis : compteur tout digital iDrive 7 avec Store débloqué et
-service cluster-render, comme l'application déjà installée sur la
-voiture d'Alex (mêmes déclarations de signaux, sous-ensemble
-couleurs). Géométrie des arceaux mesurée pour l'échelle 330/8 :
-calibrer garé (décalages/échelle) si la bande ne suit pas les arcs.
+## Essai garé, avant de rouler
 
-## Test garé (avant tout usage en roulant)
-
-1. Installer, ouvrir ARCANA sur l'écran central, voiture garée,
-   contact mis : la bande Sunset doit suivre les deux arceaux, chiffres
-   330/8 lisibles, centre et voyants intacts. Photo compteur + écran.
-2. Tester Presets (8 palettes), Une couleur, Dégradé De/Vers à la
-   roulette, puis calibration si besoin.
-3. Bouton BC : ouvrir le Diagnostic, appuyer 3 fois **court** sur BC
-   à l'arrêt : le compteur d'appuis doit passer à 3, les pages
-   natives BMW doivent changer comme d'origine, aucune palette ne
-   doit changer. Puis activer garé le réglage `Menu BC droit` et
-   faire des appuis **longs** (0,6 à 2 s) : les pages Musique,
-   Rapport, G-force, Huile/boost, Pneus, Températures, Mode doivent
-   défiler à droite (~8 s chacune, chiffres 8…0 et voyants
-   visibles), noter ce que le BC natif fait en même temps (valeur
-   réinitialisée ?). Appui **très long** (≥ 2 s) garé : palette
-   suivante. Photo compteur + Diagnostic (pressions/extérieur/g/
-   boost reçus ou en attente, à comparer à l'écran BMW natif).
-4. Option palette par mode conduite : l'activer garé, passer
-   Comfort/Sport/Eco Pro à l'arrêt, vérifier Sunset/M/Ice et la source
-   affichée au Diagnostic.
-5. Retour BMW : réglage off, le compteur d'origine doit revenir
-   immédiatement et entièrement. Puis on, la bande revient.
-6. Seulement ensuite, petit trajet connu : aucun réglage possible
-   en roulant, appui long BC = page temporaire seulement, appui
-   très long sans effet palette en roulant, bande stable.
-
-Tant que ce test garé n'est pas fait, rien n'est présenté comme
-prouvé en voiture.
+1. Contact mis, ouvrir ARCANA, toucher son compteur, puis un preset : la bande suit les deux arcs, les
+   chiffres se lisent, les voyants aussi. Si elle est décalée : Réglages > Bande.
+2. Couper **Couleurs** en haut à droite : le compteur d'origine revient aussitôt. Rallumer.
+3. Réglages > Conduite : allumer **Clignotants**, puis mettre le clignotant gauche, le droit, et les
+   feux de détresse. Allumer **Limite de vitesse** : trait blanc si le compteur montre un panneau.
+4. Appui court sur **BC** : la page de droite change.
+5. Réglages > Diagnostic : aucune ligne rouge. Les lignes « Limitation » et « Clignotants » disent ce
+   que la voiture envoie vraiment.
+6. Ensuite seulement, un petit trajet connu.
 
 ## Développement
 
 ```sh
-node tools/test_all.js        # tests hors voiture (couleurs, BC,
-                              # mode conduite, fail-safe, manifeste)
-node tools/render_previews.js # régénère les aperçus SVG
-python3 kit/tools/build.py arcana   # build installable
+python3 kit/tools/build.py arcana          # paquet installable, dans dist/ (il faut le dossier oap-sdk)
+python3 kit/tools/test_fit_to_unit.py      # adaptation aux signaux de la voiture
 ```
 
-Structure : `apps/arcana/` (main, core signaux/décisions,
-couleurs palettes/roulette/rendu, bc menu droit, overlay tuiles
-transparentes, screens écran central, cluster_client protocole),
-`kit/` (kit de
-build/runtime, MIT), `previews/` (rendus SVG générés, aucune photo),
-`docs/AUDIT-FONCTIONS.md` (inclus/exclus et raisons).
+`apps/arcana/` : `main.js` (signaux, réglages, saisies), `core.js` (décodage et péremption),
+`overlay.js` (compteur), `bande.js` et `vie.js` (bande et effets), `conduite.js` (limite, clignotants),
+`gauche.js`, `bc.js`, `centre.js` (les trois parties), `screens.js` (écran central), `couleurs.js`,
+`langue.js`, `langues.js`, `unites.js`, `media.js`, `station.js`, `avis.js`, `compteur.js`,
+`cluster_client.js` (protocole de dessin). `kit/` : kit de construction, licence MIT.
 
 Projet non affilié à BMW AG. Usage sur sa propre voiture, à ses risques.

@@ -2,12 +2,32 @@
 // ARCANA - Copyright (C) 2026 Alex (github.com/alexbxl666/arcana)
 'use strict';
 /**
- * langue.js - textes anglais. Le francais est la langue source : un texte
- * sans traduction reste en francais, il ne disparait jamais. Les titres de
- * musique ne passent pas ici.
+ * langue.js - la langue de l'affichage. Elle suit celle de la voiture (0.21.0), ou un
+ * choix fait a la main. Le francais est la langue source, l'anglais est ici, sept autres
+ * sont dans langues.js. Un texte sans traduction s'affiche en anglais, a defaut en
+ * francais : il ne disparait jamais. Les titres de musique ne passent pas ici.
  */
+const autres = require('./langues');
+const LANGUES = [['fr', 'Français'], ['en', 'English'], ['de', 'Deutsch'], ['es', 'Español'], ['it', 'Italiano'], ['pt', 'Português'], ['nl', 'Nederlands'], ['pl', 'Polski'], ['ru', 'Русский']];
+/* Noms que la voiture donne a sa langue (HMIContext.currentDisplayLanguage) : FRANZOESISCH,
+ * DEUTSCH, SPANISCH__US... Une langue que nous n'avons pas : l'anglais. Un nombre ou rien :
+ * null, on garde la derniere langue connue. */
+const VOITURE = [[/^FRANZ/, 'fr'], [/^DEUTSCH/, 'de'], [/^SPAN/, 'es'], [/^ITALIEN/, 'it'], [/^PORTUG/, 'pt'], [/^(NIEDERL|FLAEM)/, 'nl'], [/^POLN/, 'pl'], [/^RUSS/, 'ru'], [/^[A-Z][A-Z_]{3,}$/, 'en']];
+function deVoiture(v) {
+    const x = v && typeof v === 'object' ? (v.name !== undefined ? v.name : v.value !== undefined ? v.value : v.currentDisplayLanguage) : v, s = String(x === undefined || x === null ? '' : x).toUpperCase();
+    if (/UNGUELTIG|UNBEFUELLT|INVALID|UNFILLED|UNKNOWN|UNDEFINED/.test(s)) return null;
+    const l = VOITURE.find(q => q[0].test(s));
+    return l ? l[1] : null;
+}
+const connue = code => LANGUES.some(l => l[0] === code);
+const nomLangue = code => (LANGUES.find(l => l[0] === code) || LANGUES[1])[1];
+
 const MOTS = {
     // menu
+    'Modes': 'Modes', 'Langue (auto)': 'Language (auto)', 'Unités': 'Units', 'Unités (auto)': 'Units (auto)', 'Ça marche ?': 'Does it work?', 'Dis-le': 'Tell us', 'Style': 'Style', 'Oui': 'On', 'À choisir': 'To choose', 'Fond à gauche': 'Left background',
+    'Ça marche dans ta voiture ?': 'Does it work in your car?', 'Scanne ce code avec ton téléphone.': 'Scan this code with your phone.',
+    'Un formulaire GitHub s\'ouvre, version et compteur déjà remplis. Dis ce qui marche et ce qui cloche.': 'A GitHub form opens with your version and cluster already filled in. Tell us what works and what does not.',
+    'La voiture n\'envoie rien. Pas de VIN, et cache le nom de ta rue si tu ajoutes une photo.': 'The car sends nothing. No VIN please, and hide your street name if you add a photo.',
     'Couleurs': 'Colours', 'Couleur': 'Colour', 'Droite': 'Right', 'Origine': 'Stock', 'Bande': 'Band', 'Options': 'Options', 'Langue': 'Language', 'Remplacer': 'Replace', 'Touche le favori à remplacer.': 'Touch the favourite to replace.', 'Les deux': 'Both', 'Réglages': 'Settings', 'Diagnostic': 'Diagnostics', 'Couleurs de la chanson en cours': 'Colours of this song',
     'Pochette sans couleur vive': 'No bright colour in this cover', 'Pas encore de pochette': 'No cover yet',
     'Doux': 'Soft', 'Flash': 'Vivid',
@@ -15,11 +35,15 @@ const MOTS = {
     'Épaisseur': 'Thickness', 'Halo': 'Glow', 'Intensité': 'Intensity', 'Gauche-droite': 'Left or right', 'Haut-bas': 'Up or down', 'Taille': 'Size',
     'Page de droite': 'Right page', 'Palette par BC (2 s)': 'Preset by BC (2 s)', 'Plus douce la nuit': 'Softer at night',
     'Réglage du compteur': 'Cluster setting', 'Relire': 'Read again', 'Compteur': 'Cluster', 'Lecture': 'Reading', 'Gardées': 'Kept', 'Module F150': 'Module F150', 'Ce qui change': 'What changes', 'il faut deux lectures': 'needs two readings', 'rien': 'nothing', 'Réglage 3000': 'Setting 3000', 'Réglage 3001': 'Setting 3001', 'Lecture seule : rien n\'est modifié. Aucun VIN demandé.': 'Read only: nothing is changed. No VIN asked for.', 'pas encore lu': 'not read yet', 'lecture…': 'reading…', 'à l\'arrêt seulement': 'only when parked', 'le compteur ne donne pas son réglage': 'the cluster does not give its setting',
-    'Signaux radio': 'Radio signals', 'Station': 'Station', 'Message': 'Message', 'Octets tuner': 'Tuner bytes', 'Octets fiche': 'Detail bytes', 'Non lue': 'Unreadable', 'Tuner': 'Tuner', 'Source': 'Source', 'Écran BMW': 'BMW screen', 'aucune image reçue': 'no picture received', 'Image': 'Picture', 'aucune image reçue': 'no picture received', 'reçue, nom non reconnu': 'received, name not recognised', 'Noms de signaux seulement, rien de personnel.': 'Signal names only, nothing personal.',
-    'Conduite': 'Driving', 'Suit l\'aiguille': 'Follows needle', 'Passage de rapport': 'Shift light', 'Moteur froid': 'Cold engine', 'Couleurs par mode': 'Colours by mode', 'Comfort': 'Comfort', 'Sport': 'Sport', 'Eco Pro': 'Eco Pro', 'Non': 'Off', 'Mes couleurs': 'My colours',
+    'Signaux radio': 'Radio signals', 'Station': 'Station', 'Message': 'Message', 'Octets tuner': 'Tuner bytes', 'Octets fiche': 'Detail bytes', 'Non lue': 'Unreadable', 'Tuner': 'Tuner', 'Source': 'Source', 'Écran BMW': 'BMW screen', 'aucune image reçue': 'no picture received', 'Image': 'Picture', 'reçue, nom non reconnu': 'received, name not recognised', 'Noms de signaux seulement, rien de personnel.': 'Signal names only, nothing personal.',
+    'Conduite': 'Driving', 'Suit l\'aiguille': 'Follows needle', 'Limite de vitesse': 'Speed limit', 'Clignotants': 'Turn signals', 'Passage de rapport': 'Shift light', 'Moteur froid': 'Cold engine', 'Couleurs par mode': 'Colours by mode', 'Comfort': 'Comfort', 'Sport': 'Sport', 'Eco Pro': 'Eco Pro', 'Non': 'Off', 'Mes couleurs': 'My colours',
+    'La couleur s\'arrête à l\'aiguille.': 'The colour stops at the needle.', 'Un trait blanc marque la limite sur l\'arc.': 'A white mark shows the limit on the arc.', 'Pas encore possible sur un compteur en mph.': 'Not available yet on a cluster in mph.',
+    'Pas encore de limite reçue de la voiture.': 'No speed limit received from the car yet.', 'Orange du côté où tu tournes. Essaie !': 'Amber on the side you turn. Try it!',
+    'Les deux arcs deviennent rouges à ce régime.': 'Both arcs turn red at this engine speed.', 'Arc de droite bleu tant que l\'huile est froide.': 'Right arc stays blue while the oil is cold.',
+    'Un appui court sur BC change la page de droite.': 'A short press on BC changes the right page.', 'Garé, garde BC appuyé 2 s : palette suivante.': 'Parked, hold BC for 2 s: next preset.',
     'Recentrer': 'Re-centre', 'En pause': 'Paused', 'Les réglages reviennent à l\'arrêt.': 'Settings come back when you stop.',
     'Vitesse inconnue : rien ne change par prudence.': 'Speed unknown: nothing changes, to be safe.',
-    'Quel compteur as-tu ?': 'Which cluster do you have?', 'Regarde le dernier chiffre, tout en haut de l\'arc de gauche.': 'Look at the last number, at the top of the left-hand arc.',
+    'Quel compteur as-tu ?': 'Which cluster do you have?', 'Regarde le dernier chiffre, tout en haut de l\'arc de gauche.': 'Look at the last number, at the top of the left-hand arc.', 'Regarde le dernier chiffre, tout en haut de l\'arc de droite.': 'Look at the last number, at the top of the right-hand arc.',
     'Style M ou Alpina': 'M or Alpina style', 'F40 de série, à vérifier': 'Stock F40, experimental',
     'Une photo de cet écran suffit. Aucun VIN, rien n\'est envoyé.': 'A photo of this screen is enough. No VIN, nothing is sent.',
     'Gauche': 'Left', 'Sans fond': 'Plain', 'Ma couleur': 'My colour', 'Rien': 'Nothing', 'Route': 'Road', 'Trajet': 'Trip',
@@ -35,7 +59,7 @@ const MOTS = {
     // messages
     'Couleurs par mode coupées.': 'Colours by drive mode are off.',
     'BC : palette bloquée en roulant.': 'BC: presets are locked while driving.', 'Réglages bloqués en roulant.': 'Settings are locked while driving.',
-    'Compteur indisponible : affichage d\'origine.': 'Cluster not available: stock display.', 'Bande recentrée.': 'Band re-centred.', 'Compteur d\'origine.': 'Stock cluster.',
+    'Compteur indisponible : affichage d\'origine.': 'Cluster not available: stock display.', 'Bande recentrée.': 'Band re-centred.', 'Compteur d\'origine.': 'Stock cluster.', 'Compteur choisi. Vérifie que la bande suit les arcs.': 'Cluster chosen. Check that the band follows the arcs.',
     // couleurs
     'Rouge': 'Red', 'Corail': 'Coral', 'Orange': 'Orange', 'Ambre': 'Amber', 'Jaune': 'Yellow', 'Citron': 'Lemon', 'Anis': 'Lime', 'Vert': 'Green', 'Émeraude': 'Emerald',
     'Menthe': 'Mint', 'Turquoise': 'Turquoise', 'Cyan': 'Cyan', 'Ciel': 'Sky', 'Azur': 'Azure', 'Bleu': 'Blue', 'Nuit': 'Night', 'Indigo': 'Indigo', 'Violet': 'Violet',
@@ -49,31 +73,56 @@ const MOTS = {
     // diagnostic
     'Rendu': 'Drawing', 'Calque': 'Layers', 'Mémoire image': 'Image memory', 'Envois': 'Sent', 'Dernière erreur': 'Last error', 'Masquages': 'Hidden', 'Feux caméra': 'Traffic lights',
     'Cible': 'Target', 'Vitesse': 'Speed', 'Régime': 'Revs', 'Températures': 'Temperatures', 'Média': 'Media',
-    'Mode / jour': 'Mode / day', 'Bouton BC': 'BC button', 'Pochette': 'Cover', 'Signaux refusés': 'Refused signals'
+    'Mode / jour': 'Mode / day', 'Limitation': 'Speed limit', 'Écran média': 'Media screen', 'Bouton BC': 'BC button', 'Pochette': 'Cover', 'Signaux refusés': 'Refused signals'
 };
+/* Textes a trou : $1 repris tel quel, ~1 traduit a son tour. */
 const MODELES = [
-    [/^Compteur (\d+)$/, (m, a) => 'Cluster: ' + a], [/^Jusqu'à (\d+)$/, (m, a) => 'Up to ' + a],
-    [/^Compteur (\d+) choisi\..*$/, (m, a) => 'Cluster ' + a + ' chosen. Check that the band follows the arcs.'],
-    [/^Favori (\d)$/, (m, a) => 'Favourite ' + a], [/^Favori (\d) enregistré\.$/, (m, a) => 'Favourite ' + a + ' saved.'],
-    [/^Selon conduite : (.+)$/, (m, a) => 'By drive mode: ' + a],
-    [/^Palette (.+)$/, (m, a) => 'Preset ' + nom(a)],
-    [/^(.+) > (.+)$/, (m, a, b) => nom(a) + ' > ' + nom(b)]
+    [/^Compteur (\d+)$/, 'compteur', 'Cluster: $1'], [/^Jusqu'à (\d+)$/, 'jusqua', 'Up to $1'],
+    [/^Compteur (\d+) choisi\..*$/, 'choisi', 'Cluster $1 chosen. Check that the band follows the arcs.'],
+    [/^Favori (\d)$/, 'favori', 'Favourite $1'], [/^Favori (\d) enregistré\.$/, 'enregistre', 'Favourite $1 saved.'],
+    [/^Selon conduite : (.+)$/, 'mode', 'By drive mode: $1'],
+    [/^Palette (.+)$/, 'palette', 'Preset ~1'],
+    [/^(.+) > (.+)$/, 'fondu', '~1 > ~2']
 ];
 // Valeurs du Diagnostic : mot a mot.
 const VALEURS = [['en attente', 'waiting'], ['aucune', 'none'], ['aucun', 'none'], ['calques', 'layers'], ['affiché', 'shown'], ['caché', 'hidden'], ['connexion', 'connection'],
     ['PAS PRÊT', 'NOT READY'], ['prêt', 'ready'], ['dernier', 'last'], ['âge', 'age'], ['jamais', 'never'], ['tr/min', 'rpm'], ['appuis', 'presses'], ['nuit', 'night'], ['jour', 'day'],
-    ['manuel', 'manual'], ['service présent, aucun feu vu', 'service there, no light seen'], ['service absent', 'no such service'], ['suites', 'pairs'], ['lignes', 'lines'], ['devant', 'ahead'], ['personne', 'nobody'], ['perdue', 'lost'], ['tel quel', 'unchanged'], ['outil', 'tool'], ['absent', 'missing'], ['arrêté', 'stopped'], ['muet', 'silent'], ['ligne occupée', 'line busy'], ['accès refusé', 'access refused'], ['carte seule', 'map only'], ['carte et virages', 'map and turns'], ['virages appli', 'app turns'], ['non', 'no'], ['perdues', 'lost'], ['aide', 'assist'], ['affichée', 'shown'], ['cachée', 'hidden'], ['Pochette', 'Cover'], ['pochette', 'cover'], ['page Musique', 'page Music'], ['page Huile / boost', 'page Oil / boost'], ['page Températures', 'page Temperatures'], ['page Pneus', 'page Tyres'], ['page Mode conduite', 'page Drive mode'], ['page Aucune', 'page None'], ['mode conduite', 'drive mode'], ['temps OK', 'time OK'], ['sans temps', 'no time'], ['pour ce titre', 'for this song'], ['OUI, écran', 'YES, screen'], ['OUI', 'YES'], ['trop grosse', 'too large'], ['illisible', 'unreadable'], ['Kio', 'KiB']];
+    ['manuel', 'manual'], ['service présent, aucun feu vu', 'service there, no light seen'], ['service absent', 'no such service'], ['suites', 'pairs'], ['lignes', 'lines'], ['devant', 'ahead'], ['personne', 'nobody'], ['perdue', 'lost'], ['tel quel', 'unchanged'], ['outil', 'tool'], ['absent', 'missing'], ['arrêté', 'stopped'], ['muet', 'silent'], ['ligne occupée', 'line busy'], ['accès refusé', 'access refused'], ['carte seule', 'map only'], ['carte et virages', 'map and turns'], ['virages appli', 'app turns'], ['non', 'no'], ['perdues', 'lost'], ['aide', 'assist'], ['affichée', 'shown'], ['cachée', 'hidden'], ['Pochette', 'Cover'], ['pochette', 'cover'], ['page Musique', 'page Music'], ['page Huile / boost', 'page Oil / boost'], ['page Températures', 'page Temperatures'], ['page Pneus', 'page Tyres'], ['page Mode conduite', 'page Drive mode'], ['page Aucune', 'page None'], ['mode conduite', 'drive mode'], ['temps OK', 'time OK'], ['sans temps', 'no time'], ['pour ce titre', 'for this song'], ['OUI, écran', 'YES, screen'], ['OUI', 'YES'], ['gauche', 'left'], ['droite', 'right'], ['les deux', 'both'], ['éteints', 'off'], ['masquée', 'hidden'], ['AV', 'front'], ['AR', 'rear'], ['lignes GD', 'lines LR'], ['lignes G-', 'lines L-'], ['lignes -D', 'lines -R'], ['voiture', 'car'], ['choisi', 'chosen'], ['trop grosse', 'too large'], ['illisible', 'unreadable'], ['Kio', 'KiB']];
 const aPart = m => new RegExp('(^|[^A-Za-zÀ-ÿ])' + m.replace(/\//g, '\\/') + '(?![A-Za-zÀ-ÿ])', 'g');
 // Les phrases d'abord, les mots ensuite.
 const REGLES = VALEURS.sort((x, y) => y[0].length - x[0].length).map(([a, b]) => [aPart(a), '$1' + b]);
-const nom = s => (Object.prototype.hasOwnProperty.call(MOTS, s) ? MOTS[s] : s);
+const a = (t, k) => Object.prototype.hasOwnProperty.call(t, k);
 
 function traduire(s, langue) {
     s = String(s);
-    if (langue !== 'en') return s;
-    if (Object.prototype.hasOwnProperty.call(MOTS, s)) return MOTS[s];
-    for (const [r, f] of MODELES) if (r.test(s)) return s.replace(r, f);
-    return s;
+    if (!langue || langue === 'fr') return s;
+    const mots = langue === 'en' ? MOTS : autres.MOTS[langue];
+    if (mots && a(mots, s)) return mots[s];
+    for (const [motif, cle, anglais] of MODELES) {
+        const m = motif.exec(s);
+        if (!m) continue;
+        const trou = langue === 'en' ? anglais : (autres.MODELES[langue] || {})[cle];
+        if (trou) return trou.replace(/([$~])(\d)/g, (tout, signe, i) => (signe === '~' ? traduire(m[i], langue) : m[i]));
+    }
+    return langue === 'en' ? s : traduire(s, 'en');
 }
-function valeurDiag(s, langue) { return langue === 'en' ? REGLES.reduce((t, [r, b]) => t.replace(r, b), String(s)) : String(s); }
-module.exports = { traduire, valeurDiag, MOTS };
+/* Diagnostic : en francais, sinon en anglais pour tous. Une photo se lit alors partout. */
+const langueDiag = langue => (!langue || langue === 'fr' ? 'fr' : 'en');
+function valeurDiag(s, langue) { return langueDiag(langue) === 'en' ? REGLES.reduce((t, [r, b]) => t.replace(r, b), String(s)) : String(s); }
+
+/* La page de reglages du kit : memes mots que le menu, dans la langue du moment. */
+const REGLAGES = { show: 'Bande', cadran: 'Compteur', langue: 'Langue', unites: 'Unités', colourMode: 'Couleur', colourFrom: 'Bas', colourTo: 'Haut', colourPalette: 'Presets', colourThickness: 'Épaisseur', colourHalo: 'Halo',
+    colourStyle: 'Style', colourIntensity: 'Intensité', colourOffsetX: 'Gauche-droite', colourOffsetY: 'Haut-bas', colourScale: 'Taille', bcCycle: 'Palette par BC (2 s)', bcPages: 'Page de droite', driveModeAuto: 'Couleurs par mode',
+    modeComfort: 'Comfort', modeSport: 'Sport', modeEco: 'Eco Pro', bandeVivante: 'Suit l\'aiguille', limite: 'Limite de vitesse', clignotants: 'Clignotants', passage: 'Passage de rapport', moteurFroid: 'Moteur froid', nightDim: 'Plus douce la nuit',
+    coverAuto: 'Pochette', gaucheFond: 'Fond à gauche', gaucheVue: 'Gauche', centre: 'Centre' };
+const VALEURS_REGLAGES = { on: 'Oui', off: 'Non', a_choisir: 'À choisir', solid: 'Une couleur', fade: 'Dégradé', preset: 'Presets', doux: 'Doux', flash: 'Flash', non: 'Sans fond', pochette: 'Pochette', couleur: 'Ma couleur', rien: 'Rien', route: 'Route', trajet: 'Trajet',
+    souplesse: 'Souplesse', horloge: 'Horloge', couple: 'Couple', tel: 'Tel quel', origine: 'BMW d\'origine', carte: 'Carte seule', virages: 'Carte + virages', manuel: 'Mes couleurs', fav1: 'Favori 1', fav2: 'Favori 2' };
+function traduireReglages(schema, langue) {
+    for (const s of schema || []) {
+        if (a(REGLAGES, s.key)) s.label = traduire(REGLAGES[s.key], langue);
+        // Numeros de couleur : illisibles la-bas, la roue du menu fait la meme chose.
+        if (s.key === 'colourFrom' || s.key === 'colourTo') s.hidden = true;
+        for (const o of s.options || []) if (a(VALEURS_REGLAGES, o[0]) && s.key !== 'langue' && s.key !== 'unites') o[1] = traduire(VALEURS_REGLAGES[o[0]], langue);
+    }
+}
+module.exports = { LANGUES, deVoiture, connue, nomLangue, traduire, valeurDiag, langueDiag, traduireReglages, REGLAGES, VALEURS_REGLAGES, MOTS };

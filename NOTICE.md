@@ -14,6 +14,11 @@
   taille 110, limitée aux chiffres, est retirée) par
   `tools/ajoute_accents.py`, depuis Ubuntu Sans (Copyright 2011, 2022, 2023
   Canonical Ltd, Ubuntu Font Licence 1.0), la police déjà utilisée par le kit.
+- Ajoutés au kit en 0.21.0, du même projet cauliflowermossgrape/idrive7-apps et sous la
+  même licence MIT : `kit/runtime/qr.js` (code à scanner, copié sans modification),
+  `kit/tools/test_fit_to_unit.py`, et la fonction `fit_to_unit` dans `kit/tools/build.py`
+  (retire à l'installation les signaux que la voiture n'a pas). La lecture de l'heure du
+  compteur, dans `gauche.js`, est réécrite d'après la méthode de son `carclock.js`.
 - `apps/arcana/jpeg_js.js` : décodeur de jpeg-js 0.4.4, copié sans
   modification. Copyright (c) 2014 Eugene Ware, licence BSD-3-Clause ;
   décodeur d'origine Copyright 2011 notmasteryet, licence Apache-2.0
@@ -25,8 +30,9 @@
   MPL-2.0). Aucun fichier amont n'est copié.
 - Noms de signaux SOME/IP : faits d'interface observés dans les projets
   ouverts Road Sight / HUD Blindspot (Raslin777), Cluster Info
-  (eroobeeroo), Cluster functions (TheoneLT83) et Meridian (Drake1804) ; aucun code de ces
-  projets n'est repris. Speed Shift (code fermé) n'a pas été utilisé.
+  (eroobeeroo), Cluster functions (TheoneLT83), Meridian (Drake1804) et idrive7-apps
+  (cauliflowermossgrape) ; aucun code de ces projets n'est repris pour les lire.
+  Speed Shift (code fermé) n'a pas été utilisé.
 - Réglage de la carte : `centre.js` est écrit d'après le protocole de l'outil
   waze-on-cluster de robertnisipeanu/idrive-apps (GPL-3.0). Aucun fichier
   n'est copié.

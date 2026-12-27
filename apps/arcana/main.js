@@ -23,11 +23,15 @@ const { creerFeux } = require('./feux');
 const gauche = require('./gauche');
 const { creerCentre, CHOIX: CENTRES } = require('./centre');
 const { creerSauvegarde } = require('./sauvegarde');
-const { creerVie, PASSAGES } = require('./vie');
+const { creerVie, placer, PASSAGES } = require('./vie');
 const catalogue = require('./catalogue');
 const tuner = require('./station');
+const unites = require('./unites');
+const conduite = require('./conduite');
+const { LANGUES, deVoiture, connue, traduireReglages } = require('./langue');
+const avis = require('./avis');
 
-const VERSION = '0.20.0';
+const VERSION = '0.21.0';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -74,6 +78,25 @@ mgu.run({
         const media = creerMedia({ log });
         let nuit = null, mediaBrut = null;
         const feed = key => v => state.feed(key, v, Date.now());
+        /* Langue et unites de la voiture (0.21.0). Ce qu'elle a dit la derniere fois sert des le
+         * demarrage : pas d'anglais ni de km/h affiches une seconde avant la bonne valeur. */
+        const lireJson = cle => { try { const v = JSON.parse(settings.get(cle) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } };
+        let unitesVues = lireJson('unitesVues'), langueVue = connue(settings.get('langueVue')) ? settings.get('langueVue') : null, uniteRelue = false;
+        state.unites(unitesVues);
+        const surUnites = safe('unites', v => {
+            const u = Object.assign({}, unitesVues, unites.decoder(v)); uniteRelue = true;
+            if (JSON.stringify(u) === JSON.stringify(unitesVues)) return;
+            unitesVues = u; state.unites(u); settings.set('unitesVues', JSON.stringify(u));
+        });
+        const surLangue = safe('langue', v => {
+            const l = deVoiture(v);
+            if (!l) return;
+            langueLue = true;
+            if (l === langueVue) return;
+            langueVue = l; settings.set('langueVue', l); surNouvelleLangue();
+        });
+        let langueLue = false, surNouvelleLangue = () => {};
+        watch('de.bmw.infotainment.hmi.hmicontext.HMIContext', { currentDisplayLanguage: surLangue }, 'langue', { instance: 'HMI_CID', pollMs: 60000 });
 
         watch('de.bmw.infotainment.vehicle.Vehicle2', { statusCarSpeed2: feed('speed') }, 'vitesse', { pollMs: 100 });
         watch('de.bmw.infotainment.vehicle.CDS', { statusEngineSpeed2: feed('rpm') }, 'regime', { pollMs: 100 });
@@ -88,7 +111,7 @@ mgu.run({
             currentItemMetadata: v => { feed('mediaCarplay')(v); safe('pochette CarPlay', media.carplay)(v); },
             currentItemTime: safe('temps CarPlay', v => media.progression(v, true)), playerState: safe('lecture', v => media.lecture(v))
         }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 7300 });
-        watch('de.bmw.infotainment.vehicle.Vehicle', { statusDayNightChangeOver: v => { const n = core.decodeNuit(v); if (n !== null) nuit = n; } }, 'jour ou nuit', { pollMs: 60000 });
+        watch('de.bmw.infotainment.vehicle.Vehicle', { statusDayNightChangeOver: v => { const n = core.decodeNuit(v); if (n !== null) nuit = n; }, statusNewCurrentUnitsStatusExt: surUnites }, 'jour ou nuit', { pollMs: 60000 });
         /* Station en cours, FM, DAB ou AM. Hors de « Signaux refuses » : une voiture peut ne pas l'avoir. */
         let tunerBranche = null, sourceMedia = '';
         const station = tuner.creerStation({ redemander: () => { if (tunerBranche) tunerBranche.bientot(); } });
@@ -111,10 +134,12 @@ mgu.run({
             }
         } catch (e) { log.info('feux camera absents : ' + e); }
         // Cote gauche du compteur : lignes de la route, aide a la voie, couple, fuseau.
-        const cote = gauche.creerGauche();
+        const cote = gauche.creerGauche(settings.get('ecartHeure'));
         watch('de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated', { displaySteeringWheel: safe('aide a la voie', v => cote.aide(v, Date.now())) }, 'aide a la voie');
         watch('de.bmw.infotainment.drivingexcitement.FES', { statusActualValueTorque2: safe('couple', v => cote.couple(v, Date.now())) }, 'couple', { pollMs: 400 });
-        watch('de.bmw.infotainment.KombiIF', { timeDateUTC: safe('fuseau', v => cote.fuseau(v)) }, 'fuseau horaire', { pollMs: 60000 });
+        watch('de.bmw.infotainment.KombiIF', { timeDateUTC: safe('fuseau', v => cote.fuseau(v)), statusBordcomputerAverage: surUnites,
+            // L'heure affichee par le compteur : juste partout, meme hors d'Europe.
+            statusShowTimeDate: safe('heure', v => { cote.heure(v, Date.now()); const e = cote.decalage(); if (e !== null && e !== settings.get('ecartHeure')) settings.set('ecartHeure', e); }) }, 'fuseau horaire', { pollMs: 60000 });
         try {
             if (ctx.signals.proxy && ctx.signals.on) {
                 ctx.signals.proxy('de.bmw.environmentalmodel.LaneBoundaries', '1')
@@ -122,6 +147,20 @@ mgu.run({
                     .catch(e => log.info('lignes de la route absentes : ' + e));
             }
         } catch (e) { log.info('lignes de la route absentes : ' + e); }
+        /* Limitation et clignotants (conduite.js). Hors de « Signaux refuses » : toutes les
+         * voitures ne les donnent pas, le Diagnostic dit ce qui est vraiment recu. */
+        const limite = conduite.creerLimite(), clignotants = conduite.creerClignotants();
+        try {
+            if (ctx.signals.proxy && ctx.signals.on) {
+                ctx.signals.proxy('de.bmw.dass.TrafficSignRecognition', '1')
+                    .then(p => ctx.signals.on(p, 'TrafficSignRecognition', safe('limitation', v => limite.recu(v, Date.now(), unitesVues.distance)), log))
+                    .catch(e => log.info('limitation absente : ' + e));
+            }
+        } catch (e) { log.info('limitation absente : ' + e); }
+        // Un clignotant se voit tout de suite : on n'attend pas le tour de boucle suivant.
+        let reveiller = () => {};
+        const surClignotant = safe('clignotants', v => { if (clignotants.recu(v, Date.now()) && oui('clignotants')) reveiller(); });
+        watch('de.bmw.body.Light', { StatusFunctionsIndicators: surClignotant }, 'clignotants');
         // La voiture de devant, pour l'element Route.
         watch('de.bmw.dass.GapVehicleAhead', {
             GapVehicleDrivingAhead: safe('voiture devant', v => cote.devant(v, Date.now())),
@@ -151,7 +190,7 @@ mgu.run({
             statusLongitudinalAccelerationMassCenter: feed('gLong'), statusLateralAccelerationMassCenter: feed('gLat')
         }, 'g-force', { pollMs: 200 });
         watch('de.bmw.infotainment.drivingexcitement.FES', { statusSwitchDriveDynamicSport2: feed('boost') }, 'boost', { pollMs: 500 });
-        watch('de.bmw.infrastructure.EnvironmentalInformation', { ExteriorTemperature: feed('outside') }, 'temperature exterieure', { pollMs: 60000 });
+        watch('de.bmw.infrastructure.EnvironmentalInformation', { ExteriorTemperature: feed('outside'), UnitBN2020: surUnites }, 'temperature exterieure', { pollMs: 60000 });
 
         let awake = null;
         try {
@@ -208,13 +247,35 @@ mgu.run({
         }
         /* Bande vivante, passage et moteur froid. Une vie pour le compteur, une pour l'ecran. */
         const vieCompteur = creerVie(), vieEcran = creerVie(), oui = cle => settings.get(cle) === 'on';
-        const vieDe = (vie, t) => {
+        // Sur l'ecran central, pas de vague : il n'est redessine que deux fois par seconde.
+        const vieDe = (vie, t, compteur) => {
             const m = state.model(t);
-            return vie({ vitesse: m.speedKmh, rpm: m.rpm, huile: m.oilC }, { vivante: oui('bandeVivante'), passage: Number(settings.get('passage')) || 0, froid: oui('moteurFroid'), cadran: settings.get('cadran') }, t);
+            return vie({
+                vitesse: m.speedKmh, rpm: m.rpm, huile: m.oilC,
+                clignotant: compteur && oui('clignotants') ? clignotants.etat(t) : null
+            }, { vivante: oui('bandeVivante'), passage: Number(settings.get('passage')) || 0, froid: oui('moteurFroid'), cadran: settings.get('cadran'), sansVitesse: mph() }, t);
         };
+        /* Place du trait de la limitation. Compteur en mph : ses graduations ne sont pas encore
+         * relevees, donc pas de trait mal place. */
+        function repere(t) {
+            const l = oui('limite') && !mph() ? limite.valeur(t) : null;
+            return l && l.kmh <= (settings.get('cadran') === 'std260' ? 260 : 330) ? Math.round(placer(settings.get('cadran') === 'std260' ? 'std260' : 'm330', 0, l.kmh) * 1e4) / 1e4 : null;
+        }
         const cadranChoisi = () => /^(m330|std260)$/.test(settings.get('cadran'));
         // Compteur pas encore choisi : rien n'est dessine, plutot qu'une bande mal placee.
-        const langue = () => (settings.get('langue') === 'en' ? 'en' : 'fr');
+        /* Avant la 0.21.0, « fr » etait enregistre d'office. Une seule fois : on passe en
+         * automatique, et l'ancien choix reste pour une voiture qui ne dirait pas sa langue. */
+        if (settings.get('langueSecours') === undefined) {
+            const v = settings.get('langue'), avant = cadranChoisi() && (v === 'fr' || v === 'en');
+            settings.set('langueSecours', avant ? v : '');
+            if (avant) settings.set('langue', 'auto');
+        }
+        const langue = () => { const v = settings.get('langue'); return connue(v) ? v : langueVue || (connue(settings.get('langueSecours')) ? settings.get('langueSecours') : 'en'); };
+        const unitesIci = () => unites.choisir(settings.get('unites'), unitesVues), mph = () => unitesIci().distance === 'mi';
+        // La page de reglages du kit parle la meme langue que le menu.
+        const reglagesKit = () => { try { if (ctx.spec) traduireReglages(ctx.spec.settings, langue()); } catch (e) { log.warn('langue des reglages : ' + e); } };
+        surNouvelleLangue = () => { reglagesKit(); peindre(); };
+        reglagesKit();
         const isOff = () => !cadranChoisi() || settings.get('show') === 'off' || !!(awake && awake.parked());
         const gate = () => core.canChange(state.model(Date.now()).speedKmh);
 
@@ -299,9 +360,16 @@ mgu.run({
             const cur = colourSettings();
             if (a.t !== 'favori' && a.t !== 'memo') view.memo = false;
             // Changer la langue ne change rien au compteur : possible avant tout autre choix.
-            if (a.t === 'langue') { regler(() => { settings.set('langue', langue() === 'en' ? 'fr' : 'en'); dire(''); }); return; }
+            if (a.t === 'langue') {
+                regler(() => {
+                    // En boucle, « auto » compris ; sur la premiere page, on part de la langue affichee.
+                    const l = (cadranChoisi() ? ['auto'] : []).concat(LANGUES.map(x => x[0])), v = settings.get('langue'), i = l.indexOf(connue(v) || cadranChoisi() ? (connue(v) ? v : 'auto') : langue());
+                    settings.set('langue', l[(i + (a.dir || 1) + l.length) % l.length]); reglagesKit(); dire('');
+                });
+                return;
+            }
             if (a.t === 'cadran') {
-                regler(() => { settings.set('cadran', a.v); view.page = 'couleurs'; dire('Compteur ' + (a.v === 'std260' ? '260' : '330') + ' choisi. Vérifie que la bande suit les arcs.'); });
+                regler(() => { settings.set('cadran', a.v); view.page = 'couleurs'; dire('Compteur ' + (mph() ? '' : (a.v === 'std260' ? '260' : '330') + ' ') + 'choisi. Vérifie que la bande suit les arcs.'); });
                 return;
             }
             if (!cadranChoisi() && a.t !== 'page' && a.t !== 'origine') { view.page = 'cadran'; return; }
@@ -357,10 +425,14 @@ mgu.run({
                 settings.set('colourOffsetX', 0); settings.set('colourOffsetY', 0); settings.set('colourScale', 100);
                 dire('Bande recentrée.');
             });
+            else if (a.t === 'unites') regler(() => {
+                const l = unites.CHOIX, i = Math.max(0, l.indexOf(settings.get('unites')));
+                settings.set('unites', l[(i + a.dir + l.length) % l.length]); dire('');
+            });
             else if (a.t === 'passage') regler(() => {
                 // En boucle : de « Non », moins donne le regime le plus haut.
-                const n = PASSAGES.length, i = Math.max(0, PASSAGES.indexOf(Number(settings.get('passage')) || 0));
-                settings.set('passage', PASSAGES[(i + a.dir + n) % n]); settings.set('show', 'on'); dire('');
+                const n = PASSAGES.length, i = Math.max(0, PASSAGES.indexOf(Number(settings.get('passage')) || 0)), j = (i + a.dir + n) % n;
+                settings.set('passage', PASSAGES[j]); settings.set('show', 'on'); dire(!i && j ? screens.explique('passage') : '');
             });
             else if (a.t === 'modeCouleur') regler(() => {
                 const l = screens.choixModes(favoris()), n = l.length;
@@ -374,7 +446,8 @@ mgu.run({
                 const on = settings.get(a.cle) === 'on' || (screens.COUPES.indexOf(a.cle) < 0 && settings.get(a.cle) !== 'off');
                 settings.set(a.cle, on ? 'off' : 'on');
                 if (a.cle === 'driveModeAuto' && !on) pochettePartout(false);
-                dire('');
+                // Allumee : ce qu'elle fait, en une phrase. Beaucoup ne se voient qu'en roulant.
+                dire(on ? '' : a.cle === 'limite' && mph() ? screens.SANS_MPH : a.cle === 'limite' && !limite.connue() ? screens.SANS_LIMITE : screens.explique(a.cle));
             });
         }
 
@@ -403,20 +476,22 @@ mgu.run({
                 g.fond = fondImage;
             }
             if (g.vueActive) {
-                if (!vueData || vueData.id !== v || vueData.langue !== langue() || t - vueAt >= (gauche.CADENCE[v] || 1000)) { vueData = cote.donnees(v, t, langue()); vueAt = t; }
+                if (!vueData || vueData.id !== v || vueData.langue !== langue() || t - vueAt >= (gauche.CADENCE[v] || 1000)) { vueData = cote.donnees(v, t, langue(), unitesIci()); vueAt = t; }
                 g.vue = vueData;
             }
             return g;
         }
         const donneesDroite = (id, model) => bc.pageData(id, model, {
             paletteName: couleurs.themeName(effective().settings), modePaletteOn: settings.get('driveModeAuto') === 'on',
-            temps: model.media && model.media.radio ? null : media.temps(), pochette: pochette(), langue: langue()
+            temps: model.media && model.media.radio ? null : media.temps(), pochette: pochette(), langue: langue(), unites: unitesIci()
         });
         function currentModel() {
             const model = state.model(Date.now()), t = Date.now();
             radioEnCours = !!(model.media && model.media.radio);
             if (model.media) media.morceau(model.media.cle, model.media.carplay);
             model.gauche = coteGauche(t);
+            const place = cadranChoisi() ? repere(t) : null;
+            model.limite = { active: oui('limite') && settings.get('show') !== 'off', repere: place === null ? null : { position: place } };
             const id = t < paletteJusqua ? 'palette' : pageChoisie;
             if (!menuDroit() || settings.get('show') === 'off' || id === 'vide') { donneesId = null; return model; }
             const img = pochette(), noImage = img ? img.id : 0;
@@ -475,7 +550,7 @@ mgu.run({
             overlay = startOverlay({
                 log, getModel: currentModel, getColourSettings: effective, isOff,
                 bcEnabled: menuDroit, getPochette: () => pochette(),
-                getVie: t => vieDe(vieCompteur, t),
+                getVie: t => vieDe(vieCompteur, t, true),
                 getDim: () => (nuit === true && settings.get('nightDim') !== 'off' ? 0.7 : 1)
             });
         } catch (e) {
@@ -483,24 +558,25 @@ mgu.run({
             dire('Compteur indisponible : affichage d\'origine.', true);
             overlay = { stop() {}, status: () => ({ shown: false, ready: false, lastError: String(e), mode: 'arret' }) };
         }
+        if (overlay.reveiller) reveiller = overlay.reveiller;
 
         /* ---------- ecran central ---------- */
         const age = ms => ms === null || ms === undefined ? 'jamais' : ms < 1000 ? '< 1 s' : Math.round(ms / 1000) + ' s';
         const val = (v, unite, dec) => v === null || v === undefined ? 'en attente' : Number(v).toFixed(dec || 0) + unite;
         function diagLignes(now) {
             const m = state.model(now), g = state.diag(now), o = overlay.status();
-            const refus = Object.keys(g.sub || {}).filter(k => g.sub[k] !== 'abonne');
+            const refus = Object.keys(g.sub || {}).filter(k => g.sub[k] !== 'abonne' && k !== 'clignotants'), u = unitesIci();
             const p = m.tpms && m.tpms.p;
             return [
-                ['Version', VERSION],
+                ['Version', VERSION + ', ' + langue() + (connue(settings.get('langue')) ? ' (choisi)' : langueLue ? ' (voiture)' : '') + ', ' + unites.resume(u) + (settings.get('unites') !== 'auto' && settings.get('unites') !== undefined ? ' (choisi)' : uniteRelue ? ' (voiture)' : '')],
                 ['Service', o.ready ? 'prêt (' + (o.connects || 0) + ' connexion)' : 'PAS PRÊT', !o.ready],
-                ['Rendu', (o.rendu || o.mode) + ', ' + (o.layers || 0) + ' calques', o.mode === 'arret'],
+                ['Rendu', (o.rendu || o.mode) + ', ' + (o.layers || 0) + ' calques, ' + Math.round((o.imageBytes || 0) / 1024) + ' Kio', o.mode === 'arret'],
                 ['Calque', o.shown ? 'affiché (' + o.visibles + ')' : 'caché : ' + (o.hideReason || 'en préparation')],
-                ['Mémoire image', Math.round((o.imageBytes || 0) / 1024) + ' Kio'],
-                ['Envois', (o.framesSent || 0) + ', dernier ' + age(o.lastFrameAgeMs)],
+                ['Envois', (o.framesSent || 0) + ', dernier ' + age(o.lastFrameAgeMs) + ', masquée ' + (o.hideCount || 0) + ', watchdog ' + (o.watchdogTrips || 0)],
                 // En rouge seulement si le probleme dure : une erreur passee et reparee reste lisible, sans alarmer.
                 ['Dernière erreur', o.lastAlert || o.lastError || 'aucune', !!(o.lastAlert || o.lastError) && !(o.ready && o.shown)],
-                ['Masquages', (o.hideCount || 0) + ', watchdog ' + (o.watchdogTrips || 0)],
+                ['Limitation', limite.texte(now)],
+                ['Clignotants', clignotants.texte()],
                 ['Feux caméra', feux.texte()],
                 ['Cible', ((/panel:\d+x\d+/.exec(o.targets) || [])[0] || o.targets || '?') + ' / ' + (o.backend || '?')],
                 ['Palette', couleurs.themeName(effective().settings) + ' (' + effective().source + ')'],
@@ -513,12 +589,15 @@ mgu.run({
                 ['Boost / g', val(m.boost, ' bar', 2) + ' / ' + val(m.gforce && m.gforce.total, ' g', 2)],
                 ['Média', (m.media ? (m.media.radio ? 'Radio ' : '') + m.media.title : 'en attente') + (media.temps() ? ', temps OK' : ', sans temps')],
                 ['Écran média', texteBrut(mediaBrut) + (media.sansTemps() ? ', radio' : '')],
-                ['Mode / jour', (m.mode || 'en attente') + ' / ' + (nuit === null ? 'en attente' : nuit ? 'nuit' : 'jour')],
+                ['Mode / jour', (m.mode || 'en attente') + ' / ' + (nuit === null ? 'en attente' : nuit ? 'nuit' : 'jour') + ', ' + cote.zoneHoraire()],
                 ['Bouton BC', (g.bc ? g.bc.count : 0) + ' appuis, page ' + (menuDroit() ? bc.PAGE_TITLES[pageChoisie] : 'off')],
                 ['Pochette', media.etat()],
-                ['Signaux refusés', refus.length ? refus.join(', ') : 'aucun', refus.length > 0]
+                // Une voiture peut ne pas tout donner : rouge seulement si la vitesse manque, sans elle rien ne s'affiche.
+                ['Signaux refusés', refus.length ? refus.join(', ') : 'aucun', refus.indexOf('vitesse') >= 0]
             ];
         }
+        // Ce que le code a scanner ecrit dans le formulaire : rien de personnel.
+        const infosAvis = () => ['v' + VERSION, settings.get('cadran') === 'std260' ? 'cluster-260' : 'cluster-330', langue(), unites.resume(unitesIci()).replace('/', '').replace(/ °?/g, '-')];
         function favorisEcran() {
             const ici = JSON.stringify(actuelle());
             return favoris().map(f => f && Object.assign({ actif: JSON.stringify(f) === ici }, f));
@@ -526,21 +605,23 @@ mgu.run({
         // Les deux cotes du compteur dessine montrent les vraies valeurs du moment, jamais un exemple.
         function etatEcran() {
             const g = gate(), eff = effective(), t = Date.now(), recent = t - view.messageAt < MESSAGE_MS || view.memo;
-            const grand = view.page !== 'diag' && view.page !== 'cadran', img = pochette(), vue = choixVue(), fond = choixFond(), page = menuDroit() ? pageChoisie : 'vide';
+            const grand = screens.PLEINES.indexOf(view.page) < 0, img = pochette(), vue = choixVue(), fond = choixFond(), page = menuDroit() ? pageChoisie : 'vide';
             return {
                 page: view.page, sous: view.sous, bout: view.bout, message: recent ? view.message : '', alerte: recent && view.alerte, focus: view.focus,
                 cset: eff.settings, source: eff.source, actif: settings.get('show') !== 'off', verrou: g.ok ? null : g.why,
                 bascules: {
                     bcPages: menuDroit(), bcCycle: settings.get('bcCycle') !== 'off',
                     driveModeAuto: oui('driveModeAuto'), nightDim: settings.get('nightDim') !== 'off',
-                    bandeVivante: oui('bandeVivante'), moteurFroid: oui('moteurFroid')
+                    bandeVivante: oui('bandeVivante'), moteurFroid: oui('moteurFroid'), limite: oui('limite'), clignotants: oui('clignotants')
                 },
+                unites: unitesIci(), unitesAuto: unites.CHOIX.indexOf(settings.get('unites')) < 1, langueAuto: !connue(settings.get('langue')),
+                repere: grand && cadranChoisi() ? repere(t) : null, qr: view.page === 'avis' ? avis.code(avis.adresse(infosAvis())) : null,
                 passage: Number(settings.get('passage')) || 0, vie: grand ? screens.vieEcran(vieDe(vieEcran, t)) : null, modeVu: view.page === 'reglages' ? state.model(t).mode : null,
                 mienne: view.page === 'reglages' ? (c => ({ mode: c.mode, palette: c.palette, from: c.from, to: c.to, style: c.style }))(colourSettings()) : null,
                 modes: view.page === 'reglages' ? screens.MODES.map(m => [m.cle, choixMode(m.cle)]) : null,
                 pochetteAuto: pochetteAuto(), duo: pochetteAuto() ? duoActuel() : null, chanson: img ? img.id : 0,
                 gaucheFond: fond, gaucheVue: vue, fondDuo: grand && fond === 'pochette' ? duoActuel() : null,
-                gaucheDonnees: grand && vue !== 'rien' ? cote.donnees(vue, t, langue()) : null,
+                gaucheDonnees: grand && vue !== 'rien' ? cote.donnees(vue, t, langue(), unitesIci()) : null,
                 droite: page, droiteDonnees: grand && page !== 'vide' ? donneesDroite(page, state.model(t)) : null,
                 centre: view.page === 'centre' ? centre.etat() : null,
                 langue: langue(), favoris: grand ? favorisEcran() : null, memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
@@ -607,7 +688,7 @@ mgu.run({
 
         /* Reglages modifies hors de cet ecran en roulant : annules. */
         const GUARDED = ['colourMode', 'colourPalette', 'colourFrom', 'colourTo', 'colourThickness', 'colourHalo',
-            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'modeComfort', 'modeSport', 'modeEco', 'bandeVivante', 'passage', 'moteurFroid', 'nightDim', 'cadran', 'coverAuto', 'colourStyle', 'gaucheFond', 'gaucheVue', 'centre'];
+            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'modeComfort', 'modeSport', 'modeEco', 'bandeVivante', 'passage', 'moteurFroid', 'limite', 'clignotants', 'unites', 'nightDim', 'cadran', 'coverAuto', 'colourStyle', 'gaucheFond', 'gaucheVue', 'centre'];
         const lastSettings = {};
         let reverting = false;
         GUARDED.forEach(k => { lastSettings[k] = settings.get(k); });

@@ -1,6 +1,40 @@
 {
  "cpuLimit": 40,
- "description": "Bande de couleur sur les arcs du compteur d'origine F40 (330/8 mesure en voiture, 260/7 de serie a verifier). 8 presets, tes couleurs, style Doux ou Flash, fondu, version douce la nuit. Options de conduite : bande qui suit l'aiguille, passage de rapport, moteur froid, couleurs par mode. Menu de droite au bouton BC : musique ou radio avec image, pneus, temperatures. Cote gauche au choix : route avec la voiture de devant, trajet, souplesse, horloge, couple. Milieu au choix avec Maps on cluster. Reglages bloques en roulant. Lecture seule sur la voiture, aucun VIN, aucune telemetrie, aucun reseau.",
+ "description": "Ambient colours along the arcs of your stock BMW cluster. The original numbers, needles and map stay in place. 8 presets, your own colours, or the colours of the song's cover. While driving, if you want: the band follows the needles, shows the speed limit, the turn signals and the shift point, stays blue while the engine is cold, or changes with the drive mode. Right page on the BC button: music or radio with its cover, tyres, temperatures, boost, G-force. Left side: road and car ahead, trip, clock, torque. Language and units follow the car. Settings are locked while driving, and one touch brings the stock cluster back. Free and open source (GPL-3.0). Read only: no VIN, no telemetry, no network. Made on a 1 Series F40 with a coded cluster. First start: pick your cluster, 330 km/h M or Alpina style, or stock 260 km/h (experimental).",
+ "texts": {
+  "fr": {
+   "title": "ARCANA",
+   "description": "Des couleurs d'ambiance le long des arcs de ton compteur BMW d'origine. Les chiffres, les aiguilles et la carte restent à leur place. 8 palettes, tes propres couleurs, ou celles de la pochette de la chanson. En roulant, si tu veux : la bande suit les aiguilles, montre la limite de vitesse, les clignotants et le passage de rapport, reste bleue tant que le moteur est froid, ou change avec le mode de conduite. Page de droite au bouton BC : musique ou radio avec l'image, pneus, températures, boost, G-force. À gauche : route et voiture de devant, trajet, horloge, couple. Langue et unités de la voiture. Réglages bloqués en roulant, compteur d'origine d'un appui. Gratuit et libre (GPL-3.0). Lecture seule : aucun VIN, aucune télémétrie, aucun réseau. Fait sur une Série 1 F40 au compteur codé. Premier démarrage : choisis ton compteur, 330 km/h style M ou Alpina, ou 260 km/h de série (expérimental)."
+  },
+  "de": {
+   "title": "ARCANA",
+   "description": "Ambientefarben entlang der Bögen deines originalen BMW Kombiinstruments. Zahlen, Nadeln und Karte bleiben, wo sie sind. 8 Vorlagen, eigene Farben oder die Farben des Album-Covers. Beim Fahren, wenn du willst: Das Band folgt den Nadeln, zeigt Tempolimit, Blinker und Schaltpunkt, bleibt blau, solange der Motor kalt ist, oder wechselt mit dem Fahrmodus. Rechte Seite über die BC-Taste: Musik oder Radio mit Bild, Reifen, Temperaturen, Ladedruck, G-Kräfte. Links: Straße und Auto davor, Fahrt, Uhr, Drehmoment. Sprache und Einheiten wie im Auto. Einstellungen sind während der Fahrt gesperrt, ein Tipp bringt das Original zurück. Kostenlos und quelloffen (GPL-3.0). Nur lesend: keine VIN, keine Telemetrie, kein Netz. Entwickelt auf einem 1er F40 mit codiertem Tacho. Erster Start: Tacho wählen, 330 km/h im M- oder Alpina-Stil oder Serie 260 km/h (experimentell)."
+  },
+  "es": {
+   "title": "ARCANA",
+   "description": "Colores de ambiente en los arcos de tu cuadro BMW original. Los números, las agujas y el mapa siguen en su sitio. 8 preajustes, tus propios colores o los de la carátula de la canción. Al conducir, si quieres: la banda sigue las agujas, muestra el límite de velocidad, los intermitentes y el punto de cambio, sigue azul con el motor frío o cambia con el modo de conducción. Página derecha con el botón BC: música o radio con su imagen, neumáticos, temperaturas, boost, fuerzas G. A la izquierda: carretera y coche de delante, trayecto, reloj, par. Idioma y unidades del coche. Ajustes bloqueados en marcha y cuadro original con un toque. Gratis y de código abierto (GPL-3.0). Solo lectura: sin VIN, sin telemetría, sin red. Hecho en un Serie 1 F40 con el cuadro codificado. Primer inicio: elige tu cuadro, 330 km/h estilo M o Alpina, o 260 km/h de serie (experimental)."
+  },
+  "it": {
+   "title": "ARCANA",
+   "description": "Colori d'ambiente lungo gli archi del tuo quadro BMW originale. Numeri, lancette e mappa restano al loro posto. 8 colori predefiniti, i tuoi colori o quelli della copertina del brano. In marcia, se vuoi: la fascia segue le lancette, mostra il limite di velocità, le frecce e il punto di cambiata, resta blu a motore freddo o cambia con la modalità di guida. Pagina destra con il tasto BC: musica o radio con immagine, pneumatici, temperature, boost, forze G. A sinistra: strada e auto davanti, tragitto, orologio, coppia. Lingua e unità dell'auto. Impostazioni bloccate in marcia, quadro originale con un tocco. Gratis e open source (GPL-3.0). Sola lettura: niente VIN, niente telemetria, niente rete. Fatto su una Serie 1 F40 con quadro codificato. Primo avvio: scegli il quadro, 330 km/h stile M o Alpina, o 260 km/h di serie (sperimentale)."
+  },
+  "pt": {
+   "title": "ARCANA",
+   "description": "Cores de ambiente ao longo dos arcos do teu painel BMW original. Os números, os ponteiros e o mapa ficam no lugar. 8 predefinições, as tuas cores ou as da capa da música. A conduzir, se quiseres: a faixa segue os ponteiros, mostra o limite de velocidade, os piscas e o ponto de troca de mudança, fica azul com o motor frio ou muda com o modo de condução. Página direita no botão BC: música ou rádio com imagem, pneus, temperaturas, boost, forças G. À esquerda: estrada e carro da frente, viagem, relógio, binário. Idioma e unidades do carro. Ajustes bloqueados em andamento e painel original com um toque. Grátis e de código aberto (GPL-3.0). Só leitura: sem VIN, sem telemetria, sem rede. Feito num Série 1 F40 com o painel codificado. Primeiro arranque: escolhe o painel, 330 km/h estilo M ou Alpina, ou 260 km/h de série (experimental)."
+  },
+  "nl": {
+   "title": "ARCANA",
+   "description": "Sfeerkleuren langs de bogen van je originele BMW-instrumentenpaneel. Cijfers, naalden en kaart blijven op hun plek. 8 presets, je eigen kleuren of die van de albumhoes. Tijdens het rijden, als je wilt: de band volgt de naalden, toont de snelheidslimiet, de knipperlichten en het schakelmoment, blijft blauw zolang de motor koud is of verandert met de rijmodus. Rechterpagina via de BC-knop: muziek of radio met afbeelding, banden, temperaturen, boost, G-krachten. Links: weg en voorligger, rit, klok, koppel. Taal en eenheden van de auto. Instellingen vergrendeld tijdens het rijden, met één tik terug naar origineel. Gratis en open source (GPL-3.0). Alleen lezen: geen VIN, geen telemetrie, geen netwerk. Gemaakt op een 1 Serie F40 met gecodeerde teller. Eerste start: kies je teller, 330 km/h M- of Alpina-stijl, of standaard 260 km/h (experimenteel)."
+  },
+  "pl": {
+   "title": "ARCANA",
+   "description": "Kolory nastrojowe wzdłuż łuków oryginalnych zegarów BMW. Cyfry, wskazówki i mapa zostają na swoim miejscu. 8 zestawów, własne kolory albo kolory okładki utworu. Podczas jazdy, jeśli chcesz: pasek podąża za wskazówkami, pokazuje limit prędkości, kierunkowskazy i moment zmiany biegu, jest niebieski przy zimnym silniku albo zmienia się z trybem jazdy. Prawa strona pod przyciskiem BC: muzyka lub radio z obrazem, opony, temperatury, boost, przeciążenia. Po lewej: droga i auto z przodu, trasa, zegar, moment. Język i jednostki z samochodu. Ustawienia zablokowane podczas jazdy, oryginalne zegary jednym dotknięciem. Za darmo, otwarty kod (GPL-3.0). Tylko odczyt: bez VIN, bez telemetrii, bez sieci. Zrobione na serii 1 F40 z zakodowanymi zegarami. Pierwszy start: wybierz zegary, 330 km/h w stylu M lub Alpina albo seryjne 260 km/h (eksperymentalne)."
+  },
+  "ru": {
+   "title": "ARCANA",
+   "description": "Цветная подсветка вдоль дуг штатных приборов BMW. Цифры, стрелки и карта остаются на месте. 8 пресетов, свои цвета или цвета обложки песни. На ходу, если захочешь: полоса следует за стрелками, показывает лимит скорости, поворотники и момент переключения, остаётся синей на холодном моторе или меняется с режимом езды. Страница справа по кнопке BC: музыка или радио с картинкой, шины, температуры, наддув, перегрузка. Слева: дорога и машина впереди, поездка, часы, момент. Язык и единицы как в машине. Настройки заблокированы на ходу, штатный вид одним касанием. Бесплатно, открытый код (GPL-3.0). Только чтение: без VIN, без телеметрии, без сети. Сделано на 1 серии F40 с закодированными приборами. Первый запуск: выбери приборы, 330 км/ч в стиле M или Alpina, или штатные 260 км/ч (экспериментально)."
+  }
+ },
  "iconGlyph": "gauge",
  "id": "arcana",
  "loggingId": "F40C",
@@ -15,15 +49,15 @@
    "buttons": [
     [
      "BTN_NEXT",
-     "Suivant / Next"
+     "Next"
     ],
     [
      "BTN_DIAG",
-     "Diagnostic"
+     "Diagnostics"
     ],
     [
      "BTN_SETTINGS",
-     "Reglages / Settings"
+     "Settings"
     ]
    ],
    "kind": "canvas",
@@ -35,15 +69,15 @@
   {
    "default": "on",
    "key": "show",
-   "label": "Bande couleurs sur les arceaux",
+   "label": "Colour band on the arcs",
    "options": [
     [
      "on",
-     "Affichee"
+     "On"
     ],
     [
      "off",
-     "Compteur d'origine (off)"
+     "Stock cluster (off)"
     ]
    ],
    "type": "choice"
@@ -51,35 +85,91 @@
   {
    "default": "a_choisir",
    "key": "cadran",
-   "label": "Ton compteur (a l'arret)",
+   "label": "Your cluster (when parked)",
    "options": [
     [
      "a_choisir",
-     "A choisir"
+     "To choose"
     ],
     [
      "m330",
-     "330 / 8, style M ou Alpina"
+     "330 km/h / 8, M or Alpina style"
     ],
     [
      "std260",
-     "260 / 7, F40 de serie (a verifier)"
+     "260 km/h / 7, stock F40 (experimental)"
     ]
    ],
    "type": "choice"
   },
   {
-   "default": "fr",
+   "default": "auto",
    "key": "langue",
-   "label": "Langue / Language",
+   "label": "Language",
    "options": [
     [
+     "auto",
+     "Auto (as the car)"
+    ],
+    [
      "fr",
-     "Francais"
+     "Français"
     ],
     [
      "en",
      "English"
+    ],
+    [
+     "de",
+     "Deutsch"
+    ],
+    [
+     "es",
+     "Español"
+    ],
+    [
+     "it",
+     "Italiano"
+    ],
+    [
+     "pt",
+     "Português"
+    ],
+    [
+     "nl",
+     "Nederlands"
+    ],
+    [
+     "pl",
+     "Polski"
+    ],
+    [
+     "ru",
+     "Русский"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "auto",
+   "key": "unites",
+   "label": "Units",
+   "options": [
+    [
+     "auto",
+     "Auto (as the car)"
+    ],
+    [
+     "metrique",
+     "km/h, °C, bar"
+    ],
+    [
+     "uk",
+     "mph, °C, psi"
+    ],
+    [
+     "us",
+     "mph, °F, psi"
     ]
    ],
    "type": "choice"
@@ -87,19 +177,19 @@
   {
    "default": "preset",
    "key": "colourMode",
-   "label": "Couleurs : mode (a l'arret)",
+   "label": "Colours: type",
    "options": [
     [
      "solid",
-     "Une couleur"
+     "One colour"
     ],
     [
      "fade",
-     "Degrade"
+     "Fade"
     ],
     [
      "preset",
-     "Presets"
+     "Preset"
     ]
    ],
    "type": "choice"
@@ -107,7 +197,7 @@
   {
    "default": 2,
    "key": "colourFrom",
-   "label": "Couleurs : couleur de depart (roulette 0-23)",
+   "label": "Colours: bottom colour (0-23)",
    "steps": [
     0,
     1,
@@ -140,7 +230,7 @@
   {
    "default": 17,
    "key": "colourTo",
-   "label": "Couleurs : couleur d'arrivee (roulette 0-23)",
+   "label": "Colours: top colour (0-23)",
    "steps": [
     0,
     1,
@@ -173,7 +263,7 @@
   {
    "default": "sunset",
    "key": "colourPalette",
-   "label": "Couleurs : palette des arceaux (a l'arret)",
+   "label": "Colours: preset",
    "options": [
     [
      "mfade",
@@ -213,7 +303,7 @@
   {
    "default": 27,
    "key": "colourThickness",
-   "label": "Couleurs : epaisseur de la bande",
+   "label": "Colours: thickness",
    "steps": [
     12,
     16,
@@ -230,7 +320,7 @@
   {
    "default": 20,
    "key": "colourHalo",
-   "label": "Couleurs : halo vers l'interieur",
+   "label": "Colours: glow",
    "steps": [
     0,
     10,
@@ -245,15 +335,15 @@
   {
    "default": "doux",
    "key": "colourStyle",
-   "label": "Couleurs : style (a l'arret)",
+   "label": "Colours: style",
    "options": [
     [
      "doux",
-     "Doux"
+     "Soft"
     ],
     [
      "flash",
-     "Flash"
+     "Vivid"
     ]
    ],
    "type": "choice"
@@ -261,7 +351,7 @@
   {
    "default": 75,
    "key": "colourIntensity",
-   "label": "Couleurs : intensite",
+   "label": "Colours: intensity",
    "steps": [
     40,
     55,
@@ -276,7 +366,7 @@
   {
    "default": 0,
    "key": "colourOffsetX",
-   "label": "Couleurs : calibration decalage X",
+   "label": "Alignment: left or right",
    "steps": [
     -12,
     -10,
@@ -298,7 +388,7 @@
   {
    "default": 0,
    "key": "colourOffsetY",
-   "label": "Couleurs : calibration decalage Y",
+   "label": "Alignment: up or down",
    "steps": [
     -12,
     -10,
@@ -320,7 +410,7 @@
   {
    "default": 100,
    "key": "colourScale",
-   "label": "Couleurs : calibration echelle",
+   "label": "Alignment: size",
    "steps": [
     97,
     98,
@@ -336,11 +426,11 @@
   {
    "default": "on",
    "key": "bcCycle",
-   "label": "Bouton BC tres long : palette suivante (gare seulement)",
+   "label": "BC button held 2 s: next preset (parked)",
    "options": [
     [
      "on",
-     "On (tres long, gare seulement)"
+     "On"
     ],
     [
      "off",
@@ -352,15 +442,15 @@
   {
    "default": "on",
    "key": "bcPages",
-   "label": "Menu de droite : musique, pneus, temperatures (bouton BC court)",
+   "label": "Right page (short BC press)",
    "options": [
     [
      "on",
-     "Oui"
+     "On"
     ],
     [
      "off",
-     "Non"
+     "Off"
     ]
    ],
    "type": "choice"
@@ -368,15 +458,15 @@
   {
    "default": "off",
    "key": "driveModeAuto",
-   "label": "Couleurs selon le mode de conduite",
+   "label": "Colours by drive mode",
    "options": [
     [
      "off",
-     "Non"
+     "Off"
     ],
     [
      "on",
-     "Oui"
+     "On"
     ]
    ],
    "type": "choice"
@@ -384,7 +474,7 @@
   {
    "default": "sunset",
    "key": "modeComfort",
-   "label": "Couleurs en Comfort",
+   "label": "Colours in Comfort",
    "options": [
     [
      "mfade",
@@ -420,15 +510,15 @@
     ],
     [
      "fav1",
-     "Favori 1"
+     "Favourite 1"
     ],
     [
      "fav2",
-     "Favori 2"
+     "Favourite 2"
     ],
     [
      "manuel",
-     "Mes couleurs"
+     "My colours"
     ]
    ],
    "type": "choice"
@@ -436,7 +526,7 @@
   {
    "default": "m",
    "key": "modeSport",
-   "label": "Couleurs en Sport",
+   "label": "Colours in Sport",
    "options": [
     [
      "mfade",
@@ -472,15 +562,15 @@
     ],
     [
      "fav1",
-     "Favori 1"
+     "Favourite 1"
     ],
     [
      "fav2",
-     "Favori 2"
+     "Favourite 2"
     ],
     [
      "manuel",
-     "Mes couleurs"
+     "My colours"
     ]
    ],
    "type": "choice"
@@ -488,7 +578,7 @@
   {
    "default": "ice",
    "key": "modeEco",
-   "label": "Couleurs en Eco Pro",
+   "label": "Colours in Eco Pro",
    "options": [
     [
      "mfade",
@@ -524,15 +614,15 @@
     ],
     [
      "fav1",
-     "Favori 1"
+     "Favourite 1"
     ],
     [
      "fav2",
-     "Favori 2"
+     "Favourite 2"
     ],
     [
      "manuel",
-     "Mes couleurs"
+     "My colours"
     ]
    ],
    "type": "choice"
@@ -540,15 +630,47 @@
   {
    "default": "off",
    "key": "bandeVivante",
-   "label": "La bande suit l'aiguille",
+   "label": "Band follows the needles",
    "options": [
     [
      "off",
-     "Non"
+     "Off"
     ],
     [
      "on",
-     "Oui"
+     "On"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "off",
+   "key": "limite",
+   "label": "Speed limit mark on the left arc",
+   "options": [
+    [
+     "off",
+     "Off"
+    ],
+    [
+     "on",
+     "On"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "off",
+   "key": "clignotants",
+   "label": "Turn signals in the band",
+   "options": [
+    [
+     "off",
+     "Off"
+    ],
+    [
+     "on",
+     "On"
     ]
    ],
    "type": "choice"
@@ -556,7 +678,7 @@
   {
    "default": 0,
    "key": "passage",
-   "label": "Passage de rapport : tout devient rouge a ce regime (0 = non)",
+   "label": "Shift light: all red at this engine speed (0 = off)",
    "steps": [
     0,
     2000,
@@ -576,20 +698,20 @@
     7000
    ],
    "type": "number",
-   "unit": "tr/min"
+   "unit": "rpm"
   },
   {
    "default": "off",
    "key": "moteurFroid",
-   "label": "Arc de droite bleute tant que le moteur est froid",
+   "label": "Right arc stays blue while the engine is cold",
    "options": [
     [
      "off",
-     "Non"
+     "Off"
     ],
     [
      "on",
-     "Oui"
+     "On"
     ]
    ],
    "type": "choice"
@@ -597,15 +719,15 @@
   {
    "default": "on",
    "key": "nightDim",
-   "label": "Bande plus douce la nuit",
+   "label": "Softer at night",
    "options": [
     [
      "on",
-     "Oui"
+     "On"
     ],
     [
      "off",
-     "Non"
+     "Off"
     ]
    ],
    "type": "choice"
@@ -613,15 +735,15 @@
   {
    "default": "off",
    "key": "coverAuto",
-   "label": "Bande aux couleurs de la pochette",
+   "label": "Colours from the song cover",
    "options": [
     [
      "off",
-     "Non"
+     "Off"
     ],
     [
      "on",
-     "Oui"
+     "On"
     ]
    ],
    "type": "choice"
@@ -629,19 +751,19 @@
   {
    "default": "non",
    "key": "gaucheFond",
-   "label": "Cote gauche : fond",
+   "label": "Left side: background",
    "options": [
     [
      "non",
-     "Sans"
+     "None"
     ],
     [
      "pochette",
-     "Pochette floue"
+     "Song cover"
     ],
     [
      "couleur",
-     "Couleurs de la bande"
+     "My colour"
     ]
    ],
    "type": "choice"
@@ -649,23 +771,23 @@
   {
    "default": "tel",
    "key": "centre",
-   "label": "Milieu du compteur : carte (outil Waze on cluster)",
+   "label": "Middle: map (needs Maps on cluster)",
    "options": [
     [
      "tel",
-     "Tel quel (ARCANA ne change rien)"
+     "Unchanged"
     ],
     [
      "origine",
-     "BMW d'origine"
+     "Stock BMW"
     ],
     [
      "carte",
-     "Carte seule"
+     "Map only"
     ],
     [
      "virages",
-     "Carte + virages"
+     "Map + turns"
     ]
    ],
    "type": "choice"
@@ -673,31 +795,31 @@
   {
    "default": "rien",
    "key": "gaucheVue",
-   "label": "Cote gauche : element",
+   "label": "Left side: item",
    "options": [
     [
      "rien",
-     "Rien"
+     "Nothing"
     ],
     [
      "route",
-     "Route vue par la camera"
+     "Road"
     ],
     [
      "trajet",
-     "Trajet"
+     "Trip"
     ],
     [
      "souplesse",
-     "Souplesse"
+     "Smoothness"
     ],
     [
      "horloge",
-     "Horloge"
+     "Clock"
     ],
     [
      "couple",
-     "Couple moteur"
+     "Torque"
     ]
    ],
    "type": "choice"
@@ -707,10 +829,11 @@
   "de.bmw.body.Light": {
    "IndicatorSteeringColumn": "s",
    "_instances": "1",
-   "_optional": "bouton BC : court page suivante du menu droit, tres long gare palette"
+   "_optional": "BC button (next right page, next preset when held) and turn signals",
+   "StatusFunctionsIndicators": "s"
   },
   "de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl": {
-   "_optional": "feux affiches par BMW, Diagnostic seulement",
+   "_optional": "traffic lights shown by BMW (Diagnostics only)",
    "displayForesight": "s"
   },
   "de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy": {
@@ -718,112 +841,116 @@
     "RecognitionTrafficLightCamera"
    ],
    "_instances": "1",
-   "_optional": "feux vus par la camera, Diagnostic seulement"
+   "_optional": "traffic lights seen by the camera (Diagnostics only)"
   },
   "de.bmw.infotainment.KombiIF": {
-   "_optional": "bouton BC, second chemin",
+   "_optional": "second way to read the BC button, time shown by the cluster, speed unit",
    "statusKombiSelection": "rs",
-   "timeDateUTC": "rs"
+   "timeDateUTC": "rs",
+   "statusShowTimeDate": "rs",
+   "statusBordcomputerAverage": "rs"
   },
   "de.bmw.infotainment.drivingexcitement.FES": {
-   "_optional": "mode conduite reel SPORT/COMFORT/ECO PRO et boost sport displays (menu BC)",
+   "_optional": "drive mode, boost and torque",
    "statusFESVehicleDynamicSwitchHMI": "rs",
    "statusSwitchDriveDynamicSport2": "rs",
    "statusActualValueTorque2": "rs"
   },
   "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
    "_instances": "CarPlayMedia",
-   "_optional": "titre, artiste et temps CarPlay (page Musique)",
+   "_optional": "song, artist and time from CarPlay",
    "currentItemMetadata": "rs",
    "currentItemTime": "rs",
    "playerState": "rs"
   },
   "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
    "_instances": "HMI_CID",
-   "_optional": "titre, artiste, pochette et temps (page Musique)",
+   "_optional": "song, artist, cover and time",
    "playerMetadata": "rs",
    "coverArt": "rs",
    "trackProgress": "rs",
    "menu": "rs"
   },
   "de.bmw.infotainment.vehicle.CDS": {
-   "_optional": "regime et temperatures huile/refroidissement (menu BC + Diagnostic)",
+   "_optional": "engine speed, oil and coolant temperatures",
    "statusEngineSpeed2": "rs",
    "statusEngineTemperature": "rs"
   },
   "de.bmw.infotainment.vehicle.CDS2": {
-   "_optional": "g-force longitudinale/laterale (menu BC compteur)",
+   "_optional": "G-force",
    "statusLateralAccelerationMassCenter": "rs",
    "statusLongitudinalAccelerationMassCenter": "rs"
   },
   "de.bmw.infotainment.vehicle.TPMS": {
-   "_optional": "pressions pneus, cibles et temperatures (menu BC compteur)",
+   "_optional": "tyre pressures and temperatures",
    "statusTargetTyrePressure": "rs",
    "statusTyrePressure": "rs",
    "statusTyreTemperature": "rs"
   },
   "de.bmw.infotainment.vehicle.Vehicle": {
-   "_optional": "jour ou nuit (bande plus douce la nuit)",
-   "statusDayNightChangeOver": "rs"
+   "_optional": "day or night, and the units of the car",
+   "statusDayNightChangeOver": "rs",
+   "statusNewCurrentUnitsStatusExt": "rs"
   },
   "de.bmw.infotainment.vehicle.Vehicle2": {
    "statusCarSpeed2": "rs"
   },
   "de.bmw.infrastructure.EnvironmentalInformation": {
    "ExteriorTemperature": "s",
-   "_optional": "temperature exterieure (menu BC compteur)"
+   "_optional": "outside temperature and units",
+   "UnitBN2020": "rs"
   },
   "de.bmw.infrastructure.VehicleCondition": {
    "VehicleCondition": "s",
-   "_optional": "etat voiture pour laisser dormir la voiture verrouillee"
+   "_optional": "letting the locked car sleep"
   },
   "de.bmw.dass.GapVehicleAhead": {
    "DataFrontVehicle": "s",
    "GapVehicleDrivingAhead": "s",
    "_instances": "1",
-   "_optional": "voiture de devant (element Route)"
+   "_optional": "the car ahead (Road)"
   },
   "de.bmw.environmentalmodel.LaneBoundaries": {
    "_broadcasts": [
     "LaneBoundaries"
    ],
    "_instances": "1",
-   "_optional": "lignes de la route (element Route)"
+   "_optional": "lane lines (Road)"
   },
   "de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated": {
-   "_optional": "aide a la voie affichee : le cote gauche s'efface",
+   "_optional": "hiding the left side during lane assist",
    "displaySteeringWheel": "s"
   },
   "de.bmw.infotainment.tuner.fmamdab.tunerfmamdab.TunerFmAmDab": {
    "_instances": "*",
-   "_optional": "nom de la station de radio (page Musique)",
+   "_optional": "radio station name",
    "currentStationFmDabAm": "rs",
    "currentStationFmDab": "rs",
    "currentStationAm": "rs"
   },
   "de.bmw.tuner.fmamdab.tunerfmamdab.TunerFmAmDab": {
    "_instances": "*",
-   "_optional": "nom de la station de radio (page Musique)",
+   "_optional": "radio station name",
    "currentStationFmDabAm": "rs",
    "currentStationFmDab": "rs",
    "currentStationAm": "rs"
   },
   "de.bmw.infotainment.tuner.fmamdab.tunerfmamdab.TunerFmAmDabMetadata": {
    "_instances": "*",
-   "_optional": "logo de la station de radio (page Musique)",
+   "_optional": "radio station logo",
    "currentStationFmDabAm": "rs",
    "currentStationFmDab": "rs",
    "currentStationAm": "rs"
   },
   "de.bmw.tuner.fmamdab.tunerfmamdab.TunerFmAmDabMetadata": {
    "_instances": "*",
-   "_optional": "logo de la station de radio (page Musique)",
+   "_optional": "radio station logo",
    "currentStationFmDabAm": "rs",
    "currentStationFmDab": "rs",
    "currentStationAm": "rs"
   },
   "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
-   "_optional": "lecture du reglage du compteur (Diagnostic)",
+   "_optional": "reading the cluster setting (Diagnostics, on request)",
    "_instances": "SystemFunctionsInternalTasuInst1",
    "_methods": [
     "sendTasuRequest"
@@ -831,10 +958,22 @@
    "_broadcasts": [
     "sendTasuResponse"
    ]
+  },
+  "de.bmw.infotainment.hmi.hmicontext.HMIContext": {
+   "_instances": "HMI_CID",
+   "_optional": "the language of the car",
+   "currentDisplayLanguage": "rs"
+  },
+  "de.bmw.dass.TrafficSignRecognition": {
+   "_broadcasts": [
+    "TrafficSignRecognition"
+   ],
+   "_instances": "1",
+   "_optional": "speed limit mark on the left arc"
   }
  },
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.20.0"
+ "version": "0.21.0"
 }

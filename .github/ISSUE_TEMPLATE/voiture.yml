@@ -1,0 +1,63 @@
+name: It works in my car / it does not (ça marche ou pas)
+description: Two minutes. It tells the next owner of the same BMW what to expect.
+title: "[car] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Write in any language. *Merci ! Écris en français si tu veux.*
+
+        **Never post your VIN,** and hide street names on the map. *Jamais de VIN, et cache les noms de rue.*
+  - type: input
+    id: modele
+    attributes:
+      label: Your BMW (ta BMW)
+      description: Model, body code and year.
+      placeholder: 330i, G20, 2020
+    validations:
+      required: true
+  - type: dropdown
+    id: resultat
+    attributes:
+      label: Does it work? (ça marche ?)
+      options:
+        - "Yes, all of it (oui, tout)"
+        - "Partly (en partie)"
+        - "The band does not follow the arcs (la bande est décalée)"
+        - "It does not install (elle ne s'installe pas)"
+        - "Nothing shows (rien ne s'affiche)"
+    validations:
+      required: true
+  - type: dropdown
+    id: compteur
+    attributes:
+      label: Last number at the top of the left dial (dernier chiffre en haut à gauche)
+      options:
+        - "330 km/h"
+        - "260 km/h"
+        - "A scale in mph (échelle en mph)"
+        - "Another number (autre chiffre)"
+    validations:
+      required: true
+  - type: checkboxes
+    id: details
+    attributes:
+      label: Tick what is true (coche ce qui est vrai)
+      options:
+        - label: Automatic gearbox (boîte automatique)
+        - label: Diesel
+        - label: Cluster coded with BimmerCode or similar (compteur codé)
+        - label: I have driven with it (j'ai roulé avec)
+        - label: The speed limit mark works (le trait de la limite marche)
+        - label: The turn signals work (les clignotants marchent)
+  - type: textarea
+    id: remarques
+    attributes:
+      label: What works, what does not, and a photo if you can (ce qui marche, ce qui cloche, et une photo si tu peux)
+      description: The cluster and the Diagnostics page help the most. Drag the photos here. Hide street names.
+  - type: input
+    id: infos
+    attributes:
+      label: App details (infos de l'application)
+      description: Filled in by the code you scan in the car. Otherwise, copy the first line of Diagnostics.
+      placeholder: v0.21.0 cluster-330 en kmh-C-bar

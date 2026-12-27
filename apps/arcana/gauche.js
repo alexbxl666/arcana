@@ -17,6 +17,8 @@
  */
 const draw = require('./draw');
 const couleurs = require('./couleurs');
+const unites = require('./unites');
+const { traduire } = require('./langue');
 const { creerMasque, fondFlou } = require('./fond');
 
 const CALQUE = { x: 200, y: 100, w: 556, h: 236 };          // fond
@@ -103,7 +105,23 @@ function decodeCouple(v) {
     const n = nombre(v && typeof v === 'object' ? v.actualValueTorqueCrankshaft : v);
     return n === null || n < 0 || n >= 4095 ? null : Math.max(0, n * 0.5 - 1023.5);
 }
-/* Fuseau choisi dans la voiture -> minutes. Seule l'Europe est traitee ; ailleurs, heure du systeme. */
+/* L'horloge interne de l'ordinateur de bord est en UTC. Le compteur, lui, dit l'heure qu'il
+ * affiche (statusShowTimeDate) : la difference donne le fuseau et l'heure d'ete, partout
+ * dans le monde (methode de carclock.js, idrive7-apps, MIT). Etat impair : une heure est
+ * affichee ; 15 : champ non rempli. A moins de deux minutes d'un quart d'heure rond, c'est
+ * ce quart d'heure, car le message a pu attendre. Plus loin, l'heure BMW a ete reglee a la
+ * main : on la suit. -> secondes a ajouter a l'heure UTC, ou null. */
+const JOUR = 86400;
+function decodeHeure(v, t) {
+    const h = !v || typeof v !== 'object' ? null : v.displayHour !== undefined ? v : Object.keys(v).map(k => v[k]).find(x => x && typeof x === 'object' && x.displayHour !== undefined);
+    if (!h) return null;
+    const etat = nombre(h.statusDisplayClockTimeDate), hh = nombre(h.displayHour), mm = nombre(h.displayMinute), ss = nombre(h.displaySecond);
+    if (etat === null || etat === 15 || etat % 2 !== 1 || hh === null || hh < 0 || hh > 23 || mm === null || mm < 0 || mm > 59) return null;
+    const brut = (((hh * 60 + mm) * 60 + (ss !== null && ss >= 0 && ss < 60 ? ss : 0) - Math.floor(t / 1000)) % JOUR + JOUR) % JOUR;
+    const quart = Math.round(brut / 900) * 900, s = (Math.abs(brut - quart) <= 120 ? quart : brut) % JOUR;
+    return s > 14 * 3600 ? s - JOUR : s;
+}
+/* Fuseau choisi dans la voiture -> minutes. Seule l'Europe est traitee : ailleurs, on attend l'heure du compteur. */
 function decodeFuseau(v) {
     const z = v && nombre(v.statusTimeZonesId);
     if (z === null || z === undefined || z < 36 || z > 52) return null;
@@ -115,11 +133,16 @@ const AIDE_MS = 3000;          // l'aide disparue, on attend un peu avant de rev
 const NOUVEAU_MS = 20 * 60000; // arret plus long : nouveau trajet
 const DEVANT_MS = 1500;        // sans nouvelle mesure, la voiture de devant disparait
 const DEVANT_MAX = 80;         // plus loin, elle serait trop petite pour etre lue
-function creerGauche() {
+/* ecartVu : l'ecart d'heure appris la derniere fois, pour etre juste des le demarrage. */
+function creerGauche(ecartVu) {
     let voie = null, voieAt = -1e12, recues = 0, aide = null, aideAt = -1e12, couple = null, coupleAt = -1e12, fuseau = null, echelle = 250;
     let avant = null, metres = 0, debut = null, dernier = null, brusque = 0, mesure = 0;
     let lisse = { g: null, d: null };
-    let devant = null, devantAt = -1e12, finAt = -1e12, devantRecus = 0;
+    let devant = null, devantAt = -1e12, finAt = -1e12, devantRecus = 0, ecart = null;
+    const garde = nombre(ecartVu) !== null && Math.abs(ecartVu) <= 14 * 3600 ? ecartVu : null;
+    // Ce que le compteur affiche, sinon le fuseau, sinon l'ecart de la derniere fois. Rien : pas d'heure.
+    const decalage = () => (ecart !== null ? ecart : fuseau !== null ? fuseau * 60 : garde);
+    const utc = s => { const a = Math.round(Math.abs(s) / 60), m = a % 60; return 'UTC' + (s < 0 ? '-' : '+') + Math.floor(a / 60) + (m ? ':' + ('0' + m).slice(-2) : ''); };
     function placer(m, t) {
         // Une autre voiture (saut) est placee aussitot, sinon le mouvement est adouci.
         devant = m === null ? null : devant === null || t - devantAt > DEVANT_MS || Math.abs(m - devant) > 8 ? m : devant + (m - devant) * 0.4;
@@ -141,6 +164,10 @@ function creerGauche() {
         aide(v, t) { const n = decodeAide(v); if (n === null) return; if (n || aide) aideAt = t; aide = n; },
         couple(v, t) { const n = decodeCouple(v); if (n !== null) { couple = n; coupleAt = t; while (n > echelle) echelle += 50; } },
         fuseau(v) { fuseau = decodeFuseau(v); },
+        // Moins d'une minute de difference : le meme ecart, le message a juste attendu.
+        heure(v, t) { const s = decodeHeure(v, t); if (s !== null && (ecart === null || Math.abs(s - ecart) >= 60)) ecart = s; },
+        decalage,
+        zoneHoraire: () => (decalage() === null ? 'UTC ?' : utc(decalage())),
         /* Toutes les 250 ms. Un trou de mesure (> 2 s) n'est jamais comble. */
         suivre(m, t) {
             const kmh = m.speedKmh, dt = avant === null ? 0 : t - avant;
@@ -158,8 +185,8 @@ function creerGauche() {
             brusque += (borne((g - 0.12) / 0.33, 0, 1) - brusque) * k; mesure += dt;
         },
         masque: t => aide === true || t - aideAt < AIDE_MS,
-        donnees(id, t, langue) {
-            const d = { id, langue: langue === 'en' ? 'en' : 'fr' }, r1 = x => Math.round(x * 10) / 10;
+        donnees(id, t, langue, u) {
+            const d = { id, langue: langue || 'fr', u: u || unites.METRIQUE }, r1 = x => Math.round(x * 10) / 10;
             if (id === 'route') {
                 const ok = voie && t - voieAt < 1000, tr = l => l && { y: Math.round(l.y * 50) / 50, a: Math.round(l.a * 500) / 500, c: Math.round(l.c * 1e4) / 1e4, k: Math.round(l.k * 1e5) / 1e5, l: Math.round(l.l), tirets: l.tirets };
                 d.g = ok ? tr(lisse.g) : null; d.d = ok ? tr(lisse.d) : null;
@@ -167,14 +194,14 @@ function creerGauche() {
             } else if (id === 'trajet') {
                 const ms = debut === null ? null : dernier - debut;
                 d.min = ms === null ? null : Math.floor(ms / 60000);
-                d.km = ms === null ? null : r1(metres / 1000);
-                d.moyenne = ms === null || ms < 60000 ? null : Math.round(metres / (ms / 1000) * 3.6);
+                // Distance et moyenne deja dans l'unite de la voiture.
+                d.km = ms === null ? null : r1(unites.longueur(metres / 1000, d.u));
+                d.moyenne = ms === null || ms < 60000 ? null : Math.round(unites.longueur(metres / (ms / 1000) * 3.6, d.u));
             } else if (id === 'souplesse') d.note = mesure < 20000 ? null : Math.round(100 * (1 - brusque));
             else if (id === 'horloge') {
-                const h = new Date(t);
-                const s = fuseau === null ? h.getHours() * 3600 + h.getMinutes() * 60 + h.getSeconds() : ((Math.floor(t / 1000) + fuseau * 60) % 86400 + 86400) % 86400;
-                d.s = s % 43200;
-            } else if (id === 'couple') { d.nm = couple !== null && t - coupleAt < 2000 ? Math.round(couple) : null; d.max = echelle; }
+                const e = decalage();
+                d.s = e === null ? null : ((Math.floor(t / 1000) + e) % JOUR + JOUR) % 43200;
+            } else if (id === 'couple') { d.nm = couple !== null && t - coupleAt < 2000 ? unites.couple(couple, d.u) : null; d.max = unites.couple(echelle, d.u); }
             return d;
         },
         etat(t) {
@@ -208,9 +235,9 @@ function dessinAuto(o, x, y, l) {
     // Feux dessines, toujours pareils : ils ne disent pas si elle freine.
     for (const c of [-1, 1]) forme('#c5303a', [c * 0.47, -0.39], [c * 0.25, -0.36], [c * 0.25, -0.29], [c * 0.47, -0.28]);
 }
-function dessinRoute(o, d, lut) {
+function dessinRoute(o, d, lut, mot) {
     const auto = typeof d.devant === 'number';
-    if (!d.g && !d.d && !auto) { o.text('aucune ligne en vue', CX, CY + 6, 20, GRIS, { align: 'center' }); return; }
+    if (!d.g && !d.d && !auto) { mot('aucune ligne en vue', CX, CY + 6, 20, 196); return; }
     const HORIZON = 176, RECUL = 6, HAUT = 1440, LARGE = 405;
     const ecart = (l, z) => l.y + l.a * z + l.c * z * z / 2 + l.k * z * z * z / 6;
     const point = (y, z) => [CX - y * LARGE / (z + RECUL), HORIZON + HAUT / (z + RECUL)];
@@ -235,33 +262,39 @@ function dessinRoute(o, d, lut) {
 }
 function vueOps(d, cset) {
     if (!d) return [];
-    const o = draw.ops(), brut = o.text, lut = couleurs.makeLUT(couleurs.stopsFor(cset || {}));
-    if (d.langue === 'en') o.text = (s, x, y, t, c, opt) => brut(require('./langue').traduire(s, 'en'), x, y, t, c, opt);
+    const o = draw.ops(), brut = o.text, lut = couleurs.makeLUT(couleurs.stopsFor(cset || {})), u = d.u || unites.METRIQUE;
+    if (d.langue && d.langue !== 'fr') o.text = (s, x, y, t, c, opt) => brut(traduire(s, d.langue), x, y, t, c, opt);
+    // Un mot traduit peut etre plus long : il retrecit un peu plutot que de toucher son voisin.
+    const mot = (s, x, y, t, large) => { s = traduire(s, d.langue || 'fr'); while (t > 12 && draw.largeur(s, t) > large) t--; brut(s, x, y, t, GRIS, { align: 'center' }); };
     const centre = { align: 'center' }, gras = { align: 'center', font: 'bold' };
-    if (d.id === 'route') dessinRoute(o, d, lut);
+    if (d.id === 'route') dessinRoute(o, d, lut, mot);
     else if (d.id === 'trajet') {
         const t = d.min === null ? '--' : d.min < 60 ? d.min + ' min' : Math.floor(d.min / 60) + ' h ' + ('0' + d.min % 60).slice(-2);
         o.text(t, CX, 222, 42, BLANC, gras);
         for (let i = 0; i < 24; i++) o.rect(CX - 84 + i * 7, 240, 7, 2, couleurs.lutHex(lut, (i + 0.5) / 24));
-        o.text((d.km === null ? '--' : d.km < 100 ? d.km.toFixed(1).replace('.', d.langue === 'en' ? '.' : ',') : Math.round(d.km)) + ' km', CX - 48, 272, 22, BLANC, centre);
-        o.text((d.moyenne === null ? '--' : d.moyenne) + ' km/h', CX + 48, 272, 22, BLANC, centre);
-        o.text('distance', CX - 48, 293, 16, GRIS, centre);
-        o.text('moyenne', CX + 48, 293, 16, GRIS, centre);
+        o.text((d.km === null ? '--' : d.km < 100 ? d.km.toFixed(1).replace('.', d.langue === 'en' ? '.' : ',') : Math.round(d.km)) + ' ' + u.distance, CX - 48, 272, 22, BLANC, centre);
+        o.text((d.moyenne === null ? '--' : d.moyenne) + ' ' + unites.nomVitesse(u), CX + 48, 272, 22, BLANC, centre);
+        mot('distance', CX - 48, 293, 16, 88);
+        mot('moyenne', CX + 48, 293, 16, 88);
     } else if (d.id === 'souplesse') {
         anneau(o, lut, 0, 360, d.note === null ? 0 : d.note / 100);
         o.text(d.note === null ? '--' : String(d.note), CX, CY + 12, 48, BLANC, gras);
-        o.text('souplesse', CX, CY + 37, 17, GRIS, centre);
+        mot('souplesse', CX, CY + 37, 17, 96);
     } else if (d.id === 'horloge') {
         for (let i = 0; i < 12; i++) trait(o, i % 3 ? R - 6 : R - 11, i * 30, R, i * 30, i % 3 ? 1.6 : 2.8, draw.alpha(BLANC, i % 3 ? 0.6 : 1));
-        trait(o, -10, d.s / 120, 38, d.s / 120, 5, BLANC);
-        trait(o, -10, d.s / 10, 56, d.s / 10, 3.2, BLANC);
-        const ton = couleurs.lutHex(lut, 0.5);
-        trait(o, -15, d.s * 6, 62, d.s * 6, 1.8, ton);
-        o.circle(CX, CY, 4.5, ton);
+        // Heure inconnue : le cadran sans aiguilles, jamais une heure fausse.
+        if (d.s === null || d.s === undefined) o.text('--', CX, CY + 12, 46, BLANC, gras);
+        else {
+            trait(o, -10, d.s / 120, 38, d.s / 120, 5, BLANC);
+            trait(o, -10, d.s / 10, 56, d.s / 10, 3.2, BLANC);
+            const ton = couleurs.lutHex(lut, 0.5);
+            trait(o, -15, d.s * 6, 62, d.s * 6, 1.8, ton);
+            o.circle(CX, CY, 4.5, ton);
+        }
     } else if (d.id === 'couple') {
         anneau(o, lut, -130, 130, d.nm === null ? 0 : borne(d.nm / d.max, 0, 1));
         o.text(d.nm === null ? '--' : String(d.nm), CX, CY + 12, 46, BLANC, gras);
-        o.text('Nm', CX, CY + 38, 18, GRIS, centre);
+        o.text(unites.nomCouple(u), CX, CY + 38, 18, GRIS, centre);
     }
     const z = zone(cset);
     if (z.dx || z.dy) for (const p of o.list) {
@@ -320,4 +353,4 @@ const EXEMPLES = {
     trajet: { id: 'trajet', min: 24, km: 18.4, moyenne: 46 }, souplesse: { id: 'souplesse', note: 82 },
     horloge: { id: 'horloge', s: 36536 }, couple: { id: 'couple', nm: 146, max: 250 }
 };
-module.exports = { CALQUE, VUE, PLAGE, ZONES, zone, FONDS, VUES, CADENCE, EXEMPLES, decodeVoie, decodeDevant, decodeDevantFin, decodeAide, decodeCouple, decodeFuseau, creerGauche, vueOps, sourceCouleur, fondGauche, lueurGauche, LUEUR_ALPHA };
+module.exports = { CALQUE, VUE, PLAGE, ZONES, zone, FONDS, VUES, CADENCE, EXEMPLES, decodeVoie, decodeDevant, decodeDevantFin, decodeAide, decodeCouple, decodeFuseau, decodeHeure, creerGauche, vueOps, sourceCouleur, fondGauche, lueurGauche, LUEUR_ALPHA };

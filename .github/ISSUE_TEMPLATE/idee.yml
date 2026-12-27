@@ -1,0 +1,17 @@
+name: An idea (une idée)
+description: Something you would like ARCANA to do.
+title: "[idea] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: Your idea (ton idée)
+      description: What would it show, where on the cluster, and when? Any language.
+    validations:
+      required: true
+  - type: input
+    id: modele
+    attributes:
+      label: Your BMW, if you want to say (ta BMW, si tu veux)
+      placeholder: 118i, F40, 2021

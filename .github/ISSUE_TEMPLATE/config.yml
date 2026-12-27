@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Will it work on my BMW? (ma BMW est-elle compatible ?)
+    url: https://github.com/alexbxl666/arcana/blob/main/docs/COMPATIBILITY.md
+    about: Four quick checks, and the list of models.

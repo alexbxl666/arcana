@@ -1,8 +1,10 @@
 # Which BMWs can run ARCANA?
 
-*Version française plus bas. Last checked: 26 December 2026, ARCANA 0.14.0.*
+*Version française plus bas. Last checked: 27 December 2026, ARCANA 0.21.0.*
 
 **Short answer:** the 1 Series F40 is the only car ARCANA has been tried in, but it is not limited to it. Other iDrive 7 BMWs with the same fully digital cluster should be able to run it. Until an owner tries one, "should" is all we can say.
+
+**It already works in your car?** That is the most useful thing you can tell us: [fill in the short form](https://github.com/alexbxl666/arcana/issues/new?template=voiture.yml), or scan the code in **Settings > Options > Does it work?**
 
 ## Check your car in one minute
 
@@ -15,11 +17,18 @@ You need **four yeses**:
 
 | Left dial ends at | Right dial ends at | ARCANA |
 |---|---|---|
-| **330** | 8 | Measured in the car. Band, right-hand pages and left side |
-| **260** | 7 | Experimental. Band, right-hand pages and left side, measured on photos of a real F40 cluster, not tried in a car yet |
+| **330 km/h** | 8 | Measured in the car. Everything |
+| **260 km/h** | 7 | Experimental. Everything, measured on photos of a real F40 cluster, not tried in a car yet |
+| **mph** | 8 or 7 | Experimental, never tried. Everything except the needle on the left and the speed limit mark: a photo of your cluster will let us add them. |
 | Anything else | | Not calibrated yet: the band may not follow your dials |
 
+ARCANA cannot tell which cluster you have, so it asks once. If the band is slightly off, move it in **Settings > Band**.
+
+**Cluster coded with BimmerCode or a similar app?** That is fine. The test car is a 118i whose cluster is coded to the M / Alpina style. ARCANA draws on top of the cluster your car shows and changes no coding. Just pick the scale you see.
+
 The body matters less than these four points. Two identical models can have different clusters.
+
+**Language and units** follow the car: nine languages, km/h or mph, °C or °F, bar, kPa or psi. **Missing signals** no longer block the installation since 0.21.0: if your car does not send something, ARCANA installs without it and shows nothing in its place.
 
 **Automatic gearbox:** should work, not tested yet. Nothing in ARCANA depends on the gearbox, but it has only been tried in a manual car. What to check: the selector position and the gear on your cluster must stay readable.
 
@@ -27,7 +36,7 @@ The body matters less than these four points. Two identical models can have diff
 
 | Model | iDrive 7 | ARCANA |
 |---|---|---|
-| **1 Series F40** | 2019 to 2024 | **Tried in one car** (118i, 2021): 0.14.0 seen working parked on 26 December 2026, 330 cluster. Driving still to be checked |
+| **1 Series F40** | 2019 to 2024 | **Tried in one car** (118i, 2021, 330 cluster): up to 0.20.0 seen working on 27 December 2026. Driving and the 260 cluster still to be checked |
 | 2 Series Gran Coupé F44 | since 2020 | Should work, closest to the F40. Untested |
 | 3 Series G20, G21, G28 | before the 2022 facelift | Should work. Untested. *Other cluster apps run on a G20 and a G28* |
 | 4 Series G22, G23, G26 (not i4) | before the curved screen | Should work, with the bottom-strip warning below. Untested |
@@ -48,12 +57,15 @@ The body matters less than these four points. Two identical models can have diff
 ## Known risks on other cars
 
 - **Black boxes.** On some M cars and on the G22, other projects saw black boxes when an app covered the strip at the bottom of the cluster. ARCANA only draws thin bands, but their ends come close to that strip. If you see a black box: turn off **Colours** in the ARCANA menu, then restart the head unit.
+- **Speed limit and turn signals** depend on what your car sends. The Diagnostics page says what is really received.
 - **Diesels** have a shorter rev scale, so the numbers on the right are not where ARCANA expects them.
 - **Missing values.** A page shows `--` when a car does not send a value. Nothing is made up.
 
 ## Tried it? Tell us
 
-Try it **parked first**, then open an [issue](https://github.com/alexbxl666/arcana/issues) with: model and body code, year, petrol or diesel, last number of each dial, and a photo of the cluster and of the Diagnostics page. **Never post your VIN**, and hide street names on the map.
+Try it **parked first**. Then, in the car, open **Settings > Options > Does it work?** and scan the code with your phone: a short form opens with your version, cluster, language and units already filled in. Or [open the form here](https://github.com/alexbxl666/arcana/issues/new?template=voiture.yml).
+
+What helps most: the model and year, what works, what does not, and a photo of the cluster and of the Diagnostics page. **Never post your VIN**, and hide street names on the map.
 
 ---
 
@@ -66,11 +78,17 @@ Try it **parked first**, then open an [issue](https://github.com/alexbxl666/arca
 1. **iDrive 7 :** l'écran central et le compteur sont deux écrans séparés. Un seul grand écran incurvé, c'est iDrive 8 ou plus : ça ne marche pas.
 2. **Compteur 12,3 pouces tout numérique :** la carte peut s'afficher entre les cadrans. De vraies aiguilles avec un petit écran au milieu : ça ne marche pas.
 3. **Le MGU Store et cluster-render** s'installent sur ta voiture.
-4. **La bonne échelle :** cadran de gauche jusqu'à **330**, tout est disponible. Jusqu'à **260**, tout est disponible aussi, mais à l'essai : positions mesurées sur des photos, pas encore essayé en voiture. Autre chiffre : pas encore calé.
+4. **La bonne échelle :** cadran de gauche jusqu'à **330**, tout est disponible. Jusqu'à **260**, tout est disponible aussi, mais à l'essai : positions mesurées sur des photos, pas encore essayé en voiture. En **mph**, jamais essayé : tout sauf l'aiguille suivie à gauche et le trait de la limite. Autre chiffre : pas encore calé.
+
+**Compteur codé avec BimmerCode ou une appli du même genre ?** Aucun souci : celui de la voiture d'essai l'est, en style M / Alpina. ARCANA dessine par-dessus le compteur que ta voiture affiche et ne change aucun codage. Choisis simplement l'échelle que tu vois.
+
+**Langue et unités :** celles de la voiture. **Un signal manque ?** Depuis la 0.21.0, ça ne bloque plus l'installation : ARCANA s'installe sans cette fonction.
 
 **Boîte automatique :** devrait fonctionner, pas encore testé. Rien dans ARCANA ne dépend de la boîte, mais il n'a été essayé que sur une manuelle. À vérifier : la position (D, N, R) et le rapport affichés sur ton compteur doivent rester lisibles.
 
-Le tableau par modèle est plus haut. Prudence sur les **M** et la **G22** : d'autres projets y ont vu des carrés noirs en bas du compteur. Essaie toujours **garé d'abord**, et ne publie jamais ton VIN.
+Le tableau par modèle est plus haut. Prudence sur les **M** et la **G22** : d'autres projets y ont vu des carrés noirs en bas du compteur. Essaie toujours **garé d'abord**.
+
+**Tu l'as essayée ?** Dans la voiture, ouvre **Réglages > Options > Ça marche ?** et scanne le code avec ton téléphone. Ou [ouvre le formulaire ici](https://github.com/alexbxl666/arcana/issues/new?template=voiture.yml). Ne publie jamais ton VIN, et cache les noms de rue.
 
 ---
 
