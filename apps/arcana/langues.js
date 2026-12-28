@@ -108,6 +108,8 @@ const TABLE = [
     ['Regarde le dernier chiffre, tout en haut de l\'arc de droite.', 'Schau auf die letzte Zahl ganz oben am rechten Bogen.', 'Mira el último número, arriba del todo en el arco derecho.', 'Guarda l\'ultimo numero, in cima all\'arco destro.', 'Vê o último número, no topo do arco direito.', 'Kijk naar het laatste getal, bovenaan de rechterboog.', 'Spójrz na ostatnią liczbę, na samej górze prawego łuku.', 'Посмотри на последнее число, в самом верху правой дуги.'],
     ['Style M ou Alpina', 'M- oder Alpina-Stil', 'Estilo M o Alpina', 'Stile M o Alpina', 'Estilo M ou Alpina', 'M- of Alpina-stijl', 'Styl M lub Alpina', 'Стиль M или Alpina'],
     ['F40 de série, à vérifier', 'F40 Serie, noch zu prüfen', 'F40 de serie, por comprobar', 'F40 di serie, da verificare', 'F40 de série, por verificar', 'Standaard F40, nog te controleren', 'Seryjne F40, do sprawdzenia', 'Штатный F40, ещё не проверен'],
+    ['Hybride', 'Hybrid', 'Híbrido', 'Ibrida', 'Híbrido', 'Hybride', 'Hybryda', 'Гибрид'],
+    ['Cadran « Power » à droite', 'Rechts Anzeige „Power“', 'Dial «Power» a la derecha', 'Quadrante «Power» a destra', 'Mostrador «Power» à direita', 'Meter „Power” rechts', 'Po prawej zegar „Power”', 'Справа шкала «Power»'],
     ['À choisir', 'Noch wählen', 'Por elegir', 'Da scegliere', 'Por escolher', 'Nog kiezen', 'Do wyboru', 'Не выбрано'],
     // cote gauche et page de droite
     ['Fond à gauche', 'Hintergrund links', 'Fondo a la izquierda', 'Sfondo a sinistra', 'Fundo à esquerda', 'Achtergrond links', 'Tło z lewej', 'Фон слева'],
@@ -164,6 +166,7 @@ const TABLE = [
     ['Ciel', 'Himmel', 'Cielo', 'Cielo', 'Céu', 'Hemel', 'Niebo', 'Небо'],
     ['Azur', 'Azur', 'Azur', 'Azzurro', 'Azul-celeste', 'Azuur', 'Lazur', 'Лазурь'],
     ['Bleu', 'Blau', 'Azul', 'Blu', 'Azul', 'Blauw', 'Niebieski', 'Синий'],
+    ['Ambre BMW', 'BMW-Amber', 'Ámbar BMW', 'Ambra BMW', 'Âmbar BMW', 'BMW-amber', 'Amber BMW', 'Янтарь BMW'],
     ['Nuit', 'Nacht', 'Noche', 'Notte', 'Noite', 'Nacht', 'Noc', 'Ночь'],
     ['Indigo', 'Indigo', 'Índigo', 'Indaco', 'Índigo', 'Indigo', 'Indygo', 'Индиго'],
     ['Violet', 'Violett', 'Violeta', 'Viola', 'Violeta', 'Violet', 'Fiolet', 'Фиолет'],

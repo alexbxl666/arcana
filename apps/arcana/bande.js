@@ -49,34 +49,51 @@ function simplifier(d) {
     }
     return garde;
 }
-const polyligne = arc => {
-    const d = couleurs.catmullRom(arc.points, 48), long = [0];
+/* retrait : px entre la ligne blanche du compteur et le debut de la bande, vers le centre. */
+const polyligne = (arc, retrait) => {
+    let d = couleurs.catmullRom(arc.points, 48);
+    if (retrait) d = d.map((p, i) => {
+        const a = d[Math.max(0, i - 12)], b = d[Math.min(d.length - 1, i + 12)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [(a[1] - b[1]) / l, (b[0] - a[0]) / l];
+        const s = n[0] * (arc.center[0] - p[0]) + n[1] * (arc.center[1] - p[1]) >= 0 ? retrait : -retrait;
+        return [p[0] + n[0] * s, p[1] + n[1] * s];
+    });
+    const long = [0];
     for (let i = 1; i < d.length; i++) long.push(long[i - 1] + Math.hypot(d[i][0] - d[i - 1][0], d[i][1] - d[i - 1][1]));
     return { c: arc.center, pts: simplifier(d).map(i => [d[i][0], d[i][1], long[i] / long[long.length - 1]]) };
 };
 const CADRANS = {};
-Object.keys(couleurs.CADRANS).forEach(k => { CADRANS[k] = couleurs.CADRANS[k].arcs.map(polyligne); });
+const LIGNES = {};       // la ligne blanche elle-meme : c'est sur elle qu'on cale
+Object.keys(couleurs.CADRANS).forEach(k => {
+    const c = couleurs.CADRANS[k];
+    LIGNES[k] = c.arcs.map(a => polyligne(a, 0)); CADRANS[k] = c.retrait ? c.arcs.map(a => polyligne(a, c.retrait)) : LIGNES[k];
+});
 const ARCS = CADRANS.m330;
 
 /* ---------- reglages -> geometrie et parametres ---------- */
 function geometrie(cset) {
     const k = couleurs.normalize(cset);
     const T = p => [960 + (p[0] - 960) * k.scale + k.offsetX, 360 + (p[1] - 360) * k.scale + k.offsetY];
+    const placer = l => l.map(a => ({ c: T(a.c), pts: a.pts.map(p => { const q = T(p); return [q[0], q[1], p[2]]; }) })), arcs = placer(CADRANS[k.cadran]);
     return {
-        arcs: CADRANS[k.cadran].map(a => ({ c: T(a.c), pts: a.pts.map(p => { const q = T(p); return [q[0], q[1], p[2]]; }) })),
+        arcs, lignes: LIGNES[k.cadran] === CADRANS[k.cadran] ? arcs : placer(LIGNES[k.cadran]),
         ell: couleurs.CADRANS[k.cadran].chiffres.map(z => { const q = T(z); return [q[0], q[1], z[2] * k.scale, z[3] * k.scale]; })
     };
 }
 /* Anneau orange du 260, en px depuis la ligne blanche : debut, plein, fin, plus rien. */
-const ANNEAU = [22, 29, 70, 84];
+const ANNEAU = [22, 29, 65, 74];
+/* Bas des arcs du 260 : la bande y est large, un bout net y faisait un angle droit. La couleur nait
+ * en fondu sur PIED (part de l'arc), et plus tard vers l'interieur (COIN, par px) : un coin arrondi.
+ * Ce qui cache l'anneau BMW va plus pres du bout, sinon il reapparaitrait sous le fondu ; il s'y
+ * resserre, comme cet anneau, pour ne pas mordre sur la zone du 0. */
+const PIED = 0.06, COIN = 0.0009, PIED_C = 0.012, COIN_C = 0.003, BORD_C = 42;
 function parametres(cset) {
     const k = couleurs.normalize(cset);
-    const flash = k.style === 'flash', couvre = k.cadran === 'std260' && k.couvre, halo = k.halo + (flash ? 12 : 0);
+    const flash = k.style === 'flash', couvre = couleurs.est260(k.cadran) && k.couvre, retrait = couleurs.CADRANS[k.cadran].retrait || 0, halo = k.halo + (flash ? 12 : 0);
     // couvre : opacite posee sur l'anneau orange du 260 (0 = rien a cacher).
     // pente : baisse de lumiere du bord vers l'interieur ; faible = couleur plus forte.
     return { th: k.thickness, halo, intensite: flash ? Math.min(1, k.intensity * 1.3) : k.intensity, protect: k.protect,
         couvre: couvre ? 0.93 : 0, pente: flash ? 0.25 : couvre ? 0.4 : 0.55,
-        portee: Math.max(k.thickness + halo, couvre ? ANNEAU[3] : 0) };
+        retrait, portee: Math.max(k.thickness + halo, couvre ? ANNEAU[3] - retrait : 0) };
 }
 /* Change quand les rectangles doivent etre recalcules. */
 function cleGeometrie(cset) {
@@ -105,11 +122,12 @@ function alphaPixel(g, p, t, px, py, sortie, vie) {
     let al = dd < 0 ? 1 - lisse(0, 3, -dd)
         : dd < p.th ? 1 - p.pente * lisse(0, p.th, dd)
         : (1 - p.pente) * (1 - lisse(p.th, p.th + Math.max(p.halo, 0.001), dd));
-    const bouts = lisse(0, 0.004, prog) * (1 - lisse(0.998, 1, prog));
+    const haut = 1 - lisse(0.998, 1, prog), boutC = p.couvre > 0 ? lisse(0, PIED_C, prog - Math.max(dd + p.retrait - BORD_C, 0) * COIN_C) * haut : 0;
+    const bouts = (p.couvre > 0 ? lisse(0, PIED, prog - Math.max(dd, 0) * COIN) : lisse(0, 0.004, prog)) * haut;
     al *= bouts * p.intensite;
     if (vie) al = Math.min(1, al * (1 + (vie[1] - 1) * lisse(vie[0] - 0.012, vie[0] + 0.012, prog)) * vie[3]);
     // 260 : opaque sur l'orange, sans changer la lumiere de la bande.
-    let couv = dd > 0 ? p.couvre * bouts * lisse(ANNEAU[0], ANNEAU[1], dd) * (1 - lisse(ANNEAU[2], ANNEAU[3], dd)) : 0;
+    let couv = dd > 0 ? p.couvre * boutC * lisse(ANNEAU[0], ANNEAU[1], dd + p.retrait) * (1 - lisse(ANNEAU[2], ANNEAU[3], dd + p.retrait)) : 0;
     for (const e of t.ell) {
         const r = Math.hypot((px - e[0]) / e[2], (py - e[1]) / e[3]), k = 1 - p.protect * (1 - lisse(0.9, 1.4, r));
         al *= k;
@@ -333,7 +351,7 @@ function uniforme(nom, g, p, t, lut256, lim = FIN, ouvert = 1) {
         return v;
     }
     case 'uParam': return [p.th, p.halo, p.intensite, p.protect];
-    case 'uStyle': return [p.pente, p.couvre];
+    case 'uStyle': return [p.pente, p.couvre, p.retrait];
     case 'uLut': {
         const v = [];
         for (let i = 0; i < 16; i++) v.push(...lut256[Math.round(i * 255 / 15)].map(c => c / 255));
@@ -344,7 +362,7 @@ function uniforme(nom, g, p, t, lut256, lim = FIN, ouvert = 1) {
 }
 // Type obligatoire pour les tableaux : sans lui, le service ne garde que les
 // 4 premiers nombres, sans erreur, et la bande est invisible (0.5.0 en voiture).
-const TYPES = { uTaille: 'vec2', uCentre: 'vec2', uInfo: 'vec2', uPt: 'vec4', uEll: 'vec4', uParam: 'vec4', uStyle: 'vec2', uOuvert: 'float', uLut: 'vec3', uVie: 'vec4', uTeinteV: 'vec3', uNaissance: 'float', uVivant: 'float' };
+const TYPES = { uTaille: 'vec2', uCentre: 'vec2', uInfo: 'vec2', uPt: 'vec4', uEll: 'vec4', uParam: 'vec4', uStyle: 'vec3', uOuvert: 'float', uLut: 'vec3', uVie: 'vec4', uTeinteV: 'vec3', uNaissance: 'float', uVivant: 'float' };
 const texte = valeurs => valeurs.map(v => Math.round(v * 10000) / 10000).join(' ');
 
 /* ---------- shader GLSL ES 1.00 ---------- */
@@ -373,7 +391,7 @@ uniform vec2 uInfo;
 uniform vec4 uPt[${lim.seg + 1}];
 uniform vec4 uEll[${lim.ell}];
 uniform vec4 uParam;
-uniform vec2 uStyle;
+uniform vec3 uStyle;
 uniform float uOuvert;
 uniform vec4 uVie;
 uniform vec3 uTeinteV;
@@ -404,21 +422,25 @@ ${VEILLE}  vec2 p = v_uv * uTaille;
   float d = sqrt(best) * 16.0;
   float th = uParam.x;
   float portee = uParam.x + uParam.y;
-  if (uStyle.y > 0.0) portee = max(portee, ${ANNEAU[3]}.0);
+  if (uStyle.y > 0.0) portee = max(portee, ${ANNEAU[3]}.0 - uStyle.z);
   if (d >= portee) discard;
   float dd = cote >= 0.0 ? d : -d;
   float al;
   if (dd < 0.0) al = 1.0 - smoothstep(0.0, 3.0, -dd);
   else if (dd < th) al = 1.0 - uStyle.x * smoothstep(0.0, th, dd);
   else al = (1.0 - uStyle.x) * (1.0 - smoothstep(th, th + max(uParam.y, 0.001), dd));
-  float bouts = smoothstep(0.0, 0.004, prog) * (1.0 - smoothstep(0.998, 1.0, prog));
+  float bas = uStyle.y > 0.0 ? smoothstep(0.0, ${PIED}, prog - max(dd, 0.0) * ${COIN}) : smoothstep(0.0, 0.004, prog);
+  float haut = (1.0 - smoothstep(0.998, 1.0, prog));
+  float bouts = bas * haut;
+  float boutC = smoothstep(0.0, ${PIED_C}, prog - max(dd + uStyle.z - ${BORD_C}.0, 0.0) * ${COIN_C}) * haut;
   // Apparition du bas vers le haut : 0 = rien, 1 = bande entiere.
   bouts *= 1.0 - smoothstep(uOuvert * 1.1 - 0.1, uOuvert * 1.1, prog);
   al *= bouts * uParam.z;
   // vie.js : allumee jusqu'a l'aiguille, plus faible apres ; plus forte au passage de rapport.
   al = min(1.0, al * mix(1.0, uVie.y, smoothstep(uVie.x - 0.012, uVie.x + 0.012, prog)) * uVie.w);
   // 260 : opaque sur l'anneau orange, sans changer la lumiere de la bande.
-  float couv = uStyle.y * bouts * smoothstep(${ANNEAU[0]}.0, ${ANNEAU[1]}.0, dd) * (1.0 - smoothstep(${ANNEAU[2]}.0, ${ANNEAU[3]}.0, dd));
+  float dl = dd + uStyle.z;
+  float couv = uStyle.y * boutC * smoothstep(${ANNEAU[0]}.0, ${ANNEAU[1]}.0, dl) * (1.0 - smoothstep(${ANNEAU[2]}.0, ${ANNEAU[3]}.0, dl));
   for (int i = 0; i < ${lim.ell}; i++) {
     if (float(i) < uInfo.y) {
       float r = length((p - uEll[i].xy) / uEll[i].zw);
@@ -467,9 +489,11 @@ ${VEILLE}  vec2 q = abs(v_uv - 0.5) * 2.0;
 `;
 function chiffres(cset) {
     const k = couleurs.normalize(cset);
-    if (k.cadran !== 'std260' || !k.couvre) return [];
+    if (!couleurs.est260(k.cadran) || !k.couvre) return [];
     const g = geometrie(cset), res = [];
-    for (const e of g.ell) {
+    const mots = couleurs.CADRANS[k.cadran].chiffres;
+    for (const [n, e] of g.ell.entries()) {
+        if (mots[n][4]) continue;                   // un mot BMW garde sa couleur
         const arc = g.arcs[e[0] < 960 ? 0 : 1], P = arc.pts;
         let best = Infinity, prog = 0;
         for (let i = 0; i < P.length - 1; i++) {
@@ -495,7 +519,7 @@ const SHADER = shader(FIN);
 const SHADER_COMPACT = shader(COMPACT);
 
 module.exports = {
-    PANEL, TOL, MAXSEG, MAXELL, SEUIL, FIN, COMPACT, SHADER, SHADER_COMPACT, SHADER_CHIFFRE, SHADER_PAGE, ANNEAU, chiffres, teinte, ARCS, CADRANS, UNI_GEOMETRIE,
+    LIGNES, PANEL, TOL, MAXSEG, MAXELL, SEUIL, FIN, COMPACT, SHADER, SHADER_COMPACT, SHADER_CHIFFRE, SHADER_PAGE, ANNEAU, chiffres, teinte, ARCS, CADRANS, UNI_GEOMETRIE,
     geometrie, parametres, cleGeometrie, alphaPixel, decouper, rasteriser,
     tuilesImage, colorer, octets, uniforme, texte, TYPES
 };

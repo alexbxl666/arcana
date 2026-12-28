@@ -370,12 +370,12 @@ function startOverlay(opts) {
             }
         };
     }
-    const droite = creerZone({ m330: bc.ZONES.m330.calque, std260: bc.ZONES.std260.calque }, 12, (d, cset) => bc.pageOps(d, cset, getPochette()), true);
-    const fondG = creerZone({ m330: gauche.ZONES.m330.calque, std260: gauche.ZONES.std260.calque }, 11,
+    const droite = creerZone({ m330: bc.ZONES.m330.calque, std260: bc.ZONES.std260.calque, hyb260: bc.ZONES.hyb260.calque }, 12, (d, cset) => bc.pageOps(d, cset, getPochette()), true);
+    const fondG = creerZone({ m330: gauche.ZONES.m330.calque, std260: gauche.ZONES.std260.calque, hyb260: gauche.ZONES.hyb260.calque }, 11,
         (img, cset) => [Object.assign({ k: 'fond', rgba: gauche.fondGauche(img, cset) }, gauche.zone(cset).calque)], false);
-    const lueurG = creerZone({ m330: gauche.ZONES.m330.lueur, std260: gauche.ZONES.std260.lueur }, 11,
+    const lueurG = creerZone({ m330: gauche.ZONES.m330.lueur, std260: gauche.ZONES.std260.lueur, hyb260: gauche.ZONES.hyb260.lueur }, 11,
         (img, cset) => [Object.assign({ k: 'fond', rgba: gauche.lueurGauche(img, cset) }, gauche.zone(cset).lueur)], false);
-    const vueG = creerZone({ m330: gauche.ZONES.m330.vue, std260: gauche.ZONES.std260.vue }, 12, (d, cset) => gauche.vueOps(d, cset), true);
+    const vueG = creerZone({ m330: gauche.ZONES.m330.vue, std260: gauche.ZONES.std260.vue, hyb260: gauche.ZONES.hyb260.vue }, 12, (d, cset) => gauche.vueOps(d, cset), true);
     // Calage guide : quatre petits traits, seulement pendant qu'on regle, a l'arret (calage.js).
     const traits = calage.REPERES.map((q, i) => creerZone((d, cset) => calage.place(cset, i), 14, (d, cset) => calage.traitOps(cset, i), false));
     zones.push(droite, fondG, lueurG, vueG, ...traits);
@@ -476,7 +476,7 @@ function startOverlay(opts) {
                 const eff = opts.getColourSettings();
                 const demande = eff.settings || eff;
                 // Sans le melange "min", l'anneau orange ne peut pas etre couvert proprement.
-                const cset = couleurs.normalize(Object.assign({}, demande, { couvre: demande.cadran !== 'std260' || chiffres.possible() }));
+                const cset = couleurs.normalize(Object.assign({}, demande, { couvre: !couleurs.est260(demande.cadran) || chiffres.possible() }));
                 diag.source = String(eff.source || 'manuel');
                 // Revenue au repos : un dernier envoi, pour ne laisser aucune trace de couleur.
                 const vivait = pasVie > 0;

@@ -7,7 +7,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![GPL-3.0 licence](https://img.shields.io/badge/licence-GPL--3.0-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.22.0](https://img.shields.io/badge/ARCANA-0.22.0-d93ad0)
+![ARCANA 0.23.0](https://img.shields.io/badge/ARCANA-0.23.0-d93ad0)
 ![9 languages](https://img.shields.io/badge/languages-9-f28c28)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
@@ -22,7 +22,7 @@ ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument
 
 ## What you get
 
-- **8 presets:** M fade, M stripes, Ice, Sunset, Aurora, Toxic, Mono, Night. Soft or Vivid, with one button.
+- **9 presets:** M fade, M stripes, Ice, Sunset, Aurora, Toxic, Mono, Night, BMW amber *(new)*. Soft or Vivid, with one button.
 - **Your own colours:** 24 colours, as one colour or a fade between two.
 - **Colours from the music:** the band and the left side can take the colours of the cover of the song playing.
 - **A right-hand page on the BC button:** music with its album cover, radio with the station name and its initial in your colours, oil and boost, temperatures, tyres, G-force, drive mode, or nothing.
@@ -58,8 +58,9 @@ Developed on one car: a 2021 BMW 118i F40, manual, iDrive 7, fully digital clust
 | State | Functions |
 |---|---|
 | **Seen working in the car,** up to 0.20.0 | Colour band on both arcs, presets and fades, menu, covers, station name, follows the needles, shift light, cold engine, colours by drive mode, back to stock |
-| **Added since, tested on a computer only** | **0.21: language and units of the car, turn signals, install on more cars. 0.22: freeze safety, silent when the car is off, makes way for BMW, clearer Diagnostics, guided alignment** |
-| **Nobody has confirmed yet** | Driving with it, the stock 260 km/h cluster, clusters in mph, radio on FM and AM, and any BMW other than an F40 |
+| **Added since, tested on a computer only** | **0.21: language and units of the car, turn signals, install on more cars. 0.22: freeze safety, silent when the car is off, makes way for BMW, clearer Diagnostics, guided alignment. 0.23: plug-in hybrid cluster, BMW amber preset** |
+| **First report from another BMW** | A 3 Series G20 330e: ARCANA installs and shows, but its cut-outs did not match the hybrid Power dial. 0.23.0 adds that cluster, measured on the owner's photo. Waiting for his answer |
+| **Nobody has confirmed yet** | Driving with it, the two 260 km/h clusters lined up, clusters in mph, radio on FM and AM |
 
 What changed in each version is in the [documentation](docs/ARCANA.md) (French).
 
@@ -69,11 +70,11 @@ What changed in each version is in the [documentation](docs/ARCANA.md) (French).
 
 ## Will it work on my BMW?
 
-It is **not only for the F40**. ARCANA should run on other iDrive 7 BMWs with the fully digital 12.3-inch cluster (3 Series G20, 5 Series G30 facelift, X3, X5 and others), but only an F40 has been tried so far. Since 0.21.0, a signal your car does not have no longer stops the installation: ARCANA installs without that one function.
+It is **not only for the F40**. ARCANA should run on other iDrive 7 BMWs with the fully digital 12.3-inch cluster (3 Series G20, 5 Series G30 facelift, X3, X5 and others), but only an F40 and a G20 have been tried so far. Since 0.21.0, a signal your car does not have no longer stops the installation: ARCANA installs without that one function.
 
 - **Two separate screens,** not one curved panel: iDrive 8 and later do not work.
 - **A digital cluster** that can show the map between the dials.
-- **Left dial up to 330 km/h:** everything. **Up to 260 km/h:** everything too, experimental. **Dials in mph:** everything except the needle on the left, until we have a photo to measure them. **Another scale:** not calibrated yet.
+- **Left dial up to 330 km/h:** everything. **Up to 260 km/h:** everything too, experimental. **Plug-in hybrid with a Power dial on the right** *(new)*: pick **Hybrid**. Everything, except that the right arc does not follow the needle: your car does not send that value. **Dials in mph:** everything except the needle on the left, until we have a photo to measure them. **Another scale:** not calibrated yet.
 - **A cluster coded with BimmerCode is fine.** The test car has one. ARCANA draws on top of whatever cluster your car shows and changes no coding.
 
 Full list, risks and how to report your car: **[COMPATIBILITY.md](docs/COMPATIBILITY.md)**
@@ -99,7 +100,7 @@ Everything starts on the left: pick Colour, Left, Centre, Right or Settings, the
 
 The menu follows your car: English, French, German, Spanish, Italian, Portuguese, Dutch, Polish and Russian. Another language shows in English. You can also choose by hand in **Settings > Options**. Only the French comes from a native speaker, so corrections are welcome: each word is one line in [`langues.js`](apps/arcana/langues.js).
 
-![The 8 ARCANA presets](previews/arcana-presets.png)
+![Eight of the nine ARCANA presets](previews/arcana-presets.png)
 
 ![ARCANA pages: music, oil and boost, temperatures, tyres, G-force, drive mode](previews/arcana-pages.png)
 
@@ -129,7 +130,7 @@ More detail: [documentation](docs/ARCANA.md) and [signals used](docs/SIGNAUX.md)
 
 > **ARCANA est complète.** Tout ce que j'avais prévu est dedans. Maintenant, les mises à jour apporteront des améliorations, et des corrections si tu me signales un souci. Une idée ? [Dis-la-moi ici](https://github.com/alexbxl666/arcana/issues/new?template=idee.yml). Un problème ? [Signale-le ici](https://github.com/alexbxl666/arcana/issues/new?template=voiture.yml). Profites-en bien !
 
-- **8 presets,** ou tes propres couleurs : une seule, ou un dégradé entre deux. Style Doux ou Flash.
+- **9 presets,** dont « Ambre BMW » *(nouveau)*, ou tes propres couleurs : une seule, ou un dégradé entre deux. Style Doux ou Flash.
 - **Couleurs de la pochette :** la bande peut suivre la chanson en cours.
 - **Une page à droite avec le bouton BC :** musique avec la pochette de l'album, radio avec le nom de la station et son initiale dans tes couleurs, huile et boost, températures, pneus, G-force, mode de conduite.
 - **Le côté gauche au choix :** route (avec la voiture de devant, si la tienne l'envoie), trajet, souplesse, horloge ou couple.
@@ -150,8 +151,9 @@ More detail: [documentation](docs/ARCANA.md) and [signals used](docs/SIGNAUX.md)
 **État.** Développé sur une 118i F40 de 2021, manuelle, compteur codé en 330 km/h style M / Alpina.
 
 - **Vu en voiture, jusqu'à la 0.20.0 :** la bande sur les deux arcs, les presets, le menu, les pochettes, le nom de la radio, le suivi de l'aiguille, le passage de rapport, le moteur froid, les couleurs par mode et le retour à l'origine.
-- **Ajouté depuis, testé sur ordinateur seulement :** langue et unités de la voiture, clignotants et installation sur plus de voitures (0.21) ; sécurité contre le gel, silence voiture éteinte, effacement pour BMW, Diagnostic plus clair et calage guidé (0.22).
-- **Pas encore confirmé :** en roulant, le compteur 260 de série, les compteurs en mph, la radio FM et AM, et toute BMW autre qu'une F40.
+- **Ajouté depuis, testé sur ordinateur seulement :** langue et unités de la voiture, clignotants et installation sur plus de voitures (0.21) ; sécurité contre le gel, silence voiture éteinte, effacement pour BMW, Diagnostic plus clair et calage guidé (0.22) ; compteur des hybrides rechargeables (0.23).
+- **Premier retour d'une autre BMW :** une Série 3 G20 330e. ARCANA s'installe et s'affiche, mais ses découpes ne tombaient pas sur le cadran « Power ». La 0.23.0 ajoute ce compteur, mesuré sur la photo du propriétaire. On attend sa réponse.
+- **Pas encore confirmé :** en roulant, le calage des deux compteurs 260, les compteurs en mph, la radio FM et AM.
 
 **Pas seulement la F40 :** les autres BMW en iDrive 7 avec le même compteur 100 % numérique devraient marcher. Un compteur codé avec BimmerCode convient : celui de la voiture d'essai l'est. [Vérifie ta voiture ici](docs/COMPATIBILITY.md#quelles-bmw-peuvent-utiliser-arcana-).
 

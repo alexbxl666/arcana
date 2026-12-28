@@ -35,6 +35,7 @@ body:
       options:
         - "330 km/h"
         - "260 km/h"
+        - "260 km/h, plug-in hybrid with Power dial (hybride, cadran Power)"
         - "A scale in mph (échelle en mph)"
         - "Another number (autre chiffre)"
     validations:
@@ -60,4 +61,4 @@ body:
     attributes:
       label: App details (infos de l'application)
       description: Filled in by the code you scan in the car. Otherwise, copy the first line of Diagnostics.
-      placeholder: v0.22.0 cluster-330 en kmh-C-bar
+      placeholder: v0.23.0 cluster-330 en kmh-C-bar

@@ -23,7 +23,7 @@ const ETAPES = [
 
 /* Les points de l'arc autour du repere, sur la ligne blanche. */
 function points(cset, i) {
-    const [a, p] = REPERES[i], P = bande.geometrie(cset).arcs[a].pts, l = [];
+    const [a, p] = REPERES[i], P = bande.geometrie(cset).lignes[a].pts, l = [];
     const en = q => {
         let j = 0; while (j < P.length - 2 && P[j + 1][2] < q) j++;
         const u = P[j], v = P[j + 1], k = Math.max(0, Math.min(1, (q - u[2]) / ((v[2] - u[2]) || 1)));

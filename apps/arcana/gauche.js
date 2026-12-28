@@ -35,7 +35,11 @@ const ZONES = {
             [159, 364], [156, 336], [162, 304], [184, 268], [219, 229], [262, 192], [313, 159], [362, 136], [440, 119], [540, 106]],
         bord: [13, 29], lueur: { x: 206, y: 408, w: 310, h: 170 }, vitesse: { haut: 321, x0: 375, x1: 700, droite: 530, unite: 545 } }
 };
-const zone = cset => ZONES[cset && cset.cadran === 'std260' ? 'std260' : 'm330'];
+/* Hybride : le meme 260, ramene a la taille de ce compteur (2 % plus petit, voir couleurs.js). */
+ZONES.hyb260 = (z => Object.assign({}, z, { vue: Object.assign({}, z.vue, { x: z.vue.x + 14 }), dx: z.dx + 14, plage: z.plage.map(p => couleurs.versHybride(p[0], p[1])),
+    lueur: Object.assign({}, z.lueur, { x: z.lueur.x + 16, w: z.lueur.w - 6 }) }))(ZONES.std260);
+const nomCadran = cset => (cset && ZONES[cset.cadran] ? cset.cadran : 'm330');
+const zone = cset => ZONES[nomCadran(cset)];
 const FONDS = [['non', 'Sans'], ['pochette', 'Pochette'], ['couleur', 'Ma couleur']];
 const VUES = [['rien', 'Rien'], ['route', 'Route'], ['trajet', 'Trajet'], ['souplesse', 'Souplesse'], ['horloge', 'Horloge'], ['couple', 'Couple']];
 const CADENCE = { route: 200, couple: 200 };                // les autres : une fois par seconde
@@ -334,7 +338,7 @@ function sourceCouleur(cset) {
 const LUEUR_ALPHA = 97;
 let masqueBas = null, cacheBas = { id: null };
 function lueurGauche(img, cset) {
-    const cadran = cset && cset.cadran === 'std260' ? 'std260' : 'm330', z = ZONES[cadran], r = z.lueur;
+    const cadran = nomCadran(cset), z = ZONES[cadran], r = z.lueur;
     if (!masqueBas || masqueBas.cadran !== cadran) {
         masqueBas = creerMasque({ rect: r, plage: z.plage, chiffres: couleurs.CADRANS[cadran].chiffres.filter(c => c[0] < 800), exterieur: z.bord,
             attenue: (x, y) => Math.min(borne((y - r.y) / 34, 0, 1), borne((r.y + r.h - 10 - y) / 70, 0, 1)), ombre: () => 0 });
@@ -345,7 +349,7 @@ function lueurGauche(img, cset) {
 }
 let cache = { id: null, rgba: null };
 function fondGauche(img, cset) {
-    const cadran = cset && cset.cadran === 'std260' ? 'std260' : 'm330';
+    const cadran = nomCadran(cset);
     if (cache.id !== img.id || cache.cadran !== cadran) cache = { id: img.id, cadran, rgba: fondFlou(img, ZONES[cadran].calque, masqueFond(cadran), true) };
     return cache.rgba;
 }

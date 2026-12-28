@@ -508,7 +508,7 @@ function plateauReglages(o, zones, e, ton) {
     });
 }
 function sousMenu(o, zones, e, ton) {
-    const l = e.verrou ? [['diag', 'Diagnostic']] : [['bande', 'Bande'], ['conduite', 'Conduite'], ['modes', 'Modes'], ['options', 'Options'], ['cadran', e.unites && e.unites.distance === 'mi' ? 'Compteur' : 'Compteur ' + (e.cset.cadran === 'std260' ? '260' : '330')], ['diag', 'Diagnostic']];
+    const l = e.verrou ? [['diag', 'Diagnostic']] : [['bande', 'Bande'], ['conduite', 'Conduite'], ['modes', 'Modes'], ['options', 'Options'], ['cadran', e.unites && e.unites.distance === 'mi' ? 'Compteur' : 'Compteur ' + (couleurs.est260(e.cset.cadran) ? '260' : '330')], ['diag', 'Diagnostic']];
     l.forEach(([id, nom], i) => {
         const w = (X1 - P0 + 8) / 6, x = e.verrou ? X1 - w + 8 : P0 + i * w;
         bouton(o, nom, x, 341, w - 8, 46, (e.sous || 'bande') === id && !e.verrou, ton, 24);
@@ -546,15 +546,16 @@ function pageCadran(o, zones, e, ton) {
     texte(o, 'Quel compteur as-tu ?', 782, 92, 44, C.texte, { align: 'center', police: 'light', max: 860, mini: 30 });
     texte(o, mph ? 'Regarde le dernier chiffre, tout en haut de l\'arc de droite.' : 'Regarde le dernier chiffre, tout en haut de l\'arc de gauche.', 782, 128, 22, C.doux, { align: 'center' });
     if (e.verrou) { pause(o, e, 300); return; }
-    [['m330', '330', '8', 'Style M ou Alpina', 403], ['std260', '260', '7', 'F40 de série, à vérifier', 1161]].forEach(([id, a, b, nom, cx]) => {
-        const s = 0.4, cs = couleurs.normalize(Object.assign({}, e.cset, { cadran: id, offsetX: 0, offsetY: 0, scale: 1 })), choisi = e.cadran === id;
-        for (const q of arceaux(cs, e.cadran && !choisi ? 0.45 : 1, s, cx - 965.5 * s, 164 - 43 * s)) o.list.push(q);
+    [['m330', '330', '8', 'Style M ou Alpina', 276], ['std260', '260', '7', 'F40 de série, à vérifier', 782], ['hyb260', '260', '', 'Cadran « Power » à droite', 1288]].forEach(([id, a, b, nom, cx]) => {
+        const s = 0.27, hybride = id === 'hyb260', cs = couleurs.normalize(Object.assign({}, e.cset, { cadran: id, offsetX: 0, offsetY: 0, scale: 1 })), choisi = e.cadran === id;
+        for (const q of arceaux(cs, e.cadran && !choisi ? 0.45 : 1, s, cx - 965.5 * s, 184 - 43 * s)) o.list.push(q);
         // Le maximum de chaque echelle, a sa place : en haut de l'arc.
-        if (!mph) texte(o, a, cx - 134, 212, 36, C.texte, { align: 'center', police: 'bold' });
-        texte(o, b, cx + 112, 212, 36, C.texte, { align: 'center', police: 'bold' });
-        mot(o, 'Jusqu\'à ' + (mph ? b : a), cx, 318, 36, choisi, ton, { trait: 60 });
-        texte(o, nom, cx, 470, 24, choisi ? C.texte : C.doux, { align: 'center' });
-        zone(zones, cx - 360, 146, 720, 360, { t: 'cadran', v: id });
+        if (!mph) texte(o, a, cx - 88, 220, 27, C.texte, { align: 'center', police: 'bold' });
+        if (hybride) texte(o, 'Power', cx + 98, 334, 22, C.texte, { align: 'center', police: 'bold', brut: true });
+        else texte(o, b, cx + 74, 220, 27, C.texte, { align: 'center', police: 'bold' });
+        mot(o, hybride ? 'Hybride' : 'Jusqu\'à ' + (mph ? b : a), cx, 292, 32, choisi, ton, { trait: 50 });
+        texte(o, nom, cx, 420, 23, choisi ? C.texte : C.doux, { align: 'center', max: 470, mini: 16 });
+        zone(zones, cx - 248, 146, 496, 350, { t: 'cadran', v: id });
     });
 }
 /* Diagnostic. D'abord une phrase, puis un signal par ligne : point de couleur, etat, valeur.
@@ -569,7 +570,7 @@ function pageDiag(o, zones, e, ton) {
     else if (!signaux) texte(o, d('Diagnostic, détails'), 782, 88, 44, C.texte, brut({ align: 'center', police: 'light' }));
     else {
         const [phrase, alerte] = e.verdict || ['', false];
-        texte(o, 'ARCANA ' + (e.version || '') + (e.cadran === 'std260' ? ', 260' : e.cadran ? ', 330' : ''), 782, 70, 20, C.doux, brut({ align: 'center' }));
+        texte(o, 'ARCANA ' + (e.version || '') + (e.cadran === 'hyb260' ? ', 260 hybrid' : e.cadran === 'std260' ? ', 260' : e.cadran ? ', 330' : ''), 782, 70, 20, C.doux, brut({ align: 'center' }));
         texte(o, valeurDiag(d(phrase), langue), 782, 106, 30, alerte ? C.rouge : C.texte, brut({ align: 'center', max: 1000, mini: 20 }));
     }
     if (!e.verrou) {

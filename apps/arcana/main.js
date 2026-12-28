@@ -36,7 +36,7 @@ const conduite = require('./conduite');
 const { LANGUES, deVoiture, connue, traduireReglages } = require('./langue');
 const avis = require('./avis');
 
-const VERSION = '0.22.0';
+const VERSION = '0.23.0';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -299,7 +299,7 @@ mgu.run({
                 clignotant: compteur && oui('clignotants') ? clignotants.etat(sur()) : null
             }, { vivante: oui('bandeVivante'), passage: Number(settings.get('passage')) || 0, froid: oui('moteurFroid'), cadran: settings.get('cadran'), sansVitesse: mph() }, t);
         };
-        const cadranChoisi = () => /^(m330|std260)$/.test(settings.get('cadran'));
+        const cadranChoisi = () => /^(m330|std260|hyb260)$/.test(settings.get('cadran'));
         // Compteur pas encore choisi : rien n'est dessine, plutot qu'une bande mal placee.
         /* Avant la 0.21.0, « fr » etait enregistre d'office. Une seule fois : on passe en
          * automatique, et l'ancien choix reste pour une voiture qui ne dirait pas sa langue. */
@@ -407,7 +407,10 @@ mgu.run({
                 return;
             }
             if (a.t === 'cadran') {
-                regler(() => { settings.set('cadran', a.v); view.page = 'couleurs'; dire('Compteur ' + (mph() ? '' : (a.v === 'std260' ? '260' : '330') + ' ') + 'choisi. Vérifie que la bande suit les arcs.'); });
+                regler(() => {
+                    // Un calage fait pour un autre compteur ne vaut plus rien sur celui-ci.
+                    if (settings.get('cadran') !== a.v) [['colourOffsetX', 0], ['colourOffsetY', 0], ['colourScale', 100]].forEach(([k, v]) => { if (settings.get(k) !== v) settings.set(k, v); });
+                    settings.set('cadran', a.v); view.page = 'couleurs'; dire('Compteur ' + (mph() ? '' : (a.v === 'm330' ? '330' : '260') + ' ') + 'choisi. Vérifie que la bande suit les arcs.'); });
                 return;
             }
             if (!cadranChoisi() && a.t !== 'page' && a.t !== 'origine') { view.page = 'cadran'; return; }
@@ -699,7 +702,7 @@ mgu.run({
         }
         const phraseCede = c => ({ 'appel entrant': 'Appel : ARCANA s\'efface.', 'porte ouverte': 'Porte ouverte : ARCANA s\'efface.', 'alerte BMW': 'Alerte BMW : ARCANA s\'efface.' })[c] || null;
         // Ce que le code a scanner ecrit dans le formulaire : rien de personnel.
-        const infosAvis = () => ['v' + VERSION, settings.get('cadran') === 'std260' ? 'cluster-260' : 'cluster-330', langue(), unites.resume(unitesIci()).replace('/', '').replace(/ °?/g, '-')];
+        const infosAvis = () => ['v' + VERSION, { std260: 'cluster-260', hyb260: 'cluster-260-hybrid' }[settings.get('cadran')] || 'cluster-330', langue(), unites.resume(unitesIci()).replace('/', '').replace(/ °?/g, '-')];
         function favorisEcran() {
             const ici = JSON.stringify(actuelle());
             return favoris().map(f => f && Object.assign({ actif: JSON.stringify(f) === ici }, f));

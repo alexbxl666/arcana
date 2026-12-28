@@ -18,6 +18,7 @@
  * l'arc par rapport a elles, car l'echelle BMW n'est pas reguliere.
  */
 const bande = require('./bande');
+const couleurs = require('./couleurs');
 
 /* [valeur, x, y] de chaque graduation, sur le panneau 1920 x 720. */
 const ECHELLES = {
@@ -30,6 +31,9 @@ const ECHELLES = {
         [[0, 1555, 642], [1000, 1689, 591], [2000, 1774, 472], [3000, 1825, 336], [4000, 1730, 195], [5000, 1581, 99], [6000, 1401, 66], [7000, 1219, 50]]
     ]
 };
+/* Hybride : memes graduations a gauche. A droite, l'aiguille montre la puissance, que la
+ * voiture n'envoie pas a ARCANA : aucune echelle, l'arc de droite ne suit rien. */
+ECHELLES.hyb260 = [ECHELLES.std260[0].map(q => [q[0]].concat(couleurs.versHybride(q[1], q[2]))), null];
 const PLEIN = 2;               // niveau au-dela du bout : toute la bande allumee
 const RESTE = 0.32;            // lumiere gardee apres l'aiguille
 const APPROCHE = 500;          // tr/min avant le passage ou l'arc commence a rougir
@@ -42,7 +46,7 @@ const PASSAGES = [0, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5250, 5500, 5750,
 
 /* Position 0..1 de chaque graduation sur la polyligne de la bande. */
 function reperes(cadran) {
-    return bande.CADRANS[cadran].map((arc, a) => ECHELLES[cadran][a].map(([v, x, y]) => {
+    return bande.CADRANS[cadran].map((arc, a) => (ECHELLES[cadran][a] || []).map(([v, x, y]) => {
         let best = Infinity, prog = 0;
         for (let i = 0; i < arc.pts.length - 1; i++) {
             const A = arc.pts[i], B = arc.pts[i + 1], dx = B[0] - A[0], dy = B[1] - A[1];
@@ -106,11 +110,11 @@ function creerVie() {
     return function vie(mesures, options, t) {
         const m = mesures || {}, dt = t0 === null ? 1e6 : Math.max(0, t - t0), actif = !!(options.vivante || options.passage || options.froid || m.clignotant);
         t0 = t;
-        const P = options.passage || 0, rpm = typeof m.rpm === 'number' ? m.rpm : null, cadran = options.cadran === 'std260' ? 'std260' : 'm330';
+        const P = options.passage || 0, rpm = typeof m.rpm === 'number' ? m.rpm : null, cadran = ECHELLES[options.cadran] ? options.cadran : 'm330';
         rouge = P > 0 && rpm !== null && rpm >= P - (rouge ? RETOUR : 0);
         const monte = P > 0 && rpm !== null ? Math.max(0, Math.min(1, (rpm - P + APPROCHE) / APPROCHE)) : 0;
         const bleu = options.froid && typeof m.huile === 'number' ? Math.max(0, Math.min(1, (CHAUD - m.huile) / (CHAUD - TIEDE))) * 0.9 : 0;
-        [options.sansVitesse ? null : m.vitesse, rpm].forEach((valeur, a) => {
+        [options.sansVitesse ? null : m.vitesse, ECHELLES[cadran][1] ? rpm : null].forEach((valeur, a) => {
             const q = v[a], cl = m.clignotant, tourne = !!cl && !rouge && (cl.cote === 'deux' || cl.cote === (a ? 'd' : 'g'));
             delete q.onde;
             /* Clignotant : la vague remplace tout le reste sur cet arc, puis lui rend la place en fondu. */

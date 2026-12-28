@@ -6,14 +6,14 @@ la bande est transparent. Gratuit, licence GPL-3.0.
 
 ![Vraie photo, voiture garée, carte floutée](../previews/arcana-car.jpg)
 
-## Fonctions (0.22.0)
+## Fonctions (0.23.0)
 
 Le menu est sur l'écran central : une partie à gauche, ses choix dans le cadre du bas. Au doigt, ou
 avec la molette de la console.
 
 | Partie | Ce qu'on y choisit |
 |---|---|
-| **Couleur** | 8 presets, une couleur parmi 24, un dégradé entre deux, ou les couleurs de la pochette. Doux ou Flash. Deux favoris |
+| **Couleur** | 9 presets, une couleur parmi 24, un dégradé entre deux, ou les couleurs de la pochette. Doux ou Flash. Deux favoris |
 | **Gauche** | Route (avec la voiture de devant), trajet, souplesse, horloge ou couple ; fond de la pochette, de la bande, ou aucun |
 | **Centre** | BMW d'origine, carte seule, ou carte et virages (il faut l'outil Maps on cluster) |
 | **Droite** | Musique ou radio, huile et boost, températures, pneus, G-force, mode, ou rien. Aussi au bouton BC |
@@ -21,7 +21,7 @@ avec la molette de la console.
 | **Réglages > Conduite** | Suit l'aiguille, clignotants, passage de rapport, moteur froid : coupés au départ. S'efface pour BMW : allumé |
 | **Réglages > Modes** | Une ambiance pour Comfort, Sport et Eco Pro |
 | **Réglages > Options** | Page de droite, palette par BC, plus douce la nuit, langue, unités, « Ça marche ? » |
-| **Réglages > Compteur** | 330 / 8 (style M ou Alpina) ou 260 / 7 (série, expérimental) |
+| **Réglages > Compteur** | 330 / 8 (style M ou Alpina) 260 / 7 (série, expérimental) ou 260 / Power (hybride, expérimental) |
 | **Réglages > Diagnostic** | L'état de chaque signal, puis les détails. En français ou en anglais |
 
 L'interrupteur **Couleurs**, en haut à droite de chaque page, rend le compteur d'origine d'un appui,
@@ -33,6 +33,23 @@ passage de rapport, clignotant, moteur froid.
 ![Options de conduite, simulation posée sur une vraie photo](../previews/arcana-driving.jpg)
 
 *Simulation : le vrai dessin d'ARCANA posé sur une photo, avec des vitesses d'exemple.*
+
+## Nouveautés ARCANA 0.23.0
+
+- **Compteur des hybrides rechargeables** (`hyb260`, dans `couleurs.js`) : 260 à gauche, « Power » à droite.
+  Suite au premier retour d'une autre voiture, une Série 3 G20 330e : les découpes prévues pour les chiffres
+  d'un compte-tours tombaient à côté de 100, 80, 60, 40, 20, CHARGE et BOOST.
+- **Comment il est mesuré :** ARCANA était affichée sur la photo. La place de ses découpes et de sa page
+  G-force est connue au pixel, elles ont donc servi à redresser l'image. Tout le compteur y est dessiné 2 %
+  plus petit que sur la F40 ; les graduations retombent aux mêmes endroits à 0,2 % près.
+- **Rien de caché sur ce compteur :** la bande commence 17 px à l'intérieur de la ligne blanche, pile sur
+  l'anneau de couleur BMW. La ligne du bord, bleue jusqu'à la vitesse possible en électrique, et les
+  graduations restent visibles. Les mots CHARGE, BOOST, OFF et READY sont dégagés aussi.
+- **Preset « Ambre BMW »** : l'ambre des instruments BMW, demandé par ce conducteur.
+- **Bas des arcs du 260 et de l'hybride :** un fondu arrondi au lieu d'un angle droit (`PIED`, `COIN`).
+- **L'arc de droite ne suit pas l'aiguille** sur ce compteur : la voiture n'envoie pas la puissance à ARCANA.
+- Changer de compteur remet le calage à zéro : celui d'un autre compteur ne vaut rien.
+- **Pas encore revu en voiture.**
 
 ## Nouveautés ARCANA 0.22.0
 

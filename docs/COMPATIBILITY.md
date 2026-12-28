@@ -1,6 +1,6 @@
 # Which BMWs can run ARCANA?
 
-*Version française plus bas. Last checked: 27 December 2026, ARCANA 0.22.0.*
+*Version française plus bas. Last checked: 28 December 2026, ARCANA 0.23.0.*
 
 **Short answer:** the 1 Series F40 is the only car ARCANA has been tried in, but it is not limited to it. Other iDrive 7 BMWs with the same fully digital cluster should be able to run it. Until an owner tries one, "should" is all we can say.
 
@@ -19,10 +19,11 @@ You need **four yeses**:
 |---|---|---|
 | **330 km/h** | 8 | Measured in the car. Everything |
 | **260 km/h** | 7 | Experimental. Everything, measured on photos of a real F40 cluster, not tried in a car yet |
+| **260 km/h** | **Power** (plug-in hybrid) | Experimental, new in 0.23.0. Measured on a photo of a 330e with ARCANA running. The right arc does not follow the needle |
 | **mph** | 8 or 7 | Experimental, never tried. Everything except the needle on the left: a photo of your cluster will let us add it. |
 | Anything else | | Not calibrated yet: the band may not follow your dials |
 
-ARCANA cannot tell which cluster you have, so it asks once. If the band is slightly off, move it in **Settings > Band**.
+ARCANA cannot tell which cluster you have, so it asks once. To change it later: **Settings > Cluster**. If the band is slightly off: **Settings > Band > Guided alignment**.
 
 **Cluster coded with BimmerCode or a similar app?** That is fine. The test car is a 118i whose cluster is coded to the M / Alpina style. ARCANA draws on top of the cluster your car shows and changes no coding. Just pick the scale you see.
 
@@ -38,7 +39,7 @@ The body matters less than these four points. Two identical models can have diff
 |---|---|---|
 | **1 Series F40** | 2019 to 2024 | **Tried in one car** (118i, 2021, 330 cluster): up to 0.20.0 seen working on 27 December 2026. Driving and the 260 cluster still to be checked |
 | 2 Series Gran Coupé F44 | since 2020 | Should work, closest to the F40. Untested |
-| 3 Series G20, G21, G28 | before the 2022 facelift | Should work. Untested. *Other cluster apps run on a G20 and a G28* |
+| 3 Series G20, G21, G28 | before the 2022 facelift | **Tried in one 330e** (G20, December 2026): installs and shows, cut-outs misplaced on the Power dial. Fixed in 0.23.0, waiting for the owner to confirm. Other engines: untested |
 | 4 Series G22, G23, G26 (not i4) | before the curved screen | Should work, with the bottom-strip warning below. Untested |
 | 2 Series Coupé G42 | first cars only | Should work. Untested |
 | 5 Series G30, G31, 6 Series GT G32 | from the 2020 facelift | Should work. Untested |
@@ -78,7 +79,7 @@ What helps most: the model and year, what works, what does not, and a photo of t
 1. **iDrive 7 :** l'écran central et le compteur sont deux écrans séparés. Un seul grand écran incurvé, c'est iDrive 8 ou plus : ça ne marche pas.
 2. **Compteur 12,3 pouces tout numérique :** la carte peut s'afficher entre les cadrans. De vraies aiguilles avec un petit écran au milieu : ça ne marche pas.
 3. **Le MGU Store et cluster-render** s'installent sur ta voiture.
-4. **La bonne échelle :** cadran de gauche jusqu'à **330**, tout est disponible. Jusqu'à **260**, tout est disponible aussi, mais à l'essai : positions mesurées sur des photos, pas encore essayé en voiture. En **mph**, jamais essayé : tout sauf l'aiguille suivie à gauche. Autre chiffre : pas encore calé.
+4. **La bonne échelle :** cadran de gauche jusqu'à **330**, tout est disponible. Jusqu'à **260**, tout est disponible aussi, mais à l'essai : positions mesurées sur des photos, pas encore essayé en voiture. **Hybride rechargeable** (cadran « Power » à droite) : choisis **Hybride**, ajouté en 0.23.0 d'après la photo d'une 330e. En **mph**, jamais essayé : tout sauf l'aiguille suivie à gauche. Autre chiffre : pas encore calé.
 
 **Compteur codé avec BimmerCode ou une appli du même genre ?** Aucun souci : celui de la voiture d'essai l'est, en style M / Alpina. ARCANA dessine par-dessus le compteur que ta voiture affiche et ne change aucun codage. Choisis simplement l'échelle que tu vois.
 
