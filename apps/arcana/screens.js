@@ -508,7 +508,7 @@ function plateauReglages(o, zones, e, ton) {
     });
 }
 function sousMenu(o, zones, e, ton) {
-    const l = e.verrou ? [['diag', 'Diagnostic']] : [['bande', 'Bande'], ['conduite', 'Conduite'], ['modes', 'Modes'], ['options', 'Options'], ['cadran', e.unites && e.unites.distance === 'mi' ? 'Compteur' : 'Compteur ' + (couleurs.est260(e.cset.cadran) ? '260' : '330')], ['diag', 'Diagnostic']];
+    const l = e.verrou ? [['diag', 'Diagnostic']] : [['bande', 'Bande'], ['conduite', 'Conduite'], ['modes', 'Modes'], ['options', 'Options'], ['cadran', 'Compteur ' + e.cset.cadran.slice(-3)], ['diag', 'Diagnostic']];
     l.forEach(([id, nom], i) => {
         const w = (X1 - P0 + 8) / 6, x = e.verrou ? X1 - w + 8 : P0 + i * w;
         bouton(o, nom, x, 341, w - 8, 46, (e.sous || 'bande') === id && !e.verrou, ton, 24);
@@ -540,23 +540,30 @@ function pageCadran(o, zones, e, ton) {
         o.line(X1 - 10, 62, X1 - 2, 70, 3, C.doux); o.line(X1 - 10, 78, X1 - 2, 70, 3, C.doux);
         zone(zones, X1 - 200, 46, 200, 60, { t: 'langue', dir: 1 });
     }
-    // Compteur en mph : son dernier chiffre de gauche n'a pas ete releve. Celui de droite
-    // (8 ou 7) ne depend pas des unites, c'est donc lui qu'on demande.
-    const mph = !!e.unites && e.unites.distance === 'mi';
     texte(o, 'Quel compteur as-tu ?', 782, 92, 44, C.texte, { align: 'center', police: 'light', max: 860, mini: 30 });
-    texte(o, mph ? 'Regarde le dernier chiffre, tout en haut de l\'arc de droite.' : 'Regarde le dernier chiffre, tout en haut de l\'arc de gauche.', 782, 128, 22, C.doux, { align: 'center' });
+    texte(o, 'Choisis le dernier nombre, tout en haut de chaque arc.', 782, 128, 22, C.doux, { align: 'center', max: 1000, mini: 16 });
     if (e.verrou) { pause(o, e, 300); return; }
-    [['m330', '330', '8', 'Style M ou Alpina', 276], ['std260', '260', '7', 'F40 de série, à vérifier', 782], ['hyb260', '260', '', 'Cadran « Power » à droite', 1288]].forEach(([id, a, b, nom, cx]) => {
-        const s = 0.27, hybride = id === 'hyb260', cs = couleurs.normalize(Object.assign({}, e.cset, { cadran: id, offsetX: 0, offsetY: 0, scale: 1 })), choisi = e.cadran === id;
-        for (const q of arceaux(cs, e.cadran && !choisi ? 0.45 : 1, s, cx - 965.5 * s, 184 - 43 * s)) o.list.push(q);
-        // Le maximum de chaque echelle, a sa place : en haut de l'arc.
-        if (!mph) texte(o, a, cx - 88, 220, 27, C.texte, { align: 'center', police: 'bold' });
-        if (hybride) texte(o, 'Power', cx + 98, 334, 22, C.texte, { align: 'center', police: 'bold', brut: true });
-        else texte(o, b, cx + 74, 220, 27, C.texte, { align: 'center', police: 'bold' });
-        mot(o, hybride ? 'Hybride' : 'Jusqu\'à ' + (mph ? b : a), cx, 292, 32, choisi, ton, { trait: 50 });
-        texte(o, nom, cx, 420, 23, choisi ? C.texte : C.doux, { align: 'center', max: 470, mini: 16 });
-        zone(zones, cx - 248, 146, 496, 350, { t: 'cadran', v: id });
-    });
+    const [g, d] = e.bouts || couleurs.boutsDe(e.cadran), id = couleurs.cadranDe(g, d);
+    const bout = ([cle, nombre, precision], x, y, w, h, choisi, possible, action) => {
+        o.rrect(x, y, w, h, 8, C.cadre); if (choisi) o.srrect(x, y, w, h, 8, 3, C.texte);
+        const c = !possible ? C.sombre : choisi ? C.texte : C.doux;
+        texte(o, nombre, x + w / 2, y + h * 0.53, 30, c, { align: 'center', police: choisi ? 'bold' : 'label', brut: true });
+        texte(o, precision, x + w / 2, y + h * 0.86, 16, c, { align: 'center', max: w - 10, mini: 12, brut: !/bout/.test(precision) });
+        if (possible) zone(zones, x, y, w, h, action);
+    };
+    couleurs.BOUTS_G.forEach((q, i) => bout(q, X0 + 2, 150 + i * 71, 170, 64, q[0] === g, true, { t: 'boutG', v: q[0] }));
+    couleurs.BOUTS_D.forEach((q, i) => bout(q, X1 - 348 + (i % 2) * 176, 150 + Math.floor(i / 2) * 118, 170, 110, q[0] === d, !g || !!couleurs.cadranDe(g, q[0]), { t: 'boutD', v: q[0] }));
+    // Le compteur choisi, avec ses nombres a leur place : on compare avec le vrai.
+    const vu = id || (g === 'm200' ? 'm200' : g ? couleurs.BOUTS_D.map(q => couleurs.cadranDe(g, q[0])).filter(Boolean)[0] : 'm330');
+    const s = 0.42, cx = (X0 + 170 + X1 - 346) / 2, ox = cx - 960 * s, oy = 156, cs = couleurs.normalize(Object.assign({}, e.cset, { cadran: vu, offsetX: 0, offsetY: 0, scale: 1 }));
+    for (const q of arceaux(cs, id ? 1 : 0.3, s, ox, oy)) o.list.push(q);
+    const Z = couleurs.CADRANS[vu].chiffres, L = couleurs.ecrits(vu);
+    L.forEach((t, i) => { if (t && (i < L.gauche ? g : id)) texte(o, t, ox + Z[i][0] * s, oy + Z[i][1] * s + 7, /[a-z]/i.test(t) ? 13 : 19, C.texte, { align: 'center', police: 'bold', brut: true }); });
+    if (id) {
+        bouton(o, 'C\'est le mien', cx - 130, 453, 260, 50, true, ton, 26);
+        zone(zones, cx - 130, 448, 260, 58, { t: 'cadran', v: id });
+        if (id !== 'm330') lignes('Relevé sur des photos, à l\'essai. Vérifie à l\'arrêt.', 17, 330, 3).forEach((l, i, t) => texte(o, l, cx, oy + 345 * s + (i - (t.length - 1) / 2) * 23, 17, C.doux, { align: 'center' }));
+    }
 }
 /* Diagnostic. D'abord une phrase, puis un signal par ligne : point de couleur, etat, valeur.
  * « Details » montre le reste. En francais ou en anglais : une photo se lit alors partout. */
@@ -570,7 +577,7 @@ function pageDiag(o, zones, e, ton) {
     else if (!signaux) texte(o, d('Diagnostic, détails'), 782, 88, 44, C.texte, brut({ align: 'center', police: 'light' }));
     else {
         const [phrase, alerte] = e.verdict || ['', false];
-        texte(o, 'ARCANA ' + (e.version || '') + (e.cadran === 'hyb260' ? ', 260 hybrid' : e.cadran === 'std260' ? ', 260' : e.cadran ? ', 330' : ''), 782, 70, 20, C.doux, brut({ align: 'center' }));
+        texte(o, 'ARCANA ' + (e.version || '') + (e.cadran ? ', ' + couleurs.CADRANS[e.cadran].nom : ''), 782, 70, 20, C.doux, brut({ align: 'center' }));
         texte(o, valeurDiag(d(phrase), langue), 782, 106, 30, alerte ? C.rouge : C.texte, brut({ align: 'center', max: 1000, mini: 20 }));
     }
     if (!e.verrou) {

@@ -29,15 +29,15 @@ const PLAGE = [[747, 107], [743, 123], [653, 141], [630, 153], [547, 267], [518,
  * d'une F40 de serie) la partie grise est plus etroite : l'element se decale. */
 const ZONES = {
     m330: { calque: CALQUE, vue: VUE, plage: PLAGE, bord: [9, 17], bas: 326, dx: 0, dy: 0, lueur: { x: 236, y: 418, w: 372, h: 160 }, vitesse: { haut: 336, x0: 285, x1: 700, droite: 618, unite: 634 } },
-    std260: { calque: { x: 150, y: 92, w: 520, h: 228 }, vue: { x: VUE.x - 50, y: VUE.y - 6, w: VUE.w, h: VUE.h }, bas: 316, dx: -50, dy: -6,
+    std260: { calque: { x: 150, y: 92, w: 520, h: 228 }, vue: { x: VUE.x - 38, y: VUE.y - 6, w: VUE.w, h: VUE.h }, bas: 316, dx: -38, dy: -6,
         plage: [[660, 98], [655, 105], [575, 119], [552, 127], [538, 137], [500, 200], [458, 266], [430, 305], [417, 330], [415, 350],
             [425, 400], [480, 535], [503, 592], [385, 594], [330, 594], [303, 586], [266, 552], [226, 497], [199, 448], [176, 404],
             [159, 364], [156, 336], [162, 304], [184, 268], [219, 229], [262, 192], [313, 159], [362, 136], [440, 119], [540, 106]],
         bord: [13, 29], lueur: { x: 206, y: 408, w: 310, h: 170 }, vitesse: { haut: 321, x0: 375, x1: 700, droite: 530, unite: 545 } }
 };
-/* Hybride : le meme 260, ramene a la taille de ce compteur (2 % plus petit, voir couleurs.js). */
-ZONES.hyb260 = (z => Object.assign({}, z, { vue: Object.assign({}, z.vue, { x: z.vue.x + 14 }), dx: z.dx + 14, plage: z.plage.map(p => couleurs.versHybride(p[0], p[1])),
-    lueur: Object.assign({}, z.lueur, { x: z.lueur.x + 16, w: z.lueur.w - 6 }) }))(ZONES.std260);
+/* La partie grise est la meme sur tous les compteurs de serie ; les vraies M en miles ont celle du 330. */
+ZONES.std260.plage = ZONES.std260.plage.map(couleurs.surSerie);
+Object.keys(couleurs.CADRANS).forEach(k => { if (!ZONES[k]) ZONES[k] = couleurs.estSerie(k) ? ZONES.std260 : ZONES.m330; });
 const nomCadran = cset => (cset && ZONES[cset.cadran] ? cset.cadran : 'm330');
 const zone = cset => ZONES[nomCadran(cset)];
 const FONDS = [['non', 'Sans'], ['pochette', 'Pochette'], ['couleur', 'Ma couleur']];

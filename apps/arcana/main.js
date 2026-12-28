@@ -36,7 +36,7 @@ const conduite = require('./conduite');
 const { LANGUES, deVoiture, connue, traduireReglages } = require('./langue');
 const avis = require('./avis');
 
-const VERSION = '0.23.0';
+const VERSION = '0.24.0';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -297,10 +297,16 @@ mgu.run({
             return vie({
                 vitesse: m.speedKmh, rpm: m.rpm, huile: m.oilC,
                 clignotant: compteur && oui('clignotants') ? clignotants.etat(sur()) : null
-            }, { vivante: oui('bandeVivante'), passage: Number(settings.get('passage')) || 0, froid: oui('moteurFroid'), cadran: settings.get('cadran'), sansVitesse: mph() }, t);
+            }, { vivante: oui('bandeVivante'), passage: Number(settings.get('passage')) || 0, froid: oui('moteurFroid'), cadran: settings.get('cadran'), sansVitesse: mph() && !couleurs.enMiles(settings.get('cadran')) }, t);
         };
-        const cadranChoisi = () => /^(m330|std260|hyb260)$/.test(settings.get('cadran'));
+        const cadranChoisi = () => Object.prototype.hasOwnProperty.call(couleurs.CADRANS, settings.get('cadran'));
         // Compteur pas encore choisi : rien n'est dessine, plutot qu'une bande mal placee.
+        /* 0.24.0 : les compteurs de serie ont ete remesures. Un calage fait sur l'ancienne mesure la
+         * decalerait : il repart de zero, une seule fois. Le 330 / 8 n'a pas change. */
+        if (settings.get('mesure') !== 24) {
+            if (couleurs.estSerie(settings.get('cadran'))) { settings.set('colourOffsetX', 0); settings.set('colourOffsetY', 0); settings.set('colourScale', 100); }
+            settings.set('mesure', 24);
+        }
         /* Avant la 0.21.0, « fr » etait enregistre d'office. Une seule fois : on passe en
          * automatique, et l'ancien choix reste pour une voiture qui ne dirait pas sa langue. */
         if (settings.get('langueSecours') === undefined) {
@@ -410,7 +416,19 @@ mgu.run({
                 regler(() => {
                     // Un calage fait pour un autre compteur ne vaut plus rien sur celui-ci.
                     if (settings.get('cadran') !== a.v) [['colourOffsetX', 0], ['colourOffsetY', 0], ['colourScale', 100]].forEach(([k, v]) => { if (settings.get(k) !== v) settings.set(k, v); });
-                    settings.set('cadran', a.v); view.page = 'couleurs'; dire('Compteur ' + (mph() ? '' : (a.v === 'm330' ? '330' : '260') + ' ') + 'choisi. Vérifie que la bande suit les arcs.'); });
+                    settings.set('cadran', a.v); view.page = 'couleurs'; view.bouts = null; dire('Compteur choisi. Vérifie que la bande suit les arcs.'); });
+                return;
+            }
+            // Un bout d'arc touche : rien ne change au compteur avant « C'est le mien ».
+            if (a.t === 'boutG' || a.t === 'boutD') {
+                regler(() => {
+                    const b = (view.bouts || couleurs.boutsDe(settings.get('cadran'))).slice();
+                    b[a.t === 'boutG' ? 0 : 1] = a.v;
+                    const possibles = couleurs.BOUTS_D.map(q => q[0]).filter(d => couleurs.cadranDe(b[0], d));
+                    if (b[0] && possibles.length === 1) b[1] = possibles[0];
+                    else if (b[0] && b[1] && possibles.indexOf(b[1]) < 0) b[1] = null;
+                    view.bouts = b;
+                });
                 return;
             }
             if (!cadranChoisi() && a.t !== 'page' && a.t !== 'origine') { view.page = 'cadran'; return; }
@@ -702,7 +720,7 @@ mgu.run({
         }
         const phraseCede = c => ({ 'appel entrant': 'Appel : ARCANA s\'efface.', 'porte ouverte': 'Porte ouverte : ARCANA s\'efface.', 'alerte BMW': 'Alerte BMW : ARCANA s\'efface.' })[c] || null;
         // Ce que le code a scanner ecrit dans le formulaire : rien de personnel.
-        const infosAvis = () => ['v' + VERSION, { std260: 'cluster-260', hyb260: 'cluster-260-hybrid' }[settings.get('cadran')] || 'cluster-330', langue(), unites.resume(unitesIci()).replace('/', '').replace(/ °?/g, '-')];
+        const infosAvis = () => ['v' + VERSION, 'cluster-' + (c => ({ m330: '330', std260: '260', hyb260: '260-hybrid' })[c] || couleurs.boutsDe(c).join('-'))(cadranChoisi() ? settings.get('cadran') : 'm330'), langue(), unites.resume(unitesIci()).replace('/', '').replace(/ °?/g, '-')];
         function favorisEcran() {
             const ici = JSON.stringify(actuelle());
             return favoris().map(f => f && Object.assign({ actif: JSON.stringify(f) === ici }, f));
@@ -729,7 +747,7 @@ mgu.run({
                 gaucheDonnees: grand && vue !== 'rien' ? cote.donnees(vue, t, langue(), unitesIci()) : null,
                 droite: page, droiteDonnees: grand && page !== 'vide' ? donneesDroite(page, state.model(t)) : null,
                 centre: view.page === 'centre' ? centre.etat() : null,
-                langue: langue(), favoris: grand ? favorisEcran() : null, memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null,
+                langue: langue(), favoris: grand ? favorisEcran() : null, memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null, bouts: view.bouts || null,
                 version: VERSION, signaux: !!view.signaux, lecture: !!view.lecture, details: !!view.details,
                 verdict: view.page === 'diag' ? verdict(t) : null, diag: view.page !== 'diag' ? null : view.lecture ? lecteur.lignes() : view.signaux ? lignesRadio() : view.details ? diagLignes(t) : diagSignaux(t)
             };

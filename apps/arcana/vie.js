@@ -25,15 +25,22 @@ const ECHELLES = {
     m330: [
         [[0, 366, 642], [30, 259, 625], [60, 182, 545], [90, 130, 446], [120, 95, 344], [150, 134, 252], [180, 210, 178], [210, 297, 118], [240, 394, 86], [270, 495, 69], [300, 599, 58], [330, 702, 48]],
         [[0, 1554, 637], [1000, 1692, 597], [2000, 1785, 476], [3000, 1837, 334], [4000, 1762, 208], [5000, 1645, 119], [6000, 1506, 74], [7000, 1360, 56], [8000, 1211, 45]]
-    ],
-    std260: [
-        [[0, 378, 645], [20, 242, 597], [40, 157, 477], [60, 102, 342], [80, 137, 264], [100, 197, 202], [120, 267, 150], [140, 340, 107], [170, 431, 84], [200, 521, 71], [230, 614, 64], [260, 706, 52]],
-        [[0, 1555, 642], [1000, 1689, 591], [2000, 1774, 472], [3000, 1825, 336], [4000, 1730, 195], [5000, 1581, 99], [6000, 1401, 66], [7000, 1219, 50]]
     ]
 };
-/* Hybride : memes graduations a gauche. A droite, l'aiguille montre la puissance, que la
- * voiture n'envoie pas a ARCANA : aucune echelle, l'arc de droite ne suit rien. */
-ECHELLES.hyb260 = [ECHELLES.std260[0].map(q => [q[0]].concat(couleurs.versHybride(q[1], q[2]))), null];
+/* Serie : quinze points fixes sur la ligne de gauche (les huit nombres et leurs milieux), et les
+ * milliers a droite. « Power » n'est pas un regime : son arc ne suit rien. */
+const REPERES_G = [[373, 646], [307, 645], [233, 605], [185, 548], [146, 486], [111, 420], [90, 342], [124, 252], [184, 189], [251, 134], [328, 90], [420, 66], [510, 54], [600, 46], [692, 38]];
+const NOMBRES = { 260: [0, 20, 40, 60, 100, 140, 200, 260], 330: [0, 30, 60, 100, 150, 210, 270, 330], 160: [0, 10, 20, 40, 60, 80, 120, 160], 200: [0, 20, 40, 60, 80, 120, 160, 200] };
+const REGIMES = {
+    std: [[1549, 646], [1681, 605], [1770, 484], [1822, 340], [1723, 186], [1574, 87], [1393, 52], [1218, 37]],
+    six: [[1549, 646], [1680, 606], [1770, 484], [1822, 340], [1735, 197], [1603, 99], [1445, 59], [1285, 43]],
+    die: [[1549, 646], [1731, 547], [1822, 338], [1723, 186], [1574, 87], [1393, 52], [1219, 37]]
+};
+Object.keys(couleurs.CADRANS).filter(couleurs.estSerie).forEach(k => {
+    const n = NOMBRES[k.slice(-3)], r = REGIMES[k.slice(0, -3)];
+    ECHELLES[k] = [REPERES_G.map((q, i) => [i % 2 ? (n[(i - 1) / 2] + n[(i + 1) / 2]) / 2 : n[i / 2]].concat(q)), r ? r.map((q, i) => [i * 1000].concat(q)) : null];
+});
+ECHELLES.m200 = [[[380, 648], [276, 636], [193, 554], [131, 461], [89, 350], [137, 241], [222, 159], [328, 95], [445, 66], [567, 52], [692, 41]].map((q, i) => [i * 20].concat(q)), ECHELLES.m330[1]];
 const PLEIN = 2;               // niveau au-dela du bout : toute la bande allumee
 const RESTE = 0.32;            // lumiere gardee apres l'aiguille
 const APPROCHE = 500;          // tr/min avant le passage ou l'arc commence a rougir
@@ -101,8 +108,9 @@ function vague(phase) {
 }
 
 /* mesures : { vitesse, rpm, huile, clignotant } (null ou false si absentes).
- * options : { vivante, passage, froid, cadran, sansVitesse }. sansVitesse : echelle de gauche
- * pas encore relevee (compteur en mph), elle ne suit alors pas l'aiguille. */
+ * options : { vivante, passage, froid, cadran, sansVitesse }. Un compteur gradue en miles recoit la
+ * vitesse en miles. sansVitesse : la voiture est en miles sur un compteur dit en km/h ; dans le doute,
+ * la gauche ne suit pas l'aiguille. */
 function creerVie() {
     let t0 = null, rouge = false;
     const v = [Object.assign({}, REPOS), Object.assign({}, REPOS)], env = [0, 0], reste = [null, null];
@@ -114,7 +122,7 @@ function creerVie() {
         rouge = P > 0 && rpm !== null && rpm >= P - (rouge ? RETOUR : 0);
         const monte = P > 0 && rpm !== null ? Math.max(0, Math.min(1, (rpm - P + APPROCHE) / APPROCHE)) : 0;
         const bleu = options.froid && typeof m.huile === 'number' ? Math.max(0, Math.min(1, (CHAUD - m.huile) / (CHAUD - TIEDE))) * 0.9 : 0;
-        [options.sansVitesse ? null : m.vitesse, ECHELLES[cadran][1] ? rpm : null].forEach((valeur, a) => {
+        [options.sansVitesse ? null : typeof m.vitesse === 'number' && couleurs.enMiles(cadran) ? m.vitesse / 1.609344 : m.vitesse, ECHELLES[cadran][1] ? rpm : null].forEach((valeur, a) => {
             const q = v[a], cl = m.clignotant, tourne = !!cl && !rouge && (cl.cote === 'deux' || cl.cote === (a ? 'd' : 'g'));
             delete q.onde;
             /* Clignotant : la vague remplace tout le reste sur cet arc, puis lui rend la place en fondu. */

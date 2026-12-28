@@ -96,12 +96,72 @@
      "330 km/h / 8, M or Alpina style"
     ],
     [
+     "std330",
+     "330 km/h / 7"
+    ],
+    [
+     "six330",
+     "330 km/h / 7, just before the end"
+    ],
+    [
+     "die330",
+     "330 km/h / 6"
+    ],
+    [
+     "doux330",
+     "330 km/h / 100, Power"
+    ],
+    [
+     "hyb330",
+     "330 km/h / BOOST, Power"
+    ],
+    [
      "std260",
-     "260 km/h / 7, stock F40 (experimental)"
+     "260 km/h / 7"
+    ],
+    [
+     "six260",
+     "260 km/h / 7, just before the end"
+    ],
+    [
+     "die260",
+     "260 km/h / 6, diesel"
+    ],
+    [
+     "doux260",
+     "260 km/h / 100, Power, mild hybrid"
     ],
     [
      "hyb260",
-     "260 km/h / Power, plug-in hybrid (experimental)"
+     "260 km/h / BOOST, Power, plug-in hybrid"
+    ],
+    [
+     "doux200",
+     "200 km/h / 100, ePower, iX3"
+    ],
+    [
+     "m200",
+     "200 mph / 8, M cars"
+    ],
+    [
+     "std160",
+     "160 mph / 7"
+    ],
+    [
+     "six160",
+     "160 mph / 7, just before the end"
+    ],
+    [
+     "die160",
+     "160 mph / 6, diesel"
+    ],
+    [
+     "doux160",
+     "160 mph / 100, Power"
+    ],
+    [
+     "hyb160",
+     "160 mph / BOOST, Power, plug-in hybrid"
     ]
    ],
    "type": "choice"
@@ -1002,5 +1062,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.23.0"
+ "version": "0.24.0"
 }

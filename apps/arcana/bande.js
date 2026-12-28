@@ -88,7 +88,7 @@ const ANNEAU = [22, 29, 65, 74];
 const PIED = 0.06, COIN = 0.0009, PIED_C = 0.012, COIN_C = 0.003, BORD_C = 42;
 function parametres(cset) {
     const k = couleurs.normalize(cset);
-    const flash = k.style === 'flash', couvre = couleurs.est260(k.cadran) && k.couvre, retrait = couleurs.CADRANS[k.cadran].retrait || 0, halo = k.halo + (flash ? 12 : 0);
+    const flash = k.style === 'flash', couvre = couleurs.estSerie(k.cadran) && k.couvre, retrait = couleurs.CADRANS[k.cadran].retrait || 0, halo = k.halo + (flash ? 12 : 0);
     // couvre : opacite posee sur l'anneau orange du 260 (0 = rien a cacher).
     // pente : baisse de lumiere du bord vers l'interieur ; faible = couleur plus forte.
     return { th: k.thickness, halo, intensite: flash ? Math.min(1, k.intensity * 1.3) : k.intensity, protect: k.protect,
@@ -489,7 +489,7 @@ ${VEILLE}  vec2 q = abs(v_uv - 0.5) * 2.0;
 `;
 function chiffres(cset) {
     const k = couleurs.normalize(cset);
-    if (!couleurs.est260(k.cadran) || !k.couvre) return [];
+    if (!couleurs.estSerie(k.cadran) || !k.couvre) return [];
     const g = geometrie(cset), res = [];
     const mots = couleurs.CADRANS[k.cadran].chiffres;
     for (const [n, e] of g.ell.entries()) {

@@ -66,16 +66,13 @@ var DEFAULTS = {
 /* Un cadran = deux arcs, du 0 (bas) vers le maximum (haut), repere panel
  * 1920x720, et les zones des chiffres [cx, cy, rx, ry] ou la bande s'attenue.
  *  m330   : compteur 330 / 8 (style M), mesure en voiture.
- *  std260 : compteur F40 de serie 260 / 7, forme relevee sur un visuel de face,
- *           puis controlee sur deux photos redressees d'une vraie F40 (ecart de
- *           2 a 3 px). Chiffres releves sur ces photos. A essayer en voiture.
- *  hyb260 : hybride rechargeable, 260 a gauche et « Power » a droite. Releve sur la photo
- *           d'une Serie 3 G20 avec ARCANA affichee (0.23.0) : la bande et ses decoupes, dont
- *           la place est connue, ont servi de repere. Tout le compteur y est dessine 2 %
- *           plus petit que sur la F40. 5e nombre a 1 : un mot BMW, jamais teinte.
- *           retrait : la bande commence 17 px a l'interieur de la ligne blanche, pile sur l'anneau de
- *           couleur BMW. La ligne (bleue jusqu'ou la voiture peut rouler en electrique) et les
- *           graduations restent visibles. */
+ *  Tous les autres : la presentation de serie BMW (0.24.0). Vingt photos de voitures differentes
+ *  (Series 1, 3, 5, X5, iX3) redressees : la ligne blanche, les huit places de chiffres de gauche et
+ *  les graduations y sont les memes, a 1 ou 2 px pres. Seuls changent les nombres ecrits, et le
+ *  cadran de droite. La place exacte sur l'ecran vient de photos ou ARCANA etait affichee.
+ *  retrait : la bande commence 17 px a l'interieur de la ligne blanche, pile sur l'anneau de
+ *  couleur BMW. La ligne et les graduations restent visibles.
+ *  5e nombre d'une zone a 1 : un mot BMW, jamais teinte. */
 var CADRANS = {
     m330: { nom: '330 / 8 (style M)', arcs: [
         { center: [420, 345], points: [
@@ -94,46 +91,59 @@ var CADRANS = {
         [615, 103, 36, 20], [701, 98, 36, 20], [1211, 98, 20, 20], [1340, 105, 20, 20], [1463, 122, 20, 20],
         [1579, 166, 20, 20], [1675, 239, 20, 20], [1729, 335, 20, 20], [1686, 449, 20, 20], [1612, 559, 20, 20],
         [1493, 580, 20, 20]
-    ] },
-    std260: { nom: '260 / 7 (serie)', arcs: [
-        { center: [420, 345], points: [
-            [377, 646], [336.3, 648.4], [303.7, 645.3], [266.1, 631], [228, 603.9], [191.6, 562.7],
-            [156, 506.3], [122.4, 446.5], [100, 392.4], [93.4, 351.2], [97.7, 311.9], [110.8, 277.7],
-            [139.6, 239.4], [188.3, 191], [238.1, 147.2], [289.1, 114.3], [346, 90.2], [409.6, 73.4],
-            [477.4, 62.9], [547.6, 56.3], [618.3, 50.9], [704.5, 42.2]] },
-        { center: [1500, 345], points: [
-            [1551, 643], [1595.6, 644.4], [1628.4, 641], [1665.9, 626.2], [1703.8, 598.6], [1739.9, 556.9],
-            [1775.1, 499.9], [1808.2, 439.5], [1830.1, 384.9], [1836.2, 343.5], [1831.5, 304.2], [1818, 270],
-            [1788.7, 231.8], [1739.3, 183.8], [1688.9, 140.4], [1637.3, 107.9], [1580, 84.3], [1516, 68.1],
-            [1447.8, 58.3], [1377.3, 52.4], [1306.3, 47.7], [1213, 39.4]] }
-    ], chiffres: [
-        [385, 592, 18, 24], [283, 562, 28, 24], [204, 460, 28, 24], [155, 343, 30, 24], [248, 228, 40, 24],
-        [369, 141, 36, 24], [522, 106, 38, 24], [696, 93, 38, 24], [1214, 89, 20, 24], [1396, 99, 20, 24],
-        [1568, 134, 20, 24], [1700, 216, 24, 24], [1794, 335, 20, 24], [1740, 453, 20, 24], [1662, 560, 20, 24],
-        [1537, 586, 20, 24]
-    ] },
-    hyb260: { nom: '260 / Power (hybride)', retrait: 17, arcs: [
-        { center: [420, 345], points: [
-            [391, 642.6], [352, 644], [319, 641], [284, 627], [252, 601.5], [212.7, 554.7], [189.2, 519.2],
-            [167.5, 483.9], [146.9, 447.1], [129, 409.3], [115.7, 369.4], [113.1, 328.1], [124.8, 288.2],
-            [147.2, 253.1], [174.7, 221.9], [204.8, 192.7], [236.6, 165.3], [270.1, 139.5], [305.2, 116.2],
-            [342.5, 97.1], [382, 83.2], [423, 73.7], [464.6, 66.9], [506.4, 61.6], [548.3, 57.2], [590.2, 53.5],
-            [632.2, 50], [674.2, 46.3], [712, 43.6]] },
-        { center: [1500, 345], points: [
-            [1568, 643.9], [1590, 643.6], [1613, 640.5], [1649, 625], [1674, 606.5], [1699, 583.2], [1724.8, 549.3],
-            [1748.3, 513.5], [1769.6, 477], [1789.3, 439.2], [1805.8, 400.3], [1816.4, 359.2], [1815.3, 317.6],
-            [1800.3, 278.1], [1775.4, 244.2], [1745.8, 213.8], [1714.7, 185.2], [1682, 157.7], [1647.8, 132],
-            [1611.7, 109.4], [1573.2, 91.8], [1532.6, 79.5], [1490.8, 70.8], [1448.8, 64.3], [1406.4, 59.1],
-            [1364, 54.9], [1321.5, 51.2], [1279, 47.7], [1236.5, 44.1], [1217, 41.8]] }
-    ], chiffres: [
-        [405, 594, 14, 20, 1], [302, 559, 30, 20], [223, 459, 30, 20], [175, 341, 31, 20], [264, 227, 39, 20],
-        [381, 142, 38, 20], [535, 107, 40, 20], [706, 95, 40, 20],
-        /* BOOST ou eBOOST, 100, 80, 60, 40, 20, 0, OFF ou READY, puis CHARGE, ecrit en biais. */
-        [1297, 69, 38, 11, 1], [1355, 110, 34, 19], [1451, 117, 27, 19], [1549, 141, 27, 19], [1630, 194, 27, 19],
-        [1706, 260, 27, 19], [1762, 342, 14, 20, 1], [1744, 380, 46, 16, 1],
-        [1757, 441, 15, 15, 1], [1746, 461, 15, 15, 1], [1734, 482, 15, 15, 1], [1721, 503, 15, 15, 1]
     ] }
 };
+/* La ligne blanche de serie, du 0 vers le maximum. */
+var SERIE_G = [
+    [372.5, 645.7], [332.9, 647.2], [299.3, 644.1], [263.8, 629.9], [231.2, 604], [191.3, 556.5], [167.4, 520.5], [145.3, 484.7], [124.4, 447.3],
+    [106.2, 408.9], [92.7, 368.4], [90.1, 326.5], [101.9, 286], [124.7, 250.4], [152.7, 218.7], [183.3, 189.1], [215.6, 161.3], [249.6, 135.1],
+    [285.3, 111.4], [323.2, 92.1], [363.4, 77.9], [405, 68.3], [447.3, 61.4], [489.8, 56], [532.4, 51.6], [575, 47.8], [617.7, 44.2],
+    [660.4, 40.5], [698.8, 37.8]
+], SERIE_D = [
+    [1591.2, 646.8], [1614.6, 643.6], [1651.1, 627.9], [1676.6, 609.1], [1702, 585.4], [1728.2, 551], [1752.1, 514.7], [1773.7, 477.7],
+    [1793.7, 439.3], [1810.5, 399.8], [1821.3, 358.1], [1820.2, 315.9], [1804.9, 275.8], [1779.6, 241.4], [1749.5, 210.5], [1717.9, 181.5], [1684.7, 153.6],
+    [1649.9, 127.5], [1613.2, 104.5], [1574.1, 86.7], [1532.8, 74.2], [1490.3, 65.4], [1447.7, 58.8], [1404.6, 53.5], [1361.5, 49.2], [1318.3, 45.5],
+    [1275.1, 41.9], [1231.9, 38.3], [1212.1, 35.9]
+];
+/* Chiffres de gauche : huit places fixes, quatre echelles. Les zones conviennent aux deux polices BMW
+ * (fine, et large sur les M Sport). */
+var GAUCHE = {
+    260: [[386, 591, 20, 21, 1], [284, 561, 40, 20], [204, 458, 40, 20], [155, 340, 40, 20], [243, 225, 50, 20], [362, 138, 50, 20], [516, 102, 54, 20], [688, 89, 54, 20]],
+    330: [[386, 591, 20, 21, 1], [285, 561, 40, 20], [206, 456, 40, 20], [170, 341, 51, 20], [250, 228, 50, 20], [362, 139, 50, 20], [516, 102, 54, 20], [686, 89, 54, 20]],
+    160: [[386, 591, 20, 21, 1], [282, 561, 35, 20], [204, 458, 40, 20], [155, 340, 40, 20], [242, 225, 40, 20], [359, 138, 40, 20], [515, 102, 51, 20], [688, 89, 51, 20]],
+    200: [[386, 591, 20, 21, 1], [284, 561, 31, 20], [204, 458, 31, 20], [156, 341, 31, 20], [242, 225, 31, 20], [361, 138, 42, 20], [516, 102, 42, 20], [688, 89, 42, 20]]
+};
+/* Chiffres et mots de droite, nommes d'apres ce qu'on lit tout en haut de l'arc :
+ *  std : 7 au bout (4 cylindres) ; six : 7 un peu avant le bout (6 cylindres) ; die : 6 (diesel) ;
+ *  doux : 100, cadran « Power » sans BOOST (hybride leger, iX3) ; hyb : BOOST (hybride rechargeable). */
+var DROITE = {
+    std: [[1211, 86, 25, 23], [1391, 99, 25, 23], [1560, 136, 25, 23], [1690, 219, 26, 23], [1776, 341, 25, 23], [1724, 456, 25, 23], [1649, 564, 20, 23],
+        [1528, 590, 25, 23, 1]],
+    six: [[1286, 94, 25, 23], [1440, 106, 25, 23], [1577, 143, 25, 23], [1700, 232, 26, 23], [1769, 339, 25, 23], [1720, 454, 25, 23], [1645, 560, 20, 23],
+        [1525, 590, 25, 23, 1]],
+    die: [[1219, 87, 25, 23], [1391, 102, 25, 23], [1552, 133, 25, 23], [1686, 215, 26, 23], [1765, 339, 25, 23], [1683, 508, 20, 23], [1525, 590, 25, 23, 1]],
+    doux: [[1224, 89, 39, 20], [1355, 98, 28, 20], [1493, 116, 28, 20], [1604, 167, 28, 20], [1698, 240, 28, 20], [1756, 339, 15, 21, 1], [1734, 379, 55, 15, 1],
+        [1702, 534, 20, 17, 1], [1572, 599, 24, 14, 1]],
+    hyb: [[1284, 68, 51, 13, 1], [1347, 103, 37, 20], [1447, 111, 28, 20], [1544, 136, 28, 20], [1630, 189, 28, 20], [1707, 256, 28, 20], [1756, 339, 15, 21, 1],
+        [1738, 379, 55, 15, 1], [1761, 441, 15, 15, 1], [1750, 461, 15, 15, 1], [1738, 483, 15, 15, 1], [1724, 504, 15, 15, 1], [1572, 599, 24, 14, 1]]
+};
+/* Le mot ecrit en biais sous READY : CHARGE sur l'hybride rechargeable, le mode de recuperation sur l'iX3. */
+var BIAIS = DROITE.hyb.slice(8, 12);
+/* Un compteur de serie = un cadran de gauche et un cadran de droite. En bas a droite, la bande part un
+ * peu plus loin qu'a gauche : BMW y ecrit READY, OFF ou « Power % ». */
+Object.keys(GAUCHE).forEach(function (g) {
+    Object.keys(DROITE).forEach(function (d) {
+        if (g === '200' && d !== 'doux') return;           // l'iX3 n'a que celui-la
+        CADRANS[d + g] = { nom: g + ' / ' + { std: '7', six: '7', die: '6', doux: '100', hyb: 'BOOST' }[d], serie: true, retrait: 17, arcs: [
+            { center: [420, 345], points: SERIE_G }, { center: [1500, 345], points: SERIE_D }
+        ], chiffres: GAUCHE[g].concat(DROITE[d], g === '200' ? BIAIS : []) };
+    });
+});
+/* Vraies M en miles : le dessin du 330 / 8, gradue de 20 en 20 jusqu'a 200. */
+CADRANS.m200 = { nom: '200 mph / 8 (M)', arcs: CADRANS.m330.arcs, chiffres: [
+    [440, 588, 22, 20], [340, 588, 30, 20], [272, 521, 30, 20], [217, 434, 30, 20], [181, 349, 30, 20], [228, 264, 38, 20],
+    [294, 201, 38, 20], [371, 151, 38, 20], [483, 118, 38, 20], [583, 103, 38, 20], [684, 96, 41, 20]
+].concat(CADRANS.m330.chiffres.slice(12)) };
 var ARCS = CADRANS.m330.arcs, KEEP_CLEAR = CADRANS.m330.chiffres;
 var W = 1920, H = 720;
 function clamp(v, a, b) {
@@ -254,10 +264,31 @@ function cleCouleurs(cal) { return JSON.stringify(stopsFor(cal)); }
 function melangeLUT(a, b, k) {
     return a.map(function (c, i) { return [0, 1, 2].map(function (j) { return c[j] + (b[i][j] - c[j]) * k; }); });
 }
-/* Les deux compteurs de serie en 260 : meme anneau de couleur a couvrir. */
-function est260(cadran) { return cadran === 'std260' || cadran === 'hyb260'; }
-/* Une mesure faite sur le 260 de la F40, ramenee a la place qu'elle a sur le 260 hybride. */
-function versHybride(x, y) { return [Math.round(0.9772 * x + 22.1), Math.round(0.9857 * y + 3.2)]; }
+/* Presentation de serie : un anneau de couleur BMW a couvrir. Les M n'en ont pas. */
+function estSerie(cadran) { return !!(CADRANS[cadran] && CADRANS[cadran].serie); }
+/* Gradue en miles : 160 (serie) ou 200 (M). */
+function enMiles(cadran) { return cadran === 'm200' || /160$/.test(cadran); }
+/* Le compteur se choisit en lisant le dernier nombre de chaque arc : [cle, nombre, precision]. */
+var BOUTS_G = [['330', '330', 'km/h'], ['260', '260', 'km/h'], ['200', '200', 'km/h'], ['m200', '200', 'mph'], ['160', '160', 'mph']];
+var BOUTS_D = [['m', '8', 'M'], ['std', '7', 'au bout'], ['six', '7', 'avant le bout'], ['die', '6', 'Diesel'], ['doux', '100', 'Power'], ['hyb', 'BOOST', 'Power']];
+function cadranDe(g, d) {
+    if (d === 'm') return g === '330' ? 'm330' : g === 'm200' ? 'm200' : null;
+    return g && d && estSerie(d + g) ? d + g : null;
+}
+function boutsDe(cadran) {
+    return cadran === 'm330' ? ['330', 'm'] : cadran === 'm200' ? ['m200', 'm'] : estSerie(cadran) ? [cadran.slice(-3), cadran.slice(0, -3)] : [null, null];
+}
+/* Ce que BMW ecrit dans chaque zone, pour dessiner le compteur au menu. */
+function ecrits(cadran) {
+    var b = boutsDe(cadran), suite = function (de, a, pas) { var l = []; for (var v = de; pas > 0 ? v <= a : v >= a; v += pas) l.push(String(v)); return l; };
+    var g = { m330: suite(0, 330, 30), m200: suite(0, 200, 20) }[cadran] || { 260: ['0', '20', '40', '60', '100', '140', '200', '260'], 330: ['0', '30', '60', '100', '150', '210', '270', '330'],
+        160: ['0', '10', '20', '40', '60', '80', '120', '160'], 200: ['0', '20', '40', '60', '80', '120', '160', '200'] }[b[0]];
+    var l = g.concat({ m: suite(8, 0, -1), std: suite(7, 0, -1), six: suite(7, 0, -1), die: suite(6, 0, -1), doux: ['100', '80', '60', '40', '20', '0', 'READY'], hyb: ['BOOST', '100', '80', '60', '40', '20', '0', 'READY'] }[b[1]]);
+    l.gauche = g.length;
+    return l;
+}
+/* Une zone relevee sur la F40 de serie en 0.11.0, ramenee a la mesure plus fine de la 0.24.0. */
+function surSerie(p) { return [Math.round(0.9932 * p[0] - 2.4), Math.round(p[1] - 3)]; }
 function keyOf(cal) {
     cal = normalize(cal);
     return [cal.mode, cal.palette, cal.from, cal.to, cal.thickness, cal.halo,
@@ -335,7 +366,7 @@ function catmullRom(pts, steps) {
     return out;
 }
 module.exports = {
-    est260: est260, versHybride: versHybride,
+    estSerie: estSerie, BOUTS_G: BOUTS_G, BOUTS_D: BOUTS_D, cadranDe: cadranDe, boutsDe: boutsDe, ecrits: ecrits, enMiles: enMiles, surSerie: surSerie,
     PALETTES: PALETTES, WHEEL: WHEEL, MODES: MODES, DEFAULTS: DEFAULTS,
     CADRANS: CADRANS, ARCS: ARCS, KEEP_CLEAR: KEEP_CLEAR, W: W, H: H,
     paletteById: paletteById, modeById: modeById, wheelIndex: wheelIndex,

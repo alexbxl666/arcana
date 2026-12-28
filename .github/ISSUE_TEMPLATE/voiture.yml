@@ -35,9 +35,24 @@ body:
       options:
         - "330 km/h"
         - "260 km/h"
-        - "260 km/h, plug-in hybrid with Power dial (hybride, cadran Power)"
-        - "A scale in mph (échelle en mph)"
+        - "200 km/h"
+        - "200 mph"
+        - "160 mph"
         - "Another number (autre chiffre)"
+    validations:
+      required: true
+  - type: dropdown
+    id: droite
+    attributes:
+      label: Last number or word at the top of the right dial (dernier nombre ou mot en haut à droite)
+      options:
+        - "8"
+        - "7, at the very end (7, tout au bout)"
+        - "7, just before the end (7, un peu avant le bout)"
+        - "6 (diesel)"
+        - "100, Power dial (cadran Power)"
+        - "BOOST or eBOOST, Power dial (cadran Power)"
+        - "Something else (autre chose)"
     validations:
       required: true
   - type: checkboxes

@@ -6,7 +6,7 @@ la bande est transparent. Gratuit, licence GPL-3.0.
 
 ![Vraie photo, voiture garée, carte floutée](../previews/arcana-car.jpg)
 
-## Fonctions (0.23.0)
+## Fonctions (0.24.0)
 
 Le menu est sur l'écran central : une partie à gauche, ses choix dans le cadre du bas. Au doigt, ou
 avec la molette de la console.
@@ -21,7 +21,7 @@ avec la molette de la console.
 | **Réglages > Conduite** | Suit l'aiguille, clignotants, passage de rapport, moteur froid : coupés au départ. S'efface pour BMW : allumé |
 | **Réglages > Modes** | Une ambiance pour Comfort, Sport et Eco Pro |
 | **Réglages > Options** | Page de droite, palette par BC, plus douce la nuit, langue, unités, « Ça marche ? » |
-| **Réglages > Compteur** | 330 / 8 (style M ou Alpina) 260 / 7 (série, expérimental) ou 260 / Power (hybride, expérimental) |
+| **Réglages > Compteur** | Le dernier nombre de chaque arc : 18 compteurs d'origine. Le 330 / 8 est vu en voiture, les autres sont à l'essai |
 | **Réglages > Diagnostic** | L'état de chaque signal, puis les détails. En français ou en anglais |
 
 L'interrupteur **Couleurs**, en haut à droite de chaque page, rend le compteur d'origine d'un appui,
@@ -33,6 +33,27 @@ passage de rapport, clignotant, moteur froid.
 ![Options de conduite, simulation posée sur une vraie photo](../previews/arcana-driving.jpg)
 
 *Simulation : le vrai dessin d'ARCANA posé sur une photo, avec des vitesses d'exemple.*
+
+## Nouveautés ARCANA 0.24.0
+
+- **18 compteurs d'origine iDrive 7** (`couleurs.js`) : à gauche 330, 260 ou 200 km/h, 200 ou 160 mph ; à
+  droite 8 (M), 7 (4 cylindres), 7 un peu avant le bout (6 cylindres), 6 (diesel), 100 (« Power » sans BOOST,
+  hybride léger et iX3) ou BOOST (hybride rechargeable). On touche les deux derniers nombres, le compteur se
+  dessine avec tous ses chiffres, puis « C'est le mien ».
+- **Comment ils sont mesurés :** dix-neuf photos de voitures différentes, redressées. La ligne blanche de série
+  y est la même partout (écart médian de 0,3 à 0,6 px), les huit nombres de gauche et les graduations aussi.
+  Onze compteurs sont vus en photo ; les sept autres assemblent un cadran de gauche et un cadran de droite déjà
+  mesurés (260 / 7 avant le bout, 330 avec 7 au bout, 6, 100 ou BOOST, 160 avec 6 ou 100).
+  Les photos viennent de pages publiques et ne sont pas dans ce dépôt.
+- **Place exacte sur l'écran corrigée** pour tous les compteurs de série : une photo où l'on voit à la fois le
+  bord de l'écran et des dessins d'ARCANA de taille connue donne les vrais pixels. Sur l'hybride de la 0.23.0,
+  la bande était environ 20 px trop à droite côté gauche. Le calage d'un compteur de série repart donc de zéro,
+  une seule fois. Le 330 / 8 ne change pas.
+- **Rien de caché :** sur tous les compteurs de série, la bande est posée sur l'anneau de couleur BMW. La ligne
+  du bord, les graduations, les chiffres, READY, OFF, CHARGE et BOOST restent visibles.
+- **Compteur en miles :** la bande suit aussi l'aiguille de gauche.
+- **Vues Sport et Track des vraies M :** pas prises en charge, le compte-tours y passe au centre. Alpina 340 : pas mesuré.
+- **Pas encore vus en voiture**, sauf le 330 / 8.
 
 ## Nouveautés ARCANA 0.23.0
 

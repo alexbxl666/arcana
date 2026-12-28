@@ -69,8 +69,9 @@ var ZONES = {
         attenue: function (x, y) { return (565 - y) / 130; },
         ombre: function (x, y) { return 1 - doux((Math.hypot((x - 1418) / 175, (y - 350) / 230) - 0.62) / 0.5); } }
 };
-/* Hybride : le 260 ci-dessus, ramene a la taille de ce compteur. La page garde sa place. */
-ZONES.hyb260 = Object.assign({}, ZONES.std260, { plage: ZONES.std260.plage.map(function (p) { return couleurs.versHybride(p[0], p[1]); }) });
+/* La partie grise est la meme sur tous les compteurs de serie ; les vraies M en miles ont celle du 330. */
+ZONES.std260.plage = ZONES.std260.plage.map(couleurs.surSerie);
+Object.keys(couleurs.CADRANS).forEach(function (k) { if (!ZONES[k]) ZONES[k] = couleurs.estSerie(k) ? ZONES.std260 : ZONES.m330; });
 function zone(cadran) { return ZONES[cadran] || ZONES.m330; }
 function tronquer23(s, large) { return draw.tronquer(s, 23, large); }
 function doux(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
@@ -101,7 +102,7 @@ function fondPochette(img, cadran) {
         masque.cadran = cadran;
     }
     var px = fond.fondFlou(img, z.calque, masque, false);
-    if (couleurs.est260(cadran)) {                        // la pochette floue posee sur l'ombre
+    if (couleurs.estSerie(cadran)) {                        // la pochette floue posee sur l'ombre
         var om = fondOmbre();
         for (var i = 3; i < px.length; i += 4) {
             var a = px[i] / 255, b = om[i] / 255 * (1 - a), t = a + b;
@@ -308,7 +309,7 @@ function pageOps(d, colourSettings, pochette) {
     if (!d) return [];
     var cadran = colourSettings && ZONES[colourSettings.cadran] ? colourSettings.cadran : 'm330', G = zone(cadran);
     var o = draw.ops(), texte = o.text, r = G.rect, lut = accentLut(colourSettings);
-    if (couleurs.est260(cadran) && !(d.id === 'musique' && pochette && pochette.id === d.pochette && pochette.n === 144)) o.fond(G.calque, fondOmbre());
+    if (couleurs.estSerie(cadran) && !(d.id === 'musique' && pochette && pochette.id === d.pochette && pochette.n === 144)) o.fond(G.calque, fondOmbre());
     // Titre et artiste ne sont jamais traduits (page musique).
     if (d.langue !== 'fr') o.text = function (s, x, y, t, c, opt) { texte(d.id === 'musique' && s !== 'Aucun titre' && s !== 'Titre en cours' ? s : traduire(s, d.langue), x, y, t, c, opt); };
     /* Un mot traduit peut etre plus long : il retrecit un peu plutot que de toucher la valeur. */
