@@ -94,6 +94,8 @@ const TABLE = [
     ['Trop bas', 'Zu tief', 'Muy abajo', 'Troppo in basso', 'Muito em baixo', 'Te laag', 'Za nisko', 'Слишком низко'],
     // ce que fait une option, dit quand on l'allume
     ['La couleur s\'arrête à l\'aiguille.', 'Die Farbe endet an der Nadel.', 'El color llega hasta la aguja.', 'Il colore arriva fino alla lancetta.', 'A cor vai até ao ponteiro.', 'De kleur stopt bij de naald.', 'Kolor sięga do wskazówki.', 'Цвет доходит до стрелки.'],
+    ['Lumière liquide', 'Flüssiges Licht', 'Luz líquida', 'Luce liquida', 'Luz líquida', 'Vloeibaar licht', 'Płynne światło', 'Жидкий свет'],
+    ['La couleur bouge quand tu accélères, freines et tournes.', 'Die Farbe bewegt sich beim Beschleunigen, Bremsen und Lenken.', 'El color se mueve al acelerar, frenar y girar.', 'Il colore si muove quando acceleri, freni e giri.', 'A cor move-se quando aceleras, travas e viras.', 'De kleur beweegt als je gas geeft, remt en stuurt.', 'Kolor porusza się, gdy przyspieszasz, hamujesz i skręcasz.', 'Цвет движется при разгоне, торможении и в поворотах.'],
     ['Orange du côté où tu tournes. Essaie !', 'Orange auf der Seite, zu der du blinkst. Probier es!', 'Naranja en el lado al que giras. ¡Pruébalo!', 'Arancione dal lato in cui giri. Prova!', 'Laranja do lado para onde viras. Experimenta!', 'Oranje aan de kant waar je heen gaat. Probeer het!', 'Pomarańczowy po stronie skrętu. Wypróbuj!', 'Оранжевый со стороны поворота. Попробуй!'],
     ['Les deux arcs deviennent rouges à ce régime.', 'Bei dieser Drehzahl werden beide Bögen rot.', 'Los dos arcos se ponen rojos a esas revoluciones.', 'A questo regime i due archi diventano rossi.', 'Os dois arcos ficam vermelhos a esta rotação.', 'Bij dit toerental worden beide bogen rood.', 'Przy tych obrotach oba łuki są czerwone.', 'На этих оборотах обе дуги красные.'],
     ['Arc de droite bleu tant que l\'huile est froide.', 'Rechter Bogen bleibt blau, solange das Öl kalt ist.', 'Arco derecho azul mientras el aceite está frío.', 'Arco destro blu finché l\'olio è freddo.', 'Arco direito azul enquanto o óleo está frio.', 'Rechterboog blauw zolang de olie koud is.', 'Prawy łuk niebieski, dopóki olej jest zimny.', 'Правая дуга синяя, пока масло холодное.'],
@@ -115,6 +117,7 @@ const TABLE = [
     ['Sans fond', 'Schlicht', 'Sin fondo', 'Senza sfondo', 'Sem fundo', 'Effen', 'Bez tła', 'Без фона'],
     ['Ma couleur', 'Meine Farbe', 'Mi color', 'Il mio colore', 'A minha cor', 'Mijn kleur', 'Mój kolor', 'Мой цвет'],
     ['Rien', 'Nichts', 'Nada', 'Niente', 'Nada', 'Niets', 'Nic', 'Ничего'],
+    ['Vue live', 'Live-Ansicht', 'Vista en vivo', 'Vista live', 'Vista ao vivo', 'Live-beeld', 'Na żywo', 'Живой вид'],
     ['Route', 'Straße', 'Carretera', 'Strada', 'Estrada', 'Weg', 'Droga', 'Дорога'],
     ['Trajet', 'Fahrt', 'Trayecto', 'Tragitto', 'Viagem', 'Rit', 'Trasa', 'Поездка'],
     ['Souplesse', 'Sanftheit', 'Suavidad', 'Fluidità', 'Suavidade', 'Soepelheid', 'Płynność', 'Плавность'],

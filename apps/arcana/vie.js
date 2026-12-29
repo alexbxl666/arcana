@@ -2,14 +2,15 @@
 // ARCANA - Copyright (C) 2026 Alex (github.com/alexbxl666/arcana)
 'use strict';
 /**
- * vie.js - la bande qui vit avec la voiture. Quatre options, coupees au depart :
+ * vie.js - la bande qui vit avec la voiture. Cinq options, coupees au depart :
  *
  *  - vivante : la couleur s'allume jusqu'a l'aiguille (vitesse a gauche, regime a droite) ;
  *  - passage : pres du regime choisi l'arc de droite rougit, au regime les deux sont
  *    rouges. Lumiere fixe, jamais de clignotement ;
  *  - froid   : l'arc de droite reste bleute tant que l'huile n'est pas chaude ;
  *  - clignotant : une vague orange, du centre du compteur vers le cote ou l'on tourne,
- *    au rythme de la voiture (0.21.0).
+ *    au rythme de la voiture (0.21.0) ;
+ *  - liquide : la couleur bouge comme un liquide (liquide.js). Elle remplace « vivante ».
  *
  * Si plusieurs parlent en meme temps, un arc n'en montre qu'une, dans cet ordre :
  * passage de rapport, clignotant, moteur froid.
@@ -19,6 +20,7 @@
  */
 const bande = require('./bande');
 const couleurs = require('./couleurs');
+const { creerLiquide } = require('./liquide');
 
 /* [valeur, x, y] de chaque graduation, sur le panneau 1920 x 720. */
 const ECHELLES = {
@@ -107,16 +109,16 @@ function vague(phase) {
     return { k: 0, fort: FAIBLE };
 }
 
-/* mesures : { vitesse, rpm, huile, clignotant } (null ou false si absentes).
- * options : { vivante, passage, froid, cadran, sansVitesse }. Un compteur gradue en miles recoit la
+/* mesures : { vitesse, rpm, huile, clignotant, gLong, gLat } (null ou false si absentes).
+ * options : { vivante, liquide, passage, froid, cadran, sansVitesse }. Un compteur gradue en miles recoit la
  * vitesse en miles. sansVitesse : la voiture est en miles sur un compteur dit en km/h ; dans le doute,
  * la gauche ne suit pas l'aiguille. */
 function creerVie() {
     let t0 = null, rouge = false;
-    const v = [Object.assign({}, REPOS), Object.assign({}, REPOS)], env = [0, 0], reste = [null, null];
+    const v = [Object.assign({}, REPOS), Object.assign({}, REPOS)], env = [0, 0], reste = [null, null], liquide = creerLiquide(), place = [1, 1];
     /* Les deux arcs a l'instant t, adoucis ; null si aucune option n'est active et que tout est revenu au repos. */
     return function vie(mesures, options, t) {
-        const m = mesures || {}, dt = t0 === null ? 1e6 : Math.max(0, t - t0), actif = !!(options.vivante || options.passage || options.froid || m.clignotant);
+        const m = mesures || {}, dt = t0 === null ? 1e6 : Math.max(0, t - t0), actif = !!(options.vivante || options.passage || options.froid || options.liquide || m.clignotant);
         t0 = t;
         const P = options.passage || 0, rpm = typeof m.rpm === 'number' ? m.rpm : null, cadran = ECHELLES[options.cadran] ? options.cadran : 'm330';
         rouge = P > 0 && rpm !== null && rpm >= P - (rouge ? RETOUR : 0);
@@ -132,7 +134,7 @@ function creerVie() {
                 Object.assign(q, REPOS, { onde: Object.assign({ env: Math.round(env[a] * 50) / 50 }, reste[a]) });
                 return;
             }
-            const suit = options.vivante && typeof valeur === 'number' && !rouge;
+            const suit = options.vivante && !options.liquide && typeof valeur === 'number' && !rouge;
             const but = { niveau: suit ? placer(cadran, a, valeur) : PLEIN, reste: suit ? RESTE : 1, mel: 0, force: 1 };
             let teinte = null;
             if (rouge) { but.mel = 1; but.force = 1.35; teinte = ROUGE; }
@@ -146,7 +148,10 @@ function creerVie() {
             q.reste = vers(q.reste, but.reste, 160); q.mel = vers(q.mel, but.mel, but.mel > q.mel ? 60 : 180); q.force = vers(q.force, but.force, 100);
             for (const k of ['reste', 'mel', 'force']) if (Math.abs(q[k] - but[k]) < 0.004) q[k] = but[k];
         });
-        if (!actif && v.every(q => !q.onde && q.reste === 1 && q.mel === 0 && q.force === 1)) return null;
+        // Le passage de rapport et le clignotant passent devant : le liquide leur laisse l'arc, puis revient.
+        const eau = liquide(!!options.liquide, m.gLong, m.gLat, place.map((x, a) => (place[a] = Math.max(0, Math.min(1, x + (rouge ? -dt : dt) / 180))) * (1 - env[a])), t);
+        v.forEach((q, a) => { q.eau = eau ? eau[a] : null; });
+        if (!actif && v.every(q => !q.eau) && v.every(q => !q.onde && q.reste === 1 && q.mel === 0 && q.force === 1)) return null;
         return v;
     };
 }

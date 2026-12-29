@@ -25,6 +25,7 @@ const couleurs = require('./couleurs');
 const bande = require('./bande');
 const bc = require('./bc');
 const gauche = require('./gauche');
+const live = require('./live');
 const draw = require('./draw');
 const vie = require('./vie');
 const conduite = require('./conduite');
@@ -56,6 +57,7 @@ const FONDU_MS = 500;                  // changement de couleur ou d'intensite
 const OUVERTURE_MS = 900;              // premiere apparition, du bas vers le haut
 const ANIM_MS = 40;
 const VIE_MS = 50;                     // bande vivante : 20 fois par seconde, seulement si l'option est active
+const EAU_MS = 40;                     // lumiere liquide : 25 fois
 const VAGUE_MS = 33;                   // clignotant : 30 fois par seconde, le temps qu'il tourne
 
 const cleParametres = p => [p.th, p.halo, p.intensite, p.pente, p.couvre].join('|');
@@ -73,6 +75,7 @@ function startOverlay(opts) {
     const bcActif = opts.bcEnabled || (() => false);
     const getDim = opts.getDim || (() => 1);          // attenuation de nuit, 1 = aucune
     const getVie = opts.getVie || (() => null);       // les deux arcs, voir vie.js
+    const getLive = opts.getLive || (() => null);     // la vue live a cet instant, voir live.js
     const getPochette = opts.getPochette || (() => null);
     // Minuteries injectables pour les tests hors voiture.
     const chaque = opts.setInterval || setInterval, stopper = opts.clearInterval || clearInterval;
@@ -89,6 +92,7 @@ function startOverlay(opts) {
     let plan = 0, quarantaine = false, arret = null;
     let echecsImage = 0, incidents = 0, repriseA = 0;
     const chrono = opts.chrono || sur, veille = { base: null, valeur: null, seul: false, dernier: -1e12 }, armes = new Set();
+    const eaux = { refs: null, dit: [null, null] };   // lumiere liquide : une valeur commune par arc
     let stopped = false, dernierTickOk = 0, erreurs = 0, raison = '';
     const diag = { frames: 0, hideCount: 0, showCount: 0, watchdogTrips: 0, lastAlert: '', dernierEnvoi: 0, source: '' };
 
@@ -114,7 +118,7 @@ function startOverlay(opts) {
     function lacherPage() { zones.forEach(z => z.lacher()); }
     function oublier() {      // coupure : le service a tout efface
         visibles.clear(); courante = suivante = null; fondu = null;
-        veille.base = null; armes.clear();
+        veille.base = null; armes.clear(); eaux.refs = null; eaux.dit = [null, null];
         zones.forEach(z => z.oublier());
     }
 
@@ -127,6 +131,14 @@ function startOverlay(opts) {
         veille.base = chrono(); veille.dernier = -1e12; veille.valeur = null;
         veille.seul = !(client.hello && client.hello.values === 1);
         if (!veille.seul) { veille.valeur = refSuivante++; client.send({ op: 'value', ref: veille.valeur, target: 'panel', type: 'float', v: limite() }); }
+        // Un seul message par arc fait bouger le liquide dans tous ses rectangles.
+        if (!veille.seul) eaux.refs = [0, 1].map(a => { const ref = refSuivante++; eaux.dit[a] = null; client.send({ op: 'value', ref, target: 'panel', type: 'vec4', v: texteEau(a) }); return ref; });
+    }
+    const texteEau = a => bande.texte(arcsVie && arcsVie[a].eau || [1, 0, 0, 0]);
+    function poserEaux() {
+        if (!eaux.refs) return true;
+        for (const a of [0, 1]) { const v = texteEau(a); if (v === eaux.dit[a]) continue; if (!client.send({ op: 'value', ref: eaux.refs[a], v })) return false; eaux.dit[a] = v; }
+        return true;
     }
     /* A chaque calque neuf, juste apres sa declaration. */
     function armer(ref) {
@@ -191,7 +203,7 @@ function startOverlay(opts) {
         // En repli, les texels sont deja calcules avec ces parametres.
         const initial = mode === 'tuiles' ? cleParametres(p) : null;
         const milieu = tu => conduite.position(g.arcs[tu.arc], tu.x + tu.w / 2, tu.y + tu.h / 2);
-        const layers = tuiles.map(tu => ({ ref: refSuivante++, t: tu, milieu: milieu(tu), geo: false, lut: null, param: initial, ouvert: null, vie: null, teinte: null }));
+        const layers = tuiles.map(tu => ({ ref: refSuivante++, t: tu, milieu: milieu(tu), geo: false, lut: null, param: initial, ouvert: null, vie: null, teinte: null, eau: null }));
         const rejoint = g.arcs.map((arc, i) => vie.rencontre(arc, tuiles.filter(tu => tu.arc === i), vie.bord(couleurs.normalize(cset).cadran, i)));
         for (const l of layers) {
             const m = { op: 'layer', ref: l.ref, target: 'panel', kind: mode === 'shader' ? 'effect' : 'image',
@@ -212,10 +224,15 @@ function startOverlay(opts) {
         // Couleur de melange d'abord : jamais une image avec l'ancienne.
         if (l.teinte !== c && (l.teinte === null || q.vie[2] > 0)) { if (!u('uTeinteV', c)) return false; l.teinte = c; }
         if (l.vie !== v) { if (!u('uVie', v)) return false; l.vie = v; }
+        if (l.eau === null || (!eaux.refs && l.eau !== texteEau(l.t.arc))) {
+            const e = texteEau(l.t.arc); if (!u('uEau', e)) return false;
+            if (l.eau === null && eaux.refs) client.send({ op: 'link', ref: l.ref, name: 'uEau', value: eaux.refs[l.t.arc] });
+            l.eau = e;
+        }
         return true;
     }
-    function rythmeVie(actif) {
-        const pas = !actif || stopped ? 0 : arcsVie.some(q => q.onde) ? VAGUE_MS : VIE_MS;
+    function rythmeVie(actif, route) {
+        const pas = stopped || (!actif && !route) ? 0 : !actif ? VIE_MS : arcsVie.some(q => q.onde) ? VAGUE_MS : arcsVie.some(q => q.eau) ? EAU_MS : VIE_MS;
         if (pas === pasVie) return;
         if (timerVie) { stopper(timerVie); timerVie = null; }
         pasVie = pas;
@@ -225,8 +242,10 @@ function startOverlay(opts) {
     function battreVie() {
         if (stopped || quarantaine || !client.ready || !visibles.size || client.busy()) return;
         try {
-            arcsVie = getVie(now());
+            const t = now(); arcsVie = getVie(t);
+            if (!poserEaux()) return;
             for (const b of [courante, suivante]) if (b && b.mode === 'shader') for (const l of b.layers) if (l.vie !== null && !poserVie(b, l)) return;
+            vueL.battre(getLive(t));
         } catch (e) { arcsVie = null; diag.lastAlert = 'vie : ' + (e && e.message || e); }
     }
 
@@ -291,15 +310,15 @@ function startOverlay(opts) {
      * rects : la place du calque sur chaque compteur (330 et 260), ou une fonction.
      * L'image est posee par un shader, pour porter l'interrupteur de securite. S'il est
      * refuse, un calque image prend sa place : tout s'affiche, sans cet interrupteur. */
-    function creerZone(rects, plan, ops, suitPalette) {
-        const e = { ref: null, image: null, simple: false, sig: null, declareeA: 0, echecs: 0, repriseA: 0 };
+    function creerZone(rects, plan, ops, suitPalette, propre) {
+        const e = { ref: null, image: null, simple: false, sig: null, declareeA: 0, echecs: 0, repriseA: 0, dits: {} };
         const fixe = typeof rects !== 'function', memes = (a, b) => a === b || (a && b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h);
         let r = fixe ? rects.m330 : { x: 0, y: 0, w: 1, h: 1 }, toile = null, pixels = null;
-        const vider = () => { e.ref = null; e.image = null; e.sig = null; pixels = null; };
+        const vider = () => { e.ref = null; e.image = null; e.sig = null; e.dits = {}; pixels = null; };
         function dessiner(donnees, cset) {
             if (!toile) toile = new Canvas(r.w, r.h);
             toile.clear([0, 0, 0, 0]);
-            draw.replayKit(toile, ops(donnees, cset), -r.x, -r.y);
+            draw.replayKit(toile, ops(donnees, cset, e.simple), -r.x, -r.y);
             return Buffer.from(Buffer.from(toile.d.buffer, toile.d.byteOffset, toile.d.byteLength));
         }
         /* Seul le rectangle qui a change part : une seconde de musique ne
@@ -327,6 +346,19 @@ function startOverlay(opts) {
         return {
             contient: ref => ref !== null && (ref === e.ref || ref === e.image),
             veille: () => e.ref === null || !e.simple,
+            /* Shader de la vue live : ses nombres, seulement ceux qui changent. true quand il a tout. */
+            battre(d) {
+                if (!propre || e.ref === null || e.simple) return true;
+                if (!d) return false;
+                const l = propre.valeurs(d);
+                for (const nom of Object.keys(l)) {
+                    const v = bande.texte(l[nom]);
+                    if (e.dits[nom] === v) continue;
+                    if (!client.send({ op: 'uniform', ref: e.ref, name: nom, type: live.TYPES[nom], v })) return false;
+                    e.dits[nom] = v;
+                }
+                return true;
+            },
             octets: () => (e.ref !== null ? r.w * r.h * 8 : 0),
             oublier: vider,
             /* Cacher et supprimer, toujours : un calque oublie resterait affiche pour de bon. */
@@ -354,18 +386,19 @@ function startOverlay(opts) {
                     else {
                         e.image = refSuivante++;
                         client.send({ op: 'asset', ref: e.image, target: 'panel', format: 'rgba8', w: r.w, h: r.h, sampling: 'nearest' });
-                        client.send(Object.assign(m, { fs: bande.SHADER_PAGE, time_fps: HORLOGE_FPS }));
+                        client.send(Object.assign(m, { fs: propre ? propre.fs : bande.SHADER_PAGE, time_fps: HORLOGE_FPS }));
                         client.send({ op: 'bind', ref: e.ref, sampler: 'uPage', asset: e.image });
                         armer(e.ref);
                     }
                 }
                 if (!donnees) { masquer(e.ref); return; }
-                const sig = cle + (suitPalette ? '|' + couleurs.keyOf(cset) : '');
+                const sig = (typeof cle === 'function' ? cle(e.simple) : cle) + (suitPalette ? '|' + couleurs.keyOf(cset) : '');
                 if (sig !== e.sig) {
                     if (client.busy()) return;
                     if (!envoyer(dessiner(donnees, cset))) return;
                     e.sig = sig;
                 }
+                if (!this.battre(propre ? getLive(t) : null)) return;
                 if (t - e.declareeA >= ACCEPT_MS) montrer(e.ref);
             }
         };
@@ -377,9 +410,12 @@ function startOverlay(opts) {
     const lueurG = creerZone(places(gauche.ZONES, 'lueur'), 11,
         (img, cset) => [Object.assign({ k: 'fond', rgba: gauche.lueurGauche(img, cset) }, gauche.zone(cset).lueur)], false);
     const vueG = creerZone(places(gauche.ZONES, 'vue'), 12, (d, cset) => gauche.vueOps(d, cset, true), true);
+    /* Vue live : la route est un shader, l'image ne porte que les voitures. Shader refuse : tout en image. */
+    const vueL = creerZone(places(gauche.ZONES, 'vue'), 12, (d, cset, tout) => gauche.vueOps(d, cset, tout ? 'tout' : 'autos'), false,
+        { fs: live.shader(bande.VEILLE_DECL, bande.VEILLE), valeurs: d => Object.assign(live.uniformes(d), { uLut: bande.uniforme('uLut', null, null, null, palette.lut || couleurs.makeLUT(couleurs.stopsFor({}))) }) });
     // Calage guide : quatre petits traits, seulement pendant qu'on regle, a l'arret (calage.js).
     const traits = calage.REPERES.map((q, i) => creerZone((d, cset) => calage.place(cset, i), 14, (d, cset) => calage.traitOps(cset, i), false));
-    zones.push(droite, fondG, lueurG, vueG, ...traits);
+    zones.push(droite, fondG, lueurG, vueG, vueL, ...traits);
 
     /* ---------- chiffres du compteur 260 ---------- */
     /* Independant de la bande. Un refus : chiffres et anneau d'origine reviennent. */
@@ -429,6 +465,9 @@ function startOverlay(opts) {
             log.warn('cluster-render : ' + diag.lastAlert);
             if (ev.ev === 'quarantine') { quarantaine = true; toutCacher('quarantaine'); lacherBande(); lacherPage(); return; }
             // Heure limite commune refusee : chaque calque recoit la sienne, rien ne change a l'ecran.
+            // Liquide : sans valeur commune, chaque rectangle recoit la sienne.
+            if (ev.op === 'value' && eaux.refs && eaux.refs.includes(ev.ref)) { eaux.refs = null; return; }
+            if (ev.op === 'link') eaux.refs = null;
             if (ev.op === 'value') { veille.valeur = null; veille.seul = true; veille.dernier = -1e12; return; }
             if (ev.op === 'link') { if (armes.has(ev.ref)) { veille.seul = true; veille.dernier = -1e12; } return; }
             const zone = zones.find(z => z.contient(ev.ref));
@@ -481,16 +520,17 @@ function startOverlay(opts) {
                 diag.source = String(eff.source || 'manuel');
                 // Revenue au repos : un dernier envoi, pour ne laisser aucune trace de couleur.
                 const vivait = pasVie > 0;
-                arcsVie = getVie(t); rythmeVie(!!arcsVie && PLANS[plan].mode === 'shader');
+                const g = model.gauche || {}, enLive = !!(g.vueActive && g.live);
+                arcsVie = getVie(t); rythmeVie(!!arcsVie && PLANS[plan].mode === 'shader', enLive && !!g.vue);
                 if (arcsVie || vivait) battreVie();
                 reconcilierBande(cset, model, diag.source, t);
                 chiffres.reconcilier(t);
                 droite.reconcilier(bcActif(), model.bcPage || null, bc.pageSig(model.bcPage), cset, t);
                 // Cote gauche : hors service = aucune memoire ; efface pendant l'aide a la voie.
-                const g = model.gauche || {};
                 fondG.reconcilier(!!g.fondActif, g.fond || null, g.fond ? String(g.fond.id) : '', cset, t);
                 lueurG.reconcilier(!!g.fondActif, g.fond || null, g.fond ? String(g.fond.id) : '', cset, t);
-                vueG.reconcilier(!!g.vueActive, g.vue || null, JSON.stringify(g.vue || null), cset, t);
+                vueG.reconcilier(!!g.vueActive && !enLive, g.vue || null, JSON.stringify(g.vue || null), cset, t);
+                vueL.reconcilier(enLive, g.vue || null, tout => JSON.stringify(tout ? [g.vue, couleurs.keyOf(cset)] : live.scene(g.vue)), cset, t);
                 const c = model.calage || null, cle = c ? c.etape + '|' + bande.cleGeometrie(cset) : '';
                 traits.forEach((z, i) => z.reconcilier(!!c, c && calage.ETAPES[c.etape].montre.indexOf(i) >= 0 ? c : null, cle, cset, t));
             }

@@ -5,7 +5,7 @@
  * gauche.js - cote gauche du compteur (0.9.0). Deux choix independants,
  * eteints par defaut :
  *  - fond : flou de la pochette, ou couleurs de la bande ;
- *  - vue  : route, trajet, souplesse, horloge ou couple.
+ *  - vue  : vue live (live.js), route, trajet, souplesse, horloge ou couple.
  *
  * Tout reste AU-DESSUS de la vitesse numerique d'origine : a trois chiffres
  * elle s'etale vers la gauche. Ligne blanche, chiffres, panneau et halo rouge
@@ -18,6 +18,7 @@
 const draw = require('./draw');
 const couleurs = require('./couleurs');
 const unites = require('./unites');
+const live = require('./live');
 const { traduire } = require('./langue');
 const { creerMasque, fondFlou } = require('./fond');
 
@@ -41,8 +42,8 @@ Object.keys(couleurs.CADRANS).forEach(k => { if (!ZONES[k]) ZONES[k] = couleurs.
 const nomCadran = cset => (cset && ZONES[cset.cadran] ? cset.cadran : 'm330');
 const zone = cset => ZONES[nomCadran(cset)];
 const FONDS = [['non', 'Sans'], ['pochette', 'Pochette'], ['couleur', 'Ma couleur']];
-const VUES = [['rien', 'Rien'], ['route', 'Route'], ['trajet', 'Trajet'], ['souplesse', 'Souplesse'], ['horloge', 'Horloge'], ['couple', 'Couple']];
-const CADENCE = { route: 200, couple: 200 };                // les autres : une fois par seconde
+const VUES = [['rien', 'Rien'], ['live', 'Vue live'], ['route', 'Route'], ['trajet', 'Trajet'], ['souplesse', 'Souplesse'], ['horloge', 'Horloge'], ['couple', 'Couple']];
+const CADENCE = { live: 90, route: 200, couple: 200 };                // les autres : une fois par seconde
 const CX = 426, CY = 245, R = 70;
 const GRIS = '#aeb9c8', BLANC = '#ffffff';
 
@@ -169,6 +170,16 @@ function creerGauche(ecartVu) {
             L.f = allumee ? Math.min(1, L.f + dt / 400) : Math.max(0, L.f - dt / 900);
         }
     }
+    /* Vue live : le chemin parcouru fait defiler les pointilles. La vitesse n'arrive que deux ou quatre
+     * fois par seconde : elle est lissee. Sans vitesse, la route s'arrete. */
+    let vite = null, viteLisse = 0, chemin = 0, cheminAt = null;
+    function avancer(t) {
+        const dt = cheminAt === null ? 0 : borne(t - cheminAt, 0, 500); cheminAt = t;
+        viteLisse += ((vite === null ? 0 : vite) - viteLisse) * (1 - Math.exp(-dt / 350));
+        if (viteLisse < 0.3) viteLisse = 0;
+        chemin = (chemin + viteLisse / 3.6 * dt / 1000) % live.PERIODE;
+        return chemin;
+    }
     let devant = null, devantAt = -1e12, finAt = -1e12, devantRecus = 0, ecart = null;
     const garde = nombre(ecartVu) !== null && Math.abs(ecartVu) <= 14 * 3600 ? ecartVu : null;
     // Ce que le compteur affiche, sinon le fuseau, sinon l'ecart de la derniere fois. Rien : pas d'heure.
@@ -200,7 +211,7 @@ function creerGauche(ecartVu) {
         /* Toutes les 250 ms. Un trou de mesure (> 2 s) n'est jamais comble. */
         suivre(m, t) {
             const kmh = m.speedKmh, dt = avant === null ? 0 : t - avant;
-            avant = t;
+            avant = t; vite = nombre(kmh);
             if (kmh === null || kmh === undefined) return;
             const roule = kmh > 1;
             if (roule && (debut === null || (dernier !== null && t - dernier > NOUVEAU_MS))) { debut = t; metres = 0; mesure = 0; brusque = 0; }
@@ -216,11 +227,12 @@ function creerGauche(ecartVu) {
         masque: t => aide === true || t - aideAt < AIDE_MS,
         donnees(id, t, langue, u) {
             const d = { id, langue: langue || 'fr', u: u || unites.METRIQUE }, r1 = x => Math.round(x * 10) / 10;
-            if (id === 'route') {
+            if (id === 'route' || id === 'live') {
                 if (recues) suivreLignes(t);
                 const tr = L => { const l = L.q; return { y: Math.round(l.y * 50) / 50, a: Math.round(l.a * 500) / 500, c: Math.round(l.c * 1e4) / 1e4, k: Math.round(l.k * 1e5) / 1e5, l: Math.round(l.l), tirets: l.tirets, f: Math.round(L.f * 10) / 10 }; };
                 d.g = recues ? tr(lignes.g) : null; d.d = recues ? tr(lignes.d) : null;
                 d.devant = devant !== null && t - devantAt < DEVANT_MS && devant <= DEVANT_MAX ? (devant < 20 ? Math.round(devant * 4) / 4 : Math.round(devant)) : null;
+                if (id === 'live') d.phase = Math.round(avancer(t) * 100) / 100;
             } else if (id === 'trajet') {
                 const ms = debut === null ? null : dernier - debut;
                 d.min = ms === null ? null : Math.floor(ms / 60000);
@@ -359,7 +371,10 @@ function vueOps(d, cset, pixels) {
     // Un mot traduit peut etre plus long : il retrecit un peu plutot que de toucher son voisin.
     const mot = (s, x, y, t, large) => { s = traduire(s, d.langue || 'fr'); while (t > 12 && draw.largeur(s, t) > large) t--; brut(s, x, y, t, GRIS, { align: 'center' }); };
     const centre = { align: 'center' }, gras = { align: 'center', font: 'bold' };
-    if (d.id === 'route') dessinRoute(o, d, lut, mot, pixels);
+    if (d.id === 'live') {
+        if (pixels) o.fond(VUE, pixels === 'autos' ? live.pixelsAutos(live.scene(d)) : live.pixels(d, lut));
+        else live.formes(o, d, lut, (c, a) => draw.alpha('#' + c.slice(0, 3).map(v => ('0' + Math.round(borne(v, 0, 255)).toString(16)).slice(-2)).join(''), a));
+    } else if (d.id === 'route') dessinRoute(o, d, lut, mot, pixels);
     else if (d.id === 'trajet') {
         const t = d.min === null ? '--' : d.min < 60 ? d.min + ' min' : Math.floor(d.min / 60) + ' h ' + ('0' + d.min % 60).slice(-2);
         o.text(t, CX, 222, 42, BLANC, gras);
@@ -441,6 +456,7 @@ function fondGauche(img, cset) {
 
 /* Valeurs d'exemple, pour l'apercu de l'ecran central seulement. */
 const EXEMPLES = {
+    live: { id: 'live', g: { y: 1.8, a: 0, c: -0.0028, k: 0, l: 60, tirets: true, f: 1 }, d: { y: -1.7, a: 0, c: -0.0028, k: 0, l: 60, tirets: false, f: 1 }, devant: 16, phase: 0 },
     route: { id: 'route', g: { y: 1.8, a: 0, c: -0.0028, k: 0, l: 60, tirets: false }, d: { y: -1.7, a: 0, c: -0.0028, k: 0, l: 60, tirets: true }, devant: 14 },
     trajet: { id: 'trajet', min: 24, km: 18.4, moyenne: 46 }, souplesse: { id: 'souplesse', note: 82 },
     horloge: { id: 'horloge', s: 36536 }, couple: { id: 'couple', nm: 146, max: 250 }

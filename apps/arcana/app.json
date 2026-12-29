@@ -709,6 +709,22 @@
   },
   {
    "default": "off",
+   "key": "lumiereLiquide",
+   "label": "Liquid light: the colour moves with the car",
+   "options": [
+    [
+     "off",
+     "Off"
+    ],
+    [
+     "on",
+     "On"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "off",
    "key": "bandeVivante",
    "label": "Band follows the needles",
    "options": [
@@ -880,6 +896,10 @@
     [
      "rien",
      "Nothing"
+    ],
+    [
+     "live",
+     "Live view"
     ],
     [
      "route",
@@ -1062,5 +1082,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.24.2"
+ "version": "0.25.0"
 }

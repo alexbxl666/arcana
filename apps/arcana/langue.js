@@ -39,6 +39,7 @@ const MOTS = {
     'Conduite': 'Driving', 'Suit l\'aiguille': 'Follows needle', 'Clignotants': 'Turn signals', 'Passage de rapport': 'Shift light', 'Moteur froid': 'Cold engine', 'Couleurs par mode': 'Colours by mode', 'Comfort': 'Comfort', 'Sport': 'Sport', 'Eco Pro': 'Eco Pro', 'Non': 'Off', 'Mes couleurs': 'My colours',
     'La couleur s\'arrête à l\'aiguille.': 'The colour stops at the needle.', 'S\'efface pour BMW': 'Makes way for BMW', 'ARCANA disparaît pendant un appel, une alerte ou une porte ouverte.': 'ARCANA disappears during a call, an alert or an open door.',
     'Appel : ARCANA s\'efface.': 'Call: ARCANA steps aside.', 'Porte ouverte : ARCANA s\'efface.': 'Door open: ARCANA steps aside.', 'Alerte BMW : ARCANA s\'efface.': 'BMW alert: ARCANA steps aside.',
+    'Lumière liquide': 'Liquid light', 'La couleur bouge quand tu accélères, freines et tournes.': 'The colour moves as you accelerate, brake and turn.',
     'Orange du côté où tu tournes. Essaie !': 'Amber on the side you turn. Try it!',
     'Les deux arcs deviennent rouges à ce régime.': 'Both arcs turn red at this engine speed.', 'Arc de droite bleu tant que l\'huile est froide.': 'Right arc stays blue while the oil is cold.',
     'Un appui court sur BC change la page de droite.': 'A short press on BC changes the right page.', 'Garé, garde BC appuyé 2 s : palette suivante.': 'Parked, hold BC for 2 s: next preset.',
@@ -47,7 +48,7 @@ const MOTS = {
     'Quel compteur as-tu ?': 'Which cluster do you have?', 'Choisis le dernier nombre, tout en haut de chaque arc.': 'Pick the last number, at the very top of each arc.', 'C\'est le mien': 'That is mine', 'au bout': 'at the end', 'avant le bout': 'before the end',
     'Relevé sur des photos, à l\'essai. Vérifie à l\'arrêt.': 'Measured on photos, experimental. Check while parked.',
     'Une photo de cet écran suffit. Aucun VIN, rien n\'est envoyé.': 'A photo of this screen is enough. No VIN, nothing is sent.',
-    'Gauche': 'Left', 'Sans fond': 'Plain', 'Ma couleur': 'My colour', 'Rien': 'Nothing', 'Route': 'Road', 'Trajet': 'Trip',
+    'Gauche': 'Left', 'Sans fond': 'Plain', 'Ma couleur': 'My colour', 'Rien': 'Nothing', 'Vue live': 'Live view', 'Route': 'Road', 'Trajet': 'Trip',
     'Souplesse': 'Smoothness', 'Horloge': 'Clock', 'Couple': 'Torque', 'Musique': 'Music', 'Huile': 'Oil', 'Mode': 'Mode', 'aucune ligne en vue': 'waiting for lines', 'distance': 'distance', 'moyenne': 'average', 'souplesse': 'smoothness',
     // calage guide
     'Calage guidé': 'Guided alignment', 'Calage enregistré.': 'Alignment saved.', 'Calage remis comme avant.': 'Alignment put back.', 'C\'est le maximum de ce côté.': 'That is the limit on this side.', 'Annuler': 'Cancel', 'C\'est bon': 'It is right',
@@ -123,9 +124,9 @@ function valeurDiag(s, langue) { return langueDiag(langue) === 'en' ? REGLES.red
 /* La page de reglages du kit : memes mots que le menu, dans la langue du moment. */
 const REGLAGES = { show: 'Bande', cadran: 'Compteur', langue: 'Langue', unites: 'Unités', colourMode: 'Couleur', colourFrom: 'Bas', colourTo: 'Haut', colourPalette: 'Presets', colourThickness: 'Épaisseur', colourHalo: 'Halo',
     colourStyle: 'Style', colourIntensity: 'Intensité', colourOffsetX: 'Gauche-droite', colourOffsetY: 'Haut-bas', colourScale: 'Taille', bcCycle: 'Palette par BC (2 s)', bcPages: 'Page de droite', driveModeAuto: 'Couleurs par mode',
-    modeComfort: 'Comfort', modeSport: 'Sport', modeEco: 'Eco Pro', bandeVivante: 'Suit l\'aiguille', efface: 'S\'efface pour BMW', clignotants: 'Clignotants', passage: 'Passage de rapport', moteurFroid: 'Moteur froid', nightDim: 'Plus douce la nuit',
+    modeComfort: 'Comfort', modeSport: 'Sport', modeEco: 'Eco Pro', bandeVivante: 'Suit l\'aiguille', lumiereLiquide: 'Lumière liquide', efface: 'S\'efface pour BMW', clignotants: 'Clignotants', passage: 'Passage de rapport', moteurFroid: 'Moteur froid', nightDim: 'Plus douce la nuit',
     coverAuto: 'Pochette', gaucheFond: 'Fond à gauche', gaucheVue: 'Gauche', centre: 'Centre' };
-const VALEURS_REGLAGES = { on: 'Oui', off: 'Non', a_choisir: 'À choisir', solid: 'Une couleur', fade: 'Dégradé', preset: 'Presets', doux: 'Doux', flash: 'Flash', non: 'Sans fond', pochette: 'Pochette', couleur: 'Ma couleur', rien: 'Rien', route: 'Route', trajet: 'Trajet',
+const VALEURS_REGLAGES = { on: 'Oui', off: 'Non', a_choisir: 'À choisir', solid: 'Une couleur', fade: 'Dégradé', preset: 'Presets', doux: 'Doux', flash: 'Flash', non: 'Sans fond', pochette: 'Pochette', couleur: 'Ma couleur', rien: 'Rien', live: 'Vue live', route: 'Route', trajet: 'Trajet',
     souplesse: 'Souplesse', horloge: 'Horloge', couple: 'Couple', tel: 'Tel quel', origine: 'BMW d\'origine', carte: 'Carte seule', virages: 'Carte + virages', manuel: 'Mes couleurs', fav1: 'Favori 1', fav2: 'Favori 2' };
 function traduireReglages(schema, langue) {
     for (const s of schema || []) {

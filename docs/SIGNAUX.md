@@ -1,6 +1,6 @@
 # Signaux lus par ARCANA
 
-*0.24.2. Lecture seule : aucun champ en écriture, aucun VIN, aucune position, aucun réseau.*
+*0.25.0. Lecture seule : aucun champ en écriture, aucun VIN, aucune position, aucun réseau.*
 
 ARCANA écoute des messages que la voiture s'envoie déjà à elle-même (SOME/IP). `r` veut dire
 « lire la valeur », `s` « être prévenu quand elle change ». Tout est `_optional` sauf la vitesse :
@@ -45,7 +45,8 @@ Réglages > Options.
 
 Une question (`r`) réveille un calculateur. ARCANA n'en pose que si la voiture est allumée, et seulement
 pour ce qui est affiché : vitesse 2 fois par seconde et régime 1 fois (10 fois avec « Suit l'aiguille »),
-G-force, boost et couple si leur page est montrée. Voiture éteinte : aucune, sauf la vitesse dans la
+G-force, boost et couple si leur page est montrée (G-force 10 fois avec « Lumière liquide »,
+vitesse 4 fois avec « Vue live »). Voiture éteinte : aucune, sauf la vitesse dans la
 minute qui suit un appui sur l'écran d'ARCANA, contact coupé. Verrouillée : jamais.
 
 ## Clignotants (coupés au départ)

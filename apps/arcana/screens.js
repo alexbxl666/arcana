@@ -53,7 +53,7 @@ const BASCULES = [
     { cle: 'nightDim', nom: 'Plus douce la nuit' }
 ];
 // Interrupteurs coupes au depart ; les autres sont allumes tant qu'on ne les coupe pas.
-const COUPES = ['driveModeAuto', 'bandeVivante', 'moteurFroid', 'clignotants'];
+const COUPES = ['driveModeAuto', 'lumiereLiquide', 'bandeVivante', 'moteurFroid', 'clignotants'];
 /* Couleurs par mode de conduite : modes de core.decodeMode, cle de reglage, choix d'origine. */
 const MODES = [
     { cle: 'modeComfort', nom: 'Comfort', modes: ['COMFORT', 'ADAPTIVE'], defaut: 'sunset' },
@@ -62,7 +62,7 @@ const MODES = [
 ];
 const choixModes = favoris => couleurs.PALETTES.map(p => p.id).concat([0, 1].filter(i => favoris && favoris[i]).map(i => 'fav' + (i + 1)), ['manuel']);
 /* La bande vivante sur le compteur dessine : arrondie, pour ne redessiner que si ca se voit. */
-const vieEcran = v => v && v.map(q => ({ niveau: Math.round(q.niveau * 40) / 40, reste: Math.round(q.reste * 10) / 10, mel: Math.round(q.mel * 5) / 5, force: q.force > 1.17 ? 1.35 : 1, teinte: q.teinte.map(c => Math.round(c * 5) / 5) }));
+const vieEcran = v => v && v.map(q => ({ niveau: q.eau && q.eau[3] > 0.5 ? Math.round(q.eau[0] * 25) / 25 : Math.round(q.niveau * 40) / 40, reste: q.eau && q.eau[3] > 0.5 ? 0.3 : Math.round(q.reste * 10) / 10, mel: Math.round(q.mel * 5) / 5, force: q.force > 1.17 ? 1.35 : 1, teinte: q.teinte.map(c => Math.round(c * 5) / 5) }));
 const DROITE = [['musique', 'Musique'], ['moteur', 'Huile'], ['temperatures', 'Températures'], ['pneus', 'Pneus'], ['gforce', 'G-force'], ['mode', 'Mode'], ['vide', 'Rien']];
 const FONDS = { non: 'Sans fond', pochette: 'Pochette', couleur: 'Ma couleur' };
 const valeurParam = (p, cset) => Math.round(p.pct ? cset[p.champ] * 100 : cset[p.champ]);
@@ -419,8 +419,9 @@ function plateauCentre(o, zones, e, ton) {
 function plateauDroite(o, zones, e, ton) {
     rang(DROITE, ([id, nom], cx, p, x) => { choix(o, nom, cx, p, x, 408, 88, 26, (e.droite || 'vide') === id); zone(zones, x, 410, p, 96, { t: 'droite', v: id }); });
 }
-/* Ce que la bande fait en conduite : cinq choix ; seul le dernier est allume au depart. */
+/* Ce que la bande fait en conduite : six choix ; seul le dernier est allume au depart. */
 const CONDUITE = [
+    { cle: 'lumiereLiquide', nom: 'Lumière liquide', dit: 'La couleur bouge quand tu accélères, freines et tournes.' },
     { cle: 'bandeVivante', nom: 'Suit l\'aiguille', dit: 'La couleur s\'arrête à l\'aiguille.' },
     { cle: 'clignotants', nom: 'Clignotants', dit: 'Orange du côté où tu tournes. Essaie !' },
     { cle: 'passage', passage: true, nom: 'Passage de rapport', dit: 'Les deux arcs deviennent rouges à ce régime.' },

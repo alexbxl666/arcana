@@ -6,7 +6,7 @@ la bande est transparent. Gratuit, licence GPL-3.0.
 
 ![Vraie photo, voiture garée, carte floutée](../previews/arcana-car.jpg)
 
-## Fonctions (0.24.2)
+## Fonctions (0.25.0)
 
 Le menu est sur l'écran central : une partie à gauche, ses choix dans le cadre du bas. Au doigt, ou
 avec la molette de la console.
@@ -14,11 +14,11 @@ avec la molette de la console.
 | Partie | Ce qu'on y choisit |
 |---|---|
 | **Couleur** | 9 presets, une couleur parmi 24, un dégradé entre deux, ou les couleurs de la pochette. Doux ou Flash. Deux favoris |
-| **Gauche** | Route (avec la voiture de devant), trajet, souplesse, horloge ou couple ; fond de la pochette, de la bande, ou aucun |
+| **Gauche** | Vue live (ta voiture sur la route), route (avec la voiture de devant), trajet, souplesse, horloge ou couple ; fond de la pochette, de la bande, ou aucun |
 | **Centre** | BMW d'origine, carte seule, ou carte et virages (il faut l'outil Maps on cluster) |
 | **Droite** | Musique ou radio, huile et boost, températures, pneus, G-force, mode, ou rien. Aussi au bouton BC |
 | **Réglages > Bande** | Épaisseur, halo, intensité, et le calage sur les arcs, à la main ou guidé |
-| **Réglages > Conduite** | Suit l'aiguille, clignotants, passage de rapport, moteur froid : coupés au départ. S'efface pour BMW : allumé |
+| **Réglages > Conduite** | Lumière liquide, suit l'aiguille, clignotants, passage de rapport, moteur froid : coupés au départ. S'efface pour BMW : allumé |
 | **Réglages > Modes** | Une ambiance pour Comfort, Sport et Eco Pro |
 | **Réglages > Options** | Page de droite, palette par BC, plus douce la nuit, langue, unités, « Ça marche ? » |
 | **Réglages > Compteur** | Le dernier nombre de chaque arc : 18 compteurs d'origine. Le 330 / 8 est vu en voiture, les autres sont à l'essai |
@@ -33,6 +33,23 @@ passage de rapport, clignotant, moteur froid.
 ![Options de conduite, simulation posée sur une vraie photo](../previews/arcana-driving.jpg)
 
 *Simulation : le vrai dessin d'ARCANA posé sur une photo, avec des vitesses d'exemple.*
+
+## Nouveautés ARCANA 0.25.0
+
+Deux options, coupées au départ. Essayées sur ordinateur seulement : pas encore vues en voiture.
+
+- **Lumière liquide** (`liquide.js`, Réglages > Conduite) : la couleur monte dans les arcs quand la voiture accélère,
+  redescend quand elle freine, et passe du côté opposé au virage. Elle suit les forces mesurées par la voiture ; sans
+  mesure, la bande redevient normale. Le clignotant et le passage de rapport passent devant. Elle remplace
+  « Suit l'aiguille » : allumer l'une éteint l'autre.
+- **Vue live** (`live.js`, Gauche) : ta voiture vue de derrière, sur la route que la caméra voit. Les lignes et les
+  virages suivent la caméra, la voiture de devant est placée à la distance mesurée, le clignotant clignote sur ta voiture.
+  - Une ligne que la caméra ne voit pas est grise, comme sur l'élément Route.
+  - Les voitures des autres voies ne sont pas dessinées : ARCANA ne les connaît pas.
+  - Les feux de la voiture de devant sont gris : ARCANA ne sait pas si elle freine.
+  - Les pointillés défilent à la vraie vitesse, mais leur place exacte sur la chaussée n'est pas mesurée.
+  - C'est un dessin, pas une aide à la conduite.
+- Les deux s'effacent comme le reste : mesure perdue, ARCANA figée, appel, alerte ou porte ouverte.
 
 ## Nouveautés ARCANA 0.24.2
 

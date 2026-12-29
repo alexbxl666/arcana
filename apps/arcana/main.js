@@ -36,7 +36,7 @@ const conduite = require('./conduite');
 const { LANGUES, deVoiture, connue, traduireReglages } = require('./langue');
 const avis = require('./avis');
 
-const VERSION = '0.24.2';
+const VERSION = '0.25.0';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -124,13 +124,15 @@ mgu.run({
 
         /* Chaque question reveille un calculateur : on ne demande que ce qui est affiche, au
          * rythme utile. La page Diagnostic demande tout, lentement. */
-        const vivante = () => settings.get('bandeVivante') === 'on' && settings.get('show') !== 'off';
+        const liquide = () => settings.get('lumiereLiquide') === 'on' && settings.get('show') !== 'off';
+        const vivante = () => !liquide() && settings.get('bandeVivante') === 'on' && settings.get('show') !== 'off';
         const diagOuvert = () => !!view && view.page === 'diag';
         const siVu = (vu, ms) => () => (settings.get('show') !== 'off' && vu() ? ms : diagOuvert() ? 2000 : 0);
         const pageVue = id => settings.get('bcPages') !== 'off' && pageChoisie === id;
         const vueVue = id => settings.get('gaucheVue') === id;
         let view = null, pageChoisie = bc.PAGES.indexOf(settings.get('pageBC')) >= 0 ? settings.get('pageBC') : bc.PAGES[0];
-        watch('de.bmw.infotainment.vehicle.Vehicle2', { statusCarSpeed2: feed('speed') }, 'vitesse', { pollMs: 100, rythme: () => (vivante() ? 100 : 500) });
+        const gEnVue = siVu(() => pageVue('gforce') || vueVue('souplesse'), 200);
+        watch('de.bmw.infotainment.vehicle.Vehicle2', { statusCarSpeed2: feed('speed') }, 'vitesse', { pollMs: 100, rythme: () => (vivante() ? 100 : vueVue('live') ? 250 : 500) });
         watch('de.bmw.infotainment.vehicle.CDS', { statusEngineSpeed2: feed('rpm') }, 'regime', { pollMs: 100, rythme: () => (vivante() || Number(settings.get('passage')) ? 100 : 1000) });
         watch('de.bmw.infotainment.vehicle.CDS', { statusEngineTemperature: feed('temps') }, 'temperatures', { pollMs: 30000 });
         watch('de.bmw.body.Light', { IndicatorSteeringColumn: v => { feed('stalk')(v); surBoutonBc(); } }, 'bouton BC commodo');
@@ -186,7 +188,8 @@ mgu.run({
         const clignotants = conduite.creerClignotants();
         // Un clignotant se voit tout de suite : on n'attend pas le tour de boucle suivant.
         let reveiller = () => {};
-        const surClignotant = (fn, source) => safe('clignotants', v => { if (clignotants[fn](v, sur(), source) && oui('clignotants')) reveiller(); });
+        const clignoteIci = () => oui('clignotants') || vueVue('live');
+        const surClignotant = (fn, source) => safe('clignotants', v => { if (clignotants[fn](v, sur(), source) && clignoteIci()) reveiller(); });
         const suiviClignotant = watch('de.bmw.body.Light', {
             StatusFunctionsIndicators: surClignotant('recu', 'commande'), StatusFunctionsIndicators2: surClignotant('recu', 'rappel'), Indicators: surClignotant('lampe', 'lampe')
         }, 'clignotants');
@@ -196,7 +199,7 @@ mgu.run({
         let relecture = false;
         const veilleClignotant = setInterval(() => {
             try {
-                if (relecture || !oui('clignotants') || !clignotants.etat(sur()) || !marche.permis('clignotants') || !lumiere || !lumiere.getValue) return;
+                if (relecture || !clignoteIci() || !clignotants.etat(sur()) || !marche.permis('clignotants') || !lumiere || !lumiere.getValue) return;
                 relecture = true;
                 const fini = () => { relecture = false; };
                 Promise.resolve(lumiere.getValue('StatusFunctionsIndicators', 900)).then(v => { if (clignotants.relu(v, sur())) reveiller(); }).then(fini, fini);
@@ -239,7 +242,7 @@ mgu.run({
         }, 'pressions pneus TPMS', { pollMs: 30000 });
         watch('de.bmw.infotainment.vehicle.CDS2', {
             statusLongitudinalAccelerationMassCenter: feed('gLong'), statusLateralAccelerationMassCenter: feed('gLat')
-        }, 'g-force', { pollMs: 200, rythme: siVu(() => pageVue('gforce') || vueVue('souplesse'), 200) });
+        }, 'g-force', { pollMs: 100, rythme: () => (liquide() ? 100 : gEnVue()) });
         watch('de.bmw.infotainment.drivingexcitement.FES', { statusSwitchDriveDynamicSport2: feed('boost') }, 'boost', { pollMs: 500, rythme: siVu(() => pageVue('moteur'), 500) });
         watch('de.bmw.infrastructure.EnvironmentalInformation', { ExteriorTemperature: feed('outside'), UnitBN2020: surUnites }, 'temperature exterieure', { pollMs: 60000 });
 
@@ -302,9 +305,9 @@ mgu.run({
         const vieDe = (vie, t, compteur) => {
             const m = state.model(t);
             return vie({
-                vitesse: m.speedKmh, rpm: m.rpm, huile: m.oilC,
+                vitesse: m.speedKmh, rpm: m.rpm, huile: m.oilC, gLong: m.gforce ? m.gforce.long : null, gLat: m.gforce ? m.gforce.lat : null,
                 clignotant: compteur && oui('clignotants') ? clignotants.etat(sur()) : null
-            }, { vivante: oui('bandeVivante'), passage: Number(settings.get('passage')) || 0, froid: oui('moteurFroid'), cadran: settings.get('cadran'), sansVitesse: mph() && !couleurs.enMiles(settings.get('cadran')) }, t);
+            }, { vivante: oui('bandeVivante'), liquide: oui('lumiereLiquide'), passage: Number(settings.get('passage')) || 0, froid: oui('moteurFroid'), cadran: settings.get('cadran'), sansVitesse: mph() && !couleurs.enMiles(settings.get('cadran')) }, t);
         };
         const cadranChoisi = () => Object.prototype.hasOwnProperty.call(couleurs.CADRANS, settings.get('cadran'));
         // Compteur pas encore choisi : rien n'est dessine, plutot qu'une bande mal placee.
@@ -532,6 +535,9 @@ mgu.run({
             else if (a.t === 'bascule') regler(() => {
                 const on = settings.get(a.cle) === 'on' || (screens.COUPES.indexOf(a.cle) < 0 && settings.get(a.cle) !== 'off');
                 settings.set(a.cle, on ? 'off' : 'on');
+                // Le liquide et l'aiguille reglent tous deux la hauteur de la couleur : un seul a la fois.
+                const rival = { lumiereLiquide: 'bandeVivante', bandeVivante: 'lumiereLiquide' }[a.cle];
+                if (rival && !on && oui(rival)) settings.set(rival, 'off');
                 if (a.cle === 'driveModeAuto' && !on) pochettePartout(false);
                 // Allumee : ce qu'elle fait, en une phrase. Beaucoup ne se voient qu'en roulant.
                 dire(on ? '' : screens.explique(a.cle));
@@ -546,10 +552,20 @@ mgu.run({
         const menuDroit = () => settings.get('bcPages') !== 'off';
         const choixFond = () => (gauche.FONDS.some(f => f[0] === settings.get('gaucheFond')) ? settings.get('gaucheFond') : 'non');
         const choixVue = () => (gauche.VUES.some(f => f[0] === settings.get('gaucheVue')) ? settings.get('gaucheVue') : 'rien');
+        /* La vue live a l'instant t. Le clignotant y est toujours, meme sans la vague orange de la bande. */
+        let eclat = null;
+        function donneesLive(t) {
+            const d = cote.donnees('live', t, langue(), unitesIci()), c = clignotants.etat(sur());
+            d.clig = c && c.phase < 0.5 ? c.cote : null;
+            // Un reveil a l'instant exact ou la lampe change : l'eclat reste regulier.
+            if (c && !eclat) eclat = setTimeout(safe('eclat', () => { eclat = null; vueAt = -1e12; reveiller(); }), clignotants.prochain(sur()) + 5);
+            return d;
+        }
+        const liveVisible = t => cadranChoisi() && settings.get('show') !== 'off' && choixVue() === 'live' && !cote.masque(t);
         let vueData = null, vueAt = 0, fondImage = null, fondAt = 0, palFond = null;
         function coteGauche(t) {
             const f = choixFond(), v = choixVue(), permis = cadranChoisi() && settings.get('show') !== 'off';
-            const g = { fondActif: permis && f !== 'non', vueActive: permis && v !== 'rien', fond: null, vue: null };
+            const g = { fondActif: permis && f !== 'non', vueActive: permis && v !== 'rien', fond: null, vue: null, live: v === 'live' };
             if (cote.masque(t)) return g;
             if (g.fondActif && f === 'couleur') {
                 const cs = effective().settings, cle = couleurs.cleCouleurs(cs);
@@ -562,7 +578,7 @@ mgu.run({
                 g.fond = fondImage;
             }
             if (g.vueActive) {
-                if (!vueData || vueData.id !== v || vueData.langue !== langue() || t - vueAt >= (gauche.CADENCE[v] || 1000)) { vueData = cote.donnees(v, instant(v, t), langue(), unitesIci()); vueAt = t; }
+                if (!vueData || vueData.id !== v || vueData.langue !== langue() || t - vueAt >= (gauche.CADENCE[v] || 1000)) { vueData = v === 'live' ? donneesLive(t) : cote.donnees(v, instant(v, t), langue(), unitesIci()); vueAt = t; }
                 g.vue = vueData;
             }
             return g;
@@ -636,7 +652,7 @@ mgu.run({
             overlay = startOverlay({
                 log, getModel: currentModel, getColourSettings: effective, isOff, cede,
                 bcEnabled: menuDroit, getPochette: () => pochette(),
-                getVie: t => vieDe(vieCompteur, t, true),
+                getVie: t => vieDe(vieCompteur, t, true), getLive: t => (liveVisible(t) ? cote.donnees('live', t) : null),
                 getDim: () => (nuit === true && settings.get('nightDim') !== 'off' ? 0.7 : 1)
             });
         } catch (e) {
@@ -728,6 +744,8 @@ mgu.run({
         const phraseCede = c => ({ 'appel entrant': 'Appel : ARCANA s\'efface.', 'porte ouverte': 'Porte ouverte : ARCANA s\'efface.', 'alerte BMW': 'Alerte BMW : ARCANA s\'efface.' })[c] || null;
         // Ce que le code a scanner ecrit dans le formulaire : rien de personnel.
         const infosAvis = () => ['v' + VERSION, 'cluster-' + (c => ({ m330: '330', std260: '260', hyb260: '260-hybrid' })[c] || couleurs.boutsDe(c).join('-'))(cadranChoisi() ? settings.get('cadran') : 'm330'), langue(), unites.resume(unitesIci()).replace('/', '').replace(/ °?/g, '-')];
+        // L'apercu ne fait pas defiler la route : l'ecran central n'est redessine que si autre chose bouge.
+        const sansPhase = d => { delete d.phase; return d; };
         function favorisEcran() {
             const ici = JSON.stringify(actuelle());
             return favoris().map(f => f && Object.assign({ actif: JSON.stringify(f) === ici }, f));
@@ -742,7 +760,7 @@ mgu.run({
                 bascules: {
                     bcPages: menuDroit(), bcCycle: settings.get('bcCycle') !== 'off',
                     driveModeAuto: oui('driveModeAuto'), nightDim: settings.get('nightDim') !== 'off',
-                    bandeVivante: oui('bandeVivante'), moteurFroid: oui('moteurFroid'), efface: settings.get('efface') !== 'off', clignotants: oui('clignotants')
+                    bandeVivante: oui('bandeVivante'), lumiereLiquide: oui('lumiereLiquide'), moteurFroid: oui('moteurFroid'), efface: settings.get('efface') !== 'off', clignotants: oui('clignotants')
                 },
                 unites: unitesIci(), unitesAuto: unites.CHOIX.indexOf(settings.get('unites')) < 1, langueAuto: !connue(settings.get('langue')),
                 cede: settings.get('show') === 'off' ? null : phraseCede(cede()), etape: view.etape, qr: view.page === 'avis' ? avis.code(avis.adresse(infosAvis())) : null,
@@ -751,7 +769,7 @@ mgu.run({
                 modes: view.page === 'reglages' ? screens.MODES.map(m => [m.cle, choixMode(m.cle)]) : null,
                 pochetteAuto: pochetteAuto(), duo: pochetteAuto() ? duoActuel() : null, chanson: img ? img.id : 0,
                 gaucheFond: fond, gaucheVue: vue, fondDuo: grand && fond === 'pochette' ? duoActuel() : null,
-                gaucheDonnees: grand && vue !== 'rien' ? cote.donnees(vue, instant(vue, t), langue(), unitesIci()) : null,
+                gaucheDonnees: grand && vue !== 'rien' ? sansPhase(cote.donnees(vue, instant(vue, t), langue(), unitesIci())) : null,
                 droite: page, droiteDonnees: grand && page !== 'vide' ? donneesDroite(page, state.model(t)) : null,
                 centre: view.page === 'centre' ? centre.etat() : null,
                 langue: langue(), favoris: grand ? favorisEcran() : null, memo: view.memo, cadran: cadranChoisi() ? settings.get('cadran') : null, bouts: view.bouts || null,
@@ -821,7 +839,7 @@ mgu.run({
 
         /* Reglages modifies hors de cet ecran en roulant : annules. */
         const GUARDED = ['show', 'colourMode', 'colourPalette', 'colourFrom', 'colourTo', 'colourThickness', 'colourHalo',
-            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'modeComfort', 'modeSport', 'modeEco', 'bandeVivante', 'passage', 'moteurFroid', 'efface', 'clignotants', 'unites', 'nightDim', 'cadran', 'coverAuto', 'colourStyle', 'gaucheFond', 'gaucheVue', 'centre'];
+            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'modeComfort', 'modeSport', 'modeEco', 'bandeVivante', 'lumiereLiquide', 'passage', 'moteurFroid', 'efface', 'clignotants', 'unites', 'nightDim', 'cadran', 'coverAuto', 'colourStyle', 'gaucheFond', 'gaucheVue', 'centre'];
         const lastSettings = {};
         let reverting = false;
         GUARDED.forEach(k => { lastSettings[k] = settings.get(k); });
@@ -846,7 +864,7 @@ mgu.run({
 
         if (ctx.app && ctx.app.on) {
             ctx.app.on('shutdown', safe('arret', () => {
-                clearTimeout(pageTimer); clearTimeout(stationDepart); if (tunerBranche) tunerBranche.fermer(); lecteur.fermer(); clearInterval(feuxVitesse); clearInterval(veilleClignotant); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
+                clearTimeout(pageTimer); clearTimeout(eclat); clearTimeout(stationDepart); if (tunerBranche) tunerBranche.fermer(); lecteur.fermer(); clearInterval(feuxVitesse); clearInterval(veilleClignotant); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
                 // Page changee juste avant de couper le contact : gardee aussi.
                 if (settings.get('pageBC') !== pageChoisie) settings.set('pageBC', pageChoisie);
                 secours.fermer();

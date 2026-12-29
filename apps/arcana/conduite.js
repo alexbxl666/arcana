@@ -116,6 +116,8 @@ function creerClignotants() {
             const p = (t - debut) / periode;
             return { cote, phase: Math.max(0, p - Math.floor(p)) };
         },
+        /* Dans combien de ms la lampe s'allume ou s'eteint, pour la vue live. null = rien. */
+        prochain(t) { if (!vivant(t)) return null; const p = (t - debut) / (periode / 2); return Math.max(10, (Math.floor(p) + 1 - p) * periode / 2); },
         connus: () => recus > 0,
         texte(t) { return recus ? (!vivant(t) ? 'éteints' : cote === 'g' ? 'gauche' : cote === 'd' ? 'droite' : 'les deux') + ' (' + vu + ')' + (bat ? ', rythme OK' : '') : 'jamais'; }
     };

@@ -111,7 +111,15 @@ function cleGeometrie(cset) {
 }
 
 /* ---------- modele de reference d'un pixel (identique au shader) ---------- */
-function alphaPixel(g, p, t, px, py, sortie, vie) {
+/* Lumiere liquide (liquide.js) : force de la lumiere et part de blanc, selon la hauteur sur l'arc.
+ * e = [hauteur, vaguelettes, phase, poids]. Les memes nombres sont dans le shader. */
+const SOMBRE = 0.27, SURFACE = 0.022, CRETE = 0.035;
+function eauA(e, prog) {
+    const d = e[0] + e[1] * Math.sin(18 * prog + 3 * e[2]) - prog, corps = 1 / (1 + Math.exp(Math.max(-30, Math.min(30, -d / SURFACE))));
+    const f = SOMBRE + corps * (1 - SOMBRE - 0.09 + 0.07 * Math.sin(24 * prog - 4 * e[2]) + 0.04 * Math.sin(41 * prog + 3 * e[2])) + 0.7 * Math.exp(-Math.min(30, d * d / (CRETE * CRETE)));
+    return { force: 1 + (Math.min(1, f) - 1) * e[3], blanc: Math.max(0, Math.min(0.55, f - 1)) * e[3] };
+}
+function alphaPixel(g, p, t, px, py, sortie, vie, eau) {
     const arc = g.arcs[t.arc], P = arc.pts;
     let best = Infinity, prog = 0, cote = 1;
     for (let i = t.premier; i < t.premier + t.n; i++) {
@@ -135,6 +143,8 @@ function alphaPixel(g, p, t, px, py, sortie, vie) {
     const bouts = (p.couvre > 0 ? lisse(0, PIED, prog - Math.max(dd, 0) * COIN) : lisse(0, 0.004, prog)) * haut;
     al *= bouts * p.intensite;
     if (vie) al = Math.min(1, al * (1 + (vie[1] - 1) * lisse(vie[0] - 0.012, vie[0] + 0.012, prog)) * vie[3]);
+    const q = eau && eau[3] > 0 ? eauA(eau, prog) : null;
+    if (q) al *= q.force;
     // 260 : opaque sur l'orange, sans changer la lumiere de la bande.
     let couv = dd > 0 ? p.couvre * boutC * lisse(ANNEAU[0], ANNEAU[1], dd + p.retrait) * (1 - lisse(ANNEAU[2], ANNEAU[3], dd + p.retrait)) : 0;
     for (const e of t.ell) {
@@ -145,7 +155,7 @@ function alphaPixel(g, p, t, px, py, sortie, vie) {
     }
     const total = Math.max(al, couv);
     if (total < SEUIL) return 0;
-    if (sortie) { sortie.prog = prog; sortie.lum = al / total; }
+    if (sortie) { sortie.prog = prog; sortie.lum = al / total; sortie.blanc = q ? q.blanc : 0; }
     return total;
 }
 
@@ -371,7 +381,7 @@ function uniforme(nom, g, p, t, lut256, lim = FIN, ouvert = 1) {
 }
 // Type obligatoire pour les tableaux : sans lui, le service ne garde que les
 // 4 premiers nombres, sans erreur, et la bande est invisible (0.5.0 en voiture).
-const TYPES = { uTaille: 'vec2', uCentre: 'vec2', uInfo: 'vec2', uPt: 'vec4', uEll: 'vec4', uParam: 'vec4', uStyle: 'vec3', uOuvert: 'float', uLut: 'vec3', uVie: 'vec4', uTeinteV: 'vec3', uNaissance: 'float', uVivant: 'float' };
+const TYPES = { uTaille: 'vec2', uCentre: 'vec2', uInfo: 'vec2', uPt: 'vec4', uEll: 'vec4', uParam: 'vec4', uStyle: 'vec3', uOuvert: 'float', uLut: 'vec3', uVie: 'vec4', uEau: 'vec4', uTeinteV: 'vec3', uNaissance: 'float', uVivant: 'float' };
 const texte = valeurs => valeurs.map(v => Math.round(v * 10000) / 10000).join(' ');
 
 /* ---------- shader GLSL ES 1.00 ---------- */
@@ -403,6 +413,7 @@ uniform vec4 uParam;
 uniform vec3 uStyle;
 uniform float uOuvert;
 uniform vec4 uVie;
+uniform vec4 uEau;
 uniform vec3 uTeinteV;
 uniform vec3 uLut[16];
 ${VEILLE_DECL}void main() {
@@ -447,6 +458,16 @@ ${VEILLE}  vec2 p = v_uv * uTaille;
   al *= bouts * uParam.z;
   // vie.js : allumee jusqu'a l'aiguille, plus faible apres ; plus forte au passage de rapport.
   al = min(1.0, al * mix(1.0, uVie.y, smoothstep(uVie.x - 0.012, uVie.x + 0.012, prog)) * uVie.w);
+  // liquide.js : pleine sous la surface, sombre au-dessus, plus claire a la surface.
+  float blanc = 0.0;
+  if (uEau.w > 0.0) {
+    float h = uEau.x + uEau.y * sin(18.0 * prog + 3.0 * uEau.z) - prog;
+    float corps = 1.0 / (1.0 + exp(clamp(-h / ${SURFACE}, -10.0, 10.0)));
+    float crete = h / ${CRETE};
+    float f = ${SOMBRE} + corps * (${(1 - SOMBRE - 0.09).toFixed(2)} + 0.07 * sin(24.0 * prog - 4.0 * uEau.z) + 0.04 * sin(41.0 * prog + 3.0 * uEau.z)) + 0.7 * exp(-min(crete * crete, 10.0));
+    al *= mix(1.0, min(1.0, f), uEau.w);
+    blanc = clamp(f - 1.0, 0.0, 0.55) * uEau.w;
+  }
   // 260 : opaque sur l'anneau orange, sans changer la lumiere de la bande.
   float dl = dd + uStyle.z;
   float couv = uStyle.y * boutC * smoothstep(${ANNEAU[0]}.0, ${ANNEAU[1]}.0, dl) * (1.0 - smoothstep(${ANNEAU[2]}.0, ${ANNEAU[3]}.0, dl));
@@ -464,6 +485,7 @@ ${VEILLE}  vec2 p = v_uv * uTaille;
   vec3 c = vec3(0.0);
   for (int i = 0; i < 16; i++) c += uLut[i] * max(0.0, 1.0 - abs(x - float(i)));
   c = mix(c, uTeinteV, uVie.z);
+  c = mix(c, vec3(1.0), blanc);
   gl_FragColor = vec4(c * al / total, total);
 }
 `;
@@ -528,7 +550,7 @@ const SHADER = shader(FIN);
 const SHADER_COMPACT = shader(COMPACT);
 
 module.exports = {
-    LIGNES, PANEL, TOL, MAXSEG, MAXELL, SEUIL, FIN, COMPACT, SHADER, SHADER_COMPACT, SHADER_CHIFFRE, SHADER_PAGE, ANNEAU, chiffres, teinte, ARCS, CADRANS, UNI_GEOMETRIE,
-    geometrie, parametres, cleGeometrie, alphaPixel, decouper, rasteriser,
+    LIGNES, PANEL, TOL, MAXSEG, MAXELL, SEUIL, FIN, COMPACT, SHADER, SHADER_COMPACT, SHADER_CHIFFRE, SHADER_PAGE, VEILLE, VEILLE_DECL, ANNEAU, chiffres, teinte, ARCS, CADRANS, UNI_GEOMETRIE,
+    geometrie, parametres, cleGeometrie, alphaPixel, eauA, decouper, rasteriser,
     tuilesImage, colorer, octets, uniforme, texte, TYPES
 };
