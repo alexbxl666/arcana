@@ -172,11 +172,13 @@ function creerGauche(ecartVu) {
     }
     /* Vue live : le chemin parcouru fait defiler les pointilles. La vitesse n'arrive que deux ou quatre
      * fois par seconde : elle est lissee. Sans vitesse, la route s'arrete. */
-    let vite = null, viteLisse = 0, chemin = 0, cheminAt = null;
+    let vite = null, viteLisse = 0, jourVu = null, jour = 0.5, chemin = 0, cheminAt = null;
     function avancer(t) {
         const dt = cheminAt === null ? 0 : borne(t - cheminAt, 0, 500); cheminAt = t;
         viteLisse += ((vite === null ? 0 : vite) - viteLisse) * (1 - Math.exp(-dt / 350));
         if (viteLisse < 0.3) viteLisse = 0;
+        // Du jour a la nuit en deux secondes environ : un pont ou un tunnel ne fait pas d'eclair.
+        if (jourVu !== null) jour = borne(jour + borne(jourVu - jour, -dt / 2000, dt / 2000), 0, 1);
         chemin = (chemin + viteLisse / 3.6 * dt / 1000) % live.PERIODE;
         return chemin;
     }
@@ -201,6 +203,7 @@ function creerGauche(ecartVu) {
         devantFin(v, t) { const m = decodeDevantFin(v); if (m === undefined) return; devantRecus++; if (m !== null) finAt = t; if (m !== null || t - finAt < 900) placer(m, t); },
         aide(v, t) { const n = decodeAide(v); if (n === null) return; if (n || aide) aideAt = t; aide = n; },
         couple(v, t) { const n = decodeCouple(v); if (n !== null) { couple = n; coupleAt = t; while (n > echelle) echelle += 50; } },
+        nuit(n) { if (n === null) return; if (jourVu === null) jour = n ? 0 : 1; jourVu = n ? 0 : 1; },
         fuseau(v) { fuseau = decodeFuseau(v); },
         // Moins d'une minute de difference : le meme ecart, le message a juste attendu.
         heure(v, t) { const s = decodeHeure(v, t); if (s !== null && (ecart === null || Math.abs(s - ecart) >= 60)) ecart = s; },
@@ -232,7 +235,7 @@ function creerGauche(ecartVu) {
                 const tr = L => { const l = L.q; return { y: Math.round(l.y * 50) / 50, a: Math.round(l.a * 500) / 500, c: Math.round(l.c * 1e4) / 1e4, k: Math.round(l.k * 1e5) / 1e5, l: Math.round(l.l), tirets: l.tirets, f: Math.round(L.f * 10) / 10 }; };
                 d.g = recues ? tr(lignes.g) : null; d.d = recues ? tr(lignes.d) : null;
                 d.devant = devant !== null && t - devantAt < DEVANT_MS && devant <= DEVANT_MAX ? (devant < 20 ? Math.round(devant * 4) / 4 : Math.round(devant)) : null;
-                if (id === 'live') d.phase = Math.round(avancer(t) * 100) / 100;
+                if (id === 'live') { d.phase = Math.round(avancer(t) * 100) / 100; d.jour = Math.round(jour * 100) / 100; }
             } else if (id === 'trajet') {
                 const ms = debut === null ? null : dernier - debut;
                 d.min = ms === null ? null : Math.floor(ms / 60000);
@@ -372,7 +375,7 @@ function vueOps(d, cset, pixels) {
     const mot = (s, x, y, t, large) => { s = traduire(s, d.langue || 'fr'); while (t > 12 && draw.largeur(s, t) > large) t--; brut(s, x, y, t, GRIS, { align: 'center' }); };
     const centre = { align: 'center' }, gras = { align: 'center', font: 'bold' };
     if (d.id === 'live') {
-        if (pixels) o.fond(VUE, pixels === 'autos' ? live.pixelsAutos(live.scene(d)) : live.pixels(d, lut));
+        if (pixels) o.fond(VUE, pixels === 'autos' ? live.pixelsAutos(live.scene(d, lut)) : live.pixels(d, lut));
         else live.formes(o, d, lut, (c, a) => draw.alpha('#' + c.slice(0, 3).map(v => ('0' + Math.round(borne(v, 0, 255)).toString(16)).slice(-2)).join(''), a));
     } else if (d.id === 'route') dessinRoute(o, d, lut, mot, pixels);
     else if (d.id === 'trajet') {

@@ -48,6 +48,8 @@ Deux options, coupées au départ. Essayées sur ordinateur seulement : pas enco
   - Les voitures des autres voies ne sont pas dessinées : ARCANA ne les connaît pas.
   - Les feux de la voiture de devant sont gris : ARCANA ne sait pas si elle freine.
   - Les pointillés défilent à la vraie vitesse, mais leur place exacte sur la chaussée n'est pas mesurée.
+  - Jour ou nuit : la voiture le dit (`statusDayNightChangeOver`). Le jour, route et voiture claires ; la nuit, tout
+    s'assombrit et la voiture prend un reflet de la couleur de la bande.
   - C'est un dessin, pas une aide à la conduite.
 - Les deux s'effacent comme le reste : mesure perdue, ARCANA figée, appel, alerte ou porte ouverte.
 

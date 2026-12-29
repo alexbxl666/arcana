@@ -221,7 +221,7 @@ mgu.run({
             DataFrontVehicle: safe('voiture devant', v => cote.devantFin(v, maintenant()))
         }, 'voiture devant');
         let feuxNotes = feux.nouveautes();
-        const feuxVitesse = setInterval(safe('trajet', () => { const t = maintenant(), m = state.model(t); feux.vitesse(m.speedKmh, t); cote.suivre(m, t); }), 250);
+        const feuxVitesse = setInterval(safe('trajet', () => { const t = maintenant(), m = state.model(t); feux.vitesse(m.speedKmh, t); cote.nuit(nuit); cote.suivre(m, t); }), 250);
         const feuxGarde = setInterval(safe('feux', () => {
             // Ecrit seulement s'il y a du nouveau (code, suite ou service), pas a chaque message.
             const n = feux.nouveautes();

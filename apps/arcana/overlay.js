@@ -411,7 +411,7 @@ function startOverlay(opts) {
         (img, cset) => [Object.assign({ k: 'fond', rgba: gauche.lueurGauche(img, cset) }, gauche.zone(cset).lueur)], false);
     const vueG = creerZone(places(gauche.ZONES, 'vue'), 12, (d, cset) => gauche.vueOps(d, cset, true), true);
     /* Vue live : la route est un shader, l'image ne porte que les voitures. Shader refuse : tout en image. */
-    const vueL = creerZone(places(gauche.ZONES, 'vue'), 12, (d, cset, tout) => gauche.vueOps(d, cset, tout ? 'tout' : 'autos'), false,
+    const vueL = creerZone(places(gauche.ZONES, 'vue'), 12, (d, cset, tout) => gauche.vueOps(d, cset, tout ? 'tout' : 'autos'), true,
         { fs: live.shader(bande.VEILLE_DECL, bande.VEILLE), valeurs: d => Object.assign(live.uniformes(d), { uLut: bande.uniforme('uLut', null, null, null, palette.lut || couleurs.makeLUT(couleurs.stopsFor({}))) }) });
     // Calage guide : quatre petits traits, seulement pendant qu'on regle, a l'arret (calage.js).
     const traits = calage.REPERES.map((q, i) => creerZone((d, cset) => calage.place(cset, i), 14, (d, cset) => calage.traitOps(cset, i), false));
@@ -530,7 +530,7 @@ function startOverlay(opts) {
                 fondG.reconcilier(!!g.fondActif, g.fond || null, g.fond ? String(g.fond.id) : '', cset, t);
                 lueurG.reconcilier(!!g.fondActif, g.fond || null, g.fond ? String(g.fond.id) : '', cset, t);
                 vueG.reconcilier(!!g.vueActive && !enLive, g.vue || null, JSON.stringify(g.vue || null), cset, t);
-                vueL.reconcilier(enLive, g.vue || null, tout => JSON.stringify(tout ? [g.vue, couleurs.keyOf(cset)] : live.scene(g.vue)), cset, t);
+                vueL.reconcilier(enLive, g.vue || null, tout => JSON.stringify(tout ? g.vue : live.scene(g.vue)), cset, t);
                 const c = model.calage || null, cle = c ? c.etape + '|' + bande.cleGeometrie(cset) : '';
                 traits.forEach((z, i) => z.reconcilier(!!c, c && calage.ETAPES[c.etape].montre.indexOf(i) >= 0 ? c : null, cle, cset, t));
             }
