@@ -7,7 +7,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![GPL-3.0 licence](https://img.shields.io/badge/licence-GPL--3.0-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.24.1](https://img.shields.io/badge/ARCANA-0.24.1-d93ad0)
+![ARCANA 0.24.2](https://img.shields.io/badge/ARCANA-0.24.2-d93ad0)
 ![9 languages](https://img.shields.io/badge/languages-9-f28c28)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)

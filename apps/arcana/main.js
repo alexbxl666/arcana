@@ -36,7 +36,7 @@ const conduite = require('./conduite');
 const { LANGUES, deVoiture, connue, traduireReglages } = require('./langue');
 const avis = require('./avis');
 
-const VERSION = '0.24.1';
+const VERSION = '0.24.2';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {

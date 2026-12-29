@@ -1,6 +1,6 @@
 # Signaux lus par ARCANA
 
-*0.24.1. Lecture seule : aucun champ en écriture, aucun VIN, aucune position, aucun réseau.*
+*0.24.2. Lecture seule : aucun champ en écriture, aucun VIN, aucune position, aucun réseau.*
 
 ARCANA écoute des messages que la voiture s'envoie déjà à elle-même (SOME/IP). `r` veut dire
 « lire la valeur », `s` « être prévenu quand elle change ». Tout est `_optional` sauf la vitesse :

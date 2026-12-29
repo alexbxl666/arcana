@@ -136,12 +136,39 @@ function decodeFuseau(v) {
 const AIDE_MS = 3000;          // l'aide disparue, on attend un peu avant de revenir
 const NOUVEAU_MS = 20 * 60000; // arret plus long : nouveau trajet
 const DEVANT_MS = 1500;        // sans nouvelle mesure, la voiture de devant disparait
+const VOIE = 3.5;              // largeur d'une voie en metres, tant que la camera ne l'a pas mesuree
+const VUE_MS = 600, PERDUE_MS = 1500, TROU_MS = 250, TYPE_MS = 700;   // lignes : voir creerGauche
 const DEVANT_MAX = 80;         // plus loin, elle serait trop petite pour etre lue
 /* ecartVu : l'ecart d'heure appris la derniere fois, pour etre juste des le demarrage. */
 function creerGauche(ecartVu) {
     let voie = null, voieAt = -1e12, recues = 0, aide = null, aideAt = -1e12, couple = null, coupleAt = -1e12, fuseau = null, echelle = 250;
     let avant = null, metres = 0, debut = null, dernier = null, brusque = 0, mesure = 0;
-    let lisse = { g: null, d: null };
+    /* Les deux lignes de la route restent toujours dessinees, en gris. Une ligne s'eclaire quand la
+     * camera la voit sans interruption depuis VUE_MS, et s'eteint en douceur apres PERDUE_MS sans elle.
+     * Un oubli d'un instant ne change donc rien au dessin (0.24.2). */
+    const droite = c => ({ y: c * VOIE / 2, a: 0, c: 0, k: 0, l: 60, tirets: false });
+    const lignes = { g: { q: droite(1), f: 0, depuis: null, vueA: -1e12, type: 0 }, d: { q: droite(-1), f: 0, depuis: null, vueA: -1e12, type: 0 } };
+    let largeur = VOIE, lignesAt = null;
+    function suivreLignes(t) {
+        const dt = lignesAt === null ? 0 : borne(t - lignesAt, 0, 1000), n = voie && t - voieAt < 1000 ? voie : { g: null, d: null }; lignesAt = t;
+        const vers = (x, y, tau) => x + (y - x) * (1 - Math.exp(-dt / tau));
+        if (n.g && n.d) largeur = vers(largeur, borne(n.g.y - n.d.y, 2.4, 4.6), 800);
+        for (const k of ['g', 'd']) {
+            const L = lignes[k], ici = n[k], autre = n[k === 'g' ? 'd' : 'g'], c = k === 'g' ? 1 : -1;
+            const premiere = L.vueA < 0; if (ici) { if (L.depuis === null) L.depuis = t; L.vueA = t; } else if (t - L.vueA > TROU_MS) L.depuis = null;
+            // Pas vue : elle suit sa voisine, a la largeur de la voie ; sans voisine, tout droit apres un moment.
+            const but = ici || (autre ? Object.assign({}, autre, { y: autre.y + c * largeur, l: 60 }) : t - Math.max(lignes.g.vueA, lignes.d.vueA) > PERDUE_MS ? droite(c) : null);
+            if (but) {
+                const neuve = ici && (premiere || L.f === 0 && Math.abs(L.q.y - but.y) > 1.2);      // premiere fois, changement de voie : pas de glissade
+                for (const m of ['y', 'a', 'c', 'k', 'l']) L.q[m] = neuve ? but[m] : vers(L.q[m], but[m], m === 'y' ? 250 : 450);
+            }
+            // Continue ou pointilles : seulement si la camera le dit avec insistance.
+            if (ici) { L.type = borne(L.type + (ici.tirets ? dt : -dt), -TYPE_MS, TYPE_MS); if (Math.abs(L.type) === TYPE_MS) L.q.tirets = L.type > 0; }
+            const allumee = L.depuis !== null && t - L.depuis >= VUE_MS || L.f > 0 && t - L.vueA < PERDUE_MS && L.vise;
+            L.vise = allumee;
+            L.f = allumee ? Math.min(1, L.f + dt / 400) : Math.max(0, L.f - dt / 900);
+        }
+    }
     let devant = null, devantAt = -1e12, finAt = -1e12, devantRecus = 0, ecart = null;
     const garde = nombre(ecartVu) !== null && Math.abs(ecartVu) <= 14 * 3600 ? ecartVu : null;
     // Ce que le compteur affiche, sinon le fuseau, sinon l'ecart de la derniere fois. Rien : pas d'heure.
@@ -157,11 +184,7 @@ function creerGauche(ecartVu) {
             const n = decodeVoie(v); recues++;
             if (!n) return;
             voie = n; voieAt = t;
-            for (const k of ['g', 'd']) {
-                const a = lisse[k], b = n[k];
-                lisse[k] = !b ? null : !a || Math.abs(a.y - b.y) > 1.2 ? Object.assign({}, b)
-                    : { y: a.y + (b.y - a.y) * 0.35, a: a.a + (b.a - a.a) * 0.3, c: a.c + (b.c - a.c) * 0.2, k: a.k + (b.k - a.k) * 0.2, l: a.l + (b.l - a.l) * 0.2, tirets: b.tirets };
-            }
+            suivreLignes(t);
         },
         devant(v, t) { const m = decodeDevant(v); if (m === undefined) return; devantRecus++; if (t - finAt > 900) placer(m, t); },
         devantFin(v, t) { const m = decodeDevantFin(v); if (m === undefined) return; devantRecus++; if (m !== null) finAt = t; if (m !== null || t - finAt < 900) placer(m, t); },
@@ -194,8 +217,9 @@ function creerGauche(ecartVu) {
         donnees(id, t, langue, u) {
             const d = { id, langue: langue || 'fr', u: u || unites.METRIQUE }, r1 = x => Math.round(x * 10) / 10;
             if (id === 'route') {
-                const ok = voie && t - voieAt < 1000, tr = l => l && { y: Math.round(l.y * 50) / 50, a: Math.round(l.a * 500) / 500, c: Math.round(l.c * 1e4) / 1e4, k: Math.round(l.k * 1e5) / 1e5, l: Math.round(l.l), tirets: l.tirets };
-                d.g = ok ? tr(lisse.g) : null; d.d = ok ? tr(lisse.d) : null;
+                if (recues) suivreLignes(t);
+                const tr = L => { const l = L.q; return { y: Math.round(l.y * 50) / 50, a: Math.round(l.a * 500) / 500, c: Math.round(l.c * 1e4) / 1e4, k: Math.round(l.k * 1e5) / 1e5, l: Math.round(l.l), tirets: l.tirets, f: Math.round(L.f * 10) / 10 }; };
+                d.g = recues ? tr(lignes.g) : null; d.d = recues ? tr(lignes.d) : null;
                 d.devant = devant !== null && t - devantAt < DEVANT_MS && devant <= DEVANT_MAX ? (devant < 20 ? Math.round(devant * 4) / 4 : Math.round(devant)) : null;
             } else if (id === 'trajet') {
                 const ms = debut === null ? null : dernier - debut;
@@ -241,8 +265,8 @@ function dessinAuto(o, x, y, l) {
     forme('#dfe4ea', [-0.46, -0.47], [0.46, -0.47], [0.5, -0.4], [-0.5, -0.4]);                                    // caisse
     forme('#dfe4ea', [-0.5, -0.41], [0.5, -0.41], [0.5, -0.19], [-0.5, -0.19]);
     forme('#8e97a3', [-0.5, -0.2], [0.5, -0.2], [0.45, -0.08], [-0.45, -0.08]);                                    // bas de caisse
-    // Feux dessines, toujours pareils : ils ne disent pas si elle freine.
-    for (const c of [-1, 1]) forme('#c5303a', [c * 0.47, -0.39], [c * 0.25, -0.36], [c * 0.25, -0.29], [c * 0.47, -0.28]);
+    // Feux gris : ARCANA ne sait pas si elle freine, rien ne doit le laisser croire.
+    for (const c of [-1, 1]) forme('#6f7884', [c * 0.47, -0.39], [c * 0.25, -0.36], [c * 0.25, -0.29], [c * 0.47, -0.28]);
 }
 function dessinRoute(o, d, lut, mot) {
     const auto = typeof d.devant === 'number';
@@ -252,16 +276,23 @@ function dessinRoute(o, d, lut, mot) {
     const point = (y, z) => [CX - y * LARGE / (z + RECUL), HORIZON + HAUT / (z + RECUL)];
     const tenu = p => p[0] > VUE.x + 5 && p[0] < VUE.x + VUE.w - 5 && p[1] < VUE.y + VUE.h - 3;
     const PAS = 26, z = i => 4 + 56 * Math.pow(i / PAS, 1.7);
-    // Chaussee : seulement entre deux lignes reellement vues.
-    if (d.g && d.d) for (let i = 0; i < PAS; i++) {
+    const force = l => (l.f === undefined ? 1 : l.f);
+    // Chaussee : en couleur seulement entre deux lignes reellement vues.
+    const sol = d.g && d.d ? Math.min(force(d.g), force(d.d)) : 0;
+    if (sol > 0) for (let i = 0; i < PAS; i++) {
         if (z(i + 1) > Math.min(d.g.l, d.d.l)) break;
         const q = [point(ecart(d.g, z(i)), z(i)), point(ecart(d.d, z(i)), z(i)), point(ecart(d.d, z(i + 1)), z(i + 1)), point(ecart(d.g, z(i + 1)), z(i + 1))];
-        if (q.every(tenu)) o.poly(q, draw.alpha(couleurs.lutHex(lut, i / PAS), 0.3 * (1 - i / PAS)));
+        if (q.every(tenu)) o.poly(q, draw.alpha(couleurs.lutHex(lut, i / PAS), 0.3 * sol * (1 - i / PAS)));
     }
-    for (const l of [d.g, d.d]) if (l) for (let i = 0; i < PAS; i++) {
+    // Les deux lignes, toujours : le decor, en gris discret.
+    for (const l of [d.g, d.d]) if (l && force(l) < 1) for (let i = 0; i < PAS; i++) {
+        const a = point(ecart(l, z(i)), z(i)), b = point(ecart(l, z(i + 1)), z(i + 1));
+        if (tenu(a) && tenu(b)) o.line(a[0], a[1], b[0], b[1], Math.max(1.2, 30 / (z(i) + RECUL)), draw.alpha(GRIS, 0.34 * (1 - force(l)) * (1 - 0.75 * i / PAS)));
+    }
+    for (const l of [d.g, d.d]) if (l && force(l) > 0) for (let i = 0; i < PAS; i++) {
         if (z(i + 1) > l.l || (l.tirets && Math.floor(z(i) / 4) % 2 === 0)) continue;
         const a = point(ecart(l, z(i)), z(i)), b = point(ecart(l, z(i + 1)), z(i + 1));
-        if (tenu(a) && tenu(b)) o.line(a[0], a[1], b[0], b[1], Math.max(1.4, 42 / (z(i) + RECUL)), draw.alpha(BLANC, 1 - 0.75 * i / PAS));
+        if (tenu(a) && tenu(b)) o.line(a[0], a[1], b[0], b[1], Math.max(1.4, 42 / (z(i) + RECUL)), draw.alpha(BLANC, force(l) * (1 - 0.75 * i / PAS)));
     }
     if (!auto) return;
     // Au milieu de la voie vue ; sans lignes (elles sont cachees dans un bouchon), droit devant.
