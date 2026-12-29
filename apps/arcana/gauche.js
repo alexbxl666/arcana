@@ -254,60 +254,112 @@ function anneau(o, lut, a0, a1, part) {
     const n = Math.max(1, Math.round(part * 36)), fin = (a1 - a0) * part;
     for (let i = 0; i < n; i++) o.arc(CX, CY, R - 7, R, a0 + fin * i / n, a0 + fin * (i + 1) / n + (i < n - 1 ? 0.6 : 0), couleurs.lutHex(lut, (i + 0.5) / n * part));
 }
-/* L'arriere d'une voiture, en formes simples : x au milieu, y au sol, l en largeur. */
+/* L'arriere d'une voiture, en formes simples : x au milieu, y au sol, l en largeur. Sombre, avec
+ * un filet clair : elle se lit sans attirer l'oeil avant la route. */
 function dessinAuto(o, x, y, l) {
     const P = pts => pts.map(q => [x + q[0] * l, y + q[1] * l]), forme = (c, ...pts) => o.poly(P(pts), c);
+    const filet = (c, w, ...pts) => { const q = P(pts); for (let i = 1; i < q.length; i++) o.line(q[i - 1][0], q[i - 1][1], q[i][0], q[i][1], w, c); };
     // Quatre points par forme : le moteur de l'ecran central les remplit d'un seul trait, sans couture.
     forme('#000000b8', [-0.56, -0.05], [0.56, -0.05], [0.5, 0.05], [-0.5, 0.05]);                                  // ombre
     for (const c of [-1, 1]) forme('#0b0d11', [c * 0.355 - 0.085, -0.2], [c * 0.355 + 0.085, -0.2], [c * 0.355 + 0.085, 0.01], [c * 0.355 - 0.085, 0.01]);   // roues
-    forme('#dfe4ea', [-0.33, -0.75], [0.33, -0.75], [0.46, -0.44], [-0.46, -0.44]);                                // toit
-    forme('#1a1f27', [-0.28, -0.7], [0.28, -0.7], [0.37, -0.47], [-0.37, -0.47]);                                  // lunette
-    forme('#dfe4ea', [-0.46, -0.47], [0.46, -0.47], [0.5, -0.4], [-0.5, -0.4]);                                    // caisse
-    forme('#dfe4ea', [-0.5, -0.41], [0.5, -0.41], [0.5, -0.19], [-0.5, -0.19]);
-    forme('#8e97a3', [-0.5, -0.2], [0.5, -0.2], [0.45, -0.08], [-0.45, -0.08]);                                    // bas de caisse
+    forme('#4a525e', [-0.33, -0.75], [0.33, -0.75], [0.46, -0.44], [-0.46, -0.44]);                                // toit
+    forme('#12161c', [-0.28, -0.7], [0.28, -0.7], [0.37, -0.47], [-0.37, -0.47]);                                  // lunette
+    forme('#4a525e', [-0.46, -0.47], [0.46, -0.47], [0.5, -0.4], [-0.5, -0.4]);                                    // caisse
+    forme('#3d444f', [-0.5, -0.41], [0.5, -0.41], [0.5, -0.19], [-0.5, -0.19]);
+    forme('#262b33', [-0.5, -0.2], [0.5, -0.2], [0.45, -0.08], [-0.45, -0.08]);                                    // bas de caisse
+    const w = Math.max(1, l * 0.022);
+    filet('#c3cbd6', w, [-0.5, -0.19], [-0.5, -0.4], [-0.46, -0.45], [-0.33, -0.75], [0.33, -0.75], [0.46, -0.45], [0.5, -0.4], [0.5, -0.19]);
     // Feux gris : ARCANA ne sait pas si elle freine, rien ne doit le laisser croire.
-    for (const c of [-1, 1]) forme('#6f7884', [c * 0.47, -0.39], [c * 0.25, -0.36], [c * 0.25, -0.29], [c * 0.47, -0.28]);
+    for (const c of [-1, 1]) forme('#8b95a3', [c * 0.46, -0.37], [c * 0.24, -0.345], [c * 0.24, -0.295], [c * 0.46, -0.285]);
 }
-function dessinRoute(o, d, lut, mot) {
+const DEMI_TRAIT = 0.075, TIRET = 3, PERIODE = 6;      // en metres : demi-largeur d'une ligne, un tiret, un tiret et son vide
+const HORIZON = 176, RECUL = 6, HAUT = 1440, LARGE = 405, PRES = 4, LOIN = 60;      // la perspective
+const ecartA = (l, z) => l.y + l.a * z + l.c * z * z / 2 + l.k * z * z * z / 6;
+const force = l => (l.f === undefined ? 1 : l.f);
+const pale = z => Math.pow(borne(1 - (z - PRES) / (LOIN - PRES), 0, 1), 1.5);       // de 1 pres de soi a 0 a l'horizon
+const lueurA = e => 0.62 * Math.exp(-Math.pow(Math.max(0, e) / 0.42, 1.15));        // e : metres depuis la ligne, vers le milieu
+const LUEUR_M = 1.8, LUEURS = Array.from({ length: LUEUR_M * 100 + 1 }, (_, i) => lueurA(i / 100) * (1 - Math.pow(i / (LUEUR_M * 100), 3)));      // par centimetre, jusqu'a zero
+/* La route au compteur, pixel par pixel : lignes et lueur parfaitement lisses. Chaque rangee de
+ * pixels est une distance devant la voiture. */
+function pixelsRoute(d, lut) {
+    const W = VUE.w, H = VUE.h, out = Buffer.alloc(W * H * 4), aZ = y => HAUT / (y - HORIZON) - RECUL, aX = (l, z) => CX - ecartA(l, z) * LARGE / (z + RECUL);
+    const cotes = [[d.g, 1], [d.d, -1]].filter(q => q[0]), gris = [1, 3, 5].map(i => parseInt(GRIS.slice(i, i + 2), 16));
+    for (let j = 0; j < H; j++) {
+        const y = VUE.y + j + 0.5;
+        if (y <= HORIZON + 1) continue;
+        const z = aZ(y), loin = aZ(Math.max(HORIZON + 0.6, y - 0.5)), pres = aZ(y + 0.5);
+        if (z < PRES || z > LOIN) continue;
+        const s = LARGE / (z + RECUL), p = pale(z), t = lut[Math.round(borne((z - PRES) / (LOIN - PRES), 0, 1) * 190)], bas = borne((HORIZON + HAUT / (PRES + RECUL) - y) / 14, 0, 1);
+        const L = cotes.map(([l, sens]) => {
+            const x = aX(l, z), pente = aX(l, loin) - aX(l, pres), cos = 1 / Math.sqrt(1 + pente * pente);
+            let plein = z <= l.l ? 1 : 0;
+            if (plein && l.tirets) {
+                plein = 0;
+                for (let k = Math.floor((pres - PRES) / PERIODE); PRES + k * PERIODE < loin; k++) plein += Math.max(0, Math.min(loin, PRES + k * PERIODE + TIRET) - Math.max(pres, PRES + k * PERIODE));
+                plein = Math.min(1, plein / (loin - pres));
+            }
+            return { x, sens, cos, f: force(l), demi: Math.max(0.6, DEMI_TRAIT * s * cos), plein };
+        });
+        // Rien a calculer loin des lignes : la lueur s'arrete a LUEUR_M metres.
+        const gauche = Math.min(...L.map(q => q.sens > 0 ? q.x - q.demi / q.cos : q.x - LUEUR_M * s)), droite = Math.max(...L.map(q => q.sens > 0 ? q.x + LUEUR_M * s : q.x + q.demi / q.cos));
+        const i0 = Math.max(0, Math.floor(gauche - VUE.x) - 1), i1 = Math.min(W, Math.ceil(droite - VUE.x) + 1), kb = 0.3 + 0.7 * p, kd = 0.42 * (0.35 + 0.65 * p);
+        for (let i = i0; i < i1; i++) {
+            const x = VUE.x + i + 0.5;
+            let vide = 1, blanc = 0, decor = 0;
+            for (let m = 0; m < L.length; m++) {
+                const q = L[m], dx = x - q.x, couvre = Math.min(1, q.demi - Math.abs(dx) * q.cos + 0.5), e = dx * q.sens / s;
+                if (q.f > 0 && e > -DEMI_TRAIT && e < LUEUR_M) vide *= 1 - LUEURS[e > 0 ? (e * 100) | 0 : 0] * q.f * p;
+                if (couvre > 0) { blanc = Math.max(blanc, couvre * q.f * q.plein * kb); decor = Math.max(decor, couvre * (1 - q.f) * kd); }
+            }
+            const lu = (1 - vide) * (1 - decor), a0 = decor + lu, a = blanc + a0 * (1 - blanc);
+            if (a < 0.004) continue;
+            const n = (j * W + i) * 4, cote = Math.min(i, W - 1 - i), r = (1 - blanc) / a, w = 255 * blanc / a;
+            out[n] = w + (gris[0] * decor + t[0] * lu) * r + 0.5; out[n + 1] = w + (gris[1] * decor + t[1] * lu) * r + 0.5; out[n + 2] = w + (gris[2] * decor + t[2] * lu) * r + 0.5;
+            out[n + 3] = 255 * a * bas * (cote < 10 ? cote / 10 : 1) + 0.5;
+        }
+    }
+    return out;
+}
+/* La meme route en formes simples, pour l'apercu de l'ecran central. */
+function formesRoute(o, d, lut) {
+    const point = (y, z) => [CX - y * LARGE / (z + RECUL), HORIZON + HAUT / (z + RECUL)];
+    const tenu = p => p[0] > VUE.x + 3 && p[0] < VUE.x + VUE.w - 3 && p[1] < VUE.y + VUE.h - 3;
+    // Des tranches egales a l'ecran, pas sur la route : le loin reste lisse, le pres aussi.
+    const N = 20, u0 = 1 / (PRES + RECUL), u1 = 1 / (LOIN + RECUL), zi = i => 1 / (u0 + (u1 - u0) * i / N) - RECUL;
+    for (const [l, vers] of [[d.g, -1], [d.d, 1]]) if (l) {
+        const f = force(l), trait = (a, b, c) => { const A = point(ecartA(l, a), a), B = point(ecartA(l, b), b); if (tenu(A) && tenu(B)) o.line(A[0], A[1], B[0], B[1], Math.max(1.2, 2 * DEMI_TRAIT * LARGE / ((a + b) / 2 + RECUL)), c); };
+        for (let i = 0; i < N; i++) {
+            const za = zi(i), zb = zi(i + 1), p = pale((za + zb) / 2);
+            if (f > 0) for (const [e0, e1] of [[0, 0.2], [0.2, 0.45], [0.45, 0.8], [0.8, 1.2]]) {
+                const q = [[e0, za], [e1, za], [e1, zb], [e0, zb]].map(([e, z]) => point(ecartA(l, z) + vers * e, z));
+                if (q.every(tenu)) o.poly(q, draw.alpha(couleurs.lutHex(lut, 0.75 * i / N), lueurA((e0 + e1) / 2) * f * p));
+            }
+            if (f < 1) trait(za, zb, draw.alpha(GRIS, 0.42 * (1 - f) * (0.35 + 0.65 * p)));
+        }
+        if (f <= 0) continue;
+        if (l.tirets) for (let a = PRES; a < l.l; a += PERIODE) trait(a, Math.min(l.l, a + TIRET), draw.alpha(BLANC, f * (0.3 + 0.7 * pale(a))));
+        else for (let i = 0; i < N && zi(i + 1) <= l.l; i++) trait(zi(i), zi(i + 1), draw.alpha(BLANC, f * (0.3 + 0.7 * pale(zi(i)))));
+    }
+}
+function dessinRoute(o, d, lut, mot, pixels) {
     const auto = typeof d.devant === 'number';
     if (!d.g && !d.d && !auto) { mot('aucune ligne en vue', CX, CY + 6, 20, 196); return; }
-    const HORIZON = 176, RECUL = 6, HAUT = 1440, LARGE = 405;
-    const ecart = (l, z) => l.y + l.a * z + l.c * z * z / 2 + l.k * z * z * z / 6;
-    const point = (y, z) => [CX - y * LARGE / (z + RECUL), HORIZON + HAUT / (z + RECUL)];
-    const tenu = p => p[0] > VUE.x + 5 && p[0] < VUE.x + VUE.w - 5 && p[1] < VUE.y + VUE.h - 3;
-    const PAS = 26, z = i => 4 + 56 * Math.pow(i / PAS, 1.7);
-    const force = l => (l.f === undefined ? 1 : l.f);
-    // Chaussee : en couleur seulement entre deux lignes reellement vues.
-    const sol = d.g && d.d ? Math.min(force(d.g), force(d.d)) : 0;
-    if (sol > 0) for (let i = 0; i < PAS; i++) {
-        if (z(i + 1) > Math.min(d.g.l, d.d.l)) break;
-        const q = [point(ecart(d.g, z(i)), z(i)), point(ecart(d.d, z(i)), z(i)), point(ecart(d.d, z(i + 1)), z(i + 1)), point(ecart(d.g, z(i + 1)), z(i + 1))];
-        if (q.every(tenu)) o.poly(q, draw.alpha(couleurs.lutHex(lut, i / PAS), 0.3 * sol * (1 - i / PAS)));
-    }
-    // Les deux lignes, toujours : le decor, en gris discret.
-    for (const l of [d.g, d.d]) if (l && force(l) < 1) for (let i = 0; i < PAS; i++) {
-        const a = point(ecart(l, z(i)), z(i)), b = point(ecart(l, z(i + 1)), z(i + 1));
-        if (tenu(a) && tenu(b)) o.line(a[0], a[1], b[0], b[1], Math.max(1.2, 30 / (z(i) + RECUL)), draw.alpha(GRIS, 0.34 * (1 - force(l)) * (1 - 0.75 * i / PAS)));
-    }
-    for (const l of [d.g, d.d]) if (l && force(l) > 0) for (let i = 0; i < PAS; i++) {
-        if (z(i + 1) > l.l || (l.tirets && Math.floor(z(i) / 4) % 2 === 0)) continue;
-        const a = point(ecart(l, z(i)), z(i)), b = point(ecart(l, z(i + 1)), z(i + 1));
-        if (tenu(a) && tenu(b)) o.line(a[0], a[1], b[0], b[1], Math.max(1.4, 42 / (z(i) + RECUL)), draw.alpha(BLANC, force(l) * (1 - 0.75 * i / PAS)));
-    }
+    if (d.g || d.d) { if (pixels) o.fond(VUE, pixelsRoute(d, lut)); else formesRoute(o, d, lut); }
     if (!auto) return;
     // Au milieu de la voie vue ; sans lignes (elles sont cachees dans un bouchon), droit devant.
-    const zv = Math.max(d.devant, 5.5), milieu = d.g && d.d ? (ecart(d.g, Math.min(zv, d.g.l)) + ecart(d.d, Math.min(zv, d.d.l))) / 2 : 0;
-    const p = point(milieu, zv), l = Math.max(17, 1.85 * LARGE / (zv + RECUL));
-    dessinAuto(o, borne(p[0], VUE.x + 6 + l / 2, VUE.x + VUE.w - 6 - l / 2), p[1], l);
+    const zv = Math.max(d.devant, 5.5), milieu = d.g && d.d ? (ecartA(d.g, Math.min(zv, d.g.l)) + ecartA(d.d, Math.min(zv, d.d.l))) / 2 : 0;
+    const x = CX - milieu * LARGE / (zv + RECUL), l = Math.max(17, 1.85 * LARGE / (zv + RECUL));
+    dessinAuto(o, borne(x, VUE.x + 6 + l / 2, VUE.x + VUE.w - 6 - l / 2), HORIZON + HAUT / (zv + RECUL), l);
 }
-function vueOps(d, cset) {
+/* pixels : au compteur, la route est une image lisse. Sinon, des formes que l'ecran central sait agrandir. */
+function vueOps(d, cset, pixels) {
     if (!d) return [];
     const o = draw.ops(), brut = o.text, lut = couleurs.makeLUT(couleurs.stopsFor(cset || {})), u = d.u || unites.METRIQUE;
     if (d.langue && d.langue !== 'fr') o.text = (s, x, y, t, c, opt) => brut(traduire(s, d.langue), x, y, t, c, opt);
     // Un mot traduit peut etre plus long : il retrecit un peu plutot que de toucher son voisin.
     const mot = (s, x, y, t, large) => { s = traduire(s, d.langue || 'fr'); while (t > 12 && draw.largeur(s, t) > large) t--; brut(s, x, y, t, GRIS, { align: 'center' }); };
     const centre = { align: 'center' }, gras = { align: 'center', font: 'bold' };
-    if (d.id === 'route') dessinRoute(o, d, lut, mot);
+    if (d.id === 'route') dessinRoute(o, d, lut, mot, pixels);
     else if (d.id === 'trajet') {
         const t = d.min === null ? '--' : d.min < 60 ? d.min + ' min' : Math.floor(d.min / 60) + ' h ' + ('0' + d.min % 60).slice(-2);
         o.text(t, CX, 222, 42, BLANC, gras);

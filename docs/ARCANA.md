@@ -39,7 +39,9 @@ passage de rapport, clignotant, moteur froid.
 - **Élément Route plus calme** (`gauche.js`) : les deux lignes restent toujours dessinées, en gris. Une ligne
   s'éclaire quand la caméra la voit depuis 0,6 s, et s'éteint en douceur après 1,5 s sans elle. Une ligne non vue
   suit sa voisine, à la largeur de la voie. Avant, une rue sinueuse faisait passer de deux lignes à une, puis à l'autre.
-- **Voiture de devant** : feux gris. Rouges, ils pouvaient faire croire qu'elle freinait ; ARCANA ne le sait pas.
+- **Nouveau dessin de la route** : au compteur, chaque pixel est calculé. Lignes nettes, tirets réguliers de 3 m, et
+  une lueur de la couleur de la bande au bord des lignes vues, à la place du fond uni.
+- **Voiture de devant** : gris foncé, elle attire moins l'œil. Feux gris. Rouges, ils pouvaient faire croire qu'elle freinait ; ARCANA ne le sait pas.
 
 ## Nouveautés ARCANA 0.24.1
 

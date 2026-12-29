@@ -376,7 +376,7 @@ function startOverlay(opts) {
         (img, cset) => [Object.assign({ k: 'fond', rgba: gauche.fondGauche(img, cset) }, gauche.zone(cset).calque)], false);
     const lueurG = creerZone(places(gauche.ZONES, 'lueur'), 11,
         (img, cset) => [Object.assign({ k: 'fond', rgba: gauche.lueurGauche(img, cset) }, gauche.zone(cset).lueur)], false);
-    const vueG = creerZone(places(gauche.ZONES, 'vue'), 12, (d, cset) => gauche.vueOps(d, cset), true);
+    const vueG = creerZone(places(gauche.ZONES, 'vue'), 12, (d, cset) => gauche.vueOps(d, cset, true), true);
     // Calage guide : quatre petits traits, seulement pendant qu'on regle, a l'arret (calage.js).
     const traits = calage.REPERES.map((q, i) => creerZone((d, cset) => calage.place(cset, i), 14, (d, cset) => calage.traitOps(cset, i), false));
     zones.push(droite, fondG, lueurG, vueG, ...traits);
