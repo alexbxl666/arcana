@@ -9,6 +9,7 @@
  */
 const net = require('net');
 const EventEmitter = require('events');
+const { maintenant } = require('./horloge');
 
 const DEFAULT_PATH = '/dev/shm/cluster-render/render.sock';
 const BACKOFF = [500, 1000, 2000, 4000, 8000, 16000, 30000];
@@ -165,8 +166,8 @@ class ClusterClient extends EventEmitter {
             clearTimeout(this.helloTimer);
             this.hello = ev; this.ready = true;
             // Reconnexions rapprochees : le delai continue de croitre.
-            if (Date.now() - this.lastReadyAt > 120000) this.backoffIdx = 0;
-            this.lastReadyAt = Date.now();
+            if (maintenant() - this.lastReadyAt > 120000) this.backoffIdx = 0;
+            this.lastReadyAt = maintenant();
             this.emit('ready', ev);
         } else if (ev.ev === 'error' || ev.ev === 'quarantine') {
             this.lastError = (ev.op ? ev.op + ' : ' : '') + String(ev.reason || ev.text || ev.ev);

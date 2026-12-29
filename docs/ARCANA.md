@@ -6,7 +6,7 @@ la bande est transparent. Gratuit, licence GPL-3.0.
 
 ![Vraie photo, voiture garée, carte floutée](../previews/arcana-car.jpg)
 
-## Fonctions (0.24.0)
+## Fonctions (0.24.1)
 
 Le menu est sur l'écran central : une partie à gauche, ses choix dans le cadre du bas. Au doigt, ou
 avec la molette de la console.
@@ -33,6 +33,22 @@ passage de rapport, clignotant, moteur froid.
 ![Options de conduite, simulation posée sur une vraie photo](../previews/arcana-driving.jpg)
 
 *Simulation : le vrai dessin d'ARCANA posé sur une photo, avec des vitesses d'exemple.*
+
+## Nouveautés ARCANA 0.24.1
+
+Corrections trouvées en relisant le code. Aucune nouveauté, rien ne change à l'écran.
+
+- **Heure de la voiture corrigée après le démarrage** (`horloge.js`) : si elle reculait, les pages du compteur et
+  l'écran central pouvaient garder d'anciennes valeurs, le temps du recul. ARCANA compte maintenant avec une horloge
+  qui ne recule jamais. Seule la page Horloge lit encore l'heure de la voiture.
+- **Démarrage plus court** (`bande.js`) : les 18 compteurs de la 0.24.0 refaisaient les mêmes calculs. Mesuré sur
+  ordinateur : 0,03 s au lieu de 0,12 s.
+- **Une erreur imprévue ne peut plus arrêter ARCANA depuis une minuterie** (`main.js`) : BMW peut effacer les réglages
+  d'une application qui s'arrête seule. Aucun cas connu.
+- **Page de réglages du Store** : rallumer ARCANA en roulant est refusé, l'éteindre reste permis. Changer de
+  compteur y remet aussi le calage à zéro.
+- **G-force** : si un des deux capteurs se tait, le point disparaît au lieu de se placer à zéro.
+- **Choix du compteur** : un choix commencé puis abandonné ne reste plus sélectionné.
 
 ## Nouveautés ARCANA 0.24.0
 

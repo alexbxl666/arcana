@@ -63,9 +63,18 @@ const polyligne = (arc, retrait) => {
 };
 const CADRANS = {};
 const LIGNES = {};       // la ligne blanche elle-meme : c'est sur elle qu'on cale
+/* Seize compteurs ont les memes arcs : chacun n'est calcule qu'une fois (0.24.1). */
+const deja = [];
+function arcs(l, retrait) {
+    return l.map(a => {
+        let q = deja.find(d => d.points === a.points && d.retrait === retrait);
+        if (!q) deja.push(q = { points: a.points, retrait, arc: polyligne(a, retrait) });
+        return q.arc;
+    });
+}
 Object.keys(couleurs.CADRANS).forEach(k => {
     const c = couleurs.CADRANS[k];
-    LIGNES[k] = c.arcs.map(a => polyligne(a, 0)); CADRANS[k] = c.retrait ? c.arcs.map(a => polyligne(a, c.retrait)) : LIGNES[k];
+    LIGNES[k] = arcs(c.arcs, 0); CADRANS[k] = c.retrait ? arcs(c.arcs, c.retrait) : LIGNES[k];
 });
 const ARCS = CADRANS.m330;
 

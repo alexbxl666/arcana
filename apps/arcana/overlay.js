@@ -30,7 +30,7 @@ const vie = require('./vie');
 const conduite = require('./conduite');
 const calage = require('./calage');
 const { ClusterClient } = require('./cluster_client');
-const { sur } = require('./horloge');
+const { sur, maintenant } = require('./horloge');
 
 const TICK_MS = 100;
 const WATCHDOG_MS = 2500;
@@ -67,7 +67,7 @@ function loadCanvas() {
 
 function startOverlay(opts) {
     const log = opts.log || { info() {}, warn() {} };
-    const now = opts.now || Date.now;
+    const now = opts.now || maintenant;
     const client = opts.client || new ClusterClient('arcana');
     const Canvas = opts.Canvas || loadCanvas();
     const bcActif = opts.bcEnabled || (() => false);

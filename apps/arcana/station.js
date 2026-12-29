@@ -12,6 +12,7 @@
  * devinee : PNG ou JPEG seulement.
  */
 const { vignette, TAILLE } = require('./media');
+const { maintenant } = require('./horloge');
 const BASE = 'fmamdab.tunerfmamdab.TunerFmAmDab';
 const INTERFACES = ['de.bmw.infotainment.tuner.' + BASE, 'de.bmw.tuner.' + BASE];
 const FICHES = INTERFACES.map(i => i + 'Metadata');
@@ -82,7 +83,7 @@ function nettoyer(b) {
 /* redemander() : relire le tuner. */
 function creerStation(opts) {
     opts = opts || {};
-    const maintenant = opts.now || Date.now, redemander = opts.redemander || (() => {});
+    const redemander = opts.redemander || (() => {});
     let st = null, recuA = -1e12, rang = 9, rangA = -1e12, brutNom = '';
     let vues = {}, numero = 0, montree = '';
     const tailles = { tuner: {}, fiche: {} };
@@ -167,7 +168,7 @@ function brancher(signaux, instances, station, log, permis) {
         try { cfg = signaux.loadConfig ? signaux.loadConfig(iface) : null; } catch (e) { if (!etats[court(iface)]) etats[court(iface)] = 'absent de cette voiture'; return; }
         const suite = l => l.slice(0, 4).forEach(inst => {
             const fiche = court(iface) === 'fiche', connus = cfg && cfg.fields ? CHAMPS.filter(c => cfg.fields[c]) : CHAMPS, h = {};
-            connus.forEach(c => { h[c] = v => { try { etats[court(iface)] = 'reçu (' + inst + ')'; station.recevoir(v, Date.now(), c, fiche); } catch (e) { log.warn('station : ' + e); } }; });
+            connus.forEach(c => { h[c] = v => { try { etats[court(iface)] = 'reçu (' + inst + ')'; station.recevoir(v, maintenant(), c, fiche); } catch (e) { log.warn('station : ' + e); } }; });
             etats[court(iface)] = 'demandé (' + inst + ')';
             Promise.resolve().then(() => signaux.watch(iface, inst, h, log)).then(r => {
                 if (r && r.error) { etats[court(iface)] = 'refusé : ' + String(r.error).slice(0, 60); return; }
@@ -190,7 +191,7 @@ function brancher(signaux, instances, station, log, permis) {
     }
     INTERFACES.concat(FICHES).forEach(ouvrir);
     let tour = 0;
-    const veille = setInterval(() => { tour++; demander(station.manque(Date.now()) && tour % 3 === 0); }, 10000);
+    const veille = setInterval(() => { tour++; demander(station.manque(maintenant()) && tour % 3 === 0); }, 10000);
     return {
         etats, demander,
         // Nouvelle station : l'image arrive un peu apres le nom.

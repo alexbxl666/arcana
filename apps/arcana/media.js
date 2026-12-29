@@ -11,6 +11,7 @@
  * montree sous un autre titre que le sien : dans le doute, vignette neutre.
  */
 const fs = require('fs'), zlib = require('zlib');
+const { maintenant } = require('./horloge');
 
 const TAILLE = 144, OCTETS_MAX = 1536 * 1024, PIXELS_MAX = 1600 * 1600;
 const AVANCE_MS = 1500;      // l'image peut arriver un peu avant son titre
@@ -102,7 +103,7 @@ function temps(v) {
 }
 
 function creerMedia(opts) {
-    const now = opts.now || Date.now, log = opts.log || { info() {}, warn() {} };
+    const now = opts.now || maintenant, log = opts.log || { info() {}, warn() {} };
     const plusTard = opts.setTimeout || setTimeout, lire = opts.lire || (f => new Promise((ok, ko) => fs.readFile(f, (e, b) => (e ? ko(e) : ok(b)))));
     let titre = '', titreAt = -1e12, premier = true;
     let partie = null, image = null, imageAt = -1e12, numero = 0, etat = 'en attente';

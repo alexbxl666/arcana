@@ -511,7 +511,8 @@ function createState(opts) {
             } catch (e) { /* une valeur inattendue ne doit jamais tuer l'app */ }
         },
         model: function (now) {
-            var fresh = function (at, key) { return at > 0 && now - at <= TIMEOUTS[key]; };
+            /* Une mesure datee du futur (horloge reculee) n'est pas fraiche. */
+            var fresh = function (at, key) { return at > 0 && now - at <= TIMEOUTS[key] && at - now <= 1000; };
             var speed = fresh(s.speedAt, 'speed') ? s.speed : null;
             var temps = fresh(s.tempsAt, 'temps') ? s.temps : null;
             var modeFresh = fresh(s.modeAt, 'mode') && !!s.mode;

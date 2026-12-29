@@ -170,6 +170,8 @@ function creerGauche(ecartVu) {
         fuseau(v) { fuseau = decodeFuseau(v); },
         // Moins d'une minute de difference : le meme ecart, le message a juste attendu.
         heure(v, t) { const s = decodeHeure(v, t); if (s !== null && (ecart === null || Math.abs(s - ecart) >= 60)) ecart = s; },
+        // L'heure de la voiture a ete corrigee : on revient au fuseau, ou a l'ecart de la derniere fois.
+        oublierHeure() { ecart = null; },
         decalage,
         zoneHoraire: () => (decalage() === null ? 'UTC ?' : utc(decalage())),
         /* Toutes les 250 ms. Un trou de mesure (> 2 s) n'est jamais comble. */

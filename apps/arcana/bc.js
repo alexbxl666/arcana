@@ -381,10 +381,13 @@ function pageOps(d, colourSettings, pochette) {
             });
             o.line(cx - 84, gy, cx + 84, gy, 2, draw.alpha('#ffffff', 0.22));
             o.line(cx, gy - 84, cx, gy + 84, 2, draw.alpha('#ffffff', 0.22));
-            var px = cx + Math.max(-1, Math.min(1, d.gLat || 0)) * 84;
-            var py = gy - Math.max(-1, Math.min(1, d.gLong || 0)) * 84;
-            o.circle(px, py, 15, draw.alpha(accentAt(lut, 0.75), 0.4));
-            o.circle(px, py, 8, NATIF.blanc);
+            var px = cx + Math.max(-1, Math.min(1, d.gLat)) * 84;
+            var py = gy - Math.max(-1, Math.min(1, d.gLong)) * 84;
+            // Un axe manque : pas de point, plutot qu'un zero invente.
+            if (d.gLat !== null && d.gLong !== null) {
+                o.circle(px, py, 15, draw.alpha(accentAt(lut, 0.75), 0.4));
+                o.circle(px, py, 8, NATIF.blanc);
+            }
             o.text((d.gTotal === null ? '--' : d.gTotal.toFixed(2)) + ' g',
                    cx, r.y + 262, 27, NATIF.blanc,
                    { align: 'center', font: 'bold' });
