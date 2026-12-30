@@ -12,10 +12,10 @@
  * par defaut 27/20/0.75 (Mono 0.65). Chiffres d'origine lisibles :
  * zones attenuees plus bas (KEEP_CLEAR). */
 var PALETTES = [
-    { id: 'mfade', name: 'Braise', thickness: 27, halo: 20, intensity: 0.75,
+    { id: 'mfade', name: 'M fade', thickness: 27, halo: 20, intensity: 0.75,
       stops: [[0, '#f2a541'], [0.15, '#ee8f3a'], [0.3, '#e97a35'], [0.45, '#e36432'],
               [0.6, '#dd4c31'], [0.75, '#d63830'], [0.9, '#cf272e'], [1, '#c81f2c']] },
-    { id: 'm', name: 'Tricolore', thickness: 27, halo: 20, intensity: 0.75,
+    { id: 'm', name: 'M stripes', thickness: 27, halo: 20, intensity: 0.75,
       stops: [[0, '#6b9ae0'], [0.15, '#5a95e0'], [0.3, '#5a8fdb'], [0.45, '#536fcd'],
               [0.6, '#3031bf'], [0.75, '#5f2676'], [0.9, '#bc2c24'], [1, '#c12c23']] },
     { id: 'ice', name: 'Glacier', thickness: 27, halo: 20, intensity: 0.75,

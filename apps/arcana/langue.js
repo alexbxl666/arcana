@@ -70,7 +70,7 @@ const MOTS = {
     'Compteur indisponible : affichage d\'origine.': 'Cluster not available: stock display.', 'Bande recentrée.': 'Band re-centred.', 'Compteur d\'origine.': 'Stock cluster.', 'Compteur choisi. Vérifie que la bande suit les arcs.': 'Cluster chosen. Check that the band follows the arcs.',
     // couleurs
     'Rouge': 'Red', 'Corail': 'Coral', 'Orange': 'Orange', 'Ambre': 'Amber', 'Jaune': 'Yellow', 'Citron': 'Lemon', 'Anis': 'Lime', 'Vert': 'Green', 'Émeraude': 'Emerald',
-    'Menthe': 'Mint', 'Turquoise': 'Turquoise', 'Cyan': 'Cyan', 'Ciel': 'Sky', 'Azur': 'Azure', 'Bleu': 'Blue', 'Nuit': 'Night', 'Ambre BMW': 'BMW amber', 'Braise': 'Ember', 'Tricolore': 'Tricolour', 'Glacier': 'Glacier', 'Horizon': 'Horizon', 'Boréal': 'Boreal', 'Volt': 'Volt', 'Indigo': 'Indigo', 'Violet': 'Violet',
+    'Menthe': 'Mint', 'Turquoise': 'Turquoise', 'Cyan': 'Cyan', 'Ciel': 'Sky', 'Azur': 'Azure', 'Bleu': 'Blue', 'Nuit': 'Night', 'Ambre BMW': 'BMW amber', 'Glacier': 'Glacier', 'Horizon': 'Horizon', 'Boréal': 'Boreal', 'Volt': 'Volt', 'Indigo': 'Indigo', 'Violet': 'Violet',
     'Pourpre': 'Purple', 'Magenta': 'Magenta', 'Fuchsia': 'Fuchsia', 'Rose': 'Pink', 'Framboise': 'Raspberry', 'Blanc chaud': 'Warm white',
     // pages du compteur
     'Huile / boost': 'Oil / boost', 'Pneus': 'Tyres', 'G-force': 'G-force', 'Mode conduite': 'Drive mode', 'Palette': 'Preset',

@@ -18,11 +18,22 @@ ARCANA puts a soft band of colour along the arcs of the **stock** BMW instrument
 
 > **Free, open source and still getting better.** Updates bring improvements, and fixes when you report a problem. Got an idea? [Tell me here](https://github.com/alexbxl666/arcana/issues/new?template=idee.yml). Something wrong? [Report it here](https://github.com/alexbxl666/arcana/issues/new?template=voiture.yml). Enjoy!
 
+## See it move
+
+| | |
+|---|---|
+| ![Both arcs turn red at the shift point](previews/arcana-shift.gif) | ![Liquid light: the colour rises, drops and swings with the car](previews/arcana-liquid.gif) |
+| **Follows your needles, then both arcs turn red** at the engine speed you choose | **Liquid light and live view:** the colour moves with your acceleration, braking and bends |
+| ![Amber runs along the arc on the side you turn](previews/arcana-signals.gif) | ![Presets with matching gauges and numbers](previews/arcana-colours.gif) |
+| **Turn signals** on the band and on your car in the live view | **Presets,** here with the new matching gauges and numbers |
+
+*Simulations made with ARCANA's own drawing code and an example drive. The colours are placed on a real photo. Matching gauges and numbers have not been seen in the car yet.*
+
 **[Install it](#install)** · **[Will it work on my BMW?](docs/COMPATIBILITY.md)** · **[It works in my car / it does not](https://github.com/alexbxl666/arcana/issues/new?template=voiture.yml)**
 
 ## What you get
 
-- **9 presets:** Ember, Tricolour, Glacier, Horizon, Boreal, Volt, Mono, Night, BMW amber. Soft or Vivid, with one button.
+- **9 presets:** M fade, M stripes, Glacier, Horizon, Boreal, Volt, Mono, Night, BMW amber. Soft or Vivid, with one button.
 - **Your own colours:** 24 colours, as one colour or a fade between two.
 - **Colours from the music:** the band and the left side can take the colours of the cover of the song playing.
 - **A right-hand page on the BC button:** music with its album cover, radio with the station name and its logo when the station sends one, oil and boost, temperatures, tyres, G-force, drive mode, or nothing.
@@ -58,13 +69,7 @@ All off until you switch them on, except the last one:
 - **Colours by drive mode:** one look each for Comfort, Sport and Eco Pro.
 - **Makes way for BMW:** ARCANA disappears by itself while a call rings, an alert shows or a door is open, if your car reports it. On from the start.
 
-![Liquid light and live view, animated](previews/arcana-liquid.gif)
-
-*Simulation: the real drawing code, fed with an example drive, on a drawn cluster.*
-
-![Two driving options: band up to the needles, amber turn signal](previews/arcana-driving.jpg)
-
-*Simulation: ARCANA's own drawing placed on a real photo, with example speeds. These options have not been filmed on the road.*
+The animations at the [top of this page](#see-it-move) show most of them.
 
 ## Status
 
@@ -143,11 +148,13 @@ More detail: [documentation](docs/ARCANA.md) and [signals used](docs/SIGNAUX.md)
 
 ## Français
 
+Les animations sont [en haut de la page](#see-it-move) : passage de rapport en rouge, lumière liquide, clignotants et couleurs.
+
 **ARCANA pose une bande de couleur sur les arcs du compteur BMW d'origine.** Les chiffres, les aiguilles et la carte restent en place. Elle prend la langue et les unités de ta voiture. Gratuit, open source, sans VIN, sans télémétrie et sans réseau.
 
 > **Gratuite, open source, et elle continue de s'améliorer.** Les mises à jour apportent des améliorations, et des corrections si tu me signales un souci. Une idée ? [Dis-la-moi ici](https://github.com/alexbxl666/arcana/issues/new?template=idee.yml). Un problème ? [Signale-le ici](https://github.com/alexbxl666/arcana/issues/new?template=voiture.yml). Profites-en bien !
 
-- **9 presets :** Braise, Tricolore, Glacier, Horizon, Boréal, Volt, Mono, Nuit, Ambre BMW, ou tes propres couleurs : une seule, ou un dégradé entre deux. Style Doux ou Flash.
+- **9 presets :** M fade, M stripes, Glacier, Horizon, Boréal, Volt, Mono, Nuit, Ambre BMW, ou tes propres couleurs : une seule, ou un dégradé entre deux. Style Doux ou Flash.
 - **Couleurs de la pochette :** la bande peut suivre la chanson en cours.
 - **Une page à droite avec le bouton BC :** musique avec la pochette de l'album, radio avec le nom de la station et son logo quand elle l'envoie, huile et boost, températures, pneus, G-force, mode de conduite.
 - **Vue live** *(nouveau)* : ta voiture vue de derrière, sur la route que la caméra voit. Virages, lignes, voiture de devant à sa distance mesurée, clignotants, jour et nuit.

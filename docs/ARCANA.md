@@ -48,7 +48,7 @@ Essayée sur ordinateur seulement : pas encore vue en voiture.
 - **Logo de la radio** (`logos.js`) : une station envoie son image quand elle veut. ARCANA garde celle qui revient, pour
   douze stations, et la remontre tout de suite. Une image reçue sur le moment passe toujours devant. Tout reste dans le
   dossier d'ARCANA, dans la voiture. Une station lente est aussi interrogée plus longtemps (24 s au lieu de 8).
-- **Nouveaux noms de presets** : Braise, Tricolore, Glacier, Horizon, Boréal et Volt remplacent M fade, M stripes, Ice,
+- **Nouveaux noms de presets** : Glacier, Horizon, Boréal et Volt remplacent Ice,
   Sunset, Aurora et Toxic. Les couleurs et tes réglages ne changent pas.
 
 ## Nouveautés ARCANA 0.25.0

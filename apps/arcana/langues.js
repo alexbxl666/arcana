@@ -172,8 +172,6 @@ const TABLE = [
     ['Ciel', 'Himmel', 'Cielo', 'Cielo', 'Céu', 'Hemel', 'Niebo', 'Небо'],
     ['Azur', 'Azur', 'Azur', 'Azzurro', 'Azul-celeste', 'Azuur', 'Lazur', 'Лазурь'],
     ['Bleu', 'Blau', 'Azul', 'Blu', 'Azul', 'Blauw', 'Niebieski', 'Синий'],
-    ['Braise', 'Glut', 'Brasa', 'Brace', 'Brasa', 'Gloed', 'Żar', 'Угли'],
-    ['Tricolore', 'Trikolore', 'Tricolor', 'Tricolore', 'Tricolor', 'Driekleur', 'Trójkolor', 'Триколор'],
     ['Glacier', 'Gletscher', 'Glaciar', 'Ghiacciaio', 'Glaciar', 'Gletsjer', 'Lodowiec', 'Ледник'],
     ['Horizon', 'Horizont', 'Horizonte', 'Orizzonte', 'Horizonte', 'Horizon', 'Horyzont', 'Горизонт'],
     ['Boréal', 'Boreal', 'Boreal', 'Boreale', 'Boreal', 'Boreaal', 'Borealny', 'Бореал'],
