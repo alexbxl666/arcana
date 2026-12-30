@@ -83,7 +83,7 @@ function nettoyer(b) {
 /* redemander() : relire le tuner. */
 function creerStation(opts) {
     opts = opts || {};
-    const redemander = opts.redemander || (() => {});
+    const redemander = opts.redemander || (() => {}), logos = opts.logos || null;
     let st = null, recuA = -1e12, rang = 9, rangA = -1e12, brutNom = '';
     let vues = {}, numero = 0, montree = '';
     const tailles = { tuner: {}, fiche: {} };
@@ -105,6 +105,7 @@ function creerStation(opts) {
                 const nue = nettoyer(copie);
                 if (!nue) throw new Error('ni PNG ni JPEG');
                 q.img = { id: 'station' + (++numero), rgba: vignette(nue, true), n: TAILLE }; q.erreur = '';
+                if (logos && st) logos.vu(st.cle, sorte, nue);
             } catch (e) { q.erreur = copie.length + ' octets, début ' + copie.slice(0, 12).toString('hex') + ' : ' + (e && e.message || e); }
         });
     }
@@ -141,7 +142,7 @@ function creerStation(opts) {
         image(t, ecran) {
             if (!fraiche(t)) return null;
             const de = k => vues[k] && vues[k].img;
-            const l = [['icône de la station', de('icone')], ['écran BMW', ecran], ['diaporama DAB+', de('diapo')], ['pochette du tuner', de('pochette')]].find(q => q[1]);
+            const l = [['icône de la station', de('icone')], ['écran BMW', ecran], ['diaporama DAB+', de('diapo')], ['pochette du tuner', de('pochette')], ['logo gardé', logos && logos.lire(st.cle)]].find(q => q[1]);
             montree = l ? l[0] : 'aucune';
             return l ? l[1] : null;
         },
@@ -195,7 +196,9 @@ function brancher(signaux, instances, station, log, permis) {
     return {
         etats, demander,
         // Nouvelle station : l'image arrive un peu apres le nom.
-        bientot() { delais.splice(0).forEach(clearTimeout); [700, 3000, 8000].forEach(ms => delais.push(setTimeout(() => demander(true), ms))); },
+        bientot() { delais.splice(0).forEach(clearTimeout); [700, 3000, 8000].forEach(ms => delais.push(setTimeout(() => demander(true), ms)));
+            // Une station lente : encore quelques questions, seulement tant que rien n'est arrive.
+            [13000, 18000, 24000].forEach(ms => delais.push(setTimeout(() => { if (station.manque(maintenant())) demander(true); }, ms))); },
         fermer() { ferme = true; clearInterval(veille); delais.forEach(clearTimeout); }
     };
 }

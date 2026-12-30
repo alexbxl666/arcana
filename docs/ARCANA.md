@@ -6,7 +6,7 @@ la bande est transparent. Gratuit, licence GPL-3.0.
 
 ![Vraie photo, voiture garée, carte floutée](../previews/arcana-car.jpg)
 
-## Fonctions (0.25.0)
+## Fonctions (0.26.0)
 
 Le menu est sur l'écran central : une partie à gauche, ses choix dans le cadre du bas. Au doigt, ou
 avec la molette de la console.
@@ -34,9 +34,26 @@ passage de rapport, clignotant, moteur froid.
 
 *Simulation : le vrai dessin d'ARCANA posé sur une photo, avec des vitesses d'exemple.*
 
+## Nouveautés ARCANA 0.26.0
+
+Essayée sur ordinateur seulement : pas encore vue en voiture.
+
+- **Petites jauges** (`jauges.js`, Réglages > Options, coupé au départ) : essence et huile prennent la couleur de la bande.
+  La réserve rouge, le froid bleu et le chaud rouge restent ceux de BMW, et les aiguilles restent visibles.
+- **Chiffres** (`jauges.js`, Réglages > Options, coupé au départ) : une couche de couleur à la forme exacte de chaque
+  nombre se pose sur celui de BMW, avec une légère lueur autour : un écart d'un pixel ne montre pas de bord blanc.
+  La vitesse en grand, l'heure et les températures ne changent pas.
+- Ces deux options n'existent que pour le compteur 330 / 8, le seul mesuré en voiture : trois photos, qui se recoupent
+  à un tiers de pixel.
+- **Logo de la radio** (`logos.js`) : une station envoie son image quand elle veut. ARCANA garde celle qui revient, pour
+  douze stations, et la remontre tout de suite. Une image reçue sur le moment passe toujours devant. Tout reste dans le
+  dossier d'ARCANA, dans la voiture. Une station lente est aussi interrogée plus longtemps (24 s au lieu de 8).
+- **Nouveaux noms de presets** : Braise, Tricolore, Glacier, Horizon, Boréal et Volt remplacent M fade, M stripes, Ice,
+  Sunset, Aurora et Toxic. Les couleurs et tes réglages ne changent pas.
+
 ## Nouveautés ARCANA 0.25.0
 
-Deux options, coupées au départ. Essayées sur ordinateur seulement : pas encore vues en voiture.
+Deux options, coupées au départ. Vues en voiture en roulant le 29 décembre 2026 (118i, compteur 330).
 
 - **Lumière liquide** (`liquide.js`, Réglages > Conduite) : la couleur monte dans les arcs quand la voiture accélère,
   redescend quand elle freine, et passe du côté opposé au virage. Elle suit les forces mesurées par la voiture ; sans

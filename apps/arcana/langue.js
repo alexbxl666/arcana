@@ -33,7 +33,8 @@ const MOTS = {
     'Doux': 'Soft', 'Flash': 'Vivid',
     'Une couleur': 'One colour', 'Dégradé': 'Fade', 'Presets': 'Presets', 'Bas': 'Bottom', 'Haut': 'Top',
     'Épaisseur': 'Thickness', 'Halo': 'Glow', 'Intensité': 'Intensity', 'Gauche-droite': 'Left or right', 'Haut-bas': 'Up or down', 'Taille': 'Size',
-    'Page de droite': 'Right page', 'Palette par BC (2 s)': 'Preset by BC (2 s)', 'Plus douce la nuit': 'Softer at night',
+    'Page de droite': 'Right page', 'Palette par BC (2 s)': 'Preset by BC (2 s)', 'Plus douce la nuit': 'Softer at night', 'Petites jauges': 'Small gauges', 'Chiffres': 'Numbers',
+    'Essence et huile prennent tes couleurs.': 'Fuel and oil take your colours.', 'Les chiffres prennent tes couleurs. Vérifie qu\'ils tombent juste.': 'The numbers take your colours. Check that they line up.',
     'Réglage du compteur': 'Cluster setting', 'Relire': 'Read again', 'Compteur': 'Cluster', 'Lecture': 'Reading', 'Gardées': 'Kept', 'Module F150': 'Module F150', 'Ce qui change': 'What changes', 'il faut deux lectures': 'needs two readings', 'rien': 'nothing', 'Réglage 3000': 'Setting 3000', 'Réglage 3001': 'Setting 3001', 'Lecture seule : rien n\'est modifié. Aucun VIN demandé.': 'Read only: nothing is changed. No VIN asked for.', 'pas encore lu': 'not read yet', 'lecture…': 'reading…', 'à l\'arrêt seulement': 'only when parked', 'le compteur ne donne pas son réglage': 'the cluster does not give its setting',
     'Signaux radio': 'Radio signals', 'Station': 'Station', 'Message': 'Message', 'Octets tuner': 'Tuner bytes', 'Octets fiche': 'Detail bytes', 'Non lue': 'Unreadable', 'Tuner': 'Tuner', 'Source': 'Source', 'Écran BMW': 'BMW screen', 'aucune image reçue': 'no picture received', 'Image': 'Picture', 'reçue, nom non reconnu': 'received, name not recognised', 'Noms de signaux seulement, rien de personnel.': 'Signal names only, nothing personal.',
     'Conduite': 'Driving', 'Suit l\'aiguille': 'Follows needle', 'Clignotants': 'Turn signals', 'Passage de rapport': 'Shift light', 'Moteur froid': 'Cold engine', 'Couleurs par mode': 'Colours by mode', 'Comfort': 'Comfort', 'Sport': 'Sport', 'Eco Pro': 'Eco Pro', 'Non': 'Off', 'Mes couleurs': 'My colours',
@@ -69,7 +70,7 @@ const MOTS = {
     'Compteur indisponible : affichage d\'origine.': 'Cluster not available: stock display.', 'Bande recentrée.': 'Band re-centred.', 'Compteur d\'origine.': 'Stock cluster.', 'Compteur choisi. Vérifie que la bande suit les arcs.': 'Cluster chosen. Check that the band follows the arcs.',
     // couleurs
     'Rouge': 'Red', 'Corail': 'Coral', 'Orange': 'Orange', 'Ambre': 'Amber', 'Jaune': 'Yellow', 'Citron': 'Lemon', 'Anis': 'Lime', 'Vert': 'Green', 'Émeraude': 'Emerald',
-    'Menthe': 'Mint', 'Turquoise': 'Turquoise', 'Cyan': 'Cyan', 'Ciel': 'Sky', 'Azur': 'Azure', 'Bleu': 'Blue', 'Nuit': 'Night', 'Ambre BMW': 'BMW amber', 'Indigo': 'Indigo', 'Violet': 'Violet',
+    'Menthe': 'Mint', 'Turquoise': 'Turquoise', 'Cyan': 'Cyan', 'Ciel': 'Sky', 'Azur': 'Azure', 'Bleu': 'Blue', 'Nuit': 'Night', 'Ambre BMW': 'BMW amber', 'Braise': 'Ember', 'Tricolore': 'Tricolour', 'Glacier': 'Glacier', 'Horizon': 'Horizon', 'Boréal': 'Boreal', 'Volt': 'Volt', 'Indigo': 'Indigo', 'Violet': 'Violet',
     'Pourpre': 'Purple', 'Magenta': 'Magenta', 'Fuchsia': 'Fuchsia', 'Rose': 'Pink', 'Framboise': 'Raspberry', 'Blanc chaud': 'Warm white',
     // pages du compteur
     'Huile / boost': 'Oil / boost', 'Pneus': 'Tyres', 'G-force': 'G-force', 'Mode conduite': 'Drive mode', 'Palette': 'Preset',
@@ -124,7 +125,7 @@ function valeurDiag(s, langue) { return langueDiag(langue) === 'en' ? REGLES.red
 /* La page de reglages du kit : memes mots que le menu, dans la langue du moment. */
 const REGLAGES = { show: 'Bande', cadran: 'Compteur', langue: 'Langue', unites: 'Unités', colourMode: 'Couleur', colourFrom: 'Bas', colourTo: 'Haut', colourPalette: 'Presets', colourThickness: 'Épaisseur', colourHalo: 'Halo',
     colourStyle: 'Style', colourIntensity: 'Intensité', colourOffsetX: 'Gauche-droite', colourOffsetY: 'Haut-bas', colourScale: 'Taille', bcCycle: 'Palette par BC (2 s)', bcPages: 'Page de droite', driveModeAuto: 'Couleurs par mode',
-    modeComfort: 'Comfort', modeSport: 'Sport', modeEco: 'Eco Pro', bandeVivante: 'Suit l\'aiguille', lumiereLiquide: 'Lumière liquide', efface: 'S\'efface pour BMW', clignotants: 'Clignotants', passage: 'Passage de rapport', moteurFroid: 'Moteur froid', nightDim: 'Plus douce la nuit',
+    modeComfort: 'Comfort', modeSport: 'Sport', modeEco: 'Eco Pro', bandeVivante: 'Suit l\'aiguille', lumiereLiquide: 'Lumière liquide', efface: 'S\'efface pour BMW', clignotants: 'Clignotants', passage: 'Passage de rapport', moteurFroid: 'Moteur froid', nightDim: 'Plus douce la nuit', petitesJauges: 'Petites jauges', chiffresCouleur: 'Chiffres',
     coverAuto: 'Pochette', gaucheFond: 'Fond à gauche', gaucheVue: 'Gauche', centre: 'Centre' };
 const VALEURS_REGLAGES = { on: 'Oui', off: 'Non', a_choisir: 'À choisir', solid: 'Une couleur', fade: 'Dégradé', preset: 'Presets', doux: 'Doux', flash: 'Flash', non: 'Sans fond', pochette: 'Pochette', couleur: 'Ma couleur', rien: 'Rien', live: 'Vue live', route: 'Route', trajet: 'Trajet',
     souplesse: 'Souplesse', horloge: 'Horloge', couple: 'Couple', tel: 'Tel quel', origine: 'BMW d\'origine', carte: 'Carte seule', virages: 'Carte + virages', manuel: 'Mes couleurs', fav1: 'Favori 1', fav2: 'Favori 2' };

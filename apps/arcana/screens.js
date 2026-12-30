@@ -50,10 +50,12 @@ const PARAMS = [
 const BASCULES = [
     { cle: 'bcPages', nom: 'Page de droite', dit: 'Un appui court sur BC change la page de droite.' },
     { cle: 'bcCycle', nom: 'Palette par BC (2 s)', dit: 'Garé, garde BC appuyé 2 s : palette suivante.' },
-    { cle: 'nightDim', nom: 'Plus douce la nuit' }
+    { cle: 'nightDim', nom: 'Plus douce la nuit' },
+    { cle: 'petitesJauges', nom: 'Petites jauges', dit: 'Essence et huile prennent tes couleurs.', pour: 'm330' },
+    { cle: 'chiffresCouleur', nom: 'Chiffres', dit: 'Les chiffres prennent tes couleurs. Vérifie qu\'ils tombent juste.', pour: 'm330' }
 ];
 // Interrupteurs coupes au depart ; les autres sont allumes tant qu'on ne les coupe pas.
-const COUPES = ['driveModeAuto', 'lumiereLiquide', 'bandeVivante', 'moteurFroid', 'clignotants'];
+const COUPES = ['driveModeAuto', 'lumiereLiquide', 'bandeVivante', 'moteurFroid', 'clignotants', 'petitesJauges', 'chiffresCouleur'];
 /* Couleurs par mode de conduite : modes de core.decodeMode, cle de reglage, choix d'origine. */
 const MODES = [
     { cle: 'modeComfort', nom: 'Comfort', modes: ['COMFORT', 'ADAPTIVE'], defaut: 'sunset' },
@@ -473,7 +475,7 @@ function plateauModes(o, zones, e, ton) {
 /* Langue et unites suivent la voiture ; on peut aussi les choisir. */
 function plateauOptions(o, zones, e, ton) {
     const u = e.unites || unites.METRIQUE;
-    const l = BASCULES.concat([
+    const l = BASCULES.filter(q => !q.pour || q.pour === e.cset.cadran).concat([
         { t: 'langue', nom: e.langueAuto ? 'Langue (auto)' : 'Langue', valeur: nomLangue(langue) },
         { t: 'unites', nom: e.unitesAuto ? 'Unités (auto)' : 'Unités', valeur: unites.nomVitesse(u) + '  °' + u.temp + '  ' + u.pression },
         { avis: true, nom: 'Ça marche ?' }

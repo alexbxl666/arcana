@@ -1,6 +1,6 @@
 # Which BMWs can run ARCANA?
 
-*Version française plus bas. Last checked: 29 December 2026, ARCANA 0.25.0.*
+*Version française plus bas. Last checked: 30 December 2026, ARCANA 0.26.0.*
 
 **Short answer:** the 1 Series F40 is the only car ARCANA has been tried in, but it is not limited to it. Other iDrive 7 BMWs with the same fully digital cluster should be able to run it. Until an owner tries one, "should" is all we can say.
 

@@ -331,27 +331,27 @@
    "options": [
     [
      "mfade",
-     "M fade"
+     "Ember"
     ],
     [
      "m",
-     "M stripes"
+     "Tricolour"
     ],
     [
      "ice",
-     "Ice"
+     "Glacier"
     ],
     [
      "sunset",
-     "Sunset"
+     "Horizon"
     ],
     [
      "aurora",
-     "Aurora"
+     "Boreal"
     ],
     [
      "toxic",
-     "Toxic"
+     "Volt"
     ],
     [
      "mono",
@@ -546,27 +546,27 @@
    "options": [
     [
      "mfade",
-     "M fade"
+     "Ember"
     ],
     [
      "m",
-     "M stripes"
+     "Tricolour"
     ],
     [
      "ice",
-     "Ice"
+     "Glacier"
     ],
     [
      "sunset",
-     "Sunset"
+     "Horizon"
     ],
     [
      "aurora",
-     "Aurora"
+     "Boreal"
     ],
     [
      "toxic",
-     "Toxic"
+     "Volt"
     ],
     [
      "mono",
@@ -602,27 +602,27 @@
    "options": [
     [
      "mfade",
-     "M fade"
+     "Ember"
     ],
     [
      "m",
-     "M stripes"
+     "Tricolour"
     ],
     [
      "ice",
-     "Ice"
+     "Glacier"
     ],
     [
      "sunset",
-     "Sunset"
+     "Horizon"
     ],
     [
      "aurora",
-     "Aurora"
+     "Boreal"
     ],
     [
      "toxic",
-     "Toxic"
+     "Volt"
     ],
     [
      "mono",
@@ -658,27 +658,27 @@
    "options": [
     [
      "mfade",
-     "M fade"
+     "Ember"
     ],
     [
      "m",
-     "M stripes"
+     "Tricolour"
     ],
     [
      "ice",
-     "Ice"
+     "Glacier"
     ],
     [
      "sunset",
-     "Sunset"
+     "Horizon"
     ],
     [
      "aurora",
-     "Aurora"
+     "Boreal"
     ],
     [
      "toxic",
-     "Toxic"
+     "Volt"
     ],
     [
      "mono",
@@ -711,6 +711,38 @@
    "default": "off",
    "key": "lumiereLiquide",
    "label": "Liquid light: the colour moves with the car",
+   "options": [
+    [
+     "off",
+     "Off"
+    ],
+    [
+     "on",
+     "On"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "off",
+   "key": "petitesJauges",
+   "label": "Fuel and oil gauges in your colours (330 cluster)",
+   "options": [
+    [
+     "off",
+     "Off"
+    ],
+    [
+     "on",
+     "On"
+    ]
+   ],
+   "type": "choice"
+  },
+  {
+   "default": "off",
+   "key": "chiffresCouleur",
+   "label": "Numbers in your colours (330 cluster)",
    "options": [
     [
      "off",
@@ -1082,5 +1114,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.25.0"
+ "version": "0.26.0"
 }

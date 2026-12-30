@@ -30,6 +30,7 @@ const draw = require('./draw');
 const vie = require('./vie');
 const conduite = require('./conduite');
 const calage = require('./calage');
+const jauges = require('./jauges');
 const { ClusterClient } = require('./cluster_client');
 const { sur, maintenant } = require('./horloge');
 
@@ -415,7 +416,11 @@ function startOverlay(opts) {
         { fs: live.shader(bande.VEILLE_DECL, bande.VEILLE), valeurs: d => Object.assign(live.uniformes(d), { uLut: bande.uniforme('uLut', null, null, null, palette.lut || couleurs.makeLUT(couleurs.stopsFor({}))) }) });
     // Calage guide : quatre petits traits, seulement pendant qu'on regle, a l'arret (calage.js).
     const traits = calage.REPERES.map((q, i) => creerZone((d, cset) => calage.place(cset, i), 14, (d, cset) => calage.traitOps(cset, i), false));
-    zones.push(droite, fondG, lueurG, vueG, vueL, ...traits);
+    // Petites jauges et chiffres (jauges.js) : une petite image chacun, refaite seulement si la couleur change.
+    const image = (rect, pixels, i) => creerZone((d, cset) => rect(cset, i), 11, (d, cset) => [Object.assign({ k: 'fond', rgba: pixels(cset, i) }, rect(cset, i))], true);
+    const petites = jauges.LIGNES.map((q, i) => image(jauges.rectJauge, jauges.pixelsJauge, i));
+    const nombres = jauges.FORMES.map((q, i) => image(jauges.rectNombre, jauges.pixelsNombre, i));
+    zones.push(droite, fondG, lueurG, vueG, vueL, ...traits, ...petites, ...nombres);
 
     /* ---------- chiffres du compteur 260 ---------- */
     /* Independant de la bande. Un refus : chiffres et anneau d'origine reviennent. */
@@ -531,6 +536,9 @@ function startOverlay(opts) {
                 lueurG.reconcilier(!!g.fondActif, g.fond || null, g.fond ? String(g.fond.id) : '', cset, t);
                 vueG.reconcilier(!!g.vueActive && !enLive, g.vue || null, JSON.stringify(g.vue || null), cset, t);
                 vueL.reconcilier(enLive, g.vue || null, tout => JSON.stringify(tout ? g.vue : live.scene(g.vue)), cset, t);
+                const mesure = cset.cadran === jauges.POUR;
+                for (const z of petites) z.reconcilier(mesure && !!model.jauges, model.jauges || null, '', cset, t);
+                for (const z of nombres) z.reconcilier(mesure && !!model.nombres, model.nombres || null, '', cset, t);
                 const c = model.calage || null, cle = c ? c.etape + '|' + bande.cleGeometrie(cset) : '';
                 traits.forEach((z, i) => z.reconcilier(!!c, c && calage.ETAPES[c.etape].montre.indexOf(i) >= 0 ? c : null, cle, cset, t));
             }

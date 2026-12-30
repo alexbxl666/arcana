@@ -31,12 +31,13 @@ const { creerSuivi } = require('./suivi');
 const calage = require('./calage');
 const catalogue = require('./catalogue');
 const tuner = require('./station');
+const { creerLogos } = require('./logos');
 const unites = require('./unites');
 const conduite = require('./conduite');
 const { LANGUES, deVoiture, connue, traduireReglages } = require('./langue');
 const avis = require('./avis');
 
-const VERSION = '0.25.0';
+const VERSION = '0.26.0';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -148,7 +149,8 @@ mgu.run({
         watch('de.bmw.infotainment.vehicle.Vehicle', { statusDayNightChangeOver: v => { const n = core.decodeNuit(v); if (n !== null) nuit = n; }, statusNewCurrentUnitsStatusExt: surUnites }, 'jour ou nuit', { pollMs: 60000 });
         /* Station en cours, FM, DAB ou AM. Hors de « Signaux refuses » : une voiture peut ne pas l'avoir. */
         let tunerBranche = null, sourceMedia = '';
-        const station = tuner.creerStation({ now: maintenant, redemander: () => { if (tunerBranche) tunerBranche.bientot(); } });
+        const logos = creerLogos({ dossier: ctx.dataDir, log });
+        const station = tuner.creerStation({ now: maintenant, logos, redemander: () => { if (tunerBranche) tunerBranche.bientot(); } });
         state.station(t => ({ nom: station.nom(t), onde: station.onde(t) }));
         // Reglage du compteur : une question en lecture seule, a la demande et a l'arret (compteur.js).
         const lecteur = creerCompteur({ dossier: ctx.dataDir, log, permis: () => gate().ok, change: () => peindre(), ouvrir: () => global.lienDeTest || new (require('./kit/readonly-diag').ReadOnlyDiag)(ctx.signals, log) });
@@ -592,6 +594,7 @@ mgu.run({
             radioEnCours = !!(model.media && model.media.radio);
             if (model.media) media.morceau(model.media.cle, model.media.carplay);
             model.gauche = coteGauche(t);
+            model.jauges = oui('petitesJauges'); model.nombres = oui('chiffresCouleur');
             // Calage guide : seulement sa page ouverte, a l'arret, vitesse connue.
             model.calage = view.page === 'calage' && gate().ok ? { etape: view.etape } : null;
             const id = t < paletteJusqua ? 'palette' : pageChoisie;
@@ -760,7 +763,7 @@ mgu.run({
                 bascules: {
                     bcPages: menuDroit(), bcCycle: settings.get('bcCycle') !== 'off',
                     driveModeAuto: oui('driveModeAuto'), nightDim: settings.get('nightDim') !== 'off',
-                    bandeVivante: oui('bandeVivante'), lumiereLiquide: oui('lumiereLiquide'), moteurFroid: oui('moteurFroid'), efface: settings.get('efface') !== 'off', clignotants: oui('clignotants')
+                    bandeVivante: oui('bandeVivante'), lumiereLiquide: oui('lumiereLiquide'), petitesJauges: oui('petitesJauges'), chiffresCouleur: oui('chiffresCouleur'), moteurFroid: oui('moteurFroid'), efface: settings.get('efface') !== 'off', clignotants: oui('clignotants')
                 },
                 unites: unitesIci(), unitesAuto: unites.CHOIX.indexOf(settings.get('unites')) < 1, langueAuto: !connue(settings.get('langue')),
                 cede: settings.get('show') === 'off' ? null : phraseCede(cede()), etape: view.etape, qr: view.page === 'avis' ? avis.code(avis.adresse(infosAvis())) : null,
@@ -839,7 +842,7 @@ mgu.run({
 
         /* Reglages modifies hors de cet ecran en roulant : annules. */
         const GUARDED = ['show', 'colourMode', 'colourPalette', 'colourFrom', 'colourTo', 'colourThickness', 'colourHalo',
-            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'modeComfort', 'modeSport', 'modeEco', 'bandeVivante', 'lumiereLiquide', 'passage', 'moteurFroid', 'efface', 'clignotants', 'unites', 'nightDim', 'cadran', 'coverAuto', 'colourStyle', 'gaucheFond', 'gaucheVue', 'centre'];
+            'colourIntensity', 'colourOffsetX', 'colourOffsetY', 'colourScale', 'bcCycle', 'bcPages', 'driveModeAuto', 'modeComfort', 'modeSport', 'modeEco', 'bandeVivante', 'lumiereLiquide', 'petitesJauges', 'chiffresCouleur', 'passage', 'moteurFroid', 'efface', 'clignotants', 'unites', 'nightDim', 'cadran', 'coverAuto', 'colourStyle', 'gaucheFond', 'gaucheVue', 'centre'];
         const lastSettings = {};
         let reverting = false;
         GUARDED.forEach(k => { lastSettings[k] = settings.get(k); });
@@ -864,7 +867,7 @@ mgu.run({
 
         if (ctx.app && ctx.app.on) {
             ctx.app.on('shutdown', safe('arret', () => {
-                clearTimeout(pageTimer); clearTimeout(eclat); clearTimeout(stationDepart); if (tunerBranche) tunerBranche.fermer(); lecteur.fermer(); clearInterval(feuxVitesse); clearInterval(veilleClignotant); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
+                clearTimeout(pageTimer); clearTimeout(eclat); clearTimeout(stationDepart); logos.fermer(); if (tunerBranche) tunerBranche.fermer(); lecteur.fermer(); clearInterval(feuxVitesse); clearInterval(veilleClignotant); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
                 // Page changee juste avant de couper le contact : gardee aussi.
                 if (settings.get('pageBC') !== pageChoisie) settings.set('pageBC', pageChoisie);
                 secours.fermer();
