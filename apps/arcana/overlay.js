@@ -416,11 +416,43 @@ function startOverlay(opts) {
         { fs: live.shader(bande.VEILLE_DECL, bande.VEILLE), valeurs: d => Object.assign(live.uniformes(d), { uLut: bande.uniforme('uLut', null, null, null, palette.lut || couleurs.makeLUT(couleurs.stopsFor({}))) }) });
     // Calage guide : quatre petits traits, seulement pendant qu'on regle, a l'arret (calage.js).
     const traits = calage.REPERES.map((q, i) => creerZone((d, cset) => calage.place(cset, i), 14, (d, cset) => calage.traitOps(cset, i), false));
-    // Petites jauges et chiffres (jauges.js) : une petite image chacun, refaite seulement si la couleur change.
-    const image = (rect, pixels, i) => creerZone((d, cset) => rect(cset, i), 11, (d, cset) => [Object.assign({ k: 'fond', rgba: pixels(cset, i) }, rect(cset, i))], true);
-    const petites = jauges.LIGNES.map((q, i) => image(jauges.rectJauge, jauges.pixelsJauge, i));
-    const nombres = jauges.FORMES.map((q, i) => image(jauges.rectNombre, jauges.pixelsNombre, i));
-    zones.push(droite, fondG, lueurG, vueG, vueL, ...traits, ...petites, ...nombres);
+    /* Petites jauges et chiffres (jauges.js) : une image pour toute l'option, refaite seulement si la
+     * couleur change. Refusee trois fois : l'option reste eteinte, le compteur BMW est intact dessous. */
+    function creerPlanche(q) {
+        let refs = [], image = null, cle = null, sig = null, declareeA = 0, echecs = 0, repriseA = 0;
+        const vider = () => { refs = []; image = cle = sig = null; };
+        return {
+            contient: ref => ref !== null && (ref === image || refs.indexOf(ref) >= 0),
+            veille: () => true, oublier: vider, octets: () => (image === null ? 0 : q.w * q.h * 4),
+            refus() { this.lacher(); echecs++; repriseA = now() + 30000; },
+            lacher() { for (const r of refs) abandonner(r); if (image !== null) client.send({ op: 'drop', ref: image }); vider(); },
+            reconcilier(actif, cset, t) {
+                if (!actif || echecs >= 3 || t < repriseA || PLANS[plan].mode !== 'shader') { if (image !== null) this.lacher(); return; }
+                const R = q.places.map((p, i) => q.rect(cset, i)), ici = JSON.stringify(R);
+                if (cle !== ici) {
+                    this.lacher(); cle = ici; declareeA = t; image = refSuivante++;
+                    client.send({ op: 'asset', ref: image, target: 'panel', format: 'rgba8', w: q.w, h: q.h, sampling: 'nearest' });
+                    refs = R.map((r, i) => {
+                        const ref = refSuivante++, p = q.places[i];
+                        client.send({ op: 'layer', ref, target: 'panel', kind: 'effect', 'class': 'content', z: 11, x: r.x, y: r.y, w: r.w, h: r.h, visible: 0, exclusive: 0, contend: 0, fs: bande.SHADER_PLANCHE, time_fps: HORLOGE_FPS });
+                        client.send({ op: 'bind', ref, sampler: 'uPage', asset: image });
+                        client.send({ op: 'uniform', ref, name: 'uCadre', type: 'vec4', v: [p.x / q.w, p.y / q.h, p.w / q.w, p.h / q.h].map(v => v.toFixed(7)).join(' ') });
+                        armer(ref);
+                        return ref;
+                    });
+                }
+                const c = couleurs.keyOf(cset);
+                if (c !== sig) {
+                    if (client.busy()) return;
+                    if (!client.frame(image, [{ x: 0, y: 0, w: q.w, h: q.h }], jauges.planche(q, cset))) return;
+                    sig = c;
+                }
+                if (t - declareeA >= ACCEPT_MS) refs.forEach(montrer);
+            }
+        };
+    }
+    const petites = creerPlanche(jauges.JAUGES), nombres = creerPlanche(jauges.NOMBRES);
+    zones.push(droite, fondG, lueurG, vueG, vueL, ...traits, petites, nombres);
 
     /* ---------- chiffres du compteur 260 ---------- */
     /* Independant de la bande. Un refus : chiffres et anneau d'origine reviennent. */
@@ -537,8 +569,7 @@ function startOverlay(opts) {
                 vueG.reconcilier(!!g.vueActive && !enLive, g.vue || null, JSON.stringify(g.vue || null), cset, t);
                 vueL.reconcilier(enLive, g.vue || null, tout => JSON.stringify(tout ? g.vue : live.scene(g.vue)), cset, t);
                 const mesure = cset.cadran === jauges.POUR;
-                for (const z of petites) z.reconcilier(mesure && !!model.jauges, model.jauges || null, '', cset, t);
-                for (const z of nombres) z.reconcilier(mesure && !!model.nombres, model.nombres || null, '', cset, t);
+                petites.reconcilier(mesure && !!model.jauges, cset, t); nombres.reconcilier(mesure && !!model.nombres, cset, t);
                 const c = model.calage || null, cle = c ? c.etape + '|' + bande.cleGeometrie(cset) : '';
                 traits.forEach((z, i) => z.reconcilier(!!c, c && calage.ETAPES[c.etape].montre.indexOf(i) >= 0 ? c : null, cle, cset, t));
             }

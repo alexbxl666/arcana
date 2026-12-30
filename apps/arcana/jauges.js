@@ -127,4 +127,30 @@ function pixelsNombre(cset, i) {
     for (let n = 0; n < m.length; n++) { if (m[n] < 0.004) continue; for (let j = 0; j < 3; j++) o[n * 4 + j] = c[j]; o[n * 4 + 3] = Math.round(255 * m[n]); }
     return o;
 }
-module.exports = { POUR, LIGNES, FORMES, GRANDS, place, rectJauge, pixelsJauge, rectNombre, pixelsNombre, couleurNombre };
+/* Le service accepte 16 images et 64 calques par application : les nombres voisins partagent un
+ * rectangle, et tous les rectangles d'une option une seule image, la planche. */
+const GROUPES = [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9, 10, 11], [12, 13], [14, 15], [16, 17], [18], [19, 20], [21, 22], [23], [24, 25], [26]];
+const boites = GROUPES.map(g => { const F = g.map(i => FORMES[i]), x = Math.min(...F.map(f => f[1])), y = Math.min(...F.map(f => f[2])); return { x, y, w: Math.max(...F.map(f => f[1] + f[3])) - x, h: Math.max(...F.map(f => f[2] + f[4])) - y }; });
+const rectGroupe = (cset, n) => glisser(boites[n], cset);
+function pixelsGroupe(cset, n) {
+    const b = boites[n], o = Buffer.alloc(b.w * b.h * 4);
+    for (const i of GROUPES[n]) {
+        const [, x, y, w, h] = FORMES[i], p = pixelsNombre(cset, i);
+        // Deux lueurs qui se touchent : la plus forte gagne.
+        for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) { const s = (v * w + u) * 4, d = ((v + y - b.y) * b.w + u + x - b.x) * 4; if (p[s + 3] > o[d + 3]) p.copy(o, d, s, s + 4); }
+    }
+    return o;
+}
+/* Range les rectangles les uns sous les autres, deux points vides entre eux. */
+const JAUGES = { n: LIGNES.length, rect: rectJauge, pixels: pixelsJauge }, NOMBRES = { n: GROUPES.length, rect: rectGroupe, pixels: pixelsGroupe };
+for (const q of [JAUGES, NOMBRES]) {
+    const t = q === JAUGES ? LIGNES.map(l => l.rect) : boites, large = 360; let x = 0, y = 0, haut = 0;
+    q.places = t.map(r => { if (x + r.w > large) { x = 0; y += haut + 2; haut = 0; } const p = { x, y, w: r.w, h: r.h }; x += r.w + 2; haut = Math.max(haut, r.h); return p; });
+    q.w = large; q.h = y + haut;
+}
+function planche(q, cset) {
+    const o = Buffer.alloc(q.w * q.h * 4);
+    q.places.forEach((p, i) => { const s = q.pixels(cset, i); for (let y = 0; y < p.h; y++) s.copy(o, ((y + p.y) * q.w + p.x) * 4, y * p.w * 4, (y + 1) * p.w * 4); });
+    return o;
+}
+module.exports = { JAUGES, NOMBRES, GROUPES, planche, rectGroupe, POUR, LIGNES, FORMES, GRANDS, place, rectJauge, pixelsJauge, rectNombre, pixelsNombre, couleurNombre };

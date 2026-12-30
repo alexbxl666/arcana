@@ -502,6 +502,19 @@ ${VEILLE_DECL}void main() {
 ${VEILLE}  gl_FragColor = texture2D(uPage, v_uv);
 }
 `;
+/* Un morceau d'une image partagee (jauges.js) : uCadre = coin et taille, de 0 a 1. */
+const SHADER_PLANCHE = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v_uv;
+uniform sampler2D uPage;
+uniform vec4 uCadre;
+${VEILLE_DECL}void main() {
+${VEILLE}  gl_FragColor = texture2D(uPage, uCadre.xy + v_uv * uCadre.zw);
+}
+`;
 /* ---------- chiffres du 260 ---------- */
 /* Un petit rectangle par chiffre, en melange "min" : le blanc prend la teinte,
  * l'orange autour s'eteint. Rien n'est redessine : ce sont les chiffres BMW. */
@@ -550,7 +563,7 @@ const SHADER = shader(FIN);
 const SHADER_COMPACT = shader(COMPACT);
 
 module.exports = {
-    LIGNES, PANEL, TOL, MAXSEG, MAXELL, SEUIL, FIN, COMPACT, SHADER, SHADER_COMPACT, SHADER_CHIFFRE, SHADER_PAGE, VEILLE, VEILLE_DECL, ANNEAU, chiffres, teinte, ARCS, CADRANS, UNI_GEOMETRIE,
+    LIGNES, PANEL, TOL, MAXSEG, MAXELL, SEUIL, FIN, COMPACT, SHADER, SHADER_COMPACT, SHADER_CHIFFRE, SHADER_PAGE, SHADER_PLANCHE, VEILLE, VEILLE_DECL, ANNEAU, chiffres, teinte, ARCS, CADRANS, UNI_GEOMETRIE,
     geometrie, parametres, cleGeometrie, alphaPixel, eauA, decouper, rasteriser,
     tuilesImage, colorer, octets, uniforme, texte, TYPES
 };
