@@ -5,6 +5,7 @@ Le détail complet reste dans l'historique Git.*
 
 | Version | Date | Ce qui a changé |
 |---|---|---|
+| **0.26.2** | 31/12/2026 | Compteur 330 : la couleur s'arrête au contour gris BMW, le symbole START STOP reste entier. |
 | **0.26.1** | 31/12/2026 | Relecture complète : images piégées, moins d'écritures, batterie, unités. Rien ne change à l'écran. |
 | **0.26.0** | 30/12/2026 | Petites jauges et chiffres assortis (330). Logos de radio gardés. Glacier, Horizon, Boréal et Volt : nouveaux noms. |
 | **0.25.0** | 29/12/2026 | Lumière liquide et vue live, avec l'ambiance de jour et de nuit. |

@@ -74,7 +74,7 @@ function arcs(l, retrait) {
 }
 Object.keys(couleurs.CADRANS).forEach(k => {
     const c = couleurs.CADRANS[k];
-    LIGNES[k] = arcs(c.arcs, 0); CADRANS[k] = c.retrait ? arcs(c.arcs, c.retrait) : LIGNES[k];
+    LIGNES[k] = arcs(c.arcs, c.blanche || 0); CADRANS[k] = arcs(c.arcs, c.retrait || 0);
 });
 const ARCS = CADRANS.m330;
 
@@ -84,7 +84,7 @@ function geometrie(cset) {
     const T = p => [960 + (p[0] - 960) * k.scale + k.offsetX, 360 + (p[1] - 360) * k.scale + k.offsetY];
     const placer = l => l.map(a => ({ c: T(a.c), pts: a.pts.map(p => { const q = T(p); return [q[0], q[1], p[2]]; }) })), arcs = placer(CADRANS[k.cadran]);
     return {
-        arcs, lignes: LIGNES[k.cadran] === CADRANS[k.cadran] ? arcs : placer(LIGNES[k.cadran]),
+        arcs, lignes: placer(LIGNES[k.cadran]),
         ell: couleurs.CADRANS[k.cadran].chiffres.map(z => { const q = T(z); return [q[0], q[1], z[2] * k.scale, z[3] * k.scale]; })
     };
 }

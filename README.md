@@ -7,7 +7,7 @@
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 ![GPL-3.0 licence](https://img.shields.io/badge/licence-GPL--3.0-blue)
 ![iDrive 7](https://img.shields.io/badge/iDrive-7-1c69d4)
-![ARCANA 0.26.1](https://img.shields.io/badge/ARCANA-0.26.1-d93ad0)
+![ARCANA 0.26.2](https://img.shields.io/badge/ARCANA-0.26.2-d93ad0)
 ![9 languages](https://img.shields.io/badge/languages-9-f28c28)
 ![VIN never read](https://img.shields.io/badge/VIN-never%20read-8a3fea)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
@@ -79,7 +79,7 @@ Developed on one car: a 2021 BMW 118i F40, manual, iDrive 7, fully digital clust
 |---|---|
 | **Seen working in the car,** driven on 28 and 29 December 2026, last with 0.25.0 (118i, 330 cluster) | Colour band on both arcs, presets and fades, menu, covers, station name, live view, liquid light, follows the needles, shift light, cold engine, colours by drive mode, back to stock |
 | **Seen, but not every time** | Radio station logo: some stations send it at once, some after 20 seconds, some never. Since 0.26.0 ARCANA remembers it |
-| **New in 0.26, tested on a computer only** | Matching fuel and oil gauges, matching numbers, remembered station logos. 0.26.1 is a full check of battery, screen, memory and security: nothing changes on screen |
+| **New in 0.26, tested on a computer only** | Matching fuel and oil gauges, matching numbers, remembered station logos. 0.26.1 is a full check of battery, screen, memory and security. 0.26.2 stops the colour exactly at the grey outline of the 330 dials and leaves the START STOP symbol whole |
 | **Tested on a computer only** | **18 stock iDrive 7 clusters:** petrol, diesel, mild hybrid, plug-in hybrid, iX3, km/h and mph, measured on photos of real cars |
 | **First report from another BMW** | A 3 Series G20 330e: ARCANA installs and shows, but its cut-outs did not match the hybrid Power dial. 0.23.0 added that cluster, 0.24.0 puts it in its exact place. Waiting for his answer |
 | **Nobody has confirmed yet** | Every cluster other than 330 / 8, radio on FM and AM |
@@ -180,7 +180,7 @@ Les animations sont [en haut de la page](#see-it-move) : passage de rapport en r
 
 - **Vu en voiture, en roulant les 28 et 29 décembre 2026, en dernier avec la 0.25.0 (compteur 330) :** la bande sur les deux arcs, les presets, le menu, les pochettes, le nom de la radio, la vue live, la lumière liquide, le suivi de l'aiguille, le passage de rapport, le moteur froid, les couleurs par mode et le retour à l'origine.
 - **Vu, mais pas à chaque fois :** le logo de la radio. Certaines stations l'envoient tout de suite, d'autres après 20 secondes, d'autres jamais. Depuis la 0.26.0, ARCANA s'en souvient.
-- **Nouveau en 0.26, testé sur ordinateur seulement :** les petites jauges et les chiffres assortis, les logos de radio gardés. La 0.26.1 est une relecture complète (batterie, écran, mémoire, sécurité) : rien ne change à l'écran.
+- **Nouveau en 0.26, testé sur ordinateur seulement :** les petites jauges et les chiffres assortis, les logos de radio gardés. La 0.26.1 est une relecture complète (batterie, écran, mémoire, sécurité). La 0.26.2 arrête la couleur pile au contour gris du 330 et laisse le symbole START STOP entier.
 - **Testé sur ordinateur seulement :** 18 compteurs d'origine iDrive 7 (essence, diesel, hybride léger, hybride rechargeable, iX3, en km/h et en mph), mesurés sur des photos de vraies voitures. On touche le dernier nombre de chaque arc pour choisir le sien.
 - **Premier retour d'une autre BMW :** une Série 3 G20 330e. ARCANA s'installe et s'affiche, mais ses découpes ne tombaient pas sur le cadran « Power ». La 0.23.0 a ajouté ce compteur, la 0.24.0 le met à sa place exacte. On attend sa réponse.
 - **Pas encore confirmé :** tous les compteurs autres que le 330 / 8, la radio FM et AM.

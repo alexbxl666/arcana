@@ -49,6 +49,7 @@ var CALQUE = { x: 1160, y: 96, w: 564, h: 490 };
 var PLAGE = [[1166, 108], [1262, 113], [1380, 120], [1470, 132], [1540, 152], [1600, 190], [1662, 250], [1706, 312],
     [1712, 372], [1694, 432], [1660, 498], [1628, 548], [1600, 570], [1566, 577], [1336, 577], [1364, 512], [1392, 438],
     [1407, 392], [1408, 342], [1392, 298], [1352, 236], [1310, 172], [1282, 144], [1250, 132], [1166, 116]];
+var BAS_FONDU = 455, BAS_LOGO = 556;
 var MUSIQUE = { cx: 1524, image: 196, titre: 372, artiste: 407, temps: 463, barre: 476, x0: 1404, x1: 1626 };
 
 /* Les memes mesures pour chaque compteur. 330 : ci-dessus. 260 : relevees sur
@@ -57,8 +58,9 @@ var MUSIQUE = { cx: 1524, image: 196, titre: 372, artiste: 407, temps: 463, barr
  * cheval sur le bord de la carte, d'ou une ombre douce sous les textes. */
 var ZONES = {
     m330: { rect: PAGE_RECT, calque: CALQUE, plage: PLAGE, musique: MUSIQUE, bord: 12,
-        /* Bas droit : le halo rouge du regime d'origine reste visible. */
-        attenue: function (x, y) { return 1 - 0.6 * doux((x + y - 2085) / 90); },
+        /* Bas droit : le halo rouge du regime d'origine reste visible. Tout en bas, le fond s'eteint
+         * avant y = 556 : BMW y affiche le logo « A START STOP » (x 1358 a 1459, y 558 a 602). */
+        attenue: function (x, y) { return (1 - 0.6 * doux((x + y - 2085) / 90)) * (1 - doux((y - BAS_FONDU) / (BAS_LOGO - BAS_FONDU))); },
         ombre: function (x, y) { return 1 - doux((Math.hypot((x - (MUSIQUE.cx - 24)) / 185, (y - 350) / 215) - 0.45) / 0.75); } },
     std260: { rect: { x: 1276, y: 215, w: 284, h: 300 }, calque: { x: 1220, y: 90, w: 552, h: 480 }, bord: 17,
         plage: [[1250, 94], [1380, 104], [1455, 113], [1528, 126], [1582, 143], [1627, 171], [1676, 208], [1711, 247], [1741, 278],

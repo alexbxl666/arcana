@@ -6,7 +6,7 @@ la bande est transparent. Gratuit, licence GPL-3.0.
 
 ![Vraie photo, voiture garée, carte floutée](../previews/arcana-car.jpg)
 
-## Fonctions (0.26.1)
+## Fonctions (0.26.2)
 
 Le menu est sur l'écran central : une partie à gauche, ses choix dans le cadre du bas. Au doigt, ou
 avec la molette de la console.
@@ -35,6 +35,17 @@ passage de rapport, clignotant, moteur froid.
 *Simulation : le vrai dessin d'ARCANA, avec un trajet d'exemple.*
 
 ## Dernières nouveautés
+
+### 0.26.2, bord net et symbole START STOP
+
+Compteur 330 / 8 seulement. Vérifiée sur ordinateur et sur photos, pas encore vue en voiture.
+
+- **Bord de la couleur** (`couleurs.js`). Les deux arcs sont remesurés sur quatre photos redressées. À droite, la couleur
+  dépassait le contour gris BMW, jusqu'à 10 px entre le 3 et le 4 ; à gauche elle ondulait un peu. Elle s'arrête
+  maintenant juste à l'intérieur de ce contour, des deux côtés. Un calage déjà fait repart de zéro, une seule fois.
+- **Symbole START STOP** (`bc.js`). Le fond de la page Musique couvrait le haut du mot START. Il s'éteint maintenant en
+  douceur avant ce symbole.
+- **Calage guidé** (`bande.js`). Le trait vert tombe maintenant pile sur la ligne blanche du 330.
 
 ### 0.26.1, relecture complète : batterie, écran, mémoire, sécurité
 

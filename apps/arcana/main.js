@@ -37,7 +37,7 @@ const conduite = require('./conduite');
 const { LANGUES, deVoiture, connue, traduireReglages } = require('./langue');
 const avis = require('./avis');
 
-const VERSION = '0.26.1';
+const VERSION = '0.26.2';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -322,11 +322,11 @@ mgu.run({
         };
         const cadranChoisi = () => Object.prototype.hasOwnProperty.call(couleurs.CADRANS, settings.get('cadran'));
         // Compteur pas encore choisi : rien n'est dessine, plutot qu'une bande mal placee.
-        /* 0.24.0 : les compteurs de serie ont ete remesures. Un calage fait sur l'ancienne mesure la
-         * decalerait : il repart de zero, une seule fois. Le 330 / 8 n'a pas change. */
-        if (settings.get('mesure') !== 24) {
-            if (couleurs.estSerie(settings.get('cadran'))) { settings.set('colourOffsetX', 0); settings.set('colourOffsetY', 0); settings.set('colourScale', 100); }
-            settings.set('mesure', 24);
+        /* Compteurs remesures : ceux de serie en 0.24.0, les vrais M en 0.26.2. Un calage fait sur
+         * l'ancienne mesure decalerait la nouvelle : il repart de zero, une seule fois. */
+        if (settings.get('mesure') !== 26) {
+            if (!couleurs.estSerie(settings.get('cadran')) || settings.get('mesure') !== 24) { settings.set('colourOffsetX', 0); settings.set('colourOffsetY', 0); settings.set('colourScale', 100); }
+            settings.set('mesure', 26);
         }
         /* Avant la 0.21.0, « fr » etait enregistre d'office. Une seule fois : on passe en
          * automatique, et l'ancien choix reste pour une voiture qui ne dirait pas sa langue. */
