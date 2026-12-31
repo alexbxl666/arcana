@@ -10,17 +10,20 @@
  * Une image recue maintenant passe toujours devant.
  *
  * Garde dans le dossier d'ARCANA, dans la voiture, et nulle part ailleurs. Douze stations.
+ * Le fichier peut peser 2,5 Mo : il n'est ecrit que si un logo a change, et au plus toutes les
+ * dix minutes (0.26.1). Avant, une radio a diaporama ecrivait 280 Mo par heure pour rien.
  */
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { vignette, TAILLE } = require('./media');
+const { sur } = require('./horloge');
 
-const STATIONS = 12, IMAGES = 12, OCTETS = 160 * 1024, SUR = 2, ICONE = 1000, FICHIER_MAX = 4 * 1024 * 1024;
+const STATIONS = 12, IMAGES = 12, OCTETS = 160 * 1024, SUR = 2, ICONE = 1000, AVANCE = 3, ECART_MS = 10 * 60000, FICHIER_MAX = 4 * 1024 * 1024;
 
-/* opts : { dossier, log, delai }. Sans dossier : la memoire dure le temps d'un trajet. */
+/* opts : { dossier, log, delai, ecart, chrono }. Sans dossier : la memoire dure le temps d'un trajet. */
 function creerLogos(opts) {
     opts = opts || {};
-    const log = opts.log || { warn() {} }, fichier = opts.dossier ? path.join(opts.dossier, 'logos.json') : null, delai = opts.delai === undefined ? 8000 : opts.delai;
-    let l = [], numero = 0, attente = null;
+    const log = opts.log || { warn() {} }, fichier = opts.dossier ? path.join(opts.dossier, 'logos.json') : null, delai = opts.delai === undefined ? 8000 : opts.delai, ecart = opts.ecart === undefined ? ECART_MS : opts.ecart, chrono = opts.chrono || sur;
+    let l = [], numero = 0, attente = null, ecritA = -1e12, enCours = false, compte = false;     // compte : des images comptees, pas encore gardees
     // { cle, vues: { empreinte: fois }, best, octets, img }
     try {
         if (fichier && fs.statSync(fichier).size <= FICHIER_MAX) {
@@ -30,13 +33,15 @@ function creerLogos(opts) {
         }
     } catch (e) { if (e.code !== 'ENOENT') log.warn('logos : ' + (e && e.message || e)); l = []; }
     function ecrire(toutDeSuite) {
-        attente = null;
+        attente = null; ecritA = chrono(); compte = false;
         const texte = JSON.stringify({ v: 1, stations: l.map(s => ({ cle: s.cle, vues: s.vues, best: s.best, octets: s.octets ? s.octets.toString('base64') : null })) });
         // A cote, puis renomme : une coupure de courant ne laisse jamais un fichier a moitie ecrit.
-        if (toutDeSuite === true) { try { fs.writeFileSync(fichier + '.tmp', texte); fs.renameSync(fichier + '.tmp', fichier); } catch (e) { log.warn('logos : ' + e.message); } return; }
-        fs.writeFile(fichier + '.tmp', texte, e => { if (e) { log.warn('logos : ' + e.message); return; } fs.rename(fichier + '.tmp', fichier, x => { if (x) log.warn('logos : ' + x.message); }); });
+        if (toutDeSuite === true) { try { fs.writeFileSync(fichier + '.fin', texte); fs.renameSync(fichier + '.fin', fichier); } catch (e) { log.warn('logos : ' + e.message); } return; }
+        const fini = e => { enCours = false; if (e) log.warn('logos : ' + e.message); };
+        enCours = true;
+        fs.writeFile(fichier + '.tmp', texte, e => { if (e) fini(e); else fs.rename(fichier + '.tmp', fichier, fini); });
     }
-    const plusTard = () => { if (fichier && !attente) { attente = setTimeout(() => ecrire(), delai); if (attente.unref) attente.unref(); } };
+    const plusTard = () => { if (fichier && !attente) { attente = setTimeout(() => { attente = null; if (enCours) plusTard(); else ecrire(); }, Math.max(delai, ecritA + ecart - chrono())); if (attente.unref) attente.unref(); } };
     return {
         /* Une image vient d'arriver pour cette station. */
         vu(cle, sorte, octets) {
@@ -48,17 +53,23 @@ function creerLogos(opts) {
             const tri = Object.keys(s.vues).sort((a, b) => s.vues[b] - s.vues[a]);
             // La nouvelle venue garde sa place : sinon elle ne serait jamais comptee deux fois.
             if (tri.length > IMAGES) tri.filter(k => k !== h && k !== s.best).slice(IMAGES - 2).forEach(k => { delete s.vues[k]; });
-            if (n >= SUR && h !== s.best && n >= (Number(s.vues[s.best]) || 0)) { s.best = h; s.octets = Buffer.from(octets); s.img = undefined; }
-            plusTard();
+            compte = true;
+            // Images qui tournent, vues aussi souvent l'une que l'autre : la premiere reste. Une icone, elle, gagne toujours.
+            const tete = Number(s.vues[s.best]) || 0;
+            if (n >= SUR && h !== s.best && (sorte === 'icone' ? n >= tete : !tete || n >= tete + AVANCE)) { s.best = h; s.octets = Buffer.from(octets); s.img = undefined; plusTard(); }
         },
-        /* L'image gardee, ou null. */
+        /* L'image gardee, ou null. Le premier appel la prepare : elle est la un instant plus tard. */
         lire(cle) {
             const s = l.find(q => q.cle === cle);
             if (!s || !s.octets) return null;
-            if (s.img === undefined) { try { s.img = { id: 'logo' + (++numero), rgba: vignette(s.octets, true), n: TAILLE }; } catch (e) { s.img = null; s.octets = null; s.best = ''; } }
+            if (s.img === undefined) {
+                const o = s.octets; s.img = null;
+                vignette(o, true).then(rgba => { if (s.octets === o) s.img = { id: 'logo' + (++numero), rgba, n: TAILLE }; })
+                    .catch(() => { if (s.octets === o) { s.octets = null; s.best = ''; } });
+            }
             return s.img;
         },
-        fermer() { if (attente) { clearTimeout(attente); ecrire(true); } }
+        fermer() { clearTimeout(attente); if (fichier && (attente || compte)) ecrire(true); }
     };
 }
-module.exports = { creerLogos, STATIONS, SUR };
+module.exports = { creerLogos, STATIONS, SUR, ECART_MS };

@@ -20,11 +20,38 @@ const TEMPS_PERIME_MS = 30000;
 const nombre = v => { const n = typeof v === 'string' && v.trim() ? Number(v) : v; return typeof n === 'number' && isFinite(n) ? n : null; };
 const nomDe = v => String(v && typeof v === 'object' ? (v.name !== undefined ? v.name : v.value) : v === undefined || v === null ? '' : v);
 const estJpeg = b => b.length > 4 && b[0] === 0xff && b[1] === 0xd8;
+const PASSE = Buffer.from([0xff, 0xda]), PASSES_JPEG = 64;
 const estPng = b => b.length > 33 && b.readUInt32BE(0) === 0x89504e47;
+
+/* Decompresse au plus « besoin » octets. Le zlib de la voiture (Node 8) n'a pas de limite : une image piegee
+ * de 95 Ko y prenait 200 Mo, et ARCANA pouvait etre arretee. L'image est donc donnee par bouts de 4 Ko, et on
+ * s'arrete des qu'elle est complete. Un bout ne peut pas gonfler a plus de 4 Mo, rendus aussitot.
+ * Jamais de close() pendant un calcul : sur Node 8, cela arrete tout le programme. */
+const BOUT = 4096;
+function gonfler(z, besoin) {
+    return new Promise((ok, ko) => {
+        const s = zlib.createInflate(), sortie = Buffer.alloc(besoin); let n = 0, i = 0, fini = false;
+        const finir = e => {
+            if (fini) return;
+            fini = true; setImmediate(() => { try { s.close(); } catch (x) { /* deja ferme */ } });
+            if (n >= besoin) ok(sortie); else ko(e || new Error('PNG incomplet'));
+        };
+        const suite = () => {                                  // appelee quand le bout precedent est entierement traite
+            if (fini) return;
+            if (n >= besoin) { finir(); return; }
+            if (i >= z.length) { s.end(); return; }
+            i += BOUT; s.write(z.slice(i - BOUT, i), suite);
+        };
+        s.on('data', b => { if (n < besoin) n += b.copy(sortie, n, 0, Math.min(b.length, besoin - n)); });
+        s.on('error', finir);                                   // reste branche : une erreur tardive ne doit rien arreter
+        s.on('end', () => finir());
+        suite();
+    });
+}
 
 /* ---------- PNG : toutes profondeurs, entrelace ou non ---------- */
 const PASSES = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]];
-function decoderPng(b) {
+async function decoderPng(b) {
     const w = b.readUInt32BE(16), h = b.readUInt32BE(20), prof = b[24], type = b[25], canaux = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[type];
     if (!canaux || [1, 2, 4, 8, 16].indexOf(prof) < 0 || b[28] > 1 || !w || !h || w * h > PIXELS_MAX) throw new Error('PNG non gere');
     const morceaux = []; let palette = null, transp = null;
@@ -37,8 +64,7 @@ function decoderPng(b) {
     if (type === 3 && !palette) throw new Error('PNG incomplet');
     const bits = canaux * prof, pas = Math.max(1, bits >> 3), passes = (b[28] ? PASSES : [[0, 0, 1, 1]]).map(([x0, y0, dx, dy]) => ({ x0, y0, dx, dy, w: Math.max(0, Math.ceil((w - x0) / dx)), h: Math.max(0, Math.ceil((h - y0) / dy)) })).filter(p => p.w && p.h);
     const besoin = passes.reduce((s, p) => s + p.h * (Math.ceil(p.w * bits / 8) + 1), 0);
-    const brut = zlib.inflateSync(Buffer.concat(morceaux), { maxOutputLength: besoin + 65536 }), data = Buffer.alloc(w * h * 4);
-    if (brut.length < besoin) throw new Error('PNG incomplet');
+    const brut = await gonfler(Buffer.concat(morceaux), besoin), data = Buffer.alloc(w * h * 4);
     const max = (1 << Math.min(prof, 8)) - 1;
     let pos = 0;
     for (const p of passes) {
@@ -84,13 +110,26 @@ function reduire(img, n, entier) {
     }
     return out;
 }
-function vignette(octets, entier) {
+/* Un JPEG progressif peut repeter ses passes : 1,5 Mo piege bloquait ARCANA 7 s. Un vrai en a une dizaine. */
+function trier(jpeg) {
+    for (let n = 0, i = jpeg.indexOf(PASSE); i >= 0; i = jpeg.indexOf(PASSE, i + 2)) if (++n > PASSES_JPEG) throw new Error('JPEG anormal');
+    return jpeg;
+}
+async function reduite(octets, entier) {
     if (!octets || octets.length > OCTETS_MAX) throw new Error('image trop grosse');
     let img;
-    if (estPng(octets)) img = decoderPng(octets);
-    else if (estJpeg(octets)) img = require('./jpeg_js')(octets, { useTArray: true, formatAsRGBA: true, maxResolutionInMP: PIXELS_MAX / 1e6, maxMemoryUsageInMB: 64 });
+    if (estPng(octets)) img = await decoderPng(octets);
+    else if (estJpeg(octets)) img = require('./jpeg_js')(trier(octets), { useTArray: true, formatAsRGBA: true, maxResolutionInMP: PIXELS_MAX / 1e6, maxMemoryUsageInMB: 64 });
     else throw new Error('ni JPEG ni PNG');
     return reduire(img, TAILLE, entier);
+}
+/* -> promesse de la vignette. Une image a la fois : deux grandes ne sont jamais en memoire ensemble.
+ * encore() : est-elle toujours voulue ? Sinon elle n'est pas decodee, et la promesse donne null. */
+let tour = Promise.resolve();
+function vignette(octets, entier, encore) {
+    const p = tour.then(() => (encore && !encore() ? null : reduite(octets, entier)));
+    tour = p.catch(() => {});
+    return p;
 }
 
 /* ---------- temps de lecture ---------- */
@@ -102,9 +141,15 @@ function temps(v) {
     return b > 21600 ? null : { ecoule: Math.min(a, b), total: b };
 }
 
+/* Le fichier nomme par CarPlay : un vrai fichier, et jamais plus gros qu'une pochette. */
+const lireImage = f => new Promise((ok, ko) => fs.stat(f, (e, s) => {
+    if (e || !s.isFile() || s.size > OCTETS_MAX) { ko(e || new Error('pas une image')); return; }
+    fs.readFile(f, (x, b) => (x ? ko(x) : ok(b)));
+}));
+
 function creerMedia(opts) {
     const now = opts.now || maintenant, log = opts.log || { info() {}, warn() {} };
-    const plusTard = opts.setTimeout || setTimeout, lire = opts.lire || (f => new Promise((ok, ko) => fs.readFile(f, (e, b) => (e ? ko(e) : ok(b)))));
+    const plusTard = opts.setTimeout || setTimeout, lire = opts.lire || lireImage;
     let titre = '', titreAt = -1e12, premier = true;
     let partie = null, image = null, imageAt = -1e12, numero = 0, etat = 'en attente';
     let fichier = '', demander = null, enCours = null;
@@ -116,15 +161,12 @@ function creerMedia(opts) {
         const at = now(), copie = Buffer.from(octets);
         enCours = copie;
         // Hors du signal : le decodage ne retarde ni la vitesse ni le bouton BC.
-        setImmediate(() => {
-            if (enCours !== copie) return;                     // une image plus recente est arrivee
-            enCours = null;
-            try {
-                const rgba = vignette(copie);
+        setImmediate(() => vignette(copie, false, () => enCours === copie).then(rgba => {
+                if (enCours !== copie) return;                 // une image plus recente est arrivee
+                enCours = null;
                 if (!image || !image.rgba.equals(rgba)) image = { id: ++numero, rgba, n: TAILLE };
                 imageAt = at; imageCarplay = source === 'CarPlay'; etat = 'OUI, ' + source + ' ' + Math.round(copie.length / 1024) + ' Kio';
-            } catch (e) { etat = 'illisible : ' + (e && e.message || e); log.warn('pochette ' + etat); }
-        });
+            }).catch(e => { if (enCours !== copie) return; enCours = null; etat = 'illisible : ' + (e && e.message || e); log.warn('pochette ' + etat); }));
     }
     const valable = () => !!image && imageAt >= titreAt - AVANCE_MS;
 
@@ -198,4 +240,4 @@ function creerMedia(opts) {
         etat: () => etat
     };
 }
-module.exports = { creerMedia, vignette, decoderPng, temps, TAILLE };
+module.exports = { creerMedia, vignette, decoderPng, lireImage, temps, TAILLE };

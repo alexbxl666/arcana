@@ -37,7 +37,7 @@ const conduite = require('./conduite');
 const { LANGUES, deVoiture, connue, traduireReglages } = require('./langue');
 const avis = require('./avis');
 
-const VERSION = '0.26.0';
+const VERSION = '0.26.1';
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -106,10 +106,14 @@ mgu.run({
         /* Langue et unites de la voiture (0.21.0). Ce qu'elle a dit la derniere fois sert des le
          * demarrage : pas d'anglais ni de km/h affiches une seconde avant la bonne valeur. */
         const lireJson = cle => { try { const v = JSON.parse(settings.get(cle) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } };
+        const rangUnite = {};                   // qui a dit chaque unite
         let unitesVues = lireJson('unitesVues'), langueVue = connue(settings.get('langueVue')) ? settings.get('langueVue') : null, uniteRelue = false;
         state.unites(unitesVues);
-        const surUnites = safe('unites', v => {
-            const u = Object.assign({}, unitesVues, unites.decoder(v)); uniteRelue = true;
+        /* Trois messages donnent les unites. S'ils se contredisent, le plus sur (rang 1) garde la main : sinon
+         * l'affichage changerait, et serait enregistre, a chaque minute. */
+        const surUnites = rang => safe('unites', v => {
+            const dit = unites.decoder(v), u = Object.assign({}, unitesVues); uniteRelue = true;
+            Object.keys(dit).forEach(k => { if (rangUnite[k] === undefined || rang <= rangUnite[k]) { rangUnite[k] = rang; u[k] = dit[k]; } });
             if (JSON.stringify(u) === JSON.stringify(unitesVues)) return;
             unitesVues = u; state.unites(u); settings.set('unitesVues', JSON.stringify(u));
         });
@@ -146,7 +150,7 @@ mgu.run({
             currentItemMetadata: v => { feed('mediaCarplay')(v); safe('pochette CarPlay', media.carplay)(v); },
             currentItemTime: safe('temps CarPlay', v => media.progression(v, true)), playerState: safe('lecture', v => media.lecture(v))
         }, 'media CarPlay', { instance: 'CarPlayMedia', pollMs: 7300 });
-        watch('de.bmw.infotainment.vehicle.Vehicle', { statusDayNightChangeOver: v => { const n = core.decodeNuit(v); if (n !== null) nuit = n; }, statusNewCurrentUnitsStatusExt: surUnites }, 'jour ou nuit', { pollMs: 60000 });
+        watch('de.bmw.infotainment.vehicle.Vehicle', { statusDayNightChangeOver: v => { const n = core.decodeNuit(v); if (n !== null) nuit = n; }, statusNewCurrentUnitsStatusExt: surUnites(1) }, 'jour ou nuit', { pollMs: 60000 });
         /* Station en cours, FM, DAB ou AM. Hors de « Signaux refuses » : une voiture peut ne pas l'avoir. */
         let tunerBranche = null, sourceMedia = '';
         const logos = creerLogos({ dossier: ctx.dataDir, log });
@@ -176,7 +180,7 @@ mgu.run({
         surSaut(() => cote.oublierHeure());
         watch('de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated', { displaySteeringWheel: safe('aide a la voie', v => cote.aide(v, maintenant())) }, 'aide a la voie');
         watch('de.bmw.infotainment.drivingexcitement.FES', { statusActualValueTorque2: safe('couple', v => cote.couple(v, maintenant())) }, 'couple', { pollMs: 400, rythme: siVu(() => vueVue('couple'), 400) });
-        watch('de.bmw.infotainment.KombiIF', { timeDateUTC: safe('fuseau', v => cote.fuseau(v)), statusBordcomputerAverage: surUnites,
+        watch('de.bmw.infotainment.KombiIF', { timeDateUTC: safe('fuseau', v => cote.fuseau(v)), statusBordcomputerAverage: surUnites(2),
             // L'heure affichee par le compteur : juste partout, meme hors d'Europe.
             statusShowTimeDate: safe('heure', v => { cote.heure(v, Date.now()); const e = cote.decalage(); if (e !== null && e !== settings.get('ecartHeure')) settings.set('ecartHeure', e); }) }, 'fuseau horaire', { pollMs: 60000 });
         try {
@@ -246,7 +250,7 @@ mgu.run({
             statusLongitudinalAccelerationMassCenter: feed('gLong'), statusLateralAccelerationMassCenter: feed('gLat')
         }, 'g-force', { pollMs: 100, rythme: () => (liquide() ? 100 : gEnVue()) });
         watch('de.bmw.infotainment.drivingexcitement.FES', { statusSwitchDriveDynamicSport2: feed('boost') }, 'boost', { pollMs: 500, rythme: siVu(() => pageVue('moteur'), 500) });
-        watch('de.bmw.infrastructure.EnvironmentalInformation', { ExteriorTemperature: feed('outside'), UnitBN2020: surUnites }, 'temperature exterieure', { pollMs: 60000 });
+        watch('de.bmw.infrastructure.EnvironmentalInformation', { ExteriorTemperature: feed('outside'), UnitBN2020: surUnites(3) }, 'temperature exterieure', { pollMs: 60000 });
 
         try {
             awake = require('./kit/awake').watch(ctx, log, {
@@ -254,6 +258,11 @@ mgu.run({
             });
             suivi.ouvrir('etat de la voiture');
         } catch (e) { log.warn('awake indisponible : ' + e); }
+        /* La batterie d'abord : deux messages de plus disent que la voiture s'arrete. Certaines voitures ne
+         * donnent leur etat que dans le second ; et l'ecran central annonce lui-meme sa mise en veille. */
+        const discret = (iface, instance, h) => { try { Promise.resolve(ctx.signals.watch(iface, instance, h, { warn() {}, info() {} })).catch(() => {}); } catch (e) { /* cette voiture ne l'a pas */ } };
+        discret('de.bmw.infrastructure.VehicleCondition', '1', { vehicleConditionNoCrc: safe('etat', v => { if (awake && awake.note) awake.note(v); }) });
+        discret('de.bmw.infotainment.lifecycle.lifecycle.Lifecycle', 'Front', { powerStateDetailed: safe('veille', v => marche.ecran(v)) });
 
         /* ---------- reglages ---------- */
         const colourSettings = () => couleurs.normalize({
@@ -340,7 +349,7 @@ mgu.run({
         const choixCentre = () => (CENTRES.some(c => c[0] === settings.get('centre')) ? settings.get('centre') : 'tel');
         const centre = creerCentre({ log, ligne: global.ligneCentreDeTest, etat: global.etatCentreDeTest, surChangement: () => centreChange() });
         const centreDepart = setTimeout(safe('centre', () => centre.choisir(choixCentre())), 4000);     // l'outil demarre en meme temps que nous
-        const centreVeille = setInterval(safe('centre', () => centre.relire()), 5000);
+        const centreVeille = setInterval(safe('centre', () => { if (marche.allumee()) centre.relire(); }), 5000);
 
         view = { page: cadranChoisi() ? 'couleurs' : 'cadran', sous: 'bande', memo: false, etape: 0, avant: null, details: false, bout: 'from', message: '', alerte: false, messageAt: 0, focus: null };
         // Le choix se voit sur le compteur dessine : un message seulement pour ce qui ne s'y voit pas.
@@ -653,7 +662,8 @@ mgu.run({
         let overlay;
         try {
             overlay = startOverlay({
-                log, getModel: currentModel, getColourSettings: effective, isOff, cede,
+                // Voiture eteinte : rien n'est affiche, donc rien n'est calcule.
+                log, getModel: () => (marche.allumee() ? currentModel() : null), getColourSettings: effective, isOff, cede,
                 bcEnabled: menuDroit, getPochette: () => pochette(),
                 getVie: t => vieDe(vieCompteur, t, true), getLive: t => (liveVisible(t) ? cote.donnees('live', t) : null),
                 getDim: () => (nuit === true && settings.get('nightDim') !== 'off' ? 0.7 : 1)

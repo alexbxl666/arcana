@@ -1,8 +1,8 @@
 # Which BMWs can run ARCANA?
 
-*Version française plus bas. Last checked: 30 December 2026, ARCANA 0.26.0.*
+*Version française plus bas. Last checked: 31 December 2026, ARCANA 0.26.1.*
 
-**Short answer:** the 1 Series F40 is the only car ARCANA has been tried in, but it is not limited to it. Other iDrive 7 BMWs with the same fully digital cluster should be able to run it. Until an owner tries one, "should" is all we can say.
+**Short answer:** ARCANA is confirmed in one car, a 1 Series F40, and a 3 Series G20 330e has tried it. It is not limited to them: other iDrive 7 BMWs with the same fully digital cluster should be able to run it. Until an owner tries one, "should" is all we can say.
 
 **It already works in your car?** That is the most useful thing you can tell us: [fill in the short form](https://github.com/alexbxl666/arcana/issues/new?template=voiture.yml), or scan the code in **Settings > Options > Does it work?**
 
@@ -38,13 +38,13 @@ The body matters less than these four points. Two identical models can have diff
 
 **Language and units** follow the car: nine languages, km/h or mph, °C or °F, bar, kPa or psi. **Missing signals** no longer block the installation since 0.21.0: if your car does not send something, ARCANA installs without it and shows nothing in its place.
 
-**Automatic gearbox:** should work, not tested yet. Nothing in ARCANA depends on the gearbox, but it has only been tried in a manual car. What to check: the selector position and the gear on your cluster must stay readable.
+**Automatic gearbox:** should work, not tested yet. Nothing in ARCANA depends on the gearbox, but only a manual car is confirmed. What to check: the selector position and the gear on your cluster must stay readable.
 
 ## By model
 
 | Model | iDrive 7 | ARCANA |
 |---|---|---|
-| **1 Series F40** | 2019 to 2024 | **Tried in one car** (118i, 2021, 330 cluster): 0.23.0 seen working while driving on 28 December 2026. The 260 cluster is still to be checked |
+| **1 Series F40** | 2019 to 2024 | **Tried in one car** (118i, 2021, 330 cluster): 0.23.0 and 0.25.0 seen working while driving, on 28 and 29 December 2026. The 260 cluster is still to be checked |
 | 2 Series Gran Coupé F44 | since 2020 | Should work, closest to the F40. Untested |
 | 3 Series G20, G21, G28 | before the 2022 facelift | **Tried in one 330e** (G20, December 2026): installs and shows, cut-outs misplaced on the Power dial. That cluster was added in 0.23.0 and moved to its exact place in 0.24.0, waiting for the owner to confirm. Other engines: untested |
 | 4 Series G22, G23, G26 (not i4) | before the curved screen | Should work, with the bottom-strip warning below. Untested |
@@ -80,7 +80,7 @@ What helps most: the model and year, what works, what does not, and a photo of t
 
 # Quelles BMW peuvent utiliser ARCANA ?
 
-**En bref :** ARCANA n'a été essayé que sur une Série 1 F40, mais il n'est pas limité à elle. Les autres BMW en **iDrive 7** avec le **même compteur 100 % numérique** devraient pouvoir l'utiliser. Tant qu'un propriétaire n'a pas essayé, on ne peut pas dire mieux que « devrait ».
+**En bref :** ARCANA est confirmée sur une seule voiture, une Série 1 F40, et une Série 3 G20 330e l'a essayée. Elle n'est pas limitée à elles : les autres BMW en **iDrive 7** avec le **même compteur 100 % numérique** devraient pouvoir l'utiliser. Tant qu'un propriétaire n'a pas essayé, on ne peut pas dire mieux que « devrait ».
 
 **Il faut quatre oui :**
 
@@ -93,7 +93,7 @@ What helps most: the model and year, what works, what does not, and a photo of t
 
 **Langue et unités :** celles de la voiture. **Un signal manque ?** Depuis la 0.21.0, ça ne bloque plus l'installation : ARCANA s'installe sans cette fonction.
 
-**Boîte automatique :** devrait fonctionner, pas encore testé. Rien dans ARCANA ne dépend de la boîte, mais il n'a été essayé que sur une manuelle. À vérifier : la position (D, N, R) et le rapport affichés sur ton compteur doivent rester lisibles.
+**Boîte automatique :** devrait fonctionner, pas encore testé. Rien dans ARCANA ne dépend de la boîte, mais seule une manuelle est confirmée. À vérifier : la position (D, N, R) et le rapport affichés sur ton compteur doivent rester lisibles.
 
 Le tableau par modèle est plus haut. Prudence sur les **M** et la **G22** : d'autres projets y ont vu des carrés noirs en bas du compteur. Essaie toujours **garé d'abord**.
 

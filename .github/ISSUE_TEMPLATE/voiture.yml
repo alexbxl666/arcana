@@ -76,4 +76,4 @@ body:
     attributes:
       label: App details (infos de l'application)
       description: Filled in by the code you scan in the car. Otherwise, copy the first line of Diagnostics.
-      placeholder: v0.23.0 cluster-330 en kmh-C-bar
+      placeholder: v0.26.1 cluster-330 en kmh-C-bar

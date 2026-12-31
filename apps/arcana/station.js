@@ -100,13 +100,12 @@ function creerStation(opts) {
         q.octets = copie; q.a = t;
         // Hors du signal : le decodage ne retarde ni la vitesse ni le bouton BC.
         setImmediate(() => {
-            if (ici !== vues || q.octets !== copie) return;
-            try {
-                const nue = nettoyer(copie);
-                if (!nue) throw new Error('ni PNG ni JPEG');
-                q.img = { id: 'station' + (++numero), rgba: vignette(nue, true), n: TAILLE }; q.erreur = '';
+            const voulue = () => ici === vues && q.octets === copie, nue = nettoyer(copie);
+            (nue ? vignette(nue, true, voulue) : Promise.reject(new Error('ni PNG ni JPEG'))).then(rgba => {
+                if (!rgba || !voulue()) return;
+                q.img = { id: 'station' + (++numero), rgba, n: TAILLE }; q.erreur = '';
                 if (logos && st) logos.vu(st.cle, sorte, nue);
-            } catch (e) { q.erreur = copie.length + ' octets, début ' + copie.slice(0, 12).toString('hex') + ' : ' + (e && e.message || e); }
+            }).catch(e => { if (voulue()) q.erreur = copie.length + ' octets, début ' + copie.slice(0, 12).toString('hex') + ' : ' + (e && e.message || e); });
         });
     }
     return {

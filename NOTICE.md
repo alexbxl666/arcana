@@ -9,7 +9,8 @@
   d'eroobeeroo/idrive7-cluster-info au commit
   `9c4553532b1f5a1cf1e19d42ad2a614ff0c7f691` épinglé dans
   `tools/vendor_kit.sh`. Ses polices gardent leurs licences propres dans
-  `kit/runtime/fonts`. Seule modification : lettres accentuées, grecques et
+  `kit/runtime/fonts`. Deux modifications. `kit/runtime/signals.js` : un signal qui échoue
+  d'un coup n'arrête plus l'application (0.26.1). Polices : lettres accentuées, grecques et
   cyrilliques ajoutées à `label.json`, `bold.json` et `light.json` (dont la
   taille 110, limitée aux chiffres, est retirée) par
   `tools/ajoute_accents.py`, depuis Ubuntu Sans (Copyright 2011, 2022, 2023

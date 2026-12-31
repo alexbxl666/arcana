@@ -66,7 +66,10 @@ async function watch(iface, instance, handlers, log, opts) {
             if (cfg.fields && cfg.fields[f] && cfg.fields[f].getter && !inFlight[f]) {
                 inFlight[f] = true;
                 const started = Date.now();
-                p.getValue(f, 1000).then((v) => { if (!lastPush[f] || lastPush[f] < started) handlers[f](v); }).catch(() => {})
+                // (ARCANA 0.26.1) a proxy that throws at once instead of answering with an error: called from a timer,
+                // that would end the app, and BMW then wipes its data. It counts as an answer that did not come.
+                let answer; try { answer = Promise.resolve(p.getValue(f, 1000)); } catch (e) { answer = Promise.reject(e); }
+                answer.then((v) => { if (!lastPush[f] || lastPush[f] < started) handlers[f](v); }).catch(() => {})
                     .then(() => { inFlight[f] = false; });
             }
         });

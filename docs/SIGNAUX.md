@@ -1,6 +1,6 @@
 # Signaux lus par ARCANA
 
-*0.26.0. Lecture seule : aucun champ en écriture, aucun VIN, aucune position, aucun réseau.*
+*0.26.1. Lecture seule : aucun champ en écriture, aucun VIN, aucune position, aucun réseau.*
 
 ARCANA écoute des messages que la voiture s'envoie déjà à elle-même (SOME/IP). `r` veut dire
 « lire la valeur », `s` « être prévenu quand elle change ». Tout est `_optional` sauf la vitesse :
@@ -24,7 +24,8 @@ stale. Read only.*
 | G-force | `infotainment.vehicle.CDS2` / `status…AccelerationMassCenter` (2) | rs | (brut × 0,002 − 65) / 9,81 ; plus de 3 g : rejeté | 3 s |
 | Pneus | `infotainment.vehicle.TPMS` / pressions, cibles, températures | rs | 0,1 × brut dans l'unité de la voiture ; température brut − 40 | 10 min |
 | Jour ou nuit | `infotainment.vehicle.Vehicle` / `statusDayNightChangeOver` | rs | 1 jour, 2 nuit | non |
-| Voiture allumée ou non | `infrastructure.VehicleCondition` / `VehicleCondition` | s | 7, 8, 10, 12 : allumée. 1, 2, 3 : garée. 5 : contact coupé, quelqu'un à bord | non |
+| Voiture allumée ou non | `infrastructure.VehicleCondition` / `VehicleCondition`, ou `vehicleConditionNoCrc` | s | 7, 8, 10, 12 : allumée. 1, 2, 3 : garée. 5 : contact coupé, quelqu'un à bord | non |
+| Écran central en veille | `infotainment.lifecycle.lifecycle.Lifecycle` / `powerStateDetailed`, instance `Front` | rs | 0, 7, 9, 34, 47 : il s'endort. Au bout d'une minute, ARCANA se tait | non |
 
 Toutes les interfaces commencent par `de.bmw.`, sauf mention contraire.
 
@@ -47,7 +48,7 @@ Une question (`r`) réveille un calculateur. ARCANA n'en pose que si la voiture 
 pour ce qui est affiché : vitesse 2 fois par seconde et régime 1 fois (10 fois avec « Suit l'aiguille »),
 G-force, boost et couple si leur page est montrée (G-force 10 fois avec « Lumière liquide »,
 vitesse 4 fois avec « Vue live »). Voiture éteinte : aucune, sauf la vitesse dans la
-minute qui suit un appui sur l'écran d'ARCANA, contact coupé. Verrouillée : jamais.
+minute qui suit un appui sur l'écran d'ARCANA, contact coupé. Verrouillée, ou écran central en veille : jamais.
 
 ## Clignotants (coupés au départ)
 
@@ -60,7 +61,7 @@ minute qui suit un appui sur l'écran d'ARCANA, contact coupé. Verrouillée : j
 
 - **Extinction :** dès le message « éteint ». S'il se perd : 2 s après le dernier éclat ; si la voiture ne
   redit rien, 60 s au plus d'un côté, 5 min en détresse.
-- Pas encore vus en voiture. Les codes viennent de projets ouverts (voir `NOTICE.md`), pas d'une mesure sur la voiture d'essai.
+- Pas encore confirmés en voiture. Les codes viennent de projets ouverts (voir `NOTICE.md`), pas d'une mesure sur la voiture d'essai.
 
 ## S'effacer pour BMW (allumé au départ)
 
@@ -83,7 +84,8 @@ Pas encore vus en voiture.
 | Station de radio | `[infotainment.]tuner.fmamdab.tunerfmamdab.TunerFmAmDab` / `currentStationFmDabAm`, `currentStationFmDab`, `currentStationAm` | rs |
 | Image de la station | `…TunerFmAmDabMetadata` / mêmes champs | rs |
 
-Les images restent en mémoire, rien n'est enregistré ni envoyé.
+Les pochettes restent en mémoire. Les logos de douze radios sont gardés dans le dossier d'ARCANA, dans la voiture
+(`logos.json`), pour revenir tout de suite. Rien n'est envoyé. Une image trop lourde, trop grande ou anormale est ignorée.
 
 ## Côté gauche
 
