@@ -358,7 +358,7 @@ function formesRoute(o, d, lut) {
 }
 function dessinRoute(o, d, lut, mot, pixels) {
     const auto = typeof d.devant === 'number';
-    if (!d.g && !d.d && !auto) { mot('aucune ligne en vue', CX, CY + 6, 20, 196); return; }
+    if (!d.g && !d.d && !auto) { mot('aucune ligne en vue', CX, CY + 27, 24, 200); return; }
     if (d.g || d.d) { if (pixels) o.fond(VUE, pixelsRoute(d, lut)); else formesRoute(o, d, lut); }
     if (!auto) return;
     // Au milieu de la voie vue ; sans lignes (elles sont cachees dans un bouchon), droit devant.
@@ -382,14 +382,14 @@ function vueOps(d, cset, pixels) {
         const t = d.min === null ? '--' : d.min < 60 ? d.min + ' min' : Math.floor(d.min / 60) + ' h ' + ('0' + d.min % 60).slice(-2);
         o.text(t, CX, 222, 42, BLANC, gras);
         for (let i = 0; i < 24; i++) o.rect(CX - 84 + i * 7, 240, 7, 2, couleurs.lutHex(lut, (i + 0.5) / 24));
-        o.text((d.km === null ? '--' : d.km < 100 ? d.km.toFixed(1).replace('.', d.langue === 'en' ? '.' : ',') : Math.round(d.km)) + ' ' + u.distance, CX - 48, 272, 22, BLANC, centre);
-        o.text((d.moyenne === null ? '--' : d.moyenne) + ' ' + unites.nomVitesse(u), CX + 48, 272, 22, BLANC, centre);
-        mot('distance', CX - 48, 293, 16, 88);
-        mot('moyenne', CX + 48, 293, 16, 88);
+        o.text((d.km === null ? '--' : d.km < 100 ? d.km.toFixed(1).replace('.', d.langue === 'en' ? '.' : ',') : Math.round(d.km)) + ' ' + u.distance, CX - 50, 274, 25, BLANC, centre);
+        o.text((d.moyenne === null ? '--' : d.moyenne) + ' ' + unites.nomVitesse(u), CX + 50, 274, 25, BLANC, centre);
+        mot('distance', CX - 50, 300, 22, 94);
+        mot('moyenne', CX + 50, 300, 22, 94);
     } else if (d.id === 'souplesse') {
         anneau(o, lut, 0, 360, d.note === null ? 0 : d.note / 100);
         o.text(d.note === null ? '--' : String(d.note), CX, CY + 12, 48, BLANC, gras);
-        mot('souplesse', CX, CY + 37, 17, 96);
+        mot('souplesse', CX, CY + 39, 22, 88);
     } else if (d.id === 'horloge') {
         for (let i = 0; i < 12; i++) trait(o, i % 3 ? R - 6 : R - 11, i * 30, R, i * 30, i % 3 ? 1.6 : 2.8, draw.alpha(BLANC, i % 3 ? 0.6 : 1));
         // Heure inconnue : le cadran sans aiguilles, jamais une heure fausse.
@@ -404,7 +404,7 @@ function vueOps(d, cset, pixels) {
     } else if (d.id === 'couple') {
         anneau(o, lut, -130, 130, d.nm === null ? 0 : borne(d.nm / d.max, 0, 1));
         o.text(d.nm === null ? '--' : String(d.nm), CX, CY + 12, 46, BLANC, gras);
-        o.text(unites.nomCouple(u), CX, CY + 38, 18, GRIS, centre);
+        o.text(unites.nomCouple(u), CX, CY + 41, 24, GRIS, centre);
     }
     const z = zone(cset);
     if (z.dx || z.dy) for (const p of o.list) {

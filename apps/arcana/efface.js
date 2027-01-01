@@ -4,14 +4,15 @@
 /**
  * efface.js - ARCANA s'efface quand BMW a quelque chose a montrer (0.22.0) :
  *  - un appel qui sonne, puis 2 s ;
- *  - une porte ouverte, jusqu'a 2 s apres sa fermeture ;
+ *  - une porte ouverte, jusqu'a 2 s apres sa fermeture. Toujours « ouverte » apres une minute au-dessus
+ *    de 20 km/h : le message « fermee » s'est perdu, ARCANA revient (0.26.3) ;
  *  - une alerte affichee au compteur, tant qu'elle est affichee (30 s au plus).
  *
  * Lecture seule. Un message inconnu ne cache rien. La premiere liste d'alertes lue au
  * demarrage est ce qui etait deja la : ce n'est pas une nouvelle alerte.
  */
 const { sur } = require('./horloge');
-const APRES_MS = 2000, SONNERIE_MS = 90000, ALERTE_MS = 30000, LISTE_MS = 12000;
+const APRES_MS = 2000, SONNERIE_MS = 90000, ALERTE_MS = 30000, LISTE_MS = 12000, PORTE_MS = 60000, PORTE_KMH = 20;
 const PORTES = ['statusDoorSwitchDRD', 'statusDoorSwitchPSD', 'statusDoorSwitchDRDR', 'statusDoorSwitchPSDR'];
 
 const brut = v => (v && typeof v === 'object' ? (v.name !== undefined ? v.name : v.value) : v);
@@ -46,7 +47,7 @@ function decodeListe(v) {
 function creerEfface(opts) {
     const chrono = (opts && opts.chrono) || sur;
     let sonne = false, sonneA = 0, finAppel = -1e12, appels = 0;
-    let ouvertes = 0, fermeA = -1e12, portesVues = false;
+    let ouvertes = 0, fermeA = -1e12, portesVues = false, rouleA = null, ignoree = false;
     let affichee = null, afficheeA = 0, base = false, finAlerte = -1e12, dit = false, vues = 0;
     let liste = null, listeA = -1e12;
     return {
@@ -62,7 +63,13 @@ function creerEfface(opts) {
             const n = decodePortes(v);
             if (n === null) return;
             if (!n && ouvertes) fermeA = chrono();
-            ouvertes = n; portesVues = true;
+            ouvertes = n; portesVues = true; rouleA = null; ignoree = false;
+        },
+        /* La vitesse, plusieurs fois par seconde : on ne roule pas une minute porte ouverte. */
+        roule(kmh) {
+            if (!ouvertes || !(kmh > PORTE_KMH)) { rouleA = null; return; }
+            if (rouleA === null) rouleA = chrono();
+            else if (chrono() - rouleA >= PORTE_MS) { ouvertes = 0; rouleA = null; ignoree = true; }
         },
         /* Ce que BMW dit afficher maintenant : le plus sur des deux. */
         alerteAffichee(v) {
@@ -92,8 +99,8 @@ function creerEfface(opts) {
             return t - listeA < LISTE_MS ? 'alerte BMW' : null;
         },
         texteAppel: () => (sonne ? 'sonne' : 'aucun'),
-        textePortes: () => (!portesVues ? 'illisible' : ouvertes ? ouvertes + ' ouverte' + (ouvertes > 1 ? 's' : '') : 'fermées'),
+        textePortes: () => (!portesVues ? 'illisible' : ignoree ? 'ouverte, ignorée' : ouvertes ? ouvertes + ' ouverte' + (ouvertes > 1 ? 's' : '') : 'fermées'),
         texteAlerte: () => (dit ? (affichee ? 'n° ' + affichee : 'aucune') : liste ? (liste.length ? 'liste ' + liste.join(', ') : 'aucune') : 'illisible')
     };
 }
-module.exports = { decodeAppel, decodePortes, decodeAffichee, decodeListe, creerEfface, APRES_MS, SONNERIE_MS, ALERTE_MS, LISTE_MS };
+module.exports = { decodeAppel, decodePortes, decodeAffichee, decodeListe, creerEfface, APRES_MS, SONNERIE_MS, ALERTE_MS, LISTE_MS, PORTE_MS, PORTE_KMH };

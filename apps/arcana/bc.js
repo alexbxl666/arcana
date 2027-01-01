@@ -66,7 +66,7 @@ var ZONES = {
         plage: [[1250, 94], [1380, 104], [1455, 113], [1528, 126], [1582, 143], [1627, 171], [1676, 208], [1711, 247], [1741, 278],
             [1761, 307], [1768, 336], [1764, 364], [1746, 404], [1721, 449], [1686, 507], [1651, 553], [1617, 582], [1585, 593],
             [1425, 593], [1442, 535], [1480, 455], [1495, 400], [1505, 345], [1495, 305], [1460, 250], [1420, 190], [1383, 137], [1362, 124], [1250, 105]],
-        musique: { cx: 1418, image: 193, titre: 398, artiste: 438, temps: 490, barre: 499, x0: 1280, x1: 1538 },
+        musique: { cx: 1418, image: 193, titre: 398, artiste: 438, temps: 491, barre: 499, x0: 1280, x1: 1538 },
         /* Tout s'efface avant l'aiguille au repos, '1/min' et le 0 d'origine. */
         attenue: function (x, y) { return (565 - y) / 130; },
         ombre: function (x, y) { return 1 - doux((Math.hypot((x - 1418) / 175, (y - 350) / 230) - 0.62) / 0.5); } }
@@ -316,10 +316,10 @@ function pageOps(d, colourSettings, pochette) {
     if (d.langue !== 'fr') o.text = function (s, x, y, t, c, opt) { texte(d.id === 'musique' && s !== 'Aucun titre' && s !== 'Titre en cours' ? s : traduire(s, d.langue), x, y, t, c, opt); };
     /* Un mot traduit peut etre plus long : il retrecit un peu plutot que de toucher la valeur. */
     var etiquette = function (s, x, y, t, large) { var q = ajuste(traduire(s, d.langue), t, large, 15, true); texte(q.s, x, y, q.t, NATIF.label, { font: 'bold' }); };
-    var centre = function (s, y, t, c, gras) { var q = ajuste(traduire(s, d.langue), t, r.w - 8, 14, gras); texte(q.s, r.x + r.w / 2, y, q.t, c, { align: 'center', font: gras ? 'bold' : 'label' }); };
+    var centre = function (s, y, t, c, gras) { var q = ajuste(traduire(s, d.langue), t, r.w - 32, 14, gras); texte(q.s, r.x + r.w / 2, y, q.t, c, { align: 'center', font: gras ? 'bold' : 'label' }); };
     var cx = r.x + r.w / 2;
     /* Titre natif : petit label gris centre. La musique n'en a pas. */
-    if (d.id !== 'musique') centre(String(d.title || ''), r.y + 34, 21, NATIF.label);
+    if (d.id !== 'musique') centre(String(d.title || ''), r.y + 34, 25, NATIF.label);
     if (d.id === 'musique') {
         /* Disposition du widget d'origine : pochette nette sur son propre flou,
          * titre, artiste, temps ecoule au bout d'une barre a coupe en biais.
@@ -356,25 +356,25 @@ function pageOps(d, colourSettings, pochette) {
             (d.chanson ? [tronquer23(d.chanson, large), tronquer23(d.mediaArtist || '', large)] : couper(d.mediaArtist || '', 23, large)).forEach(function (l, i) {
                 o.text(l, cx, u.artiste + i * 29, 23, '#e6eaf0', { align: 'center' });
             });
-            o.text('RADIO' + (d.freq && d.freq !== d.mediaTitle ? '  ' + d.freq : ''), cx, u.barre + 14, 19, NATIF.label, { align: 'center' });
+            o.text('RADIO' + (d.freq && d.freq !== d.mediaTitle ? '  ' + d.freq : ''), cx, u.barre + 14, 23, NATIF.label, { align: 'center' });
         } else if (d.mediaTitle && d.mediaArtist) {
             var artiste = ajuste(d.mediaArtist, 26, large, 21);
             o.text(artiste.s, cx, u.artiste, artiste.t, '#e6eaf0', { align: 'center' });
         }
         /* Barre seulement si la voiture donne position ET duree. */
-        if (d.progress !== null) {
+        if (d.progress !== null && !d.radio) {
             var L = u.x1 - u.x0, fin = Math.max(8, Math.round(L * d.progress)), hb = 15, y;
             o.rect(u.x0, u.barre + hb - 6, L, 6, draw.alpha('#ffffff', 0.32));
             for (y = 0; y < hb; y++) {                     /* coupe en biais, une ligne a la fois */
                 var bout = fin - Math.round(y * 0.6);
                 if (bout > 0) o.degrade(u.x0, u.barre + y, bout, 1, L, lut);
             }
-            o.text(d.ecoule, u.x1, u.temps, 23, NATIF.blanc, { align: 'right' });
+            o.text(d.ecoule, u.x1, u.temps, 25, NATIF.blanc, { align: 'right' });
         }
     } else if (d.id === 'gforce') {
         if (d.gLong === null && d.gLat === null) {
             centre('Aucune mesure reçue', r.y + 130, 24, NATIF.blanc, true);
-            centre('signal accélération en attente', r.y + 164, 19, NATIF.gris);
+            centre('signal accélération en attente', r.y + 166, 22, NATIF.gris);
         } else {
             /* cible native grise, point blanc : aucun accent */
             var gy = r.y + 148;
@@ -395,23 +395,23 @@ function pageOps(d, colourSettings, pochette) {
                    { align: 'center', font: 'bold' });
         }
     } else if (d.id === 'moteur') {
-        etiquette('HUILE', r.x + 30, r.y + 100, 22, 100);
+        etiquette('HUILE', r.x + 30, r.y + 100, 26, 104);
         o.text(unites.temp(d.oilC, d.u), r.x + r.w - 30, r.y + 100, 32, NATIF.blanc,
                { align: 'right', font: 'bold' });
         bar(o, lut, r.x + 30, r.y + 118, r.w - 60, d.oilFrac, true, false);
-        etiquette('BOOST', r.x + 30, r.y + 188, 22, 88);
+        etiquette('BOOST', r.x + 30, r.y + 188, 26, 92);
         o.text(unites.boost(d.boost, d.u),
                r.x + r.w - 30, r.y + 188, 32, NATIF.blanc,
                { align: 'right', font: 'bold' });
         bar(o, lut, r.x + 30, r.y + 206, r.w - 60, d.boostFrac, true, false);
         if (d.boost === null) {
-            centre('boost en attente du signal', r.y + 250, 17, NATIF.gris);
+            centre('boost en attente du signal', r.y + 252, 22, NATIF.gris);
         }
     } else if (d.id === 'pneus') {
         if (!d.tpms) {
             centre('Aucune pression reçue', r.y + 130, 24, NATIF.blanc, true);
-            centre('signal TPMS en attente', r.y + 164, 20, NATIF.gris);
-            centre('le voyant BMW veille toujours', r.y + 194, 18, NATIF.gris);
+            centre('signal TPMS en attente', r.y + 166, 22, NATIF.gris);
+            centre('le voyant BMW veille toujours', r.y + 198, 22, NATIF.gris);
         } else {
             var t = d.tpms;
             /* silhouette voiture native grise + 4 coins : pressions
@@ -431,20 +431,20 @@ function pageOps(d, colourSettings, pochette) {
                 var temp = t.temp ? t.temp[c[0]] : null;
                 o.text(unites.pression(p, d.u), c[1], c[2], 33, NATIF.blanc,
                        { align: c[3], font: 'bold' });
-                o.text(unites.temp(temp, d.u), c[1], c[2] + 27, 19, NATIF.label, { align: c[3] });
+                o.text(unites.temp(temp, d.u), c[1], c[2] + 30, 24, NATIF.label, { align: c[3] });
                 var dotX = c[3] === 'right' ? cx - 49 : cx + 49;
                 o.circle(dotX, c[2] - 12, 7,
                          p === null || p === undefined
                              ? draw.alpha('#ffffff', 0.3)
                              : NATIF.blanc);      // blanc : une couleur ferait croire a une alerte
             });
-            o.text(d.u.pression, cx, r.y + 260, 18, NATIF.gris, { align: 'center' });
+            o.text(d.u.pression, cx, r.y + 264, 24, NATIF.gris, { align: 'center' });
         }
     } else if (d.id === 'temperatures') {
         /* labels/valeurs natifs, barres accent palette */
         (d.rows || []).forEach(function (row, i) {
             var y = r.y + 92 + i * 70;
-            etiquette(row.label, r.x + 30, y, 22, 118);
+            etiquette(row.label, r.x + 30, y, 26, 126);
             o.text(unites.temp(row.valueC, d.u), r.x + r.w - 30, y, 29, NATIF.blanc,
                    { align: 'right', font: 'bold' });
             bar(o, lut, r.x + 30, y + 15, r.w - 60, row.frac, true, false);
@@ -455,12 +455,12 @@ function pageOps(d, colourSettings, pochette) {
                { align: 'center', font: 'bold' });
         /* apercu de la palette elle-meme : degrade conserve */
         bar(o, lut, r.x + 36, r.y + 184, r.w - 72, 1, true, false);
-        centre('suivante : bouton BC 2 s, garé', r.y + 234, 18, NATIF.gris);
+        centre('suivante : bouton BC 2 s, garé', r.y + 236, 22, NATIF.gris);
     } else { /* mode */
         o.text(d.mode || '--', cx, r.y + 136, 50, NATIF.blanc,
                { align: 'center', font: 'bold' });
         if (!d.mode) {
-            centre('mode en attente du signal', r.y + 172, 19, NATIF.gris);
+            centre('mode en attente du signal', r.y + 174, 22, NATIF.gris);
         }
         var ligne = ajuste(traduire('Palette ' + d.paletteName, d.langue), 25, r.w - 28, 15, true);
         texte(ligne.s, cx, r.y + 212, ligne.t, NATIF.label,

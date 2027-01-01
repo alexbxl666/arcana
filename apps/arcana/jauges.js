@@ -108,7 +108,11 @@ const place = i => garder('p' + i, () => {
     const f = FORMES[i], x = f[1] + f[3] / 2, y = f[2] + f[4] / 2, P = bande.LIGNES[POUR][x < 960 ? 0 : 1].pts;
     return pres(P, P.map(q => q[2]), x, y)[1];
 });
-const glisser = (r, cset) => { const x = borne(Math.round(r.x + cset.offsetX), 0, 1920 - r.w), y = borne(Math.round(r.y + cset.offsetY), 0, 720 - r.h); return { x, y, w: r.w, h: r.h }; };
+/* Le meme calage que la bande : decalage et taille, autour du milieu de l'ecran (0.26.3). */
+const glisser = (r, cset) => {
+    const k = cset.scale || 1, ou = (v, l, m, d) => m + (v + l / 2 - m) * k + d - l / 2;
+    return { x: borne(Math.round(ou(r.x, r.w, 960, cset.offsetX)), 0, 1920 - r.w), y: borne(Math.round(ou(r.y, r.h, 360, cset.offsetY)), 0, 720 - r.h), w: r.w, h: r.h };
+};
 /* Une seule table pour les vingt-neuf dessins d'un meme changement de couleur. */
 let lutCle = null, lut256 = null;
 const lutDe = cset => { const c = couleurs.cleCouleurs(cset); if (c !== lutCle) { lut256 = couleurs.makeLUT(couleurs.stopsFor(cset)); lutCle = c; } return lut256; };

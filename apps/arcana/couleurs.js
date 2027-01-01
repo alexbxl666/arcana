@@ -67,7 +67,7 @@ var DEFAULTS = {
  * 1920x720, et les zones des chiffres [cx, cy, rx, ry] ou la bande s'attenue.
  *  m330   : compteur 330 / 8 (style M), remesure en 0.26.2 sur quatre photos redressees. La couleur nait
  *  sur le bord interieur du contour gris BMW, jamais au-dela. blanche : la ligne blanche, 4 px plus loin.
- *  Tous les autres : la presentation de serie BMW (0.24.0). Vingt photos de voitures differentes
+ *  Tous les autres : la presentation de serie BMW (0.24.0). Dix-neuf photos de voitures differentes
  *  (Series 1, 3, 5, X5, iX3) redressees : la ligne blanche, les huit places de chiffres de gauche et
  *  les graduations y sont les memes, a 1 ou 2 px pres. Seuls changent les nombres ecrits, et le
  *  cadran de droite. La place exacte sur l'ecran vient de photos ou ARCANA etait affichee.
@@ -305,11 +305,9 @@ function toSrgb(c) {
     c = clamp(c, 0, 1);
     return 255 * clamp(c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055, 0, 1);
 }
-function hexToOklab(hex) {
-    var rgb = [1, 3, 5].map(function (i) {
-        return toLin(parseInt(hex.slice(i, i + 2), 16) / 255);
-    });
-    var r = rgb[0], g = rgb[1], b = rgb[2];
+function hexToOklab(hex) { return rgbToOklab([1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16) / 255; })); }
+function rgbToOklab(c) {                                 // c : rouge, vert, bleu de 0 a 1
+    var rgb = c.map(toLin), r = rgb[0], g = rgb[1], b = rgb[2];
     var l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
     var m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
     var s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
@@ -376,5 +374,5 @@ module.exports = {
     CADRANS: CADRANS, ARCS: ARCS, KEEP_CLEAR: KEEP_CLEAR, W: W, H: H,
     paletteById: paletteById, modeById: modeById, wheelIndex: wheelIndex,
     normalize: normalize, stopsFor: stopsFor, themeName: themeName, keyOf: keyOf, cleCouleurs: cleCouleurs, couleursImage: couleursImage, melangeLUT: melangeLUT, vive: vive,
-    catmullRom: catmullRom, makeLUT: makeLUT, lutHex: lutHex
+    catmullRom: catmullRom, makeLUT: makeLUT, lutHex: lutHex, rgbToOklab: rgbToOklab
 };

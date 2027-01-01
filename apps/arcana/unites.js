@@ -65,17 +65,23 @@ const nomCouple = u => (U(u).temp === 'F' ? 'lb-ft' : 'Nm');
 const resume = u => nomVitesse(u) + ' °' + U(u).temp + ' ' + U(u).pression;
 
 /* ---------- valeurs que la voiture envoie dans SON unite ---------- */
-/* Pneus : 0,1 x brut. Sans unite connue, on la devine a la valeur : les plages
- * normales ne se recouvrent pas. Unite connue : un pneu presque a plat (4 psi) reste
- * 4 psi, il n'est plus pris pour 4 bar. */
+/* Pneus : 0,1 x brut, dans l'unite de la voiture. Un pneu presque a plat (4 psi) reste donc
+ * 4 psi, il n'est jamais pris pour 4 bar. */
 function pneuEnBar(n, unite) {
     const v = n * 0.1, k = { bar: 1, kPa: 0.01, psi: 1 / PSI }[unite];
-    const b = k ? v * k : v >= 0.5 && v <= 6 ? v : v > 6 && v <= 60 ? v / PSI : v > 60 && v <= 600 ? v * 0.01 : null;
+    const b = k ? v * k : null;
     return b !== null && b > 0 && b <= 6 ? b : null;
+}
+/* Unite jamais dite par la voiture : la roue la plus gonflee la donne pour les quatre, car les plages
+ * normales ne se recouvrent pas. Il faut au moins deux roues. Dans le doute, rien (0.26.3). */
+function unitePneus(bruts) {
+    const l = bruts.filter(n => n > 0 && n < 65532), m = Math.max(0, ...l) * 0.1;
+    if (l.length < 2) return null;
+    return m >= 1 && m <= 6 ? 'bar' : m >= 15 && m <= 60 ? 'psi' : m >= 100 && m <= 600 ? 'kPa' : null;
 }
 /* Boost : 0,01 bar ou 1 kPa par pas ; 0,1 psi par pas sur une voiture en psi. */
 const boostEnBar = (n, unite) => (unite === 'psi' ? n * 0.1 / PSI : n * 0.01);
 /* Temperature des pneus : degres de la voiture + 40. */
 const pneuEnC = (n, unite) => (unite === 'F' ? (n - 40 - 32) * 5 / 9 : n - 40);
 
-module.exports = { KM, METRIQUE, JEUX, CHOIX, decoder, choisir, temp, pression, boost, longueur, nomVitesse, couple, nomCouple, resume, pneuEnBar, boostEnBar, pneuEnC };
+module.exports = { KM, METRIQUE, JEUX, CHOIX, decoder, choisir, temp, pression, boost, longueur, nomVitesse, couple, nomCouple, resume, unitePneus, pneuEnBar, boostEnBar, pneuEnC };

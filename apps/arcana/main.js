@@ -19,11 +19,10 @@ const screens = require('./screens');
 const bc = require('./bc');
 const { startOverlay } = require('./overlay');
 const { creerMedia } = require('./media');
-const { creerFeux } = require('./feux');
 const gauche = require('./gauche');
 const { creerCentre, CHOIX: CENTRES } = require('./centre');
 const { creerSauvegarde } = require('./sauvegarde');
-const { creerVie, PASSAGES } = require('./vie');
+const { creerVie, PASSAGES, peuVisible } = require('./vie');
 const { sur, maintenant, surSaut } = require('./horloge');
 const { creerMarche, cadence } = require('./marche');
 const { creerEfface } = require('./efface');
@@ -37,7 +36,9 @@ const conduite = require('./conduite');
 const { LANGUES, deVoiture, connue, traduireReglages } = require('./langue');
 const avis = require('./avis');
 
-const VERSION = '0.26.2';
+const VERSION = '0.26.3';
+/* Limite de app.json. Au-dela, le systeme peut arreter l'application : le Diagnostic montre ou l'on en est. */
+const MEMOIRE_MO = 192, memoire = () => Math.round(process.memoryUsage().rss / 1048576);
 /* Ce que l'ecran central envoie pour ce qui joue, tel quel : sur une photo du
  * Diagnostic, on voit ou la voiture range le nom de la station. */
 function texteBrut(v) {
@@ -162,17 +163,6 @@ mgu.run({
         // A la radio : l'image de la station. Sinon, la pochette.
         let radioEnCours = false;
         const pochette = () => (radioEnCours ? station.image(maintenant(), media.pochette()) : media.pochette());
-        // Feux vus par la camera : observes pour le Diagnostic, jamais affiches au compteur.
-        const feux = creerFeux(settings.get('feuxVus'));
-        watch('de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl', { displayForesight: safe('feux BMW', v => feux.prevision(v)) }, 'feux BMW');
-        try {
-            if (ctx.signals.proxy && ctx.signals.on) {
-                ctx.signals.proxy('de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy', '1')
-                    .then(p => { if (ctx.signals.onAvailable) ctx.signals.onAvailable(p, oui => feux.disponible(oui)); return p; })
-                    .then(p => ctx.signals.on(p, 'RecognitionTrafficLightCamera', v => feux.camera(v, maintenant()), log))
-                    .catch(e => log.info('feux camera absents : ' + e));
-            }
-        } catch (e) { log.info('feux camera absents : ' + e); }
         // Cote gauche du compteur : lignes de la route, aide a la voie, couple, fuseau.
         const cote = gauche.creerGauche(settings.get('ecartHeure'));
         // Seule l'horloge affichee se sert de l'heure de la voiture. Corrigee d'un coup : l'ecart appris avant ne vaut plus rien.
@@ -226,14 +216,7 @@ mgu.run({
             GapVehicleDrivingAhead: safe('voiture devant', v => cote.devant(v, maintenant())),
             DataFrontVehicle: safe('voiture devant', v => cote.devantFin(v, maintenant()))
         }, 'voiture devant');
-        let feuxNotes = feux.nouveautes();
-        const feuxVitesse = setInterval(safe('trajet', () => { const t = maintenant(), m = state.model(t); feux.vitesse(m.speedKmh, t); cote.nuit(nuit); cote.suivre(m, t); }), 250);
-        const feuxGarde = setInterval(safe('feux', () => {
-            // Ecrit seulement s'il y a du nouveau (code, suite ou service), pas a chaque message.
-            const n = feux.nouveautes();
-            if (n === feuxNotes) return;
-            feuxNotes = n; settings.set('feuxVus', feux.memoire());
-        }), 60000);
+        const trajet = setInterval(safe('trajet', () => { const t = maintenant(), m = state.model(t); efface.roule(m.speedKmh); cote.nuit(nuit); cote.suivre(m, t); }), 250);
         // Second chemin du bouton BC : le compteur annonce le changement de sa propre page.
         let pageBmw = null, surChoixBmw = () => {};
         watch('de.bmw.infotainment.KombiIF', { statusKombiSelection: v => {
@@ -365,6 +348,12 @@ mgu.run({
             fn();
             return true;
         }
+        /* Le rouge ou le bleu d'une alerte peut se confondre avec la couleur choisie : on le dit, sans rien changer. */
+        function avertir() {
+            if (pochetteAuto() || oui('driveModeAuto')) return '';
+            const q = peuVisible(colourSettings());
+            return Number(settings.get('passage')) && q.passage ? 'Avec cette couleur, le rouge du passage se voit peu.' : oui('moteurFroid') && q.froid ? 'Avec cette couleur, le bleu du moteur froid se voit peu.' : '';
+        }
         // Une couleur choisie s'applique aussitot et l'emporte sur la palette automatique.
         function choisirCouleur(patch) {
             return regler(() => {
@@ -373,7 +362,7 @@ mgu.run({
                 if (pochetteAuto()) pochettePartout(false);
                 Object.keys(patch).forEach(k => settings.set(CLES[k], patch[k]));
                 settings.set('show', 'on');
-                dire(autoCoupe ? 'Couleurs par mode coupées.' : '');
+                dire(autoCoupe ? 'Couleurs par mode coupées.' : avertir());
             });
         }
         // Epaisseur et halo de l'utilisateur conserves ; l'intensite suit la
@@ -417,7 +406,7 @@ mgu.run({
                 const poser = (k, v) => { if (settings.get(k) !== v) settings.set(k, v); };
                 poser('driveModeAuto', 'off');
                 Object.keys(CLES_FAVORI).forEach(k => poser(CLES_FAVORI[k], f[k]));
-                if (pochetteAuto() !== f.pochette) pochettePartout(f.pochette); poser('show', 'on'); dire('');
+                if (pochetteAuto() !== f.pochette) pochettePartout(f.pochette); poser('show', 'on'); dire(avertir());
             });
         }
         let signauxRadio = null;                    // noms lus dans le catalogue de la voiture, a la demande
@@ -494,7 +483,7 @@ mgu.run({
                 else { settings.set('show', 'off'); dire('Compteur d\'origine.'); }
             } else if (a.t === 'style') {
                 regler(() => {
-                    settings.set('colourStyle', a.v); settings.set('show', 'on'); dire('');
+                    settings.set('colourStyle', a.v); settings.set('show', 'on'); dire(avertir());
                 });
             } else if (a.t === 'gauche') {
                 regler(() => {
@@ -533,7 +522,7 @@ mgu.run({
             else if (a.t === 'passage') regler(() => {
                 // En boucle : de « Non », moins donne le regime le plus haut.
                 const n = PASSAGES.length, i = Math.max(0, PASSAGES.indexOf(Number(settings.get('passage')) || 0)), j = (i + a.dir + n) % n;
-                settings.set('passage', PASSAGES[j]); settings.set('show', 'on'); dire(!i && j ? screens.explique('passage') : '');
+                settings.set('passage', PASSAGES[j]); settings.set('show', 'on'); dire(j ? avertir() || (i ? '' : screens.explique('passage')) : '');
             });
             else if (a.t === 'modeCouleur') regler(() => {
                 const l = screens.choixModes(favoris()), n = l.length;
@@ -551,7 +540,7 @@ mgu.run({
                 if (rival && !on && oui(rival)) settings.set(rival, 'off');
                 if (a.cle === 'driveModeAuto' && !on) pochettePartout(false);
                 // Allumee : ce qu'elle fait, en une phrase. Beaucoup ne se voient qu'en roulant.
-                dire(on ? '' : screens.explique(a.cle));
+                dire(on ? '' : (a.cle === 'moteurFroid' && avertir()) || screens.explique(a.cle));
             });
         }
 
@@ -693,7 +682,7 @@ mgu.run({
                 ['Sécurité gel', o.veille ? 'active' : 'non disponible', !o.veille && o.shown],
                 ['Voiture', marche.texte()],
                 ['Clignotants', clignotants.texte(sur())],
-                ['Feux caméra', feux.texte()],
+                ['Mémoire', memoire() + ' Mo sur ' + MEMOIRE_MO, memoire() > MEMOIRE_MO * 0.9],
                 ['Cible', ((/panel:\d+x\d+/.exec(o.targets) || [])[0] || o.targets || '?') + ' / ' + (o.backend || '?')],
                 ['Palette', couleurs.themeName(effective().settings) + ' (' + effective().source + ')'],
                 ['Vitesse', val(m.speedKmh, ' km/h', 1) + ', âge ' + age(g.ages.speed), m.speedKmh === null],
@@ -877,7 +866,7 @@ mgu.run({
 
         if (ctx.app && ctx.app.on) {
             ctx.app.on('shutdown', safe('arret', () => {
-                clearTimeout(pageTimer); clearTimeout(eclat); clearTimeout(stationDepart); logos.fermer(); if (tunerBranche) tunerBranche.fermer(); lecteur.fermer(); clearInterval(feuxVitesse); clearInterval(veilleClignotant); clearInterval(feuxGarde); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
+                clearTimeout(pageTimer); clearTimeout(eclat); clearTimeout(stationDepart); logos.fermer(); if (tunerBranche) tunerBranche.fermer(); lecteur.fermer(); clearInterval(trajet); clearInterval(veilleClignotant); clearTimeout(centreDepart); clearInterval(centreVeille); centre.fermer();
                 // Page changee juste avant de couper le contact : gardee aussi.
                 if (settings.get('pageBC') !== pageChoisie) settings.set('pageBC', pageChoisie);
                 secours.fermer();

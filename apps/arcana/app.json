@@ -966,17 +966,6 @@
    "StatusFunctionsIndicators2": "s",
    "Indicators": "s"
   },
-  "de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl": {
-   "_optional": "traffic lights shown by BMW (Diagnostics only)",
-   "displayForesight": "s"
-  },
-  "de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy": {
-   "_broadcasts": [
-    "RecognitionTrafficLightCamera"
-   ],
-   "_instances": "1",
-   "_optional": "traffic lights seen by the camera (Diagnostics only)"
-  },
   "de.bmw.infotainment.KombiIF": {
    "_optional": "second way to read the BC button, time shown by the cluster, speed unit, alerts on show",
    "statusKombiSelection": "rs",
@@ -1115,5 +1104,5 @@
  "startType": "autostart",
  "title": "ARCANA",
  "vendor": "Alex",
- "version": "0.26.2"
+ "version": "0.26.3"
 }

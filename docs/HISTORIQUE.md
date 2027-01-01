@@ -5,6 +5,7 @@ Le détail complet reste dans l'historique Git.*
 
 | Version | Date | Ce qui a changé |
 |---|---|---|
+| **0.26.3** | 01/01/2027 | Petits textes du compteur agrandis. Corrections : unité des pneus, porte, limite de calques, taille des jauges. Feux tricolores retirés. Essais publiés. |
 | **0.26.2** | 31/12/2026 | Compteur 330 : la couleur s'arrête au contour gris BMW, le symbole START STOP reste entier. |
 | **0.26.1** | 31/12/2026 | Relecture complète : images piégées, moins d'écritures, batterie, unités. Rien ne change à l'écran. |
 | **0.26.0** | 30/12/2026 | Petites jauges et chiffres assortis (330). Logos de radio gardés. Glacier, Horizon, Boréal et Volt : nouveaux noms. |

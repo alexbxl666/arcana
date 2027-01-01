@@ -9,8 +9,7 @@
  *  - aucun signal invente : absent/perime = null / « non disponible » ;
  *  - lecture seule : rien n'est ecrit vers la voiture, aucun VIN lu.
  *
- * Sources (memes declarations que l'application deja installee sur la
- * voiture d'Alex, voir app.json) :
+ * Sources (declarees dans app.json) :
  *  vitesse  Vehicle2.statusCarSpeed2            x0.015625 km/h, 65535 = invalide
  *  regime   CDS.statusEngineSpeed2              actualValueRPMEngineCrankshaft x0.25
  *  temper.  CDS.statusEngineTemperature         brut - 48, 255 invalide
@@ -24,8 +23,7 @@
  * compteur a droite ; absents/refuses/perimes = null, jamais
  * inventes, l'installation ne depend pas d'eux) :
  *  tpms     vehicle.TPMS statusTyrePressure / statusTargetTyrePressure
- *           / statusTyreTemperature (memes declarations et decodage
- *           que l'application deja installee sur la voiture d'Alex)
+ *           / statusTyreTemperature
  *  gforce   vehicle.CDS2 statusLongitudinal/LateralAcceleration-
  *           MassCenter, champs *AccelerationCentreOfGravity,
  *           (brut x 0,002 - 65) / 9,81, en g, 65535 invalide
@@ -156,6 +154,7 @@ function decodeTpms(v, kind, u) {
         : 'actualValuePressureTyre';
     var h = holder(v, prefix + 'FLH') || v;
     var out = {}, any = false;
+    var unite = kind === 'temp' ? null : u.pression || unites.unitePneus(TPMS_CORNERS.map(function (c) { return num(h[prefix + c[1]]); }));
     TPMS_CORNERS.forEach(function (c) {
         var raw = h[prefix + c[1]];
         var val;
@@ -165,7 +164,7 @@ function decodeTpms(v, kind, u) {
             if (val !== null && (val < -40 || val > 150)) val = null;
         } else {
             var q = num(raw);
-            val = q === null || q <= 0 || q >= 65532 ? null : unites.pneuEnBar(q, u.pression);
+            val = q === null || q <= 0 || q >= 65532 ? null : unites.pneuEnBar(q, unite);
         }
         out[c[0]] = val;
         if (val !== null) any = true;
@@ -229,7 +228,7 @@ function mediaText(v) {
         if (!keys.length) break;
         x = x[keys[0]];
     }
-    if (typeof x !== 'string' && typeof x !== 'number') return '';
+    if (typeof x !== 'string' && !(typeof x === 'number' && isFinite(x))) return '';
     return String(x).replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '')
         .replace(/\s+/g, ' ').trim().slice(0, 120);
 }

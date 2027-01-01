@@ -1,6 +1,7 @@
 # Notices
 
-- Code de cette application (`apps/arcana/`, `archive/f40-widgets/`, `tools/`) : original,
+- Code de cette application (`apps/arcana/`, `tests/`, `archive/f40-widgets/`,
+  `tools/`) : original,
   Copyright (C) 2026 Alex,
   licence GNU GPL v3 ou ultérieure (GPL-3.0-or-later, voir `LICENSE`) depuis le
   25 décembre 2026. Les versions publiées avant cette date l'étaient sous MIT.
@@ -8,7 +9,8 @@
   (voir `kit/LICENSE-MIT.txt`), intégré depuis le dossier `kit/`
   d'eroobeeroo/idrive7-cluster-info au commit
   `9c4553532b1f5a1cf1e19d42ad2a614ff0c7f691` épinglé dans
-  `tools/vendor_kit.sh`. Ses polices gardent leurs licences propres dans
+  `tools/vendor_kit.sh`, qui remet les modifications ci-dessous (texte dans
+  `tools/kit-arcana.patch`). Ses polices gardent leurs licences propres dans
   `kit/runtime/fonts`. Deux modifications. `kit/runtime/signals.js` : un signal qui échoue
   d'un coup n'arrête plus l'application (0.26.1). Polices : lettres accentuées, grecques et
   cyrilliques ajoutées à `label.json`, `bold.json` et `light.json` (dont la

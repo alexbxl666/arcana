@@ -155,6 +155,21 @@ function creerVie() {
         return v;
     };
 }
+/* Le rouge du passage et le bleu du moteur froid se voient-ils avec ces couleurs ? Ecart median (OKLab) entre la
+ * bande telle qu'elle s'affiche et l'alerte. Le menu previent sous ces seuils ; l'effet, lui, ne change pas. */
+const SEUIL_ROUGE = 0.145, SEUIL_BLEU = 0.11;
+function peuVisible(cset) {
+    const lut = couleurs.makeLUT(couleurs.stopsFor(cset)), lum = bande.parametres(cset).intensite;
+    const ecart = (t, mel, force) => {
+        const l = [];
+        for (let i = 8; i < 248; i += 8) {
+            const q = lut[i].map(v => v / 255), a = couleurs.rgbToOklab(q.map(v => v * lum)), b = couleurs.rgbToOklab(q.map((v, k) => (v + (t[k] - v) * mel) * Math.min(1, lum * force)));
+            l.push(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+        }
+        return l.sort((x, y) => x - y)[l.length >> 1];
+    };
+    return { passage: ecart(ROUGE, 1, 1.35) < SEUIL_ROUGE, froid: ecart(BLEU, 0.9, 1) < SEUIL_BLEU };
+}
 /* Uniforms d'un rectangle : le niveau est ramene a la partie de l'arc qu'il couvre, donc
  * un rectangle loin de l'aiguille ne recoit rien de nouveau. milieu : la position du
  * rectangle sur l'arc, rejoint : celle ou les deux vagues du clignotant se rencontrent. */
@@ -173,4 +188,4 @@ function pourTuile(q, a, b, milieu, rejoint) {
     const n = q.niveau >= PLEIN ? PLEIN : borne(q.niveau);
     return { vie: [n, cent(q.reste), cent(q.mel), cent(q.force)], teinte: q.teinte };
 }
-module.exports = { ECHELLES, PLEIN, RESTE, REPOS, PASSAGES, ROUGE, BLEU, ORANGE, FORT, FAIBLE, bord, rencontre, vague, placer, creerVie, pourTuile };
+module.exports = { ECHELLES, PLEIN, RESTE, REPOS, PASSAGES, ROUGE, BLEU, ORANGE, FORT, FAIBLE, bord, rencontre, vague, placer, creerVie, pourTuile, peuVisible };

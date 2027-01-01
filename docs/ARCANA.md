@@ -4,9 +4,9 @@ Une bande de couleur sur les arcs du compteur BMW d'origine (iDrive 7). Les
 chiffres peuvent prendre tes couleurs, si tu le demandes. Le centre, les voyants et les aiguilles BMW restent dessous, et tout ce qui n'est pas
 la bande est transparent. Gratuit, licence GPL-3.0.
 
-![Vraie photo, voiture garée, carte floutée](../previews/arcana-car.jpg)
+![Vraie photo, voiture garée, carte et pochette floutées](../previews/arcana-car.jpg)
 
-## Fonctions (0.26.2)
+## Fonctions (0.26.3)
 
 Le menu est sur l'écran central : une partie à gauche, ses choix dans le cadre du bas. Au doigt, ou
 avec la molette de la console.
@@ -35,6 +35,26 @@ passage de rapport, clignotant, moteur froid.
 *Simulation : le vrai dessin d'ARCANA, avec un trajet d'exemple.*
 
 ## Dernières nouveautés
+
+### 0.26.3, petits textes plus grands et deuxième relecture complète
+
+Vérifiée sur ordinateur, pas encore vue en voiture.
+
+- **Petits textes** (`gauche.js`, `bc.js`). Les mots gris du compteur étaient trop petits pour être lus d'un coup d'œil.
+  Ils font maintenant presque tous 22 px ou plus : trajet, souplesse, couple, huile, températures, pneus, radio.
+- **Pneus** (`unites.js`). Si la voiture ne dit pas son unité, c'est la roue la plus gonflée qui la donne. Un pneu presque
+  à plat ne peut plus s'afficher « 4 bar » à la place de 4 psi. Dans le doute, rien n'est affiché.
+- **Porte** (`efface.js`). Si le message « porte fermée » se perd, ARCANA revient après une minute au-dessus de 20 km/h
+  au lieu de rester cachée tout le trajet.
+- **Réglages extrêmes** (`overlay.js`). Bande très épaisse, grand halo, jauges et chiffres en même temps : la limite de
+  64 calques du compteur est respectée, la bande garde son rendu fin.
+- **Taille** (`jauges.js`). Les jauges et les chiffres suivent la taille choisie dans Réglages > Bande, comme la bande.
+- **Journal** (`overlay.js`). Une panne qui se répète écrit trois lignes, pas des centaines.
+- **Presets et alertes** (`vie.js`). Sur une bande rouge ou orange, le rouge du passage de rapport se voit peu ; sur une
+  bande bleue, le bleu du moteur froid aussi. Le menu le dit maintenant. Les effets ne changent pas.
+- **Mémoire.** Le Diagnostic montre la mémoire utilisée et la limite donnée au Store.
+- **Feux tricolores.** ARCANA ne les écoute plus du tout : ils ne servaient à rien.
+- **Essais publiés.** Tous les essais automatiques sont dans `tests/`, hors de l'application installée.
 
 ### 0.26.2, bord net et symbole START STOP
 
@@ -116,12 +136,14 @@ Les versions d'avant sont dans l'[historique](HISTORIQUE.md).
 - **Rien d'opaque hors de la bande et des pages.** Aucun masque sur le compteur, aucune carte hébergée.
 - **Pas d'écran noir :** un calque est créé invisible, et montré seulement une fois tout son contenu reçu.
   Au redémarrage, on repart du compteur BMW seul.
-- **ARCANA figée : tout s'éteint seul** en 2 s environ, sans elle.
+- **ARCANA figée : tout est fait pour s'éteindre seul** en 2 s environ, sans elle. Vérifié sur ordinateur, jamais
+  provoqué en voiture. Diagnostic > Détails, « Sécurité gel », dit si la voiture le permet.
 - **Voiture éteinte : aucune question,** elle peut s'endormir. ARCANA écoute l'état de la voiture et la mise en veille
   de l'écran central.
 - **Écran :** ARCANA ne règle ni la luminosité ni le rétroéclairage. Elle dessine là où BMW affiche déjà ses cadrans, et
   rien de plus clair que le blanc de BMW.
-- **Presque rien n'est écrit dans la voiture :** tes réglages quand tu les changes, et les logos de douze radios.
+- **Très peu de choses écrites dans la voiture :** tes réglages et leur copie de secours, les logos de douze radios, la
+  lecture du compteur si tu la demandes, et un petit journal (512 Ko au plus). Rien ne sort de la voiture.
 - **Images reçues :** taille, mémoire et durée limitées. Une image anormale est ignorée.
 - **Un doute, et tout se cache :** vitesse perdue, erreurs répétées, service coupé, surveillance qui se
   déclenche, voiture verrouillée.
@@ -164,6 +186,8 @@ compteur 100 % numérique. Le Store construit l'application dans la voiture avec
 ## Développement
 
 ```sh
+node tests/test.js                         # tous les essais, dix minutes environ, Node 8.9 ou plus
+FILTRE=radio node tests/test.js            # seulement ceux dont le nom contient « radio »
 python3 kit/tools/build.py arcana          # paquet installable, dans dist/ (il faut le dossier oap-sdk)
 python3 kit/tools/test_fit_to_unit.py      # adaptation aux signaux de la voiture
 ```
@@ -173,6 +197,13 @@ python3 kit/tools/test_fit_to_unit.py      # adaptation aux signaux de la voitur
 `efface.js` (s'effacer), `marche.js` (questions à la voiture), `calage.js`, `suivi.js`,
 `gauche.js`, `bc.js`, `centre.js` (les trois parties), `screens.js` (écran central), `couleurs.js`,
 `langue.js`, `langues.js`, `unites.js`, `media.js`, `station.js`, `avis.js`, `compteur.js`,
-`liquide.js`, `live.js`, `jauges.js`, `logos.js`, `cluster_client.js` (protocole de dessin). `kit/` : kit de construction, licence MIT.
+`liquide.js`, `live.js`, `jauges.js`, `logos.js`, `cluster_client.js` (protocole de dessin).
+
+`tests/` : `test.js` (les essais), `faux_service.js` (un faux `cluster-render`, qui refuse ce que le vrai refuse), `vrai.js`
+(les mêmes dessins envoyés au vrai service compilé sur ordinateur, `HOTE=chemin/host_service node tests/vrai.js`). Rien de
+tout cela n'est installé dans la voiture.
+
+`kit/` : kit de construction, licence MIT. `sh tools/vendor_kit.sh --verifie` le compare à son origine ; les
+modifications d'ARCANA sont dans `tools/kit-arcana.patch`.
 
 Projet non affilié à BMW AG. Usage sur sa propre voiture, à ses risques.

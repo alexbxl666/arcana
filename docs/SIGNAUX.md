@@ -1,6 +1,6 @@
 # Signaux lus par ARCANA
 
-*0.26.2. Lecture seule : aucun champ en écriture, aucun VIN, aucune position, aucun réseau.*
+*0.26.3. Lecture seule : aucun champ en écriture, aucun VIN, aucune position, aucun réseau.*
 
 ARCANA écoute des messages que la voiture s'envoie déjà à elle-même (SOME/IP). `r` veut dire
 « lire la valeur », `s` « être prévenu quand elle change ». Tout est `_optional` sauf la vitesse :
@@ -22,7 +22,7 @@ stale. Read only.*
 | Boost | `…FES` / `statusSwitchDriveDynamicSport2` | rs | `displayBoostPressure`, dans l'unité de la voiture ; 255 invalide | 5 s |
 | Couple | `…FES` / `statusActualValueTorque2` | rs | × 0,5 − 1023,5 Nm ; frein moteur = 0 | 2 s |
 | G-force | `infotainment.vehicle.CDS2` / `status…AccelerationMassCenter` (2) | rs | (brut × 0,002 − 65) / 9,81 ; plus de 3 g : rejeté | 3 s |
-| Pneus | `infotainment.vehicle.TPMS` / pressions, cibles, températures | rs | 0,1 × brut dans l'unité de la voiture ; température brut − 40 | 10 min |
+| Pneus | `infotainment.vehicle.TPMS` / pressions, cibles, températures | rs | 0,1 × brut dans l'unité de la voiture ; unité inconnue : celle qui convient à la roue la plus gonflée, sinon rien ; température brut − 40 | 10 min |
 | Jour ou nuit | `infotainment.vehicle.Vehicle` / `statusDayNightChangeOver` | rs | 1 jour, 2 nuit | non |
 | Voiture allumée ou non | `infrastructure.VehicleCondition` / `VehicleCondition`, ou `vehicleConditionNoCrc` | s | 7, 8, 10, 12 : allumée. 1, 2, 3 : garée. 5 : contact coupé, quelqu'un à bord | non |
 | Écran central en veille | `infotainment.lifecycle.lifecycle.Lifecycle` / `powerStateDetailed`, instance `Front` | rs | 0, 7, 9, 34, 47 : il s'endort. Au bout d'une minute, ARCANA se tait | non |
@@ -68,7 +68,7 @@ minute qui suit un appui sur l'écran d'ARCANA, contact coupé. Verrouillée, ou
 | Pour | Interface / champ | Accès | Décodage |
 |---|---|---|---|
 | Appel | `infotainment.connectivity.telephony.ConnectivityAggregator` / `aggregatedCallState` | rs | 1 : ça sonne. Ni numéro ni nom ne sont lus. 90 s au plus |
-| Portes | `body.DoorsWindowsRoofMirrors` / `CentralLockingSystemAndPanelStatus` | rs | `statusDoorSwitch…` = 1 : ouverte |
+| Portes | `body.DoorsWindowsRoofMirrors` / `CentralLockingSystemAndPanelStatus` | rs | `statusDoorSwitch…` = 1 : ouverte. Ignorée après une minute au-dessus de 20 km/h |
 | Alerte affichée | `infotainment.vehicle.Vehicle2` / `statusDisplayedCCMessage` | rs | son numéro, 0 = aucune. 30 s au plus |
 | Alerte, en secours | `infotainment.KombiIF` / `statusMenuCCMessage` | rs | un nouveau numéro dans la liste : 12 s |
 
@@ -105,7 +105,6 @@ change lui-même de page. L'appui garde aussi son effet BMW d'origine : ARCANA n
 
 | Pour | Interface | Quand |
 |---|---|---|
-| Feux tricolores | `dass.driverassistanceapplications.TrafficSignDisplayControl` / `displayForesight`, et `environmentalmodel.TrafficLightRecognitionFrontCameraLegacy` | comptés, jamais affichés au compteur : leurs codes changent d'une voiture à l'autre |
 | Réglage du compteur | `com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu` | à la demande, à l'arrêt : service `22` vers `0x60`, trois lectures (`F150`, `3000`, `3001`). `F190` (VIN) jamais demandé |
 
 ## Ce qui sort d'ARCANA
@@ -113,3 +112,5 @@ change lui-même de page. L'appui garde aussi son effet BMW d'origine : ARCANA n
 - **Vers le compteur :** des images et des effets, par le service `cluster-render`. Rien vers les calculateurs.
 - **Vers l'outil Maps on cluster :** le choix de la page Centre, seulement si tu en fais un.
 - **Vers Internet :** rien. Le code à scanner de la page « Ça marche ? » est une image ; c'est le téléphone qui ouvre le formulaire.
+- **Compte BMW :** le kit de construction déclare, pour toutes les applications du Store, l'accès au nom et à l'identifiant
+  du compte de la voiture. ARCANA ne les lit jamais.

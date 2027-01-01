@@ -50,6 +50,7 @@ const REPRISES_IMAGE = [5000, 15000, 60000];
 const MAX_INCIDENTS = 5;
 const MAX_CALQUES = 62;
 const MAX_ERREURS = 5;
+const AUTRES = 8 + jauges.JAUGES.n + jauges.NOMBRES.n;   // pages, fonds, calage, jauges et chiffres
 /* Interrupteur de securite. Le service qui dessine fait avancer l'heure des shaders 4 fois par
  * seconde, sans ARCANA. ARCANA repousse l'heure limite de 2 s, toutes les 0,4 s. */
 const VIVANT_MS = 2000, BATTEMENT_MS = 400, HORLOGE_FPS = 4;
@@ -94,6 +95,8 @@ function startOverlay(opts) {
     let echecsImage = 0, incidents = 0, repriseA = 0;
     const chrono = opts.chrono || sur, veille = { base: null, valeur: null, seul: false, dernier: -1e12 }, armes = new Set();
     const eaux = { refs: null, dit: [null, null] };   // lumiere liquide : une valeur commune par arc
+    let serre = false;                      // jauges et chiffres en attente, le temps d'un changement de bande
+    const dits = {};
     let stopped = false, dernierTickOk = 0, erreurs = 0, raison = '';
     const diag = { frames: 0, hideCount: 0, showCount: 0, watchdogTrips: 0, lastAlert: '', dernierEnvoi: 0, source: '' };
 
@@ -291,6 +294,9 @@ function startOverlay(opts) {
             lacher(suivante); suivante = null;
             // Shader (0 octet) : l'ancienne bande reste jusqu'a ce que la neuve soit prete.
             if (PLANS[plan].mode === 'tuiles') lacherBande();
+            // 64 calques au plus : si la nouvelle bande ne tient pas, jauges et chiffres laissent la place.
+            const n = PLANS[plan].mode === 'shader' ? bande.decouper(bande.geometrie(cset), bande.parametres(cset), PLANS[plan].k, PLANS[plan].lim).length : 0;
+            if ((courante ? courante.layers.length : 0) + n + AUTRES > MAX_CALQUES) { petites.lacher(); nombres.lacher(); serre = true; }
             suivante = construire(cset, bande.parametres(cset), t);
         }
         const b = suivante || courante;
@@ -301,7 +307,7 @@ function startOverlay(opts) {
         if (neufs.length) { diag.showCount++; raison = ''; }
         for (const l of neufs) montrer(l.ref);
         if (ouverture === null && visibles.size) { ouverture = t; if (b.mode === 'shader') rythme(true); else dejaOuverte = true; }
-        if (b === suivante) { lacher(courante); courante = suivante; suivante = null; }
+        if (b === suivante) { lacher(courante); courante = suivante; suivante = null; serre = false; }
         if (t - b.declareeA > 10000) { incidents = 0; echecsImage = 0; }
     }
 
@@ -569,7 +575,7 @@ function startOverlay(opts) {
                 vueG.reconcilier(!!g.vueActive && !enLive, g.vue || null, JSON.stringify(g.vue || null), cset, t);
                 vueL.reconcilier(enLive, g.vue || null, tout => JSON.stringify(tout ? g.vue : live.scene(g.vue)), cset, t);
                 const mesure = cset.cadran === jauges.POUR;
-                petites.reconcilier(mesure && !!model.jauges, cset, t); nombres.reconcilier(mesure && !!model.nombres, cset, t);
+                petites.reconcilier(mesure && !serre && !!model.jauges, cset, t); nombres.reconcilier(mesure && !serre && !!model.nombres, cset, t);
                 const c = model.calage || null, cle = c ? c.etape + '|' + bande.cleGeometrie(cset) : '';
                 traits.forEach((z, i) => z.reconcilier(!!c, c && calage.ETAPES[c.etape].montre.indexOf(i) >= 0 ? c : null, cle, cset, t));
             }
@@ -577,7 +583,8 @@ function startOverlay(opts) {
             dernierTickOk = t; erreurs = 0;
         } catch (e) {
             erreurs++;
-            if (erreurs <= 3) log.warn('overlay : ' + (e && e.stack || e));
+            const quoi = String(e && e.message || e).replace(/\d+/g, '#').slice(0, 80);
+            if ((dits[quoi] = (dits[quoi] || 0) + 1) <= 3) log.warn('overlay : ' + (e && e.stack || e));
             diag.lastAlert = String(e && e.message || e);
             toutCacher('erreur interne');
             if (erreurs >= MAX_ERREURS) { repriseA = t + 8000; erreurs = 0; lacherBande(); }
